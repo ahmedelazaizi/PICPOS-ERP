@@ -314,7 +314,7 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
                   children: [
                     const Icon(
                       PhosphorIconsBold.bank,
-                      size: 16,
+                      size: IconScale.small,
                       color: AppColors.info,
                     ),
                     const SizedBox(width: 8),
@@ -373,7 +373,7 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
                   ),
                 ),
                 ...zeroPrice.map(
-                  (n) => Text('• $n', style: const TextStyle(fontSize: 13)),
+                  (n) => Text('• $n', style: const TextStyle(fontSize: FontScale.bodySmall)),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -386,13 +386,13 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
                   ),
                 ),
                 ...zeroQty.map(
-                  (n) => Text('• $n', style: const TextStyle(fontSize: 13)),
+                  (n) => Text('• $n', style: const TextStyle(fontSize: FontScale.bodySmall)),
                 ),
               ],
               const Divider(),
               Text(
                 tr('هل تريد المتابعة؟'),
-                style: TextStyle(fontSize: 13, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.bodySmall, color: context.picposMuted),
               ),
             ],
           ),

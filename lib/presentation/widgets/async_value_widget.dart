@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,7 +124,7 @@ class AppErrorWidget extends StatelessWidget {
           children: [
             Icon(
               icon ?? PhosphorIconsBold.warning,
-              size: 48,
+              size: IconScale.illustration,
               color: theme.colorScheme.error,
             ),
             const SizedBox(height: 16),
@@ -138,7 +139,7 @@ class AppErrorWidget extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(PhosphorIconsBold.arrowClockwise, size: 18),
+                icon: const Icon(PhosphorIconsBold.arrowClockwise, size: IconScale.action),
                 label:  Text(tr('إعادة المحاولة')),
               ),
             ],

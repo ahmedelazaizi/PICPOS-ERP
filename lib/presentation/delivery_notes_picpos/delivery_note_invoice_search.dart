@@ -1,4 +1,4 @@
-﻿// خانةُ «رقم الفاتورة» الإلزاميّة — **بحثٌ نصيٌّ** لا قائمةٌ منسدلة (ص7).
+// خانةُ «رقم الفاتورة» الإلزاميّة — **بحثٌ نصيٌّ** لا قائمةٌ منسدلة (ص7).
 //
 // بلا فاتورةٍ تُرسَم بإطارٍ أحمر ونجمة، وبعد الاختيار تُقفل وتُظهر رقمَها مع
 // زرّ مسحٍ (يسأل المستدعي قبل فقد ما أُدخل). عرضٌ خالصٌ: البحثُ كلُّه عبر
@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/repositories/delivery_note_port.dart';
@@ -110,7 +111,7 @@ class _DeliveryNoteInvoiceSearchFieldState
           invalid: true,
           child: Row(
             children: [
-              Icon(PhosphorIconsBold.magnifyingGlass, size: 14, color: muted),
+              Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.compact, color: muted),
               const SizedBox(width: 6),
               Expanded(
                 child: TextField(

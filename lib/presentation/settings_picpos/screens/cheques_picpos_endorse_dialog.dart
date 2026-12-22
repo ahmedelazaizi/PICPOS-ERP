@@ -20,6 +20,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -106,9 +107,9 @@ class _EndorseDialogState extends State<_EndorseDialog> {
           labelText: label,
           border: const OutlineInputBorder(),
           isDense: true,
-          prefixIcon: Icon(icon, size: 16),
+          prefixIcon: Icon(icon, size: IconScale.small),
         ),
-        child: Text(value, style: const TextStyle(fontSize: 13)),
+        child: Text(value, style: const TextStyle(fontSize: FontScale.bodySmall)),
       );
 
   Widget _sectionLabel(String text) => Padding(
@@ -116,7 +117,7 @@ class _EndorseDialogState extends State<_EndorseDialog> {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: FontScale.caption,
             fontWeight: FontWeight.w700,
             color: picposDialogMuted(context),
           ),
@@ -179,7 +180,7 @@ class _EndorseDialogState extends State<_EndorseDialog> {
                 labelText: tr('المُجيَّر إليه *'),
                 border: const OutlineInputBorder(),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.userSwitch, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.userSwitch, size: IconScale.small),
               ),
               items: [
                 for (final p in widget.parties)
@@ -196,7 +197,7 @@ class _EndorseDialogState extends State<_EndorseDialog> {
             labelText: tr('ملاحظات'),
             border: const OutlineInputBorder(),
             isDense: true,
-            prefixIcon: const Icon(PhosphorIconsBold.note, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.note, size: IconScale.small),
           ),
         ),
         _sectionLabel(tr('الأثر')),

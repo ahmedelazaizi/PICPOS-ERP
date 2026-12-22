@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -78,7 +79,7 @@ class DmTargetsTab extends ConsumerWidget {
               ? FilledButton.icon(
                   key: const Key('dm_target_new'),
                   onPressed: () => _targetDialog(context, ref),
-                  icon: const Icon(PhosphorIconsBold.target, size: 16),
+                  icon: const Icon(PhosphorIconsBold.target, size: IconScale.small),
                   label: Text(tr('تحديد هدف')),
                 )
               : null,
@@ -114,7 +115,7 @@ class DmTargetsTab extends ConsumerWidget {
               ? FilledButton.icon(
                   key: const Key('dm_collection_new'),
                   onPressed: () => _collectionDialog(context, ref),
-                  icon: const Icon(PhosphorIconsBold.handCoins, size: 16),
+                  icon: const Icon(PhosphorIconsBold.handCoins, size: IconScale.small),
                   label: Text(tr('تحصيل جديد')),
                 )
               : null,

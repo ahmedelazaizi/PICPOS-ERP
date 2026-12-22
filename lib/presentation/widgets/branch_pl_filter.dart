@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 // B-01: Branch-Level P&L Filter Widget
@@ -43,7 +44,7 @@ class BranchPLFilterBar extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: Row(
           children: [
-            Icon(PhosphorIconsBold.funnelSimple, size: 16, color: context.picposMuted),
+            Icon(PhosphorIconsBold.funnelSimple, size: IconScale.small, color: context.picposMuted),
             const SizedBox(width: 8),
             // Branch Filter
             if (branches.isNotEmpty) ...[
@@ -84,8 +85,8 @@ class BranchPLFilterBar extends StatelessWidget {
                   onBranchChanged(null);
                   onCostCenterChanged(null);
                 },
-                icon: const Icon(PhosphorIconsBold.x, size: 14),
-                label: Text(tr('مسح الفلاتر'), style: GoogleFonts.cairo(fontSize: 11)),
+                icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
+                label: Text(tr('مسح الفلاتر'), style: GoogleFonts.cairo(fontSize: FontScale.micro)),
                 style: TextButton.styleFrom(foregroundColor: AppColors.error),
               ),
           ],
@@ -109,8 +110,8 @@ class BranchPLFilterBar extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
-          hint: Text(label, style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
-          style: GoogleFonts.cairo(fontSize: 12, color: context.picposText),
+          hint: Text(label, style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted)),
+          style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposText),
           isDense: true,
           items: items,
           onChanged: onChanged,

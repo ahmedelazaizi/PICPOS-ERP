@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/database/pg_config.dart';
@@ -151,7 +152,7 @@ class _DatabaseSettingsDialogState
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           icon: const Icon(PhosphorIconsBold.arrowsClockwise,
-              size: 48, color: AppColors.primary),
+              size: IconScale.illustration, color: AppColors.primary),
           title:  Text(tr('يلزم إعادة تشغيل التطبيق')),
           content:  Text(
             tr('تم حفظ إعدادات قاعدة البيانات بنجاح.\nيلزم إغلاق التطبيق وإعادة فتحه لتفعيل التغييرات.'),
@@ -210,10 +211,10 @@ class _DatabaseSettingsDialogState
                         children: [
                           Text(tr('إعدادات قاعدة البيانات'),
                               style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.bold)),
+                                  fontSize: FontScale.section, fontWeight: FontWeight.bold)),
                           Text(tr('اختيار وضع الاتصال: محلي أو سيرفر'),
                               style: TextStyle(
-                                  fontSize: 12, color: context.picposSecondary)),
+                                  fontSize: FontScale.caption, color: context.picposSecondary)),
                         ],
                       ),
                     ),
@@ -231,12 +232,12 @@ class _DatabaseSettingsDialogState
                      ButtonSegment(
                       value: DatabaseMode.sqlite,
                       label: Text(tr('محلي (SQLite)')),
-                      icon: const Icon(PhosphorIconsBold.desktop, size: 18),
+                      icon: const Icon(PhosphorIconsBold.desktop, size: IconScale.action),
                     ),
                      ButtonSegment(
                       value: DatabaseMode.postgres,
                       label: Text(tr('سيرفر (PostgreSQL)')),
-                      icon: const Icon(PhosphorIconsBold.cloudArrowUp, size: 18),
+                      icon: const Icon(PhosphorIconsBold.cloudArrowUp, size: IconScale.action),
                     ),
                   ],
                   selected: {_mode},
@@ -263,12 +264,12 @@ class _DatabaseSettingsDialogState
                             child:  Row(
                               children: [
                                 const Icon(PhosphorIconsBold.info,
-                                    color: AppColors.info, size: 20),
+                                    color: AppColors.info, size: IconScale.medium),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     tr('يجب أن يكون سيرفر PostgreSQL يعمل ومتاح على الشبكة قبل الاتصال'),
-                                    style: const TextStyle(fontSize: 12),
+                                    style: const TextStyle(fontSize: FontScale.caption),
                                   ),
                                 ),
                               ],
@@ -287,7 +288,7 @@ class _DatabaseSettingsDialogState
                                     labelText: tr('عنوان السيرفر (Host/IP)'),
                                     hintText: '192.168.1.100',
                                     prefixIcon: const Icon(
-                                        PhosphorIconsBold.globe, size: 18),
+                                        PhosphorIconsBold.globe, size: IconScale.action),
                                     border: const OutlineInputBorder(),
                                     isDense: true,
                                   ),
@@ -317,7 +318,7 @@ class _DatabaseSettingsDialogState
                               labelText: tr('اسم قاعدة البيانات'),
                               hintText: Brand.pgIdentifier,
                               prefixIcon:
-                                  const Icon(PhosphorIconsBold.database, size: 18),
+                                  const Icon(PhosphorIconsBold.database, size: IconScale.action),
                               border: const OutlineInputBorder(),
                               isDense: true,
                             ),
@@ -334,7 +335,7 @@ class _DatabaseSettingsDialogState
                                     labelText: tr('اسم المستخدم'),
                                     hintText: Brand.pgIdentifier,
                                     prefixIcon:
-                                        const Icon(PhosphorIconsBold.user, size: 18),
+                                        const Icon(PhosphorIconsBold.user, size: IconScale.action),
                                     border: const OutlineInputBorder(),
                                     isDense: true,
                                   ),
@@ -348,7 +349,7 @@ class _DatabaseSettingsDialogState
                                   decoration:  InputDecoration(
                                     labelText: tr('كلمة المرور'),
                                     prefixIcon:
-                                        const Icon(PhosphorIconsBold.lock, size: 18),
+                                        const Icon(PhosphorIconsBold.lock, size: IconScale.action),
                                     border: const OutlineInputBorder(),
                                     isDense: true,
                                   ),
@@ -364,7 +365,7 @@ class _DatabaseSettingsDialogState
                             title:  Text(tr('تفعيل SSL (اتصال مشفر)')),
                             subtitle:  Text(
                               tr('مطلوب للاتصالات عبر الإنترنت'),
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(fontSize: FontScale.micro),
                             ),
                             secondary: const Icon(PhosphorIconsBold.shieldCheck,
                                 color: AppColors.success),
@@ -385,7 +386,7 @@ class _DatabaseSettingsDialogState
                                       child: CircularProgressIndicator(
                                           strokeWidth: 2))
                                   : const Icon(PhosphorIconsBold.plugsConnected,
-                                      size: 18),
+                                      size: IconScale.action),
                               label: Text(_testing
                                   ? tr('جاري اختبار الاتصال...')
                                   : tr('اختبار الاتصال')),
@@ -415,7 +416,7 @@ class _DatabaseSettingsDialogState
                                     _testResult!.isEmpty
                                         ? PhosphorIconsBold.checkCircle
                                         : PhosphorIconsBold.xCircle,
-                                    size: 20,
+                                    size: IconScale.medium,
                                     color: _testResult!.isEmpty
                                         ? AppColors.success
                                         : AppColors.error,
@@ -427,7 +428,7 @@ class _DatabaseSettingsDialogState
                                           ? tr('تم الاتصال بنجاح!')
                                           : _testResult!,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: FontScale.caption,
                                         color: _testResult!.isEmpty
                                             ? AppColors.success
                                             : AppColors.error,
@@ -451,20 +452,20 @@ class _DatabaseSettingsDialogState
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(PhosphorIconsBold.desktop,
-                              size: 64,
+                              size: IconScale.illustrationLarge,
                               color: context.picposSecondary.withAlpha(100)),
                           const SizedBox(height: 16),
                            Text(
                             tr('الوضع المحلي (الافتراضي)'),
                             style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.bold),
+                                fontSize: FontScale.title, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             tr('قاعدة البيانات مخزنة على هذا الجهاز فقط.\nمناسب للعمل بدون سيرفر.'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                                fontSize: 13,
+                                fontSize: FontScale.bodySmall,
                                 color: context.picposSecondary.withAlpha(180)),
                           ),
                         ],
@@ -489,7 +490,7 @@ class _DatabaseSettingsDialogState
                       child: ElevatedButton.icon(
                         onPressed: _saveAndApply,
                         icon:
-                            const Icon(PhosphorIconsBold.floppyDisk, size: 18),
+                            const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.action),
                         label:  Text(tr('حفظ وتطبيق')),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,

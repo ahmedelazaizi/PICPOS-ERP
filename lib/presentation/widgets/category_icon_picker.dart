@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -145,7 +146,7 @@ class _CategoryIconPickerState extends State<CategoryIconPicker> {
                   _isExpanded
                       ? PhosphorIconsBold.caretUp
                       : PhosphorIconsBold.caretDown,
-                  size: 18,
+                  size: IconScale.action,
                   color: context.picposMuted,
                 ),
               ],
@@ -178,7 +179,7 @@ class _CategoryIconPickerState extends State<CategoryIconPicker> {
                         });
                         widget.onIconSelected(null);
                       },
-                      icon: const Icon(PhosphorIconsBold.x, size: 16),
+                      icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                       label:  Text(tr('إزالة الأيقونة')),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.error,

@@ -5,6 +5,7 @@
 // مع مقياس الخط) وألوانُها من `PicPosSurface` — فلا نسخةَ موازية للكثافة.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../invoice_form_picpos/picpos_invoice_density.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -417,7 +418,7 @@ class PicPosDocButton extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
     );
     final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
-    final ic = icon == null ? null : Icon(icon, size: 16);
+    final ic = icon == null ? null : Icon(icon, size: IconScale.small);
     if (primary) {
       return ic == null
           ? FilledButton(onPressed: onPressed, style: style, child: text)

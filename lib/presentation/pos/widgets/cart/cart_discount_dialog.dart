@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -97,7 +98,7 @@ class _CartDiscountDialogState extends State<CartDiscountDialog> {
                     const Icon(
                       Icons.info_outline,
                       color: Colors.orange,
-                      size: 18,
+                      size: IconScale.action,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -105,7 +106,7 @@ class _CartDiscountDialogState extends State<CartDiscountDialog> {
                       style: const TextStyle(
                         color: Colors.orange,
                         fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                       ),
                     ),
                   ],

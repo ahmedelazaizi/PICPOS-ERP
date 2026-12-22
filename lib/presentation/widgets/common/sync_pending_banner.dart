@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/friendly_error.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -100,7 +101,7 @@ class _SyncPendingBannerView extends StatelessWidget {
       child: Row(
         children: [
           Icon(PhosphorIconsBold.cloudArrowUp,
-              color: Colors.amber.shade800, size: 20),
+              color: Colors.amber.shade800, size: IconScale.medium),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -113,7 +114,7 @@ class _SyncPendingBannerView extends StatelessWidget {
           ),
           TextButton.icon(
             onPressed: onForceSync,
-            icon: const Icon(PhosphorIconsBold.arrowClockwise, size: 16),
+            icon: const Icon(PhosphorIconsBold.arrowClockwise, size: IconScale.small),
             label:  Text(tr('إعادة المزامنة')),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.primary,

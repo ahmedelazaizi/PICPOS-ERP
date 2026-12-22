@@ -18,6 +18,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/config/app_config.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/navigation/default_screen_resolver.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -175,7 +176,7 @@ class DefaultScreenDropdown extends ConsumerWidget {
             value: o.value,
             child: Row(
               children: [
-                Icon(o.icon, size: 18),
+                Icon(o.icon, size: IconScale.action),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(tr(o.label), overflow: TextOverflow.ellipsis),

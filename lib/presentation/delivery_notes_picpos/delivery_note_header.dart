@@ -1,4 +1,4 @@
-﻿// ترويسةُ إذن التسليم: رقمُ الإذن، تاريخُ الإصدار، رقمُ الفاتورة (إلزاميّ، بحثٌ
+// ترويسةُ إذن التسليم: رقمُ الإذن، تاريخُ الإصدار، رقمُ الفاتورة (إلزاميّ، بحثٌ
 // نصيّ)، العميل، المندوب (لقطةٌ من الفاتورة غيرُ قابلةٍ للتحرير)، المخزن، ثمّ
 // عنوانُ/ملاحظاتُ التسليم. **لا تعديلَ بعد الإصدار**: كلُّها مقفلةٌ حينئذٍ.
 //
@@ -469,7 +469,7 @@ class _DeliveryInvoiceStrip extends StatelessWidget {
             OutlinedButton.icon(
               key: const Key('delivery_note_view_invoice'),
               onPressed: () => state.widget.onViewInvoice!(inv.invoiceId),
-              icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: 14),
+              icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: IconScale.compact),
               label: Text(
                 tr('عرض الفاتورة'),
                 style: TextStyle(

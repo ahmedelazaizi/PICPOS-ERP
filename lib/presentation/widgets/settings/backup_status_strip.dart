@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -52,7 +53,7 @@ class BackupStatusStrip extends StatelessWidget {
             ),
             child: Text(
               warningText,
-              style: const TextStyle(color: AppColors.error, fontSize: 12, fontWeight: FontWeight.bold),
+              style: const TextStyle(color: AppColors.error, fontSize: FontScale.caption, fontWeight: FontWeight.bold),
             ),
           ),
         Padding(
@@ -61,7 +62,7 @@ class BackupStatusStrip extends StatelessWidget {
             protectedCount > 0
                 ? '$lastText  •  ${tr('نسخ محمية (قبل الترحيل/التصفير): {p0}', {'p0': protectedCount})}'
                 : lastText,
-            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            style: TextStyle(fontSize: FontScale.caption, color: Colors.grey[600]),
           ),
         ),
       ],

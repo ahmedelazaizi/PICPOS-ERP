@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/repositories/treasury_repository.dart';
 import '../../widgets/branch_chip.dart';
@@ -87,7 +88,7 @@ class TreasurySafeCard extends StatelessWidget {
             child: Icon(
               _safeIcon(),
               color: color,
-              size: 16,
+              size: IconScale.small,
             ),
           ),
           title: Row(
@@ -95,7 +96,7 @@ class TreasurySafeCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   trData(safe.name),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -110,12 +111,12 @@ class TreasurySafeCard extends StatelessWidget {
             safe.isDefault
                 ? localizations.defaultSafe
                 : _safeLabel(localizations),
-            style: const TextStyle(fontSize: 11),
+            style: const TextStyle(fontSize: FontScale.micro),
           ),
           trailing: Text(
             '${NumberFormat('#,##0.00', 'ar').format(safe.balance)} ${AppConstants.currencySymbolEn}',
             style: TextStyle(
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               fontWeight: FontWeight.w900,
               color: safe.balance > 0
                   ? color

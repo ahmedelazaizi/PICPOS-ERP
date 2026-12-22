@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -143,7 +144,7 @@ class _LeaveRequestsViewState extends ConsumerState<LeaveRequestsView> {
                   }
                 }
               : null,
-          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
           label: Text(tr('طلب إجازة')),
         ),
       ]),
@@ -265,7 +266,7 @@ class _LeaveRequestsViewState extends ConsumerState<LeaveRequestsView> {
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints(),
         padding: const EdgeInsets.all(5),
-        iconSize: 18,
+        iconSize: IconScale.action,
         onPressed: onPressed,
         icon: Icon(icon, color: color),
       );

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -336,7 +337,7 @@ class _LanDevicesBodyState extends ConsumerState<_LanDevicesBody> {
                       await LanPairingDialog.showServer(context);
                       if (mounted) _reload();
                     },
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label: Text(tr('اقتران جهاز جديد')),
             ),
           ],
@@ -423,7 +424,7 @@ class _CashierDevicesBodyState extends ConsumerState<_CashierDevicesBody> {
       }),
       Align(alignment: AlignmentDirectional.centerStart, child: FilledButton.icon(
         key: const Key('cd_pair'), onPressed: canPair ? _pair : null,
-        icon: const Icon(PhosphorIconsBold.plus, size: 16),
+        icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
         label: Text(tr('إقران كاشير')),
       )),
     ]);
@@ -467,7 +468,7 @@ class _DeviceRow extends StatelessWidget {
         children: [
           Icon(
             icon,
-            size: 18,
+            size: IconScale.action,
             color: revoked ? context.picposMuted : context.picposBrandInk,
           ),
           const SizedBox(width: 10),
@@ -481,7 +482,7 @@ class _DeviceRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: FontScale.bodySmall,
                     fontWeight: FontWeight.w700,
                     color: revoked ? context.picposMuted : context.picposText,
                   ),
@@ -491,7 +492,7 @@ class _DeviceRow extends StatelessWidget {
                   sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: context.picposMuted),
+                  style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted),
                 ),
               ],
             ),
@@ -518,7 +519,7 @@ class _ListTitle extends StatelessWidget {
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 12.5,
+        fontSize: FontScale.compat125,
         fontWeight: FontWeight.w800,
         color: context.picposText,
       ),
@@ -535,7 +536,7 @@ class _Muted extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 4),
     child: Text(
       text,
-      style: TextStyle(fontSize: 12, color: context.picposMuted),
+      style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
     ),
   );
 }
@@ -774,12 +775,12 @@ class _CollapsibleDevices extends StatelessWidget {
       key: tileKey,
       initiallyExpanded: false,
       title: Text('$title ($count)',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+          style: TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700,
               color: context.picposText)),
       subtitle: Text(tr('نشط: {active} · ملغى: {revoked}', {
         'active': count - revokedCount,
         'revoked': revokedCount,
-      }), style: TextStyle(fontSize: 11, color: context.picposMuted)),
+      }), style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
       childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
       children: children,
     ),

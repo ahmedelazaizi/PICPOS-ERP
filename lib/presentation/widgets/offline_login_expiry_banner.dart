@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/offline_login_providers.dart';
@@ -56,13 +57,13 @@ class OfflineLoginExpiryBannerView extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(expired ? Icons.wifi_off : Icons.schedule, size: 18, color: color),
+          Icon(expired ? Icons.wifi_off : Icons.schedule, size: IconScale.action, color: color),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               offlineExpiryText(standing),
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: FontScale.compat125,
                 fontWeight: FontWeight.w700,
                 color: context.picposText,
               ),

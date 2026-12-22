@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_api_client/picpos_api_client.dart' show CloudPairingKind, CloudPairingQr;
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -55,7 +56,7 @@ Future<void> showRepPairingCodeFlow(BuildContext context,
               key: const Key('ef_rep_pairing_code'),
               textAlign: TextAlign.center,
               style: const TextStyle(
-                  fontSize: 28,
+                  fontSize: FontScale.metricLarge,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 4,
                   fontFeatures: [FontFeature.tabularFigures()])),

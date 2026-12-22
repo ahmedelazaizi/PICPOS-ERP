@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart' show Warehouse;
@@ -105,7 +106,7 @@ class _WarehousesLocationsPicposScreenState
               w.isActive
                   ? PhosphorIconsBold.warehouse
                   : PhosphorIconsBold.prohibit,
-              size: 18,
+              size: IconScale.action,
             ),
             title: Text(trData(w.name), overflow: TextOverflow.ellipsis),
             subtitle: Text(
@@ -146,13 +147,13 @@ class _WarehousesLocationsPicposScreenState
                   ),
                 ),
               ),
-              icon: const Icon(PhosphorIconsBold.identificationCard, size: 16),
+              icon: const Icon(PhosphorIconsBold.identificationCard, size: IconScale.small),
               label: Text(tr('بطاقة المستودع')),
             ),
             if (manage) ...[
               OutlinedButton.icon(
                 onPressed: () => addOrEditWarehouse(context, ref, existing: w),
-                icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
+                icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.small),
                 label: Text(tr('تعديل')),
               ),
               OutlinedButton.icon(
@@ -161,7 +162,7 @@ class _WarehousesLocationsPicposScreenState
                   w.isActive
                       ? PhosphorIconsBold.prohibit
                       : PhosphorIconsBold.checkCircle,
-                  size: 16,
+                  size: IconScale.small,
                 ),
                 label: Text(w.isActive ? tr('تعطيل') : tr('تفعيل')),
               ),

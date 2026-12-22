@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/business_profile_provider.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/readable_colors.dart';
 import '../../../data/providers/auth_providers.dart'
@@ -161,7 +162,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: _hover ? FontWeight.w700 : FontWeight.w600,
                     color: _hover ? ink : context.picposText,
                     letterSpacing: -0.2,

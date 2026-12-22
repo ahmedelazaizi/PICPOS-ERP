@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 
@@ -153,7 +154,7 @@ class _KdsStatsScreenState extends ConsumerState<KdsStatsScreen> {
             const SizedBox(height: 4),
             Text(label,
                 style:
-                    const TextStyle(color: Colors.white60, fontSize: 12),
+                    const TextStyle(color: Colors.white60, fontSize: FontScale.caption),
                 textAlign: TextAlign.center),
           ],
         ),
@@ -209,7 +210,7 @@ class _KdsStatsScreenState extends ConsumerState<KdsStatsScreen> {
                     width: 80,
                     child: Text(_stationLabel(station),
                         style: const TextStyle(
-                            color: Colors.white70, fontSize: 13))),
+                            color: Colors.white70, fontSize: FontScale.bodySmall))),
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
@@ -225,7 +226,7 @@ class _KdsStatsScreenState extends ConsumerState<KdsStatsScreen> {
                 Text('$count (${pct.toStringAsFixed(0)}%)',
                     style: TextStyle(
                         color: color,
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         fontWeight: FontWeight.bold)),
               ],
             ),
@@ -278,7 +279,7 @@ class _KdsStatsScreenState extends ConsumerState<KdsStatsScreen> {
                               color: isPeak
                                   ? AppColors.warning
                                   : Colors.white54,
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               fontWeight:
                                   isPeak ? FontWeight.bold : FontWeight.normal)),
                     const SizedBox(height: 2),
@@ -300,7 +301,7 @@ class _KdsStatsScreenState extends ConsumerState<KdsStatsScreen> {
                     const SizedBox(height: 4),
                     Text('${hour % 12 == 0 ? 12 : hour % 12}',
                         style:
-                            const TextStyle(color: Colors.white38, fontSize: 11)),
+                            const TextStyle(color: Colors.white38, fontSize: FontScale.micro)),
                   ],
                 ),
               );
@@ -343,13 +344,13 @@ class _KdsStatsScreenState extends ConsumerState<KdsStatsScreen> {
               child: Text('${idx + 1}',
                   style: const TextStyle(
                       color: AppColors.error,
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.bold)),
             ),
             title: Text(name,
-                style: const TextStyle(color: Colors.white, fontSize: 13)),
+                style: const TextStyle(color: Colors.white, fontSize: FontScale.bodySmall)),
             subtitle: Text(tr('{count} طلب', {'count': count}),
-                style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                style: const TextStyle(color: Colors.white38, fontSize: FontScale.micro)),
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -359,7 +360,7 @@ class _KdsStatsScreenState extends ConsumerState<KdsStatsScreen> {
               child: Text(tr('{p0} د', {'p0': avgMin.toStringAsFixed(1)}),
                   style: const TextStyle(
                       color: AppColors.error,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight: FontWeight.bold)),
             ),
           );
@@ -381,12 +382,12 @@ class _KdsStatsScreenState extends ConsumerState<KdsStatsScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(icon, color: AppColors.primaryLight, size: 20),
+                Icon(icon, color: AppColors.primaryLight, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(title,
                     style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 15,
+                        fontSize: FontScale.bodyLarge,
                         fontWeight: FontWeight.bold)),
               ],
             ),

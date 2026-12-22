@@ -55,7 +55,7 @@ class _PartyTypePill extends StatelessWidget {
                 Text(
                   filter.displayLabel,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: fg,
                   ),
@@ -129,15 +129,15 @@ class PartiesFilterBar extends StatelessWidget {
             child: TextField(
               controller: controller,
               onChanged: onSearchChanged,
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: FontScale.caption),
               decoration: InputDecoration(
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 hintText: tr('البحث بالاسم أو رقم الهاتف...'),
-                hintStyle: TextStyle(fontSize: 12, color: muted),
+                hintStyle: TextStyle(fontSize: FontScale.caption, color: muted),
                 prefixIcon: Icon(
                   PhosphorIconsBold.magnifyingGlass,
-                  size: 14,
+                  size: IconScale.compact,
                   color: muted,
                 ),
                 prefixIconConstraints:
@@ -163,8 +163,8 @@ class PartiesFilterBar extends StatelessWidget {
           ],
           OutlinedButton.icon(
             onPressed: onGroupsPressed,
-            icon: const Icon(PhosphorIconsBold.usersFour, size: 14),
-            label:  Text(tr('المجموعات'), style: const TextStyle(fontSize: 12)),
+            icon: const Icon(PhosphorIconsBold.usersFour, size: IconScale.compact),
+            label:  Text(tr('المجموعات'), style: const TextStyle(fontSize: FontScale.caption)),
             style: OutlinedButton.styleFrom(
               foregroundColor: theme.textTheme.bodyMedium?.color,
               side: BorderSide(color: theme.dividerColor),

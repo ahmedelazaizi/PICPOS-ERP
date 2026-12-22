@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/config/brand.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/fiscal_activation/fy_pending.dart';
 import '../../data/providers/fiscal_year_pending_provider.dart';
@@ -120,7 +121,7 @@ class _PendingYearNotice extends StatelessWidget {
           child: Text(
             notice.message,
             key: const Key('fy_pending_notice_text'),
-            style: GoogleFonts.cairo(fontSize: 13),
+            style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
           ),
         ),
         actions: [
@@ -138,7 +139,7 @@ class _PendingYearNotice extends StatelessWidget {
               );
               if (done && context.mounted) Navigator.pop(context);
             },
-            icon: const Icon(PhosphorIconsBold.seal, size: 16),
+            icon: const Icon(PhosphorIconsBold.seal, size: IconScale.small),
             label: Text(tr('تفعيل السنة المعلَّقة'), style: GoogleFonts.cairo()),
           ),
         ],
@@ -195,14 +196,14 @@ class _FiscalYearGateContent extends StatelessWidget {
                     const Icon(
                       PhosphorIconsBold.warning,
                       color: AppColors.error,
-                      size: 20,
+                      size: IconScale.medium,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         message,
                         style: GoogleFonts.cairo(
-                          fontSize: 13,
+                          fontSize: FontScale.bodySmall,
                           color: AppColors.error,
                         ),
                       ),
@@ -229,7 +230,7 @@ class _FiscalYearGateContent extends StatelessWidget {
                     Text(
                       tr('بيانات الشركة المصممة:'),
                       style: GoogleFonts.cairo(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         fontWeight: FontWeight.w600,
                         color: AppColors.primary,
                       ),
@@ -255,7 +256,7 @@ class _FiscalYearGateContent extends StatelessWidget {
               Text(
                 tr('لفتح سنة مالية جديدة أدخل رمز التفعيل الذي تصدره Avalon، أو انتقل إلى شاشة السنوات المالية.'),
                 style: GoogleFonts.cairo(
-                    fontSize: 12, color: context.picposSecondary),
+                    fontSize: FontScale.caption, color: context.picposSecondary),
               ),
             ],
           ),
@@ -275,12 +276,12 @@ class _FiscalYearGateContent extends StatelessWidget {
               );
               if (created && context.mounted) Navigator.pop(context, false);
             },
-            icon: const Icon(PhosphorIconsBold.seal, size: 16),
+            icon: const Icon(PhosphorIconsBold.seal, size: IconScale.small),
             label: Text(tr('إدخال رمز التفعيل'), style: GoogleFonts.cairo()),
           ),
           ElevatedButton.icon(
             onPressed: () => Navigator.pop(context, true),
-            icon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+            icon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
             label: Text(tr('الانتقال إلى السنوات المالية'),
                 style: GoogleFonts.cairo()),
           ),
@@ -294,12 +295,12 @@ class _FiscalYearGateContent extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: context.picposSecondary),
+          Icon(icon, size: IconScale.compact, color: context.picposSecondary),
           const SizedBox(width: 6),
           Text(
             text,
             style: GoogleFonts.cairo(
-                fontSize: 12, color: context.picposSecondary),
+                fontSize: FontScale.caption, color: context.picposSecondary),
           ),
         ],
       ),

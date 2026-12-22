@@ -51,7 +51,7 @@ extension _SettingsPicposNavigation on _SettingsPicposScreenState {
       children: [
         Text(
           tr('{p0} قسم مطابق', {'p0': matches.length}),
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         const SizedBox(height: 10),
         for (final s in matches)
@@ -63,9 +63,9 @@ extension _SettingsPicposNavigation on _SettingsPicposScreenState {
                 s.keywords,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(fontSize: FontScale.micro),
               ),
-              trailing: const Icon(PhosphorIconsBold.caretLeft, size: 16),
+              trailing: const Icon(PhosphorIconsBold.caretLeft, size: IconScale.small),
               onTap: () => setState(() {
                 _selectedSectionId = s.id;
                 _searchController.clear();

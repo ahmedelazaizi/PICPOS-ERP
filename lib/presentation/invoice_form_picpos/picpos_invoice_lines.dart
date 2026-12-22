@@ -74,18 +74,18 @@ class _PicPosOrderLinkBar extends StatelessWidget {
       child: Row(
         children: [
           Icon(PhosphorIconsBold.link,
-              size: 14, color: linked != null ? AppColors.info : muted),
+              size: IconScale.compact, color: linked != null ? AppColors.info : muted),
           const SizedBox(width: 8),
           Text(tr('أمر الشراء المصدر'),
               style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w800, color: muted)),
+                  fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: muted)),
           const SizedBox(width: 12),
           if (linked == null)
             OutlinedButton.icon(
               onPressed: () => state._linkPurchaseOrder(context),
-              icon: const Icon(PhosphorIconsBold.link, size: 14),
+              icon: const Icon(PhosphorIconsBold.link, size: IconScale.compact),
               label:  Text(tr('ربط أمر شراء'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700)),
               style: OutlinedButton.styleFrom(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -105,7 +105,7 @@ class _PicPosOrderLinkBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w800,
                     color: AppColors.info,
                   ),
@@ -130,7 +130,7 @@ class _PicPosOrderLinkBar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w600, color: muted),
+                    fontSize: FontScale.micro, fontWeight: FontWeight.w600, color: muted),
               ),
             ),
         ],
@@ -180,7 +180,7 @@ class _PicPosQuickAdd extends StatelessWidget {
               child: Row(
                 children: [
                   const Icon(PhosphorIconsBold.barcode,
-                      size: 18, color: AppColors.primary),
+                      size: IconScale.action, color: AppColors.primary),
                   const SizedBox(width: 9),
                   Expanded(
                     // حقلُ البحث الموحّد: اسمٌ أو باركودٌ مباشرةً (اقتراحاتٌ
@@ -196,13 +196,13 @@ class _PicPosQuickAdd extends StatelessWidget {
                       onSelected: state._addProduct,
                       onNoMatch: (_) => _openPicker(context),
                       style: const TextStyle(
-                          fontSize: 12.5, fontWeight: FontWeight.w600),
+                          fontSize: FontScale.compat125, fontWeight: FontWeight.w600),
                       decoration: InputDecoration(
                         isDense: true,
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.zero,
                         hintText: tr('امسح الباركود أو اكتب اسم الصنف…'),
-                        hintStyle: TextStyle(fontSize: 12.5, color: muted),
+                        hintStyle: TextStyle(fontSize: FontScale.compat125, color: muted),
                       ),
                     ),
                   ),
@@ -218,7 +218,7 @@ class _PicPosQuickAdd extends StatelessWidget {
                     child: Text(
                       'F2',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: muted,
                       ),
@@ -244,7 +244,7 @@ class _PicPosQuickAdd extends StatelessWidget {
                     : state._quickQty.toString(),
               ),
               style: const TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w700),
+                  fontSize: FontScale.compat125, fontWeight: FontWeight.w700),
               decoration: const InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
@@ -273,7 +273,7 @@ class _PicPosQuickAdd extends StatelessWidget {
                     const SizedBox(width: 7),
                     Text(tr('إضافة'),
                         style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: FontScale.bodySmall,
                             fontWeight: FontWeight.w700,
                             color: Colors.white)),
                   ],
@@ -326,7 +326,7 @@ class _PicPosQuickAdd extends StatelessWidget {
         children: [
           Text(label,
               style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w800, color: muted)),
+                  fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: muted)),
           Expanded(child: child),
         ],
       ),
@@ -517,7 +517,7 @@ class _PicPosLinesTable extends StatelessWidget {
               child: Text(
                 tr('استخدم سطر الإدخال أعلاه أو اضغط F2 لإضافة صنف جديد للفاتورة'),
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.w600,
                   color: muted,
                 ),
@@ -566,7 +566,7 @@ class _PicPosLinesTable extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          fontSize: FontScale.compat115, fontWeight: FontWeight.w700)),
                 ),
                 sep(),
                 Flexible(
@@ -574,7 +574,7 @@ class _PicPosLinesTable extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          fontSize: FontScale.compat115, fontWeight: FontWeight.w700)),
                 ),
                 sep(),
                 Flexible(
@@ -584,7 +584,7 @@ class _PicPosLinesTable extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w600,
                         color: muted),
                   ),
@@ -596,13 +596,13 @@ class _PicPosLinesTable extends StatelessWidget {
           Text(tr('المجموع الفرعي'),
               maxLines: 1,
               style: TextStyle(
-                  fontSize: 11.5, fontWeight: FontWeight.w600, color: muted)),
+                  fontSize: FontScale.compat115, fontWeight: FontWeight.w600, color: muted)),
           const SizedBox(width: 9),
           Text(
             t.subtotal.toStringAsFixed(AppConstants.decimalPlaces),
             maxLines: 1,
             style: const TextStyle(
-              fontSize: 15,
+              fontSize: FontScale.bodyLarge,
               fontWeight: FontWeight.w800,
               fontFeatures: [ui.FontFeature.tabularFigures()],
             ),
@@ -675,7 +675,7 @@ class _LineRow extends StatelessWidget {
                 child: Text(
                   '${index + 1}',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: muted,
                   ),
@@ -714,7 +714,7 @@ class _LineRow extends StatelessWidget {
                         line.unitName,
                         maxLines: 1,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w800,
                           color: AppColors.info,
                         ),
@@ -735,7 +735,7 @@ class _LineRow extends StatelessWidget {
                         tr('آخر إضافة'),
                         maxLines: 1,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
                         ),
@@ -766,7 +766,7 @@ class _LineRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w800,
                     color: AppColors.info,
                   ),
@@ -860,7 +860,7 @@ class _LineRow extends StatelessWidget {
                       const TextInputType.numberWithOptions(decimal: true),
                   textAlign: TextAlign.start,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: FontScale.bodySmall,
                     fontWeight: FontWeight.w700,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
@@ -956,7 +956,7 @@ class _LineRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.w800,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
@@ -972,7 +972,7 @@ class _LineRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: muted,
                       ),
@@ -1039,7 +1039,7 @@ class _LineRow extends StatelessWidget {
                             state._lines[index].copyWith(expiryDate: picked));
                       }
                     },
-                    icon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+                    icon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
                     label: Text(line.expiryDate == null
                         ? tr('تاريخ الصلاحية')
                         : '${tr('تاريخ الصلاحية')}: ${line.expiryDate!.toIso8601String().substring(0, 10)}'),

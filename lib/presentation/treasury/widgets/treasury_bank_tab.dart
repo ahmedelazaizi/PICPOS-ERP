@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../domain/repositories/treasury_repository.dart';
 import 'treasury_safe_card.dart';
 import 'treasury_transactions_list.dart';
@@ -45,7 +46,7 @@ class _TreasuryBankTabState extends State<TreasuryBankTab> {
               Text(
                 AppLocalizations.of(context)!.bankAccounts,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: FontScale.section,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).textTheme.titleLarge?.color,
                 ),

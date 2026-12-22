@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/expense_allocation.dart';
 import '../../picpos_shell/picpos_dialog.dart';
@@ -142,7 +143,7 @@ class _AllocateDialogState extends State<_AllocateDialog> {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: FontScale.caption,
             fontWeight: FontWeight.w700,
             color: picposDialogMuted(context),
           ),
@@ -155,9 +156,9 @@ class _AllocateDialogState extends State<_AllocateDialog> {
           labelText: label,
           border: const OutlineInputBorder(),
           isDense: true,
-          prefixIcon: Icon(icon, size: 16),
+          prefixIcon: Icon(icon, size: IconScale.small),
         ),
-        child: Text(value, style: const TextStyle(fontSize: 13)),
+        child: Text(value, style: const TextStyle(fontSize: FontScale.bodySmall)),
       );
 
   @override
@@ -205,7 +206,7 @@ class _AllocateDialogState extends State<_AllocateDialog> {
             labelText: tr('المصروف *'),
             border: const OutlineInputBorder(),
             isDense: true,
-            prefixIcon: const Icon(PhosphorIconsBold.receiptX, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.receiptX, size: IconScale.small),
           ),
           items: [
             for (final x in widget.expenses)
@@ -250,7 +251,7 @@ class _AllocateDialogState extends State<_AllocateDialog> {
                 ),
                 label: Text(
                   tr('{p0} — {p1} وحدة', {'p0': o.orderNumber, 'p1': o.quantity.toStringAsFixed(0)}),
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: FontScale.caption),
                 ),
               ),
           ],

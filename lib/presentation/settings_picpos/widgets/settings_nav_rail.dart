@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/license_service.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -173,7 +174,7 @@ class _NavItem extends StatelessWidget {
                 ),
                 child: Icon(
                   item.icon,
-                  size: 18,
+                  size: IconScale.action,
                   color: selected ? AppColors.primary : context.picposMuted,
                 ),
               ),
@@ -249,7 +250,7 @@ class SettingsRailFooter extends ConsumerWidget {
             activated.value == true
                 ? PhosphorIconsBold.sealCheck
                 : PhosphorIconsBold.seal,
-            size: 18,
+            size: IconScale.action,
             color: activated.value == true
                 ? AppColors.success
                 : context.picposMuted,

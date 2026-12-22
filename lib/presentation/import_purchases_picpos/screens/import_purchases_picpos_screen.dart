@@ -31,6 +31,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -380,7 +381,7 @@ class _ImportDocumentPanelState extends State<ImportDocumentPanel> {
             Text(
               tr('الأسعارُ في الجدول بـ{p0}. يُحوَّل الإجماليُّ إلى {p1} بسعرِ يومِه عند الحفظ، وتُحفظ لقطة السعر لفروق التسوية وإعادة التقييم.', {'p0': picked.code, 'p1': AppConstants.currencySymbolEn}),
               key: const Key('import_rate_hint'),
-              style: TextStyle(fontSize: 11.5, color: context.picposSecondary),
+              style: TextStyle(fontSize: FontScale.compat115, color: context.picposSecondary),
             ),
           ],
           if (block != null) ...[
@@ -388,14 +389,14 @@ class _ImportDocumentPanelState extends State<ImportDocumentPanel> {
             Row(
               children: [
                 const Icon(PhosphorIconsBold.warningCircle,
-                    size: 14, color: AppColors.warning),
+                    size: IconScale.compact, color: AppColors.warning),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     block,
                     key: const Key('import_block_reason'),
                     style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w700,
                         color: AppColors.warning),
                   ),
@@ -442,7 +443,7 @@ class _ImportDocumentPanelState extends State<ImportDocumentPanel> {
           children: [
             Text(label,
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w700,
                     color: context.picposSecondary)),
             const SizedBox(height: 4),
@@ -492,14 +493,14 @@ class _ImportPurchasesPicposScreenState
         OutlinedButton.icon(
           key: const Key('import_open_landed'),
           onPressed: () => setState(() => _showLanded = true),
-          icon: const Icon(PhosphorIconsBold.stackPlus, size: 16),
+          icon: const Icon(PhosphorIconsBold.stackPlus, size: IconScale.small),
           label:  Text(tr('التكاليف المحمّلة')),
         ),
         const SizedBox(width: 8),
         FilledButton.icon(
           key: const Key('import_new_invoice'),
           onPressed: _openForm,
-          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
           label:  Text(tr('فاتورة استيراد جديدة')),
         ),
       ],
@@ -531,7 +532,7 @@ class _ImportPurchasesPicposScreenState
                   OutlinedButton.icon(
                     key: const Key('import_landed_back'),
                     onPressed: () => setState(() => _showLanded = false),
-                    icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: 16),
+                    icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.small),
                     label:  Text(tr('رجوع إلى المشتريات الخارجيّة')),
                   ),
                 ],

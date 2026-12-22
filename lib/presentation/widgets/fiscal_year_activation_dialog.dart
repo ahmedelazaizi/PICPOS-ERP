@@ -19,6 +19,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/fiscal_activation/fiscal_year_activation_gate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_toast.dart';
@@ -237,7 +238,7 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
                   widget.activateExisting
                       ? tr('هذه السنة المالية أُنشئت تلقائياً وتنتظر رمز تفعيل من Avalon. أرسل إليها رقم تعريف هذا الجهاز لتصدر لك الرمز، ثم الصقه هنا.')
                       : tr('فتح سنة مالية جديدة يتطلب رمز تفعيل من Avalon. أرسل إليها رقم تعريف هذا الجهاز لتصدر لك الرمز، ثم الصقه هنا.'),
-                  style: GoogleFonts.cairo(fontSize: 12),
+                  style: GoogleFonts.cairo(fontSize: FontScale.caption),
                 ),
                 const SizedBox(height: 12),
                 _machineIdRow(),
@@ -262,7 +263,7 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
                   Text(
                     _error!,
                     key: const Key('fy_activation_error'),
-                    style: GoogleFonts.cairo(fontSize: 12, color: AppColors.error),
+                    style: GoogleFonts.cairo(fontSize: FontScale.caption, color: AppColors.error),
                   ),
                 ],
               ],
@@ -291,13 +292,13 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
               children: [
                 Text(
                   tr('رقم تعريف هذا الجهاز'),
-                  style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, fontWeight: FontWeight.w600),
                 ),
                 SelectableText(
                   id == null ? '...' : (id.isEmpty ? '-' : id),
                   key: const Key('fy_activation_machine_id'),
                   textDirection: TextDirection.ltr,
-                  style: GoogleFonts.cairo(fontSize: 13),
+                  style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
                 ),
               ],
             ),
@@ -305,7 +306,7 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
           IconButton(
             key: const Key('fy_activation_copy_machine_id'),
             tooltip: tr('نسخ'),
-            icon: const Icon(PhosphorIconsBold.copy, size: 18),
+            icon: const Icon(PhosphorIconsBold.copy, size: IconScale.action),
             onPressed: (id == null || id.isEmpty)
                 ? null
                 : () async {
@@ -328,7 +329,7 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
         tr('الرمز صالح لسنة تبدأ في {d}', {'d': _ymd(start)}),
         key: const Key('fy_activation_success'),
         style: GoogleFonts.cairo(
-          fontSize: 13,
+          fontSize: FontScale.bodySmall,
           fontWeight: FontWeight.w600,
           color: AppColors.success,
         ),
@@ -374,7 +375,7 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(PhosphorIconsBold.sealCheck, size: 16),
+              : const Icon(PhosphorIconsBold.sealCheck, size: IconScale.small),
           label: Text(tr('تحقق من الرمز'), style: GoogleFonts.cairo()),
         )
       else if (widget.activateExisting)

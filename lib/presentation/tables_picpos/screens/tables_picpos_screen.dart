@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design_system/spacing.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/navigation/screen_id.dart';
@@ -79,7 +80,7 @@ Widget buildTablesOpenDesignerButton({required VoidCallback onOpen}) {
     child: OutlinedButton.icon(
       key: const Key('tables_open_designer'),
       onPressed: onOpen,
-      icon: const Icon(PhosphorIconsBold.squaresFour, size: 18),
+      icon: const Icon(PhosphorIconsBold.squaresFour, size: IconScale.action),
       label:  Text(tr('مصمم القاعة')),
       style: OutlinedButton.styleFrom(foregroundColor: AppColors.warning),
     ),
@@ -430,7 +431,7 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
               onGranted: widget.actions.manageSections,
               child: ElevatedButton.icon(
                 onPressed: widget.actions.manageSections,
-                icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
                 label:  Text(tr('إدارة الأقسام')),
               ),
             ),

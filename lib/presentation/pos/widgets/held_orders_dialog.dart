@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -24,7 +25,7 @@ Widget buildHeldOrderPrintButton({required VoidCallback onPrint}) {
   return PermissionGuard(
     permission: PermissionCodes.posWorkOrder,
     child: IconButton(
-      icon: const Icon(PhosphorIconsBold.printer, size: 20),
+      icon: const Icon(PhosphorIconsBold.printer, size: IconScale.medium),
       color: AppColors.info,
       tooltip: tr('طباعة'),
       onPressed: onPrint,
@@ -56,7 +57,7 @@ class HeldOrdersDialog extends ConsumerWidget {
               child: const Icon(
                 PhosphorIconsBold.clockCounterClockwise,
                 color: AppColors.warning,
-                size: 24,
+                size: IconScale.large,
               ),
             ),
             const SizedBox(width: 12),
@@ -180,7 +181,7 @@ class HeldOrdersDialog extends ConsumerWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(PhosphorIconsBold.tray, size: 64, color: context.picposMuted),
+          Icon(PhosphorIconsBold.tray, size: IconScale.illustrationLarge, color: context.picposMuted),
           const SizedBox(height: 16),
           Text(
             tr('لا توجد فواتير معلقة'),
@@ -235,7 +236,7 @@ class _HeldOrderTile extends ConsumerWidget {
               child: Text(
                 order.customerName!,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   color: AppColors.primary,
                   fontWeight: FontWeight.w500,
                 ),
@@ -246,7 +247,7 @@ class _HeldOrderTile extends ConsumerWidget {
       ),
       subtitle: Text(
         '${order.subtotal.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr} • ${_formatTime(order.createdAt)}',
-        style: TextStyle(fontSize: 12, color: context.picposMuted),
+        style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -257,7 +258,7 @@ class _HeldOrderTile extends ConsumerWidget {
             child: IconButton(
               icon: const Icon(
                 PhosphorIconsBold.arrowCounterClockwise,
-                size: 20,
+                size: IconScale.medium,
               ),
               color: AppColors.success,
               tooltip: tr('استرجاع'),
@@ -270,7 +271,7 @@ class _HeldOrderTile extends ConsumerWidget {
           PermissionGuard(
             permission: PermissionCodes.posDeleteHeld,
             child: IconButton(
-              icon: const Icon(PhosphorIconsBold.trash, size: 20),
+              icon: const Icon(PhosphorIconsBold.trash, size: IconScale.medium),
               color: AppColors.error,
               tooltip: tr('حذف'),
               onPressed: () => _showDeleteConfirmation(context),

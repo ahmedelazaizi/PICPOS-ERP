@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -78,7 +79,7 @@ class PayslipDialog extends ConsumerWidget {
           children: [
             Text(title,
                 style: TextStyle(
-                    fontWeight: FontWeight.w800, fontSize: 13, color: color)),
+                    fontWeight: FontWeight.w800, fontSize: FontScale.bodySmall, color: color)),
             const SizedBox(height: 6),
             if (list.isEmpty)
               Padding(
@@ -98,7 +99,7 @@ class PayslipDialog extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
+                                fontSize: FontScale.compat125,
                                 color: context.picposText)),
                         if ((i.reason ?? '').isNotEmpty || i.quantity != null)
                           Text(
@@ -111,7 +112,7 @@ class PayslipDialog extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontSize: 11, color: context.picposMuted),
+                                fontSize: FontScale.micro, color: context.picposMuted),
                           ),
                       ],
                     ),
@@ -119,7 +120,7 @@ class PayslipDialog extends ConsumerWidget {
                   Text(hrMoney(i.amount),
                       style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
+                          fontSize: FontScale.compat125,
                           color: context.picposText,
                           fontFeatures: const [FontFeature.tabularFigures()])),
                   if (editable && i.isManual)
@@ -190,7 +191,7 @@ class PayslipDialog extends ConsumerWidget {
                         .toStringAsFixed(line.paidDays % 1 == 0 ? 0 : 2),
                     'p1': line.periodDays.toStringAsFixed(0),
                   }),
-                  style: TextStyle(fontSize: 12, color: context.picposMuted),
+                  style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                 ),
               ]),
               LayoutBuilder(builder: (context, c) {

@@ -10,6 +10,7 @@ import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_filter_strip.dart';
 import '../../picpos_shell/picpos_hub_kpi.dart';
@@ -213,10 +214,10 @@ class _DeliveryReportPicposScreenState extends ConsumerState<DeliveryReportPicpo
   Widget _status(String status) {
     final color = switch (status) { 'delivered' => AppColors.success, 'out_for_delivery' => AppColors.info, _ => AppColors.warning };
     final label = switch (status) { 'delivered' => tr('تم التوصيل'), 'out_for_delivery' => tr('قيد التوصيل'), _ => tr('قيد التجهيز') };
-    return Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)), child: Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold)));
+    return Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)), child: Text(label, style: TextStyle(color: color, fontSize: FontScale.micro, fontWeight: FontWeight.bold)));
   }
 
-  Widget _empty(String text, IconData icon) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 48, color: context.picposMuted), const SizedBox(height: 10), Text(text, style: TextStyle(color: context.picposMuted))]));
+  Widget _empty(String text, IconData icon) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: IconScale.illustration, color: context.picposMuted), const SizedBox(height: 10), Text(text, style: TextStyle(color: context.picposMuted))]));
   Future<void> _pickRange() async {
     final picked = await showPicposDateRangePicker(context, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)), initialDateRange: DateTimeRange(start: _from, end: _to));
     if (picked != null) setState(() { _from = DateRangeFilter.normalizeStart(picked.start); _to = DateRangeFilter.normalizeEnd(picked.end); });

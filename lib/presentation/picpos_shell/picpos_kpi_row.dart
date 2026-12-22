@@ -17,6 +17,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import 'picpos_surface.dart';
 
 /// لونُ النصِّ الخافت — `--muted` في الوضعَين.
@@ -76,7 +77,7 @@ class PicPosKpiCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: picposMuted(context),
                   ),

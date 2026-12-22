@@ -12,6 +12,7 @@ import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/financial_figures_providers.dart';
 import '../../../domain/repositories/inventory_repository.dart';
@@ -96,7 +97,7 @@ class _StockMovementsTableState
               children: [
                 Icon(
                   PhosphorIconsBold.arrowsLeftRight,
-                  size: 64,
+                  size: IconScale.illustrationLarge,
                   color: context.picposMuted.withValues(alpha: 0.3),
                 ),
                 const SizedBox(height: 16),
@@ -287,16 +288,16 @@ class _StockMovementsTableState
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: color),
+        Icon(icon, size: IconScale.compact, color: color),
         const SizedBox(width: 4),
         Text(
           '$label: ',
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: FontScale.caption,
             fontWeight: FontWeight.bold,
             color: color,
           ),
@@ -318,7 +319,7 @@ class _StockMovementsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final headerStyle = Theme.of(
       context,
-    ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 12);
+    ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, fontSize: FontScale.caption);
     return Container(
       height: _kHeaderHeight,
       decoration: BoxDecoration(
@@ -416,12 +417,12 @@ class _StockMovementRow extends StatelessWidget {
                     dateText,
                     style: const TextStyle(
                       fontWeight: FontWeight.w500,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                     ),
                   ),
                   Text(
                     timeText,
-                    style: TextStyle(fontSize: 11, color: context.picposMuted),
+                    style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
                   ),
                 ],
               ),
@@ -440,7 +441,7 @@ class _StockMovementRow extends StatelessWidget {
                     productName,
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                     ),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
@@ -459,14 +460,14 @@ class _StockMovementRow extends StatelessWidget {
                 children: [
                   Icon(
                     _getMovementTypeIcon(m.movementType),
-                    size: 14,
+                    size: IconScale.compact,
                     color: isIn ? AppColors.success : AppColors.error,
                   ),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
                       _getMovementTypeLabel(m.movementType),
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: FontScale.caption),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -495,7 +496,7 @@ class _StockMovementRow extends StatelessWidget {
                     '${isIn ? '+' : ''}${m.quantity.toStringAsFixed(0)}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       color: isIn ? AppColors.success : AppColors.error,
                     ),
                   ),
@@ -516,7 +517,7 @@ class _StockMovementRow extends StatelessWidget {
                       : '—',
                   style: const TextStyle(
                     fontWeight: FontWeight.w500,
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                   ),
                 ),
               ),
@@ -533,7 +534,7 @@ class _StockMovementRow extends StatelessWidget {
                   m.balanceAfter.toStringAsFixed(0),
                   style: const TextStyle(
                     fontWeight: FontWeight.w500,
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                   ),
                 ),
               ),
@@ -566,7 +567,7 @@ class _StockMovementRow extends StatelessWidget {
                             children: [
                               Icon(
                                 PhosphorIconsBold.fileText,
-                                size: 12,
+                                size: IconScale.micro,
                                 color: context.picposBrandInk,
                               ),
                               const SizedBox(width: 4),
@@ -575,7 +576,7 @@ class _StockMovementRow extends StatelessWidget {
                                 style: TextStyle(
                                   color: context.picposBrandInk,
                                   fontWeight: FontWeight.w500,
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   decoration: TextDecoration.underline,
                                 ),
                               ),
@@ -598,7 +599,7 @@ class _StockMovementRow extends StatelessWidget {
                   message: m.notes ?? '',
                   child: Text(
                     m.notes ?? '-',
-                    style: TextStyle(color: context.picposMuted, fontSize: 12),
+                    style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
                   ),

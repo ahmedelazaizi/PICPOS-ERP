@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -54,7 +55,7 @@ class PayrollAdjustmentsView extends ConsumerWidget {
                   if (ok == true) refreshPayroll(ref);
                 }
               : null,
-          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
           label: Text(tr('مكافأة أو جزاء')),
         ),
       ]),
@@ -104,7 +105,7 @@ class PayrollAdjustmentsView extends ConsumerWidget {
                           key: Key('adjustment_approve_${a.id}'),
                           tooltip: tr('اعتماد'),
                           visualDensity: VisualDensity.compact,
-                          iconSize: 16,
+                          iconSize: IconScale.small,
                           onPressed: () => run((u) => db
                               .decidePayrollAdjustment(a.id!,
                                   approve: true, userId: u)),
@@ -118,7 +119,7 @@ class PayrollAdjustmentsView extends ConsumerWidget {
                           key: Key('adjustment_reject_${a.id}'),
                           tooltip: tr('رفض'),
                           visualDensity: VisualDensity.compact,
-                          iconSize: 16,
+                          iconSize: IconScale.small,
                           onPressed: () => run((u) => db
                               .decidePayrollAdjustment(a.id!,
                                   approve: false, userId: u)),

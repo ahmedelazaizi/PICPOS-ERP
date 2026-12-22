@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/returnable_line.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -117,7 +118,7 @@ class PicPosQuickReturnLinesTable extends StatelessWidget {
           ),
           IconButton(
             icon: Icon(PhosphorIconsBold.minusCircle,
-                size: 20, color: context.picposText),
+                size: IconScale.medium, color: context.picposText),
             onPressed: qty > 0 ? () => onDecrement(line) : null,
           ),
           InkWell(
@@ -139,7 +140,7 @@ class PicPosQuickReturnLinesTable extends StatelessWidget {
           ),
           IconButton(
             icon: Icon(PhosphorIconsBold.plusCircle,
-                size: 20, color: context.picposText),
+                size: IconScale.medium, color: context.picposText),
             onPressed: atMax ? null : () => onIncrement(line),
           ),
           SizedBox(
@@ -147,7 +148,7 @@ class PicPosQuickReturnLinesTable extends StatelessWidget {
             child: qty > 0
                 ? IconButton(
                     icon: Icon(PhosphorIconsBold.x,
-                        size: 16,
+                        size: IconScale.small,
                         color: PicPosText.readableOn(context, AppColors.error)),
                     tooltip: tr('استبعادُ الصنف من المرتجع'),
                     onPressed: () => onRemove(line),

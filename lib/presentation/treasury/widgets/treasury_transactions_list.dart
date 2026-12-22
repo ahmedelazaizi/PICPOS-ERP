@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 
 import '../../../services/generators/thermal_receipt_generator.dart';
@@ -153,7 +154,7 @@ class _TreasuryTransactionsListState
         Text(
           AppLocalizations.of(context)!.recentTransactions,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: FontScale.section,
             fontWeight: FontWeight.w600,
             color: Theme.of(context).textTheme.titleLarge?.color,
           ),
@@ -169,11 +170,11 @@ class _TreasuryTransactionsListState
                   hintText: tr('بحث برقم السند، الوصف، أو المبلغ'),
                   prefixIcon: const Icon(
                     PhosphorIconsBold.magnifyingGlass,
-                    size: 18,
+                    size: IconScale.action,
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, size: 18),
+                          icon: const Icon(Icons.clear, size: IconScale.action),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
@@ -271,7 +272,7 @@ class _TreasuryTransactionsListState
                           Text(
                             '${t.createdAt.day}/${t.createdAt.month}/${t.createdAt.year}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: FontScale.caption,
                               color: context.picposMuted,
                             ),
                           ),
@@ -283,7 +284,7 @@ class _TreasuryTransactionsListState
                           Text(
                             '${isReceipt ? '+' : '-'}${t.amount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: FontScale.title,
                               fontWeight: FontWeight.bold,
                               color: isReceipt
                                   ? AppColors.success
@@ -294,7 +295,7 @@ class _TreasuryTransactionsListState
                           IconButton(
                             icon: const Icon(
                               PhosphorIconsBold.printer,
-                              size: 20,
+                              size: IconScale.medium,
                             ),
                             color: AppColors.primary,
                             tooltip: tr('طباعة السند'),

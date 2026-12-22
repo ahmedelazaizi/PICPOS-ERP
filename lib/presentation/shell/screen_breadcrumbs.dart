@@ -25,6 +25,7 @@
 //       هنا — ولهذا هذا الشريطُ نحيفٌ بسطرٍ واحد.
 
 import 'package:flutter/material.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
@@ -131,7 +132,7 @@ class ScreenBreadcrumbs extends StatelessWidget {
         children: [
           if (path.groupLabel case final g?) ...[
             if (path.groupIcon != null)
-              Icon(path.groupIcon, size: 12, color: context.picposMuted),
+              Icon(path.groupIcon, size: IconScale.micro, color: context.picposMuted),
             _Crumb(text: g, isCurrent: false),
             Icon(
               PhosphorIconsBold.caretLeft,
@@ -159,7 +160,7 @@ class _Crumb extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 11.5,
+        fontSize: FontScale.compat115,
         height: 1.2,
         color: isCurrent ? AppColors.primary : context.picposMuted,
         fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,

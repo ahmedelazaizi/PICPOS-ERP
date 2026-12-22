@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/app_error_handler.dart';
@@ -137,7 +138,7 @@ class EfUserPanel extends ConsumerWidget {
                             ? null
                             : () => _changeRole(context, ref, u, roles),
                         icon: const Icon(PhosphorIconsBold.shieldCheck,
-                            size: 16),
+                            size: IconScale.small),
                         label: Text(tr('تغيير الدور')),
                       ),
                       OutlinedButton.icon(
@@ -145,7 +146,7 @@ class EfUserPanel extends ConsumerWidget {
                         onPressed: !canUsers
                             ? null
                             : () => _resetPassword(context, ref, userId),
-                        icon: const Icon(PhosphorIconsBold.password, size: 16),
+                        icon: const Icon(PhosphorIconsBold.password, size: IconScale.small),
                         label: Text(tr('إعادة تعيين كلمة المرور')),
                       ),
                       OutlinedButton.icon(
@@ -172,7 +173,7 @@ class EfUserPanel extends ConsumerWidget {
                                                 .user
                                                 ?.id));
                               },
-                        icon: const Icon(PhosphorIconsBold.linkBreak, size: 16),
+                        icon: const Icon(PhosphorIconsBold.linkBreak, size: IconScale.small),
                         label: Text(tr('فك الربط')),
                       ),
                     ]),
@@ -312,7 +313,7 @@ class _UnlinkedState extends ConsumerState<_Unlinked> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(tr('الموظف غير مرتبط بمستخدم دخول. اربطه بمستخدم قائم أو أنشئ له مستخدماً.'),
-            style: TextStyle(fontSize: 12.5, color: context.picposMuted)),
+            style: TextStyle(fontSize: FontScale.compat125, color: context.picposMuted)),
         const SizedBox(height: 12),
         HrFieldGrid(wide: const {0}, children: [
           HrDropdown<int>(
@@ -342,7 +343,7 @@ class _UnlinkedState extends ConsumerState<_Unlinked> {
                             userId: _existing,
                             actorUserId: ref.read(authProvider).user?.id),
                         success: tr('تم ربط المستخدم')),
-                icon: const Icon(PhosphorIconsBold.link, size: 16),
+                icon: const Icon(PhosphorIconsBold.link, size: IconScale.small),
                 label: Text(tr('ربط')),
               ),
             ),
@@ -353,7 +354,7 @@ class _UnlinkedState extends ConsumerState<_Unlinked> {
         const SizedBox(height: 14),
         Text(tr('إنشاء مستخدم جديد للموظف'),
             style: TextStyle(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: FontWeight.w800,
                 color: context.picposText)),
         const SizedBox(height: 10),
@@ -394,7 +395,7 @@ class _UnlinkedState extends ConsumerState<_Unlinked> {
               ? tr('سيُنشأ المستخدم بلا تقييد فرع.')
               : tr('سيُقيَّد المستخدم بفرع الموظف «{p0}».',
                   {'p0': trData(p.branchName ?? '')}),
-          style: TextStyle(fontSize: 12, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
         ),
         const SizedBox(height: 10),
         Align(
@@ -402,7 +403,7 @@ class _UnlinkedState extends ConsumerState<_Unlinked> {
           child: FilledButton.icon(
             key: const Key('ef_create_user'),
             onPressed: !widget.canUsers ? null : () => _create(context),
-            icon: const Icon(PhosphorIconsBold.userPlus, size: 16),
+            icon: const Icon(PhosphorIconsBold.userPlus, size: IconScale.small),
             label: Text(tr('إنشاء وربط')),
           ),
         ),

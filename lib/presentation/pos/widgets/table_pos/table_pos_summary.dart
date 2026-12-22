@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/permissions/permission_codes.dart';
@@ -154,7 +155,7 @@ class TablePosSummary extends ConsumerWidget {
                   ),
                   child: Icon(
                     PhosphorIconsFill.percent,
-                    size: 14,
+                    size: IconScale.compact,
                     color: cartState.taxEnabled 
                         ? Colors.white 
                         : Colors.white.withValues(alpha: 0.3),
@@ -166,11 +167,11 @@ class TablePosSummary extends ConsumerWidget {
                   children: [
                     Text(tr('ضريبة المبيعات'),
                         style: GoogleFonts.cairo(
-                            fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold)),
+                            fontSize: FontScale.caption, color: Colors.white, fontWeight: FontWeight.bold)),
                     Text(
                       cartState.taxEnabled ? tr('مفعلة ({taxRatePercent}%)', {'taxRatePercent': taxRatePercent}) : tr('معطلة'),
                       style: GoogleFonts.cairo(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: cartState.taxEnabled 
                             ? AppColors.primary 
                             : Colors.white.withValues(alpha: 0.3),
@@ -205,13 +206,13 @@ class TablePosSummary extends ConsumerWidget {
         children: [
           Text(tr('الإجمالي'),
               style: GoogleFonts.cairo(
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   fontWeight: FontWeight.w600,
                   color: Colors.white.withValues(alpha: 0.5))),
           Text(
               '${total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
               style: GoogleFonts.cairo(
-                  fontSize: 18,
+                  fontSize: FontScale.section,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primary)),
         ],
@@ -242,12 +243,12 @@ class TablePosSummary extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(PhosphorIconsBold.cookingPot,
-                  size: 20,
+                  size: IconScale.medium,
                   color: hasItems ? Colors.white : Colors.white.withValues(alpha: 0.2)),
               const SizedBox(width: 8),
               Text(tr('إرسال للمطبخ'),
                   style: GoogleFonts.cairo(
-                      fontSize: 15,
+                      fontSize: FontScale.bodyLarge,
                       fontWeight: FontWeight.w800,
                       color: hasItems ? Colors.white : Colors.white.withValues(alpha: 0.2))),
             ],
@@ -279,11 +280,11 @@ class TablePosSummary extends ConsumerWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(PhosphorIconsBold.receipt, size: 20, color: Colors.white),
+              const Icon(PhosphorIconsBold.receipt, size: IconScale.medium, color: Colors.white),
               const SizedBox(width: 8),
               Text(tr('تحصيل الحساب'),
                   style: GoogleFonts.cairo(
-                      fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+                      fontSize: FontScale.body, fontWeight: FontWeight.w800, color: Colors.white)),
             ],
           ),
         ),
@@ -311,10 +312,10 @@ class TablePosSummary extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              Icon(icon, size: 16, color: color),
+              Icon(icon, size: IconScale.small, color: color),
               const SizedBox(height: 2),
               Text(label,
-                  style: GoogleFonts.cairo(fontSize: 11, color: color, fontWeight: FontWeight.w700)),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, color: color, fontWeight: FontWeight.w700)),
             ],
           ),
         ),

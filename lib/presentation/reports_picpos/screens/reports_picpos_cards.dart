@@ -16,11 +16,11 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
           ),
         ),
         const SizedBox(width: 8),
-        Icon(icon, size: 14, color: color),
+        Icon(icon, size: IconScale.compact, color: color),
         const SizedBox(width: 6),
         Text(title,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: FontScale.bodyLarge,
               fontWeight: FontWeight.bold,
               color: color,
             )),
@@ -90,7 +90,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                       child: Text(
                         g,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w800,
                           letterSpacing: .4,
                           color: context.picposMuted,
@@ -146,7 +146,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: FontScale.bodySmall,
                           fontWeight: on ? FontWeight.w800 : FontWeight.w700,
                           color: on ? cat.color : context.picposText,
                         ),
@@ -157,7 +157,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted,
                         ),
@@ -169,7 +169,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                 Text(
                   '${cat.mainReports.length}',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: on ? cat.color : context.picposMuted,
                   ),
@@ -212,7 +212,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                 Text(
                   tr('{p0} تقريراً واختصاراً في {p1} فئة', {'p0': _allItems.length, 'p1': _categories.length}),
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: context.picposText,
                   ),
@@ -220,7 +220,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                 Text(
                   tr('كلُّ تقريرٍ يُحسَب لحظةَ فتحه'),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: context.picposMuted,
                   ),
@@ -377,7 +377,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: tint),
+              Icon(icon, size: IconScale.small, color: tint),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -385,7 +385,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted,
                   ),
@@ -403,7 +403,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 25,
+                    fontSize: FontScale.emphasisMedium,
                     fontWeight: FontWeight.w800,
                     height: 1,
                     color: context.picposText,
@@ -415,7 +415,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
               Text(
                 unit,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w700,
                   color: context.picposMuted,
                 ),
@@ -431,7 +431,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                 Text(
                   tr('{p0}٪', {'p0': delta.abs().toStringAsFixed(0)}),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w800,
                     color: good ? AppColors.success : AppColors.error,
                   ),
@@ -467,7 +467,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
               Text(
                 cat.title,
                 style: TextStyle(
-                  fontSize: 21,
+                  fontSize: FontScale.emphasisSmall,
                   fontWeight: FontWeight.w800,
                   height: 1.25,
                   color: context.picposText,
@@ -478,7 +478,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                 Text(
                   desc,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     fontWeight: FontWeight.w600,
                     color: context.picposMuted,
                   ),
@@ -573,7 +573,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                         Text(
                           r.title,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: FontScale.compat135,
                             fontWeight: FontWeight.w800,
                             height: 1.4,
                             color: context.picposText,
@@ -583,7 +583,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                         Text(
                           r.subtitle,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             fontWeight: FontWeight.w600,
                             height: 1.6,
                             color: context.picposMuted,
@@ -639,7 +639,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                           child: Text(
                             s.title,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               fontWeight: FontWeight.w700,
                               color: context.picposMuted,
                             ),
@@ -649,7 +649,7 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
                         Text(
                           '+$rest',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             fontWeight: FontWeight.w800,
                             color: context.picposBrandInk,
                           ),

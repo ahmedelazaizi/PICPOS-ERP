@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design_system/spacing.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../domain/analytics/ratio_engine.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -74,7 +75,7 @@ class FinancialRiskPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = buildFinRiskSummary(ratios);
-    final muted = TextStyle(fontSize: 11.5, color: context.picposMuted);
+    final muted = TextStyle(fontSize: FontScale.compat115, color: context.picposMuted);
     final allUnknown = s.totalCount == 0 || s.unknownCount == s.totalCount;
 
     return Container(
@@ -94,7 +95,7 @@ class FinancialRiskPanel extends StatelessWidget {
             Text(
               tr('ملخص المخاطر'),
               style: TextStyle(
-                fontSize: 15,
+                fontSize: FontScale.bodyLarge,
                 fontWeight: FontWeight.bold,
                 color: context.picposText,
               ),
@@ -126,7 +127,7 @@ class FinancialRiskPanel extends StatelessWidget {
                 tr('لا توجد نسب في حالة تحذير أو خطر'),
                 key: const ValueKey('risk-none'),
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   color: finStatusColor(context, RatioStatus.good),
                 ),
               )
@@ -134,7 +135,7 @@ class FinancialRiskPanel extends StatelessWidget {
               Text(
                 tr('أسوأ النسب'),
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   fontWeight: FontWeight.bold,
                   color: context.picposText,
                 ),
@@ -178,7 +179,7 @@ class _GroupChip extends StatelessWidget {
         children: [
           Text(
             finGroupLabel(g),
-            style: TextStyle(fontSize: 12, color: context.picposText),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposText),
           ),
           const SizedBox(width: Spacing.sm),
           _Count(
@@ -214,7 +215,7 @@ class _Count extends StatelessWidget {
       '$n ${finStatusLabel(status)}',
       key: ValueKey(keyName),
       style: TextStyle(
-        fontSize: 11.5,
+        fontSize: FontScale.compat115,
         fontWeight: n == 0 ? FontWeight.normal : FontWeight.bold,
         color: color,
       ),
@@ -239,7 +240,7 @@ class _WorstItem extends StatelessWidget {
             width: 22,
             child: Text(
               '$rank',
-              style: TextStyle(fontSize: 12, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
             ),
           ),
           Expanded(
@@ -249,14 +250,14 @@ class _WorstItem extends StatelessWidget {
                 Text(
                   '${ratio.labelText} · ${finRatioValue(ratio.value, ratio.unit)}',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     fontWeight: FontWeight.w600,
                     color: context.picposText,
                   ),
                 ),
                 Text(
                   ratio.interpretationText,
-                  style: TextStyle(fontSize: 11.5, color: context.picposMuted),
+                  style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted),
                 ),
               ],
             ),

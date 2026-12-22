@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -254,7 +255,7 @@ class _UserBranchPermissionsScreenState
         action: OutlinedButton.icon(
           key: const Key('ubp-retry'),
           onPressed: _refresh,
-          icon: const Icon(Icons.refresh_rounded, size: 16),
+          icon: const Icon(Icons.refresh_rounded, size: IconScale.small),
           label: Text(tr('إعادة المحاولة')),
         ),
       ),
@@ -300,7 +301,7 @@ class _UserBranchPermissionsScreenState
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(
               tr('منح «كل الفروع» تسري على كل فروع المستخدم، والمنع يغلب المنح.'),
-              style: TextStyle(fontSize: 12, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
             ),
           ),
         _filters(),
@@ -376,7 +377,7 @@ class _UserBranchPermissionsScreenState
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(tr('مجموعة المستخدم في هذا الفرع'),
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: FontScale.compat125)),
           SizedBox(
             width: 220,
             child: DropdownButtonFormField<int?>(
@@ -403,7 +404,7 @@ class _UserBranchPermissionsScreenState
           OutlinedButton.icon(
             key: const Key('ubp-effective-btn'),
             onPressed: live ? () => _showEffective(branchId, branchName) : null,
-            icon: const Icon(Icons.fact_check_outlined, size: 16),
+            icon: const Icon(Icons.fact_check_outlined, size: IconScale.small),
             label: Text(tr('الصلاحية الفعلية')),
           ),
           if (snap.access.length > 1)
@@ -413,7 +414,7 @@ class _UserBranchPermissionsScreenState
                   ? () => _copy(branchId, snap,
                       {for (final b in ref.read(ubpBranchOptionsProvider).value ?? const <BranchOption>[]) b.id: b.name})
                   : null,
-              icon: const Icon(Icons.copy_all_rounded, size: 16),
+              icon: const Icon(Icons.copy_all_rounded, size: IconScale.small),
               label: Text(tr('نسخ صلاحيات إلى فرع آخر')),
             ),
         ],
@@ -433,7 +434,7 @@ class _UserBranchPermissionsScreenState
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
               isDense: true,
-              prefixIcon: const Icon(Icons.search, size: 18),
+              prefixIcon: const Icon(Icons.search, size: IconScale.action),
               hintText: tr('ابحث باسم الصلاحية أو كودها'),
               border:
                   OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

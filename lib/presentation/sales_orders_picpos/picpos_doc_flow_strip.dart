@@ -2,6 +2,7 @@
 // يظهر في طلب البيع **فقط حين يوجد مصدر** (المسارُ مرجعٌ لا يُفرَض: R2:51).
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../invoice_form_picpos/picpos_invoice_density.dart';
@@ -107,7 +108,7 @@ class PicPosDocFlowStrip extends StatelessWidget {
       Directionality.of(context) == TextDirection.rtl
           ? Icons.arrow_back
           : Icons.arrow_forward,
-      size: 16,
+      size: IconScale.small,
       color: context.picposMuted,
     );
     return Wrap(

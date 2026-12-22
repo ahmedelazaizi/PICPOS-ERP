@@ -9,6 +9,7 @@
 // كما هو، ولا يصير للشاشة مصدرا حقيقةٍ للتبويب المفتوح.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import 'picpos_surface.dart';
 
@@ -74,13 +75,13 @@ class PicPosReportTabs extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (t.icon != null) ...[
-              Icon(t.icon, size: 16, color: fg),
+              Icon(t.icon, size: IconScale.small, color: fg),
               const SizedBox(width: 8),
             ],
             Text(
               t.label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: on ? FontWeight.w800 : FontWeight.w700,
                 color: fg,
               ),
@@ -99,7 +100,7 @@ class PicPosReportTabs extends StatelessWidget {
                 child: Text(
                   t.badge!,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: fg,
                   ),

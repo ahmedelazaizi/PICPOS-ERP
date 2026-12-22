@@ -4,6 +4,7 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_danger_confirm.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_colors.dart';
@@ -37,7 +38,7 @@ class BackupRestoreWidget extends ConsumerWidget {
             child:  Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(PhosphorIconsBold.download, size: 16),
+                const Icon(PhosphorIconsBold.download, size: IconScale.small),
                 const SizedBox(width: 4),
                 Text(tr('نسخ')),
               ],
@@ -59,7 +60,7 @@ class BackupRestoreWidget extends ConsumerWidget {
             child:  Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(PhosphorIconsBold.upload, size: 16),
+                const Icon(PhosphorIconsBold.upload, size: IconScale.small),
                 const SizedBox(width: 4),
                 Text(tr('استعادة')),
               ],

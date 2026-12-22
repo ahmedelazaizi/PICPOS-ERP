@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:picpos_erp/core/utils/friendly_error.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../data/providers/providers.dart';
 import 'treasury_movements_list_picpos.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -202,13 +203,13 @@ class _SafesPaneState extends State<_SafesPane> {
               children: [
                  Text(
                   tr('الصناديق'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w800),
                 ),
                 const Spacer(),
                 Text(
                   tr('{p0} صندوق', {'p0': visible.length}),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: context.picposMuted,
                   ),

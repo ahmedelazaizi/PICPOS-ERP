@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/business_profile_provider.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../screens/developer_tools_screen.dart'
     show DeveloperPasswordGate, DeveloperToolsPanels;
@@ -51,10 +52,10 @@ class _DeveloperToolsPicposScreenState
         decoration: InputDecoration(
           isDense: true,
           hintText: tr('بحث في الأدوات...'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           suffixIcon: _query.isNotEmpty
               ? IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 14),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _query = '');

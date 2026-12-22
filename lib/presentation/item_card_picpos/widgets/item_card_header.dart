@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../domain/models/item_card_data.dart';
@@ -80,7 +81,7 @@ class ItemCardHeader extends ConsumerWidget {
                 Text(trData(p.name), style: Theme.of(context).textTheme.titleLarge),
                 if ((data.nameEn ?? '').isNotEmpty)
                   Text(data.nameEn!, style: TextStyle(color: muted)),
-                Text(meta, style: TextStyle(color: muted, fontSize: 12.5)),
+                Text(meta, style: TextStyle(color: muted, fontSize: FontScale.compat125)),
               ],
             ),
           ),

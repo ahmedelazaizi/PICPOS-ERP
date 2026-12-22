@@ -13,6 +13,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/quick_sale_policy_providers.dart';
 import '../../../domain/models/quick_sale_policy.dart';
@@ -170,7 +171,7 @@ class ShiftVarianceHint extends ConsumerWidget {
             needsApproval
                 ? PhosphorIconsBold.shieldWarning
                 : PhosphorIconsBold.warning,
-            size: 16,
+            size: IconScale.small,
             color: color,
           ),
           label: Text(
@@ -194,7 +195,7 @@ class ShiftVarianceHint extends ConsumerWidget {
         Text(
           tr('أي فرق يُغلق ويُرحَّل له قيد تسوية تلقائي — فوق الحد يلزم سبب، وفوق الحد الحرج موافقة مدير'),
           key: const ValueKey('shiftVarianceNote'),
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
@@ -281,7 +282,7 @@ class _FingerprintSettingsWidgetState
       title:  Text(tr('أجهزة الحضور والبصمة')),
       subtitle:  Text(
         tr('اضغط لإعداد جهاز البصمة'),
-        style: TextStyle(color: context.picposMuted, fontSize: 12),
+        style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
       ),
       initiallyExpanded: _isExpanded,
       onExpansionChanged: (v) => setState(() => _isExpanded = v),
@@ -388,14 +389,14 @@ class _FingerprintSettingsWidgetState
                         color: _isStatusError
                             ? AppColors.error
                             : AppColors.success,
-                        size: 20,
+                        size: IconScale.medium,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _statusMessage ?? tr('آخر ترحيل: {_lastSyncCount} سجل', {'_lastSyncCount': _lastSyncCount}),
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             color: _isStatusError
                                 ? AppColors.error
                                 : AppColors.success,
@@ -443,8 +444,8 @@ class _ActionButton extends StatelessWidget {
                 color: Colors.white,
               ),
             )
-          : Icon(icon, size: 16),
-      label: Text(label, style: const TextStyle(fontSize: 12)),
+          : Icon(icon, size: IconScale.small),
+      label: Text(label, style: const TextStyle(fontSize: FontScale.caption)),
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
         foregroundColor: Colors.white,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../domain/stock_level.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
@@ -44,7 +45,7 @@ class FactGrid extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(color: muted, fontSize: 12)),
+                Text(label, style: TextStyle(color: muted, fontSize: FontScale.caption)),
                 const SizedBox(height: 2),
                 Text(
                   value.isEmpty ? '—' : value,

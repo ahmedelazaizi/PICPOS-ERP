@@ -174,7 +174,7 @@ extension _QuotationCards on _QuotationFormPicposState {
                       TextButton.icon(
                         key: const Key('q_change_warehouse'),
                         onPressed: _changeWarehouse,
-                        icon: const Icon(Icons.lock_outline, size: 14),
+                        icon: const Icon(Icons.lock_outline, size: IconScale.compact),
                         label: Text(tr('تغيير المخزن'),
                             style: TextStyle(fontSize: d.fieldLabel)),
                       ),

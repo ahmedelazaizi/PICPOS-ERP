@@ -2,6 +2,7 @@
 // طلب البيع وعرض السعر. بلا قاعدةٍ ولا حفظ.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/navigation/dirty_screens_registry.dart';
 import '../../core/theme/app_colors.dart';
@@ -266,7 +267,7 @@ Future<void> showPicPosDocPreview(
                   '${tr('الإجمالي')}: $currencyCode '
                   '${m(totals.grandTotal)}',
                   style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w800),
+                      fontSize: FontScale.bodyLarge, fontWeight: FontWeight.w800),
                 ),
                 if (notes.trim().isNotEmpty) ...[
                   const SizedBox(height: 8),

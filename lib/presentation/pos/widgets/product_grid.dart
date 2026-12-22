@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../../core/config/pos_layout_policy.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../providers/pos_controller.dart';
@@ -45,7 +46,7 @@ Widget buildPosGridToggleActionButton({required VoidCallback onToggle}) {
                 color: AppColors.primary.withValues(alpha: 0.2), width: 1),
           ),
           child: const Icon(PhosphorIconsBold.caretDoubleLeft,
-              color: AppColors.primary, size: 20),
+              color: AppColors.primary, size: IconScale.medium),
         ),
       ),
     ),
@@ -255,20 +256,20 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
                 const Icon(
                   PhosphorIconsBold.arrowsOutCardinal,
                   color: AppColors.warning,
-                  size: 18,
+                  size: IconScale.action,
                 ),
                 const SizedBox(width: 8),
                  Expanded(
                   child: Text(
                     tr('اسحب المنتجات لإعادة ترتيبها في أي مكان'),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.bold),
                   ),
                 ),
                 TextButton.icon(
-                  icon: const Icon(PhosphorIconsBold.check, size: 16),
+                  icon: const Icon(PhosphorIconsBold.check, size: IconScale.small),
                   label:  Text(
                     tr('حفظ الترتيب'),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                   ),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.success,
@@ -277,8 +278,8 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
                   onPressed: _saveReorder,
                 ),
                 TextButton.icon(
-                  icon: const Icon(PhosphorIconsBold.x, size: 16),
-                  label:  Text(tr('إلغاء'), style: const TextStyle(fontSize: 12)),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
+                  label:  Text(tr('إلغاء'), style: const TextStyle(fontSize: FontScale.caption)),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.error,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -350,14 +351,14 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
                     controller: _searchController,
                     onChanged: controller.setSearchQuery,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       fontWeight: FontWeight.bold,
                     ),
                     decoration: InputDecoration(
                       hintText: tr('بحث عن منتج...'),
                       hintStyle: TextStyle(
                         color: context.picposMuted.withValues(alpha: 0.7),
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                       ),
                       prefixIcon: const Icon(
                         PhosphorIconsBold.magnifyingGlass,
@@ -371,7 +372,7 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
                           ? IconButton(
                               icon: const Icon(
                                 PhosphorIconsBold.xCircle,
-                                size: 20,
+                                size: IconScale.medium,
                               ),
                               onPressed: _clearSearch,
                             )
@@ -439,7 +440,7 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: color.withValues(alpha: 0.2), width: 1),
           ),
-          child: Icon(icon, color: color, size: 20),
+          child: Icon(icon, color: color, size: IconScale.medium),
         ),
       ),
     );
@@ -659,7 +660,7 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
                                 '${index + 1}',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),

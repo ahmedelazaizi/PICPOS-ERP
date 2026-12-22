@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -85,7 +86,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
               ? () => _act((u) => db.recomputePayrollRun(run.id, userId: u),
                   done: tr('أعيد احتساب المسير'))
               : null,
-          icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 16),
+          icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.small),
           label: Text(tr('إعادة الاحتساب')),
         ),
       ],
@@ -95,7 +96,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
           onPressed: canEdit && !_busy
               ? () => _act((u) => db.reviewPayrollRun(run.id, userId: u))
               : null,
-          icon: const Icon(PhosphorIconsBold.checkSquare, size: 16),
+          icon: const Icon(PhosphorIconsBold.checkSquare, size: IconScale.small),
           label: Text(tr('تمت المراجعة')),
         ),
         TextButton.icon(
@@ -107,7 +108,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
                 }
               : null,
           icon: Icon(PhosphorIconsBold.trash,
-              size: 16, color: AppColors.statusError(context)),
+              size: IconScale.small, color: AppColors.statusError(context)),
           label: Text(tr('حذف المسودة')),
         ),
       ],
@@ -117,7 +118,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
           onPressed: canApprove && !_busy
               ? () => _act((u) => db.approvePayrollRun(run.id, userId: u))
               : null,
-          icon: const Icon(PhosphorIconsBold.sealCheck, size: 16),
+          icon: const Icon(PhosphorIconsBold.sealCheck, size: IconScale.small),
           label: Text(tr('اعتماد')),
         ),
       ],
@@ -128,7 +129,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
           onPressed: canEdit && !_busy
               ? () => _act((u) => db.reopenPayrollRun(run.id, userId: u))
               : null,
-          icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: 16),
+          icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.small),
           label: Text(tr('إعادة للمسودة')),
         ),
       if (!legacy && s == PayrollRunStatus.approved)
@@ -138,7 +139,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
               ? () => _act((u) => db.postPayrollRun(run.id, userId: u),
                   done: tr('رُحّل المسير بقيد واحد'))
               : null,
-          icon: const Icon(PhosphorIconsBold.bookOpenText, size: 16),
+          icon: const Icon(PhosphorIconsBold.bookOpenText, size: IconScale.small),
           label: Text(tr('ترحيل القيد')),
         ),
       if (!legacy && s == PayrollRunStatus.posted) ...[
@@ -152,7 +153,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
                   if (ok == true) refreshPayroll(ref);
                 }
               : null,
-          icon: const Icon(PhosphorIconsBold.handCoins, size: 16),
+          icon: const Icon(PhosphorIconsBold.handCoins, size: IconScale.small),
           label: Text(tr('صرف الرواتب')),
         ),
         if (run.paid <= 0)
@@ -170,7 +171,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
                   }
                 : null,
             icon: Icon(PhosphorIconsBold.arrowCounterClockwise,
-                size: 16, color: AppColors.statusError(context)),
+                size: IconScale.small, color: AppColors.statusError(context)),
             label: Text(tr('عكس المسير')),
           ),
       ],
@@ -178,7 +179,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
         key: const Key('payroll_print_all'),
         onPressed:
             lines.isEmpty ? null : () => printPayslips(context, ref, run, lines),
-        icon: const Icon(PhosphorIconsBold.printer, size: 16),
+        icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
         label: Text(tr('طباعة القسائم')),
       ),
       OutlinedButton.icon(
@@ -186,7 +187,7 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
         onPressed: lines.isEmpty
             ? null
             : () => exportPayrollRegister(context, ref, run),
-        icon: const Icon(PhosphorIconsBold.microsoftExcelLogo, size: 16),
+        icon: const Icon(PhosphorIconsBold.microsoftExcelLogo, size: IconScale.small),
         label: Text(tr('تصدير السجل')),
       ),
     ];
@@ -202,10 +203,10 @@ class _PayrollRunScreenState extends ConsumerState<PayrollRunScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(label,
-                  style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                  style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
               Text(value,
                   style: TextStyle(
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       fontWeight: FontWeight.w800,
                       color: color ?? context.picposText,
                       fontFeatures: const [FontFeature.tabularFigures()])),

@@ -38,6 +38,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../providers/screen_prefill.dart';
 import '../../picpos_shell/picpos_data_table.dart';
 import '../../picpos_shell/picpos_hub_kpi.dart';
@@ -317,7 +318,7 @@ class _Message extends StatelessWidget {
               text,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14.5,
+                fontSize: FontScale.compat145,
                 fontWeight: FontWeight.w800,
                 color: context.picposText,
               ),
@@ -327,7 +328,7 @@ class _Message extends StatelessWidget {
               sub,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w600,
                 color: context.picposMuted,
               ),

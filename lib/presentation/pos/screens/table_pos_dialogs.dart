@@ -67,7 +67,7 @@ mixin _TablePosDialogsMixin on ConsumerState<TablePosScreen> {
           title: Row(
             children: [
               const Icon(PhosphorIconsBold.notepad,
-                  color: Color(0xFFF59E0B), size: 20),
+                  color: Color(0xFFF59E0B), size: IconScale.medium),
               const SizedBox(width: 8),
               Text(tr('ملاحظات المطبخ'),
                   style: GoogleFonts.cairo(
@@ -81,18 +81,18 @@ mixin _TablePosDialogsMixin on ConsumerState<TablePosScreen> {
               Text(item.productName,
                   style: GoogleFonts.cairo(
                       color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 12)),
+                      fontSize: FontScale.caption)),
               const SizedBox(height: 12),
               TextField(
                 controller: controller,
                 autofocus: true,
                 maxLines: 3,
-                style: GoogleFonts.cairo(color: Colors.white, fontSize: 13),
+                style: GoogleFonts.cairo(color: Colors.white, fontSize: FontScale.bodySmall),
                 decoration: InputDecoration(
                   hintText: tr('مثال: بدون بصل، سكر زيادة، نص سوى...'),
                   hintStyle: GoogleFonts.cairo(
                       color: Colors.white.withValues(alpha: 0.2),
-                      fontSize: 12),
+                      fontSize: FontScale.caption),
                   filled: true,
                   fillColor: Colors.white.withValues(alpha: 0.05),
                   border: OutlineInputBorder(
@@ -191,7 +191,7 @@ mixin _TablePosDialogsMixin on ConsumerState<TablePosScreen> {
           ),
           child: Text(text,
               style: GoogleFonts.cairo(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   color: Colors.white.withValues(alpha: 0.5))),
         ),
       ),

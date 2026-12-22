@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/providers.dart' show WarehouseLocationNode;
 import '../../../data/providers/stock_read_scope_provider.dart';
@@ -217,7 +218,7 @@ class _LocationRow extends StatelessWidget {
                           tooltip: tr('تعديل'),
                           icon: const Icon(
                             PhosphorIconsBold.pencilSimple,
-                            size: 18,
+                            size: IconScale.action,
                           ),
                           onPressed: onEdit,
                         ),
@@ -227,7 +228,7 @@ class _LocationRow extends StatelessWidget {
                             active
                                 ? PhosphorIconsBold.prohibit
                                 : PhosphorIconsBold.checkCircle,
-                            size: 18,
+                            size: IconScale.action,
                           ),
                           onPressed: onToggle,
                         ),

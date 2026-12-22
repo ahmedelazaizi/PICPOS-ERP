@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/providers.dart';
 import '../../services/db_encryption_actions.dart';
 import '../settings_picpos/widgets/database_encryption_block.dart';
@@ -41,12 +42,12 @@ class LegacyDbKeyBanner extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           children: [
-            const Icon(PhosphorIconsBold.shieldWarning, color: Colors.white, size: 18),
+            const Icon(PhosphorIconsBold.shieldWarning, color: Colors.white, size: IconScale.action),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 tr('قاعدة البيانات مشفّرة بمفتاح قديم مشتق من الجهاز. رحّلها إلى مفتاح عشوائي من الإعدادات ← الأمان ← تشفير قاعدة البيانات.'),
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                style: const TextStyle(color: Colors.white, fontSize: FontScale.caption),
               ),
             ),
           ],

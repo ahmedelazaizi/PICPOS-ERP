@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart' show Category;
 
@@ -59,7 +60,7 @@ class _PicPosCategoryDialogState extends State<_PicPosCategoryDialog> {
                 autofocus: true,
                 decoration:  InputDecoration(
                   hintText: tr('ابحث عن تصنيف...'),
-                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),

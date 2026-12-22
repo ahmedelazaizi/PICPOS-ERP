@@ -33,6 +33,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/asset_disposal_plan.dart';
 import '../../picpos_shell/picpos_content_card.dart';
@@ -236,7 +237,7 @@ class AssetDisposalRequestFormState extends State<AssetDisposalRequestForm> {
                   const SizedBox(height: 8),
                   Text(approveReason,
                       key: const Key('disposal_block_reason'),
-                      style: const TextStyle(fontSize: 12, color: _err)),
+                      style: const TextStyle(fontSize: FontScale.caption, color: _err)),
                 ],
               ],
             ),
@@ -320,7 +321,7 @@ class AssetDisposalRequestFormState extends State<AssetDisposalRequestForm> {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(label,
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: tint)),
+          style: TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.w700, color: tint)),
     );
   }
 
@@ -543,7 +544,7 @@ class AssetDisposalRequestFormState extends State<AssetDisposalRequestForm> {
               Text(
                 tr('{p0} بلا تحصيل — ولا قيدَ نقديّةٍ ولا ذمّة.', {'p0': disposalMethodLabel(_method)}),
                 key: const Key('disposal_no_collection'),
-                style: TextStyle(fontSize: 12, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
               )
             else ...[
               Row(
@@ -593,7 +594,7 @@ class AssetDisposalRequestFormState extends State<AssetDisposalRequestForm> {
         child: Text(
           disposalCollectionLabel(m),
           style: TextStyle(
-            fontSize: 12,
+            fontSize: FontScale.caption,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
             color: selected ? AppColors.primary : null,
           ),
@@ -679,7 +680,7 @@ class _CreditNote extends StatelessWidget {
         child: Text(
           tr('لا خزينة — الآجل يُحمَّل على ذمّة الطرف'),
           key: const Key('disposal_credit_note'),
-          style: TextStyle(fontSize: 12, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
         ),
       );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/arabic_utils.dart';
 import '../../data/providers/providers.dart' show Account;
@@ -85,7 +86,7 @@ class _AccountPickerDialogState extends State<_AccountPickerDialog> {
           decoration: InputDecoration(
             isDense: true,
             hintText: tr('بحث بالاسم أو الرمز...'),
-            prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           ),
         ),
         const SizedBox(height: 10),
@@ -116,20 +117,20 @@ class _AccountPickerDialogState extends State<_AccountPickerDialog> {
                         child: Text(
                           acc.code.isNotEmpty ? acc.code.substring(0, 1) : '?',
                           style: const TextStyle(
-                              fontSize: 11, color: AppColors.primary),
+                              fontSize: FontScale.micro, color: AppColors.primary),
                         ),
                       ),
                       title: Text(
                         '${acc.code} — ${trData(acc.name)}',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: FontScale.bodySmall,
                           fontWeight:
                               level <= 2 ? FontWeight.w800 : FontWeight.normal,
                         ),
                       ),
                       subtitle: Text(
                         _accountTypeLabel(acc.accountType),
-                        style: const TextStyle(fontSize: 11),
+                        style: const TextStyle(fontSize: FontScale.micro),
                       ),
                       onTap: () => Navigator.pop(ctx, acc),
                     );

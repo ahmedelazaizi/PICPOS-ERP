@@ -40,7 +40,7 @@ class _QuickCloseSettingTile extends ConsumerWidget {
       title:  Text(tr('إظهار «إغلاق سريع»')),
       subtitle:  Text(
         tr('إغلاق بلا مصادقة يجعل الفرق صفراً — أطفئه ليمرّ كل إغلاق ببطاقة أو كلمة مرور.'),
-        style: const TextStyle(fontSize: 12),
+        style: const TextStyle(fontSize: FontScale.caption),
       ),
       secondary: const Icon(PhosphorIconsBold.lightning,
           color: AppColors.warning),
@@ -136,7 +136,7 @@ class _PaymentMethodsSettingsCardState
         children: [
            Text(
             tr('الطرقُ المؤشَّرة وحدَها تظهر للكاشير عند إتمام الدفع — والصلاحياتُ تضيّق عليها ولا توسّعها.'),
-            style: TextStyle(fontSize: 13, color: context.picposSecondary),
+            style: TextStyle(fontSize: FontScale.bodySmall, color: context.picposSecondary),
           ),
           const SizedBox(height: 12),
           ..._paymentMethodLabels.entries.map(
@@ -163,12 +163,12 @@ class _PaymentMethodsSettingsCardState
               child: Row(
                 children: [
                   const Icon(PhosphorIconsBold.lightning,
-                      color: AppColors.success, size: 18),
+                      color: AppColors.success, size: IconScale.action),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       tr('طريقةٌ واحدةٌ مؤشَّرة ({p0}) ⇒ «إتمام الدفع» يحفظ مباشرةً بلا حوار.', {'p0': _paymentMethodLabels[fastPath]}),
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: FontScale.caption),
                     ),
                   ),
                 ],

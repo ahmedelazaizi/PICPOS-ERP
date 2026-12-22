@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../app_main_screen.dart' show enforceShiftForUser;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../pos/logic/open_shift_gate.dart';
@@ -231,7 +232,7 @@ class _PicposSwitchUserDialogState
                     isExpanded: true,
                     decoration:  InputDecoration(
                       labelText: tr('المستخدم الجديد'),
-                      prefixIcon: const Icon(PhosphorIconsBold.user, size: 18),
+                      prefixIcon: const Icon(PhosphorIconsBold.user, size: IconScale.action),
                       border: const OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -270,7 +271,7 @@ class _PicposSwitchUserDialogState
                     ],
                     decoration: InputDecoration(
                       labelText: tr('كلمة المرور'),
-                      prefixIcon: const Icon(PhosphorIconsBold.lock, size: 18),
+                      prefixIcon: const Icon(PhosphorIconsBold.lock, size: IconScale.action),
                       border: const OutlineInputBorder(),
                       isDense: true,
                       suffixIcon: IconButton(
@@ -278,7 +279,7 @@ class _PicposSwitchUserDialogState
                           _obscure
                               ? PhosphorIconsBold.eye
                               : PhosphorIconsBold.eyeSlash,
-                          size: 16,
+                          size: IconScale.small,
                         ),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
@@ -289,13 +290,13 @@ class _PicposSwitchUserDialogState
                     Row(
                       children: [
                         const Icon(PhosphorIconsBold.warningCircle,
-                            size: 14, color: AppColors.error),
+                            size: IconScale.compact, color: AppColors.error),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             _error!,
                             style: const TextStyle(
-                                color: AppColors.error, fontSize: 12),
+                                color: AppColors.error, fontSize: FontScale.caption),
                           ),
                         ),
                       ],
@@ -319,7 +320,7 @@ class _PicposSwitchUserDialogState
                     height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(PhosphorIconsBold.signIn, size: 16),
+                : const Icon(PhosphorIconsBold.signIn, size: IconScale.small),
             label:  Text(tr('تحويل')),
           ),
         ],

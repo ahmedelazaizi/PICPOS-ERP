@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
@@ -40,7 +41,7 @@ class NotificationPanel extends ConsumerWidget {
                   Text(
                     tr('الإشعارات'),
                     style: GoogleFonts.cairo(
-                      fontSize: 18,
+                      fontSize: FontScale.section,
                       fontWeight: FontWeight.bold,
                       color: context.picposText,
                     ),
@@ -56,17 +57,17 @@ class NotificationPanel extends ConsumerWidget {
                         ref.read(notificationProvider).markAllAsRead(authUser.id);
                       }
                     },
-                    icon: const Icon(PhosphorIconsRegular.checks, size: 16),
+                    icon: const Icon(PhosphorIconsRegular.checks, size: IconScale.small),
                     label: Text(
                       tr('تحديد الكل كمقروء'),
-                      style: GoogleFonts.cairo(fontSize: 12),
+                      style: GoogleFonts.cairo(fontSize: FontScale.caption),
                     ),
                     style: TextButton.styleFrom(
                       foregroundColor: _brand(context),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(PhosphorIconsRegular.x, size: 20),
+                    icon: const Icon(PhosphorIconsRegular.x, size: IconScale.medium),
                     onPressed: () => Navigator.of(context).pop(),
                     tooltip: tr('إغلاق'),
                   ),
@@ -125,7 +126,7 @@ class NotificationPanel extends ConsumerWidget {
           Text(
             tr('لا توجد إشعارات جديدة'),
             style: GoogleFonts.cairo(
-              fontSize: 16,
+              fontSize: FontScale.title,
               color: context.picposMuted,
             ),
           ),
@@ -201,7 +202,7 @@ class _NotificationTile extends StatelessWidget {
                 color: iconColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(iconData, color: iconInk, size: 20),
+              child: Icon(iconData, color: iconInk, size: IconScale.medium),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -217,7 +218,7 @@ class _NotificationTile extends StatelessWidget {
                           style: GoogleFonts.cairo(
                             fontWeight: isRead ? FontWeight.normal : FontWeight.bold,
                             color: context.picposText,
-                            fontSize: 14,
+                            fontSize: FontScale.body,
                           ),
                         ),
                       ),
@@ -237,7 +238,7 @@ class _NotificationTile extends StatelessWidget {
                     notification.body as String,
                     style: GoogleFonts.cairo(
                       color: context.picposSecondary,
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       height: 1.4,
                     ),
                   ),
@@ -246,7 +247,7 @@ class _NotificationTile extends StatelessWidget {
                     _formatTimeAgo(notification.createdAt as DateTime),
                     style: GoogleFonts.cairo(
                       color: mutedInk,
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                     ),
                   ),
                 ],

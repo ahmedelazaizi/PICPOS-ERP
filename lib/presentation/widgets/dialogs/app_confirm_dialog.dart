@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
@@ -48,7 +49,7 @@ class AppConfirmDialog extends StatelessWidget {
         ),
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.section),
           textAlign: TextAlign.center,
         ),
         content: Column(
@@ -56,7 +57,7 @@ class AppConfirmDialog extends StatelessWidget {
           children: [
             Text(
               message,
-              style: TextStyle(color: context.picposSecondary, fontSize: 14),
+              style: TextStyle(color: context.picposSecondary, fontSize: FontScale.body),
               textAlign: TextAlign.center,
             ),
             if (customContent != null) ...[

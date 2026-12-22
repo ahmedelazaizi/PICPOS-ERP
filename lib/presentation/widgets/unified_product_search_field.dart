@@ -4,6 +4,7 @@ import 'package:picpos_api_client/picpos_api_client.dart'
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import 'unified_search_barcode_hook.dart';
 
@@ -192,7 +193,7 @@ class _UnifiedProductSearchFieldState<T extends Object>
                   isDense: true,
                   hintText: widget.hintText ?? tr('امسح الباركود أو اكتب اسم الصنف…'),
                   prefixIcon:
-                      const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                      const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                 ),
             onSubmitted: (_) => _submit(onFieldSubmitted),
           ),
@@ -235,7 +236,7 @@ class _UnifiedProductSearchFieldState<T extends Object>
         IconButton(
           tooltip: tr('بحث متقدم'),
           onPressed: widget.onAdvancedSearch,
-          icon: const Icon(PhosphorIconsBold.funnel, size: 18),
+          icon: const Icon(PhosphorIconsBold.funnel, size: IconScale.action),
         ),
       ],
     );
@@ -263,7 +264,7 @@ class _OptionRow<T extends Object> extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.all(14),
         child: Text(tr('لا توجد نتائج'),
-            style: TextStyle(color: theme.hintColor, fontSize: 12.5)),
+            style: TextStyle(color: theme.hintColor, fontSize: FontScale.compat125)),
       );
     }
     if (highlighted) {
@@ -291,24 +292,24 @@ class _OptionRow<T extends Object> extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w700)),
+                          fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700)),
                   if (barcodes != null && barcodes.isNotEmpty)
                     Text(barcodes.first,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style:
-                            TextStyle(fontSize: 11, color: theme.hintColor)),
+                            TextStyle(fontSize: FontScale.micro, color: theme.hintColor)),
                 ],
               ),
             ),
             if (price != null)
               Text(price.toStringAsFixed(AppConstants.decimalPlaces),
                   style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      fontSize: FontScale.compat125, fontWeight: FontWeight.w700)),
             if (stock != null) ...[
               const SizedBox(width: 12),
               Text('${tr('المخزون')}: ${stock.toStringAsFixed(stock == stock.roundToDouble() ? 0 : 2)}',
-                  style: TextStyle(fontSize: 11, color: theme.hintColor)),
+                  style: TextStyle(fontSize: FontScale.micro, color: theme.hintColor)),
             ],
           ],
         ),

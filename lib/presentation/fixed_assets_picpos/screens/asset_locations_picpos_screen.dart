@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -317,18 +318,18 @@ class _RenameLocationDialogState extends State<_RenameLocationDialog> {
           const SizedBox(height: 10),
           if (plan.error != null)
             Text(plan.error!,
-                style: const TextStyle(fontSize: 12, color: _err))
+                style: const TextStyle(fontSize: FontScale.caption, color: _err))
           else if (plan.isMerge)
             // 🔴 **الدمجُ يُقال قبل وقوعه** — وهو لا يُفَكّ بعدها.
             Text(
               tr('الاسمُ قائمٌ سلفاً: سيُدمَج {p0} أصلاً مع {p1} هناك — ولا سبيلَ لفصلهما بعدها إلّا بإعادة تسميةِ كلِّ أصلٍ على حدة.', {'p0': _ar(plan.assetIds.length), 'p1': _ar(plan.mergesInto)}),
-              style: const TextStyle(fontSize: 12, color: _warn),
+              style: const TextStyle(fontSize: FontScale.caption, color: _warn),
             )
           else
             Text(
               tr('سيُكتَب الاسمُ على {p0} أصلاً.', {'p0': _ar(plan.assetIds.length)}),
               style: TextStyle(
-                  fontSize: 12, color: context.picposMuted),
+                  fontSize: FontScale.caption, color: context.picposMuted),
             ),
       ],
       primaryAction: PicPosDialogAction(

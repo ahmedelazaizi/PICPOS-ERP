@@ -34,6 +34,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../data/database/database.dart' as db;
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/cycle_count_repository.dart';
@@ -177,7 +178,7 @@ class _CycleCountPicposScreenState extends ConsumerState<CycleCountPicposScreen>
           if (task.status == 'pending')
             FilledButton.icon(
               onPressed: () async { await repo.startCycleCountTask(task.id); notifier.refresh(); },
-              icon: const Icon(Icons.play_arrow, size: 18),
+              icon: const Icon(Icons.play_arrow, size: IconScale.action),
               label:  Text(tr('بدء')),
             ),
           if (task.status == 'in_progress')
@@ -224,7 +225,7 @@ class _CycleCountPicposScreenState extends ConsumerState<CycleCountPicposScreen>
                   ? const SizedBox(
                       width: 18, height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.check, size: 18),
+                  : const Icon(Icons.check, size: IconScale.action),
               label:  Text(tr('إكمال')),
               style: FilledButton.styleFrom(backgroundColor: Colors.green),
             ),

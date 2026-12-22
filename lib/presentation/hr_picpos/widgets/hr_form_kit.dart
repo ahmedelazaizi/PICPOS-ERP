@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../hr_labels.dart';
@@ -53,12 +54,12 @@ class HrSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 if (icon != null) ...[
-                  Icon(icon, size: 16, color: context.picposBrandInk),
+                  Icon(icon, size: IconScale.small, color: context.picposBrandInk),
                   const SizedBox(width: 6),
                 ],
                 Text(title,
                     style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: FontScale.compat145,
                         fontWeight: FontWeight.w800,
                         color: context.picposText)),
               ]),
@@ -130,7 +131,7 @@ class HrLabeled extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-              fontSize: 11.5,
+              fontSize: FontScale.compat115,
               fontWeight: FontWeight.w700,
               color: context.picposMuted),
         ),
@@ -182,7 +183,7 @@ class HrTextField extends StatelessWidget {
             ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
             : null,
         style: TextStyle(
-          fontSize: 13.5,
+          fontSize: FontScale.compat135,
           fontWeight: FontWeight.w600,
           color: context.picposText,
           fontFeatures: number ? const [FontFeature.tabularFigures()] : null,
@@ -239,10 +240,10 @@ class HrDateField extends StatelessWidget {
             hintText: tr('اختر تاريخاً'),
             suffixIcon: value == null
                 ? Icon(PhosphorIconsBold.calendarBlank,
-                    size: 16, color: context.picposMuted)
+                    size: IconScale.small, color: context.picposMuted)
                 : IconButton(
                     tooltip: tr('مسح'),
-                    iconSize: 16,
+                    iconSize: IconScale.small,
                     onPressed: () => onChanged(null),
                     icon: const Icon(PhosphorIconsBold.x),
                   ),
@@ -250,7 +251,7 @@ class HrDateField extends StatelessWidget {
           child: Text(
             value == null ? '' : hrDate(value),
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: FontScale.compat135,
               fontWeight: FontWeight.w700,
               color: warning ?? context.picposText,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -298,7 +299,7 @@ class HrDropdown<T> extends StatelessWidget {
         isDense: true,
         decoration: const InputDecoration(isDense: true),
         style: TextStyle(
-            fontSize: 13.5,
+            fontSize: FontScale.compat135,
             fontWeight: FontWeight.w600,
             color: context.picposText),
         items: [
@@ -334,7 +335,7 @@ class HrPill extends StatelessWidget {
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null)
-          Icon(icon, size: 12, color: color)
+          Icon(icon, size: IconScale.micro, color: color)
         else
           Container(
             width: 6,
@@ -344,7 +345,7 @@ class HrPill extends StatelessWidget {
         const SizedBox(width: 5),
         Text(label,
             style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+                fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: color)),
       ]),
     );
   }
@@ -370,12 +371,12 @@ class HrInfoLine extends StatelessWidget {
         Icon(icon, size: 15, color: context.picposMuted),
         const SizedBox(width: 6),
         Text('$label: ',
-            style: TextStyle(fontSize: 12, color: context.picposMuted)),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
         Expanded(
           child: Text(value,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   fontWeight: FontWeight.w700,
                   color: context.picposText)),
         ),

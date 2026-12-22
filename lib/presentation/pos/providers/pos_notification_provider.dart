@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:picpos_erp/core/design_system/type_scale.dart';
+
 /// A single POS notification entry
 class PosNotification {
   final String message;
@@ -182,14 +184,14 @@ class _PosToastWidgetState extends State<_PosToastWidget>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, color: Colors.white, size: 20),
+                  Icon(icon, color: Colors.white, size: IconScale.medium),
                   const SizedBox(width: 10),
                   Flexible(
                     child: Text(
                       widget.message,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w600,
                       ),
                       maxLines: 2,

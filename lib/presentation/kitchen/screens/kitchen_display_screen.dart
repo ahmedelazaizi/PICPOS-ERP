@@ -8,6 +8,7 @@ import 'package:picpos_erp/core/design_system/typography.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/kitchen_repository.dart';
@@ -30,7 +31,7 @@ Widget buildKitchenManageActionButton({
   final child = outlined
       ? OutlinedButton.icon(
           onPressed: onPressed,
-          icon: Icon(icon, size: 18),
+          icon: Icon(icon, size: IconScale.action),
           label: Text(label),
           style: OutlinedButton.styleFrom(
             foregroundColor: color,
@@ -39,7 +40,7 @@ Widget buildKitchenManageActionButton({
         )
       : ElevatedButton.icon(
           onPressed: onPressed,
-          icon: Icon(icon, size: 18),
+          icon: Icon(icon, size: IconScale.action),
           label: Text(label),
           style: ElevatedButton.styleFrom(
             backgroundColor: color,
@@ -250,7 +251,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
               '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}',
               style: const TextStyle(
                 color: Colors.white38,
-                fontSize: 16,
+                fontSize: FontScale.title,
                 fontFamily: AppTypography.mono,
               ),
             ),
@@ -276,11 +277,11 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.bold,
-              fontSize: 16,
+              fontSize: FontScale.title,
             ),
           ),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: color, fontSize: 12)),
+          Text(label, style: TextStyle(color: color, fontSize: FontScale.caption)),
         ],
       ),
     );
@@ -445,7 +446,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontSize: FontScale.title,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -468,7 +469,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                               ? AppColors.error
                               : Colors.white,
                           fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                         ),
                       ),
                     ),
@@ -504,7 +505,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                                     tr('~{p0} د', {'p0': snap.data}),
                                     style: const TextStyle(
                                       color: AppColors.info,
-                                      fontSize: 11,
+                                      fontSize: FontScale.micro,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -524,7 +525,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                       const Icon(
                         PhosphorIconsBold.mapPin,
                         color: Colors.white70,
-                        size: 14,
+                        size: IconScale.compact,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -532,7 +533,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                           order.customerName!,
                           style: const TextStyle(
                             color: Colors.white70,
-                            fontSize: 13,
+                            fontSize: FontScale.bodySmall,
                             fontWeight: FontWeight.w600,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -551,7 +552,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                           order.station,
                           style: const TextStyle(
                             color: Colors.white60,
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                           ),
                         ),
                       ),
@@ -672,7 +673,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                       item.notes!,
                       style: TextStyle(
                         color: AppColors.warning.withValues(alpha: 0.8),
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontStyle: FontStyle.italic,
                       ),
                     ),
@@ -683,7 +684,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
               const Icon(
                 PhosphorIconsBold.check,
                 color: AppColors.success,
-                size: 16,
+                size: IconScale.small,
               ),
           ],
         ),

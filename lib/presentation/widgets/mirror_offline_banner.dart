@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/mirror_connectivity.dart';
 import '../../services/mirror_state.dart';
@@ -96,7 +97,7 @@ class _MirrorOfflineBannerState extends State<MirrorOfflineBanner> {
                       const Icon(
                         PhosphorIconsBold.wifiSlash,
                         color: Colors.white,
-                        size: 16,
+                        size: IconScale.small,
                       ),
                       const SizedBox(width: 8),
                       Flexible(
@@ -104,7 +105,7 @@ class _MirrorOfflineBannerState extends State<MirrorOfflineBanner> {
                           tr('فقد الاتصال بالسيرفر الرئيسي — المرآة للقراءة فقط حتى يعود الاتصال.'),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             fontWeight: FontWeight.w600,
                           ),
                           textAlign: TextAlign.center,

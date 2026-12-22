@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import 'picpos_date_range_dialog.dart';
 export 'picpos_date_range_dialog.dart' show showPicposDateRangePicker;
@@ -62,7 +63,7 @@ class ReportKpiCard extends StatelessWidget {
               color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: color, size: 18),
+            child: Icon(icon, color: color, size: IconScale.action),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -74,7 +75,7 @@ class ReportKpiCard extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: Theme.of(context).textTheme.bodySmall?.color,
                     fontWeight: FontWeight.w500,
                   ),
@@ -90,7 +91,7 @@ class ReportKpiCard extends StatelessWidget {
                         child: Text(
                           value,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: FontScale.bodyLarge,
                             color: color,
                             fontWeight: FontWeight.bold,
                             height: 1.1,
@@ -112,7 +113,7 @@ class ReportKpiCard extends StatelessWidget {
                     child: Text(
                       subtitle!,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: color.withValues(alpha: 0.7),
                         height: 1.15,
                       ),
@@ -146,7 +147,7 @@ class ReportKpiCard extends StatelessWidget {
           Text(
             arrow,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               color: badgeColor,
               fontWeight: FontWeight.bold,
             ),
@@ -155,7 +156,7 @@ class ReportKpiCard extends StatelessWidget {
           Text(
             '$displayPercent%',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               color: badgeColor,
               fontWeight: FontWeight.w600,
             ),
@@ -220,7 +221,7 @@ class DateRangeFilter extends StatelessWidget {
         children: [
           const Icon(
             PhosphorIconsBold.calendar,
-            size: 20,
+            size: IconScale.medium,
             color: AppColors.primary,
           ),
           const SizedBox(width: 12),
@@ -255,12 +256,12 @@ class DateRangeFilter extends StatelessWidget {
                   Text(
                     rangeText,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(PhosphorIconsBold.caretDown, size: 14),
+                  const Icon(PhosphorIconsBold.caretDown, size: IconScale.compact),
                 ],
               ),
             ),
@@ -366,7 +367,7 @@ class DateRangeFilter extends StatelessWidget {
       labelStyle: TextStyle(
         color: isSelected ? AppColors.primary : context.picposText,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-        fontSize: 13,
+        fontSize: FontScale.bodySmall,
       ),
       backgroundColor: context.picposField,
       shape: RoundedRectangleBorder(

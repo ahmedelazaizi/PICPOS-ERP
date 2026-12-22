@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
@@ -167,7 +168,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.success,
                 textStyle: const TextStyle(
-                  fontSize: 18,
+                  fontSize: FontScale.section,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -275,7 +276,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
         children: [
           Icon(
             icon,
-            size: 16,
+            size: IconScale.small,
             color: isSelected ? Colors.white : context.picposMuted,
           ),
           const SizedBox(width: 4),
@@ -339,7 +340,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                   '${remaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                    fontSize: FontScale.section,
                     color: remaining < 0 ? AppColors.error : AppColors.warning,
                   ),
                 ),
@@ -352,7 +353,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               tr('أدخل قيمة الدفع في الخانات التالية وزعها كما يقرر العميل'),
-              style: TextStyle(fontSize: 11, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
             ),
           ),
         // Cash field
@@ -388,7 +389,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                       ? PhosphorIconsBold.arrowUp
                       : PhosphorIconsBold.arrowDown,
                   color: difference > 0 ? AppColors.success : AppColors.error,
-                  size: 20,
+                  size: IconScale.medium,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -401,7 +402,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                           ? AppColors.success
                           : AppColors.error,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                     ),
                   ),
                 ),
@@ -417,7 +418,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       controller: controller,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, size: 18),
+        prefixIcon: Icon(icon, size: IconScale.action),
         suffixText: AppConstants.currencySymbol,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         isDense: true,
@@ -425,7 +426,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold),
       onChanged: _onFieldChanged,
     );
   }

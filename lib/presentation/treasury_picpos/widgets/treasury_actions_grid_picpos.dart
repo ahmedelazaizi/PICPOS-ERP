@@ -20,6 +20,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/permission_guard.dart';
@@ -181,7 +182,7 @@ class TreasuryActionCardPicpos extends StatelessWidget {
                   color: tint.withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 18, color: tint),
+                child: Icon(icon, size: IconScale.action, color: tint),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -194,7 +195,7 @@ class TreasuryActionCardPicpos extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -203,7 +204,7 @@ class TreasuryActionCardPicpos extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted,
                       ),

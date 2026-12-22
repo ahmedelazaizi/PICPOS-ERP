@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/printing/cash_tender_tag.dart';
@@ -167,14 +168,14 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
                     child: Row(
                       children: [
                         Icon(PhosphorIconsBold.info,
-                            size: 14,
+                            size: IconScale.compact,
                             color: PicPosText.readableOn(context, AppColors.info)),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             tr('مبلغ كليك يُرحَّل بالكامل على صندوق كليك تلقائياً'),
                             style: TextStyle(
-                                fontSize: 11, color: context.picposMuted),
+                                fontSize: FontScale.micro, color: context.picposMuted),
                           ),
                         ),
                       ],

@@ -12,7 +12,7 @@ extension _PosSettingsWidgetOtherSections on _PosSettingsWidgetState {
         if (!widget.picposChrome) ...[
           Text(
             tr('تحكم في مظهر أيقونات التصنيفات أسفل منطقة المنتجات'),
-            style: TextStyle(fontSize: 12, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
           ),
           const SizedBox(height: 12),
         ],
@@ -114,7 +114,7 @@ extension _PosSettingsWidgetOtherSections on _PosSettingsWidgetState {
         if (!widget.picposChrome) ...[
           Text(
             tr('تحكم في عدد وتباعد أيقونات المنتجات في الشبكة'),
-            style: TextStyle(fontSize: 12, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
           ),
           const SizedBox(height: 12),
         ],
@@ -288,7 +288,7 @@ extension _PosSettingsWidgetOtherSections on _PosSettingsWidgetState {
         if (!widget.picposChrome) ...[
           Text(
             tr('إعدادات تنظيم وتنسيق نقطة بيع الطاولات والصالة'),
-            style: TextStyle(fontSize: 12, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
           ),
           const SizedBox(height: 12),
         ],
@@ -399,13 +399,13 @@ extension _PosSettingsWidgetOtherSections on _PosSettingsWidgetState {
           children: [
             Row(
               children: [
-                Icon(icon, color: iconColor, size: 20),
+                Icon(icon, color: iconColor, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(
                   title,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontSize: FontScale.bodyLarge,
                   ),
                 ),
               ],

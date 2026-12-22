@@ -9,7 +9,7 @@ extension _CycleCountPlansTab on _CycleCountPicposScreenState {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(PhosphorIconsBold.listChecks,
-              size: 64, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3)),
+              size: IconScale.illustrationLarge, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
           Text(tr('لا توجد خطط جرد'), style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -42,13 +42,13 @@ extension _CycleCountPlansTab on _CycleCountPicposScreenState {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(PhosphorIconsBold.listChecks,
-                  color: theme.colorScheme.onPrimaryContainer, size: 20),
+                  color: theme.colorScheme.onPrimaryContainer, size: IconScale.medium),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(plan.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title)),
                 const SizedBox(height: 2),
                 Text(
                   tr('التكرار: {p0} | عدد الأصناف: {p1}', {'p0': _freqLabel(plan.frequency), 'p1': plan.productsPerTask}),
@@ -64,7 +64,7 @@ extension _CycleCountPlansTab on _CycleCountPicposScreenState {
               ),
               child: Text(
                 plan.status == 'active' ? tr('نشط') : plan.status == 'paused' ? tr('متوقف') : tr('مكتمل'),
-                style: TextStyle(fontSize: 12, color: statusColor, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: FontScale.caption, color: statusColor, fontWeight: FontWeight.w600),
               ),
             ),
           ]),
@@ -95,7 +95,7 @@ extension _CycleCountPlansTab on _CycleCountPicposScreenState {
                     if (mounted) AppToast.show(context, e.message);
                   }
                 },
-                icon: const Icon(Icons.play_arrow, size: 18),
+                icon: const Icon(Icons.play_arrow, size: IconScale.action),
                 label:  Text(tr('بدء جرد')),
               ),
           ]),

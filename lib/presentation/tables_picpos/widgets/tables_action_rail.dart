@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design_system/spacing.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../domain/models/table_actions.dart';
 import '../../screens/tables/widgets/table_actions_menu.dart';
 import '../../widgets/permission_guard.dart';
@@ -103,7 +104,7 @@ class _RailButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: enabled ? onTap : null,
-      icon: Icon(tableActionIcon(action), size: 18),
+      icon: Icon(tableActionIcon(action), size: IconScale.action),
       label: Align(
         alignment: AlignmentDirectional.centerStart,
         child: Text(tableActionLabels[action]!),

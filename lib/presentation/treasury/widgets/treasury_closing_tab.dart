@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/repositories/treasury_repository.dart';
 
@@ -86,7 +87,7 @@ class _TreasuryClosingTabState extends State<TreasuryClosingTab> {
                       child: const Icon(
                         PhosphorIconsBold.lockKey,
                         color: Colors.white,
-                        size: 18,
+                        size: IconScale.action,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -98,7 +99,7 @@ class _TreasuryClosingTabState extends State<TreasuryClosingTab> {
                             localizations.dailyClosing,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 16,
+                              fontSize: FontScale.title,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -106,7 +107,7 @@ class _TreasuryClosingTabState extends State<TreasuryClosingTab> {
                             tr('إدخال المبلغ الفعلي لمطابقته مع رصيد النظام  •  {p0} صندوق', {'p0': list.length}),
                             style: const TextStyle(
                               color: Colors.white70,
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                             ),
                           ),
                         ],
@@ -115,7 +116,7 @@ class _TreasuryClosingTabState extends State<TreasuryClosingTab> {
                     const Icon(
                       PhosphorIconsBold.caretLeft,
                       color: Colors.white,
-                      size: 18,
+                      size: IconScale.action,
                     ),
                   ],
                 ),
@@ -228,7 +229,7 @@ class _SafeClosingCard extends StatelessWidget {
                   color: safeColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(safeIcon, size: 18, color: safeColor),
+                child: Icon(safeIcon, size: IconScale.action, color: safeColor),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -239,7 +240,7 @@ class _SafeClosingCard extends StatelessWidget {
                     Text(
                       trData(safe.name),
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         fontWeight: FontWeight.w600,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -248,7 +249,7 @@ class _SafeClosingCard extends StatelessWidget {
                     Text(
                       '${NumberFormat('#,##0.00', 'ar').format(safe.balance)} ${AppConstants.currencySymbolEn}',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.bold,
                         fontFeatures: const [FontFeature.tabularFigures()],
                         color: hasBalance
@@ -266,7 +267,7 @@ class _SafeClosingCard extends StatelessWidget {
                   height: 32,
                   child: IconButton(
                     onPressed: () => onClosing(safe),
-                    icon: const Icon(PhosphorIconsBold.lockKey, size: 14),
+                    icon: const Icon(PhosphorIconsBold.lockKey, size: IconScale.compact),
                     style: IconButton.styleFrom(
                       backgroundColor: const Color(0xFFEE5A24),
                       foregroundColor: Colors.white,
@@ -285,7 +286,7 @@ class _SafeClosingCard extends StatelessWidget {
                   ),
                   child: const Icon(
                     PhosphorIconsBold.check,
-                    size: 16,
+                    size: IconScale.small,
                     color: AppColors.success,
                   ),
                 ),

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_assistant/picpos_assistant.dart' show AssistantAction;
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../data/providers/assistant_providers.dart';
 import 'assistant_answer_view.dart';
@@ -124,7 +125,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
       ),
       child: Row(
         children: [
-          Icon(PhosphorIconsBold.sparkle, size: 20, color: scheme.primary),
+          Icon(PhosphorIconsBold.sparkle, size: IconScale.medium, color: scheme.primary),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -148,7 +149,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
                 minWidth: kAssistantMinTarget, minHeight: kAssistantMinTarget),
             tooltip: tr('محادثة جديدة'),
             onPressed: () => ref.read(assistantChatProvider.notifier).clear(),
-            icon: const Icon(PhosphorIconsBold.broom, size: 20),
+            icon: const Icon(PhosphorIconsBold.broom, size: IconScale.medium),
           ),
           IconButton(
             key: const Key('assistant_close_btn'),
@@ -157,7 +158,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
             tooltip: tr('إغلاق'),
             onPressed: widget.onClose ??
                 () => ref.read(assistantPanelOpenProvider.notifier).close(),
-            icon: const Icon(PhosphorIconsBold.x, size: 20),
+            icon: const Icon(PhosphorIconsBold.x, size: IconScale.medium),
           ),
         ],
       ),
@@ -251,7 +252,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(PhosphorIconsBold.warningCircle,
-                  size: 20, color: scheme.onErrorContainer),
+                  size: IconScale.medium, color: scheme.onErrorContainer),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(m.text,
@@ -302,7 +303,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
       color: scheme.surfaceContainerHighest,
       child: Row(
         children: [
-          Icon(PhosphorIconsBold.lockKey, size: 18, color: scheme.primary),
+          Icon(PhosphorIconsBold.lockKey, size: IconScale.action, color: scheme.primary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(msg, style: Theme.of(context).textTheme.bodyMedium),
@@ -349,7 +350,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
               // السهمُ يتّجه مع اتجاه الكتابة: يُقلَب في RTL.
               icon: Transform.flip(
                 flipX: Directionality.of(context) == TextDirection.rtl,
-                child: const Icon(PhosphorIconsBold.paperPlaneTilt, size: 20),
+                child: const Icon(PhosphorIconsBold.paperPlaneTilt, size: IconScale.medium),
               ),
             ),
           ),

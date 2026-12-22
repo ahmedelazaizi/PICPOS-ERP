@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/database/database.dart';
+import '../../core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 class SearchableUnitSelectionDialog extends StatefulWidget {
@@ -62,7 +63,7 @@ class _SearchableUnitSelectionDialogState extends State<SearchableUnitSelectionD
                 const SizedBox(width: 12),
                  Text(
                   tr('اختر وحدة القياس'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
                 ),
                 const Spacer(),
                 IconButton(

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_error_handler.dart';
@@ -218,9 +219,9 @@ class _PreviewPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final errors = preview.errors;
-    final muted = TextStyle(fontSize: 12, color: context.picposMuted);
+    final muted = TextStyle(fontSize: FontScale.caption, color: context.picposMuted);
     final strong = TextStyle(
-        fontSize: 12.5,
+        fontSize: FontScale.compat125,
         fontWeight: FontWeight.w700,
         color: context.picposText,
         fontFeatures: const [FontFeature.tabularFigures()]);
@@ -257,7 +258,7 @@ class _PreviewPanel extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(children: [
                     Icon(PhosphorIconsBold.warningCircle,
-                        size: 14, color: AppColors.statusError(context)),
+                        size: IconScale.compact, color: AppColors.statusError(context)),
                     const SizedBox(width: 6),
                     Text(tr('سطر {p0}', {'p0': e.line}), style: strong),
                     const SizedBox(width: 8),
@@ -274,7 +275,7 @@ class _PreviewPanel extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(children: [
                     Icon(PhosphorIconsBold.checkCircle,
-                        size: 14, color: AppColors.statusSuccess(context)),
+                        size: IconScale.compact, color: AppColors.statusSuccess(context)),
                     const SizedBox(width: 6),
                     Expanded(
                       flex: 3,

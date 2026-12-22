@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // بطاقةُ صندوقٍ بهويّة PicPos — **فوركٌ بقرار المالك 2026-08-22**.
 //
@@ -85,7 +86,7 @@ class TreasurySafeCardPicpos extends StatelessWidget {
                 ),
                 child: Icon(
                   TreasuryPicposTokens.iconFor(safeType),
-                  size: 16,
+                  size: IconScale.small,
                   color: tint,
                 ),
               ),
@@ -103,7 +104,7 @@ class TreasurySafeCardPicpos extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12.5,
+                              fontSize: FontScale.compat125,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -120,7 +121,7 @@ class TreasurySafeCardPicpos extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted,
                       ),
@@ -139,7 +140,7 @@ class TreasurySafeCardPicpos extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: FontScale.body,
                     fontWeight: FontWeight.w800,
                     color: balanceColor,
                     fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -169,7 +170,7 @@ class _DefaultBadge extends StatelessWidget {
       child:  Text(
         tr('افتراضي'),
         style: const TextStyle(
-          fontSize: 11,
+          fontSize: FontScale.micro,
           fontWeight: FontWeight.w800,
           color: AppColors.primary,
         ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -78,14 +79,14 @@ class _HrShiftsPicPosScreenState extends ConsumerState<HrShiftsPicPosScreen>
         OutlinedButton.icon(
           key: const Key('shifts_bulk_assign'),
           onPressed: canManage ? () => _assign() : null,
-          icon: const Icon(PhosphorIconsBold.usersThree, size: 16),
+          icon: const Icon(PhosphorIconsBold.usersThree, size: IconScale.small),
           label: Text(tr('إسناد جماعي')),
         ),
         const SizedBox(width: 8),
         FilledButton.icon(
           key: const Key('shifts_new'),
           onPressed: canManage ? () => _editShift() : null,
-          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
           label: Text(tr('وردية جديدة')),
         ),
       ],
@@ -158,7 +159,7 @@ class _HrShiftsPicPosScreenState extends ConsumerState<HrShiftsPicPosScreen>
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(),
                     padding: const EdgeInsets.all(4),
-                    iconSize: 16,
+                    iconSize: IconScale.small,
                     onPressed: () => _deleteShift(s),
                     icon: Icon(PhosphorIconsBold.trash,
                         color: AppColors.statusError(context)),

@@ -23,6 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -114,7 +115,7 @@ class _PicPosDisplaySettingsDialogState
       title:  Row(
         children: [
           Icon(PhosphorIconsBold.slidersHorizontal,
-              size: 20, color: _ink(context)),
+              size: IconScale.medium, color: _ink(context)),
           const SizedBox(width: 8),
           Text(tr('إعدادات عرض السلة')),
         ],

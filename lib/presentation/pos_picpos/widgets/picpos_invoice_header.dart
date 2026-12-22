@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -118,7 +119,7 @@ class _Field extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 12, color: PicPosText.labelOf(context)),
+            Icon(icon, size: IconScale.micro, color: PicPosText.labelOf(context)),
             const SizedBox(width: 4),
             Flexible(
               child: Text(

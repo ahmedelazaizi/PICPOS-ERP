@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
 import 'receipt_voucher_dialog.dart';
@@ -70,7 +71,7 @@ class TreasuryMetricsPanel extends ConsumerWidget {
             children: [
               Text(
                 localizations.totalTreasuryBalance,
-                style: const TextStyle(color: Colors.white70, fontSize: 16),
+                style: const TextStyle(color: Colors.white70, fontSize: FontScale.title),
               ),
               const SizedBox(height: 4),
               totalBalance.when(
@@ -78,17 +79,17 @@ class TreasuryMetricsPanel extends ConsumerWidget {
                   '${NumberFormat('#,##0.00', 'ar').format(balance)} ${AppConstants.currencySymbolEn}',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 32,
+                    fontSize: FontScale.display,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 loading: () => const Text(
                   '...',
-                  style: TextStyle(color: Colors.white, fontSize: 32),
+                  style: TextStyle(color: Colors.white, fontSize: FontScale.display),
                 ),
                 error: (e, s) => Text(
                   '0.00 ${AppConstants.currencySymbolEn}',
-                  style: const TextStyle(color: Colors.white, fontSize: 32),
+                  style: const TextStyle(color: Colors.white, fontSize: FontScale.display),
                 ),
               ),
             ],

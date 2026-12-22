@@ -3,6 +3,7 @@ import 'package:picpos_erp/core/design_system/typography.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/scale_service.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -127,7 +128,7 @@ class _PosScaleInputState extends State<PosScaleInput> {
               PhosphorIconsBold.scales,
               key: ValueKey(_isStable),
               color: statusColor,
-              size: 24,
+              size: IconScale.large,
             ),
           ),
           const SizedBox(width: 12),
@@ -135,7 +136,7 @@ class _PosScaleInputState extends State<PosScaleInput> {
           // Label
            Text(
             tr('الوزن:'),
-            style: TextStyle(fontSize: 14, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.body, color: context.picposMuted),
           ),
           const SizedBox(width: 8),
 
@@ -165,7 +166,7 @@ class _PosScaleInputState extends State<PosScaleInput> {
                   const SizedBox(width: 8),
                    Text(
                     tr('كجم'),
-                    style: TextStyle(fontSize: 14, color: context.picposMuted),
+                    style: TextStyle(fontSize: FontScale.body, color: context.picposMuted),
                   ),
                 ],
               ),
@@ -190,7 +191,7 @@ class _PosScaleInputState extends State<PosScaleInput> {
                   child: Icon(
                     statusIcon,
                     key: ValueKey(_isStable),
-                    size: 14,
+                    size: IconScale.compact,
                     color: statusColor,
                   ),
                 ),
@@ -198,7 +199,7 @@ class _PosScaleInputState extends State<PosScaleInput> {
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 300),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: statusColor,
                     fontWeight: FontWeight.w500,
                   ),

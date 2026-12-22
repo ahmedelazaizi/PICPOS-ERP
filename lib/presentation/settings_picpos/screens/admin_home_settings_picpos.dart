@@ -354,14 +354,14 @@ class _ForceSyncPanelState extends ConsumerState<_ForceSyncPanel> {
                 const SizedBox(width: 8),
                 Text(
                   tr('المزامنة الإجبارية (Smart Sync)'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title),
                 ),
               ],
             ),
             const SizedBox(height: 8),
              Text(
               tr('أداة النجدة للمدير المالي ومدير النظام. تقوم هذه العملية بالاتصال المباشر بالسيرفر لجلب جميع التحديثات وإجبار المزامنة لحل أي تعارض في البيانات أو الأرصدة.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 13),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall),
             ),
             const SizedBox(height: 16),
             SizedBox(

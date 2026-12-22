@@ -290,7 +290,7 @@ extension _PicPosProductEntryOps on _PicPosOperations {
         child: AlertDialog(
           title:  Row(children: [
             const Icon(PhosphorIconsBold.warningDiamond,
-                color: AppColors.warning, size: 24),
+                color: AppColors.warning, size: IconScale.large),
             const SizedBox(width: 8),
             Expanded(child: Text(tr('الصنف غير متوفر'))),
           ]),
@@ -349,12 +349,12 @@ extension _PicPosProductEntryOps on _PicPosOperations {
           title:  Text(
             tr('تنبيه: نفس الوزن'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
           ),
           content: Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: FontScale.body),
           ),
           actionsAlignment: MainAxisAlignment.center,
           actions: [

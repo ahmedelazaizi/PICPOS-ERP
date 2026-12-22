@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -229,7 +230,7 @@ class _ScaleBarcodeSettingsPanelState
           const SizedBox(height: 8),
           Text(
             tr('خانة التحقق (الخانة 13) تُحسب تلقائياً وفق EAN-13، ونقطة البيع ترفض الملصق إن كانت خاطئة.'),
-            style: TextStyle(fontSize: 12, color: context.picposSecondary),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposSecondary),
           ),
           if (issues.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -266,7 +267,7 @@ class _ScaleBarcodeSettingsPanelState
               ElevatedButton.icon(
                 key: const Key('scale_cfg_save'),
                 onPressed: _dirty && issues.isEmpty && !_saving ? _save : null,
-                icon: const Icon(Icons.save_outlined, size: 16),
+                icon: const Icon(Icons.save_outlined, size: IconScale.small),
                 label: Text(tr('حفظ')),
               ),
               const SizedBox(width: 12),
@@ -277,7 +278,7 @@ class _ScaleBarcodeSettingsPanelState
                       : tr('لا يمكن الحفظ قبل تصحيح الأخطاء'),
                   style: TextStyle(
                     color: issues.isEmpty ? AppColors.warning : AppColors.error,
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                   ),
                 ),
             ],

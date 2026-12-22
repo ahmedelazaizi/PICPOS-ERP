@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/finance_dashboard_providers.dart';
@@ -147,7 +148,7 @@ class _KpiCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted,
                   ),
@@ -185,7 +186,7 @@ class _KpiCard extends StatelessWidget {
             value(s),
             maxLines: 1,
             style: TextStyle(
-              fontSize: 25,
+              fontSize: FontScale.emphasisMedium,
               fontWeight: FontWeight.w800,
               height: 1.1,
               color: zero ? context.picposMuted : context.picposText,
@@ -199,7 +200,7 @@ class _KpiCard extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: FontScale.micro,
             fontWeight: FontWeight.w600,
             color: context.picposMuted,
           ),

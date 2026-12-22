@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../invoice_form_picpos/picpos_invoice_density.dart';
@@ -27,7 +28,7 @@ class PicPosDocFieldNote extends StatelessWidget {
           children: [
             const Padding(
               padding: EdgeInsets.only(top: 1),
-              child: Icon(Icons.error_outline, size: 14, color: AppColors.error),
+              child: Icon(Icons.error_outline, size: IconScale.compact, color: AppColors.error),
             ),
             const SizedBox(width: 4),
             Expanded(

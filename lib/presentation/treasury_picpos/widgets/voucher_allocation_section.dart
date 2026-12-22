@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_section_header.dart';
@@ -56,25 +57,25 @@ class VoucherAllocationSection extends StatelessWidget {
               )),
               if (allocatedTotal > 0)
                 Text(money.format(allocatedTotal), style: TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w700, color: accent)),
+                    fontSize: FontScale.caption, fontWeight: FontWeight.w700, color: accent)),
               const SizedBox(width: 6),
-              Icon(expanded ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown, size: 14),
+              Icon(expanded ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown, size: IconScale.compact),
             ]),
           ),
           if (expanded) ...[
             const SizedBox(height: 8),
             if (!partySelected)
               Text(tr('اختر {p0} أوّلاً.', {'p0': partyLabel}),
-                  style: TextStyle(fontSize: 12, color: context.picposMuted))
+                  style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted))
             else if (invoices.isEmpty)
               Text(tr('لا فواتيرَ مفتوحةً لهذا الطرف — ويُحفَظ السندُ على حسابه بلا توزيع.'),
-                  style: TextStyle(fontSize: 12, color: context.picposMuted))
+                  style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted))
             else
               for (final invoice in invoices) _row(context, invoice),
             if (invoices.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(tr('التوزيع اختياريّ — وما لا يُوزَّع يبقى على حساب الطرف.'),
-                  style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                  style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
             ],
             if (actions.isNotEmpty) Wrap(spacing: 8, children: actions),
             if (unallocated != null)
@@ -95,10 +96,10 @@ class VoucherAllocationSection extends StatelessWidget {
         Expanded(flex: 3, child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(invoice.number, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(invoice.number, style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700)),
             if (showTotal) Text(tr('الإجمالي: {p0}', {'p0': invoice.total.toStringAsFixed(AppConstants.decimalPlaces)})),
             Text(tr('{p0} · الباقي {p1}', {'p0': DateFormat('dd-MM-yyyy').format(invoice.date), 'p1': money.format(remaining)}),
-                style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
           ],
         )),
         const SizedBox(width: 8),

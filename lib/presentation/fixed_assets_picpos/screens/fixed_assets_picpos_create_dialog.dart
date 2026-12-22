@@ -36,6 +36,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/depreciation_math.dart';
 import '../../picpos_shell/picpos_dialog.dart';
@@ -201,7 +202,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: FontScale.caption,
             fontWeight: FontWeight.w700,
             color: picposDialogMuted(context),
           ),
@@ -226,7 +227,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
           labelText: label,
           border: const OutlineInputBorder(),
           isDense: true,
-          prefixIcon: Icon(icon, size: 16),
+          prefixIcon: Icon(icon, size: IconScale.small),
         ),
       );
 
@@ -298,7 +299,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
                 labelText: tr('الفئة *'),
                 border: const OutlineInputBorder(),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.folders, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.folders, size: IconScale.small),
               ),
               items: [
                 for (final c in widget.categories)
@@ -318,7 +319,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
                 labelText: tr('مركز التكلفة'),
                 border: const OutlineInputBorder(),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.target, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.target, size: IconScale.small),
               ),
               items: [
                 for (final cc in widget.costCenters)
@@ -333,11 +334,11 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
                   labelText: tr('تاريخ الشراء'),
                   border: const OutlineInputBorder(),
                   isDense: true,
-                  prefixIcon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+                  prefixIcon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
                 ),
                 child: Text(
                   _fmt.format(_purchase),
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: FontScale.bodySmall),
                 ),
               ),
             ),
@@ -393,7 +394,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               tr('لم يُختر حساب مقابل؛ سيُستخدم صندوق نقدي مرتبط إن وُجد، وإلا فحساب النقدية الاحتياطي دون حركة صندوق.'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: FontScale.caption),
             ),
           ),
         DropdownButtonFormField<int>(
@@ -403,7 +404,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
             labelText: tr('الحساب المقابل (ما دُفع منه)'),
             border: const OutlineInputBorder(),
             isDense: true,
-            prefixIcon: const Icon(PhosphorIconsBold.bank, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.small),
           ),
           items: [
             for (final a in widget.accounts)

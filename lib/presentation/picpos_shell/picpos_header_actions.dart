@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../widgets/permission_guard.dart';
@@ -138,7 +139,7 @@ class PicPosHeaderActionsBar extends ConsumerWidget {
     if (a.iconOnly) return _overflowWidth;
     final theme = Theme.of(context);
     final style = theme.textTheme.labelLarge ??
-        const TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
+        const TextStyle(fontSize: FontScale.body, fontWeight: FontWeight.w500);
     final painter = TextPainter(
       text: TextSpan(text: a.label, style: style),
       textDirection: Directionality.of(context),
@@ -232,11 +233,11 @@ class PicPosHeaderActionsBar extends ConsumerWidget {
               ? SizedBox(
                   width: _overflowWidth,
                   height: 40,
-                  child: Icon(a.icon, size: 20, color: foreground),
+                  child: Icon(a.icon, size: IconScale.medium, color: foreground),
                 )
               : OutlinedButton.icon(
                   onPressed: () {},
-                  icon: Icon(a.icon, size: 18),
+                  icon: Icon(a.icon, size: IconScale.action),
                   label: Text(a.label),
                   style: style,
                 ),
@@ -247,13 +248,13 @@ class PicPosHeaderActionsBar extends ConsumerWidget {
         key: a.buttonKey,
         onPressed: a.onPressed,
         tooltip: a.tooltip ?? a.label,
-        icon: Icon(a.icon, size: 20, color: foreground),
+        icon: Icon(a.icon, size: IconScale.medium, color: foreground),
       );
     } else {
       child = OutlinedButton.icon(
         key: a.buttonKey,
         onPressed: a.onPressed,
-        icon: Icon(a.icon, size: 18),
+        icon: Icon(a.icon, size: IconScale.action),
         label: Text(a.label),
         style: style,
       );
@@ -321,7 +322,7 @@ class PicPosHeaderActionsBar extends ConsumerWidget {
     return PopupMenuButton<int>(
       key: overflowKey,
       tooltip: tr('مزيد من الإجراءات'),
-      icon: const Icon(PhosphorIconsBold.dotsThreeOutline, size: 20),
+      icon: const Icon(PhosphorIconsBold.dotsThreeOutline, size: IconScale.medium),
       onSelected: (i) => entries[i].run?.call(),
       itemBuilder: (_) => [
         for (var i = 0; i < entries.length; i++)
@@ -332,7 +333,7 @@ class PicPosHeaderActionsBar extends ConsumerWidget {
               children: [
                 if (entries[i].indent) const SizedBox(width: 24),
                 if (entries[i].icon != null) ...[
-                  Icon(entries[i].icon, size: 18),
+                  Icon(entries[i].icon, size: IconScale.action),
                   const SizedBox(width: 8),
                 ],
                 Flexible(

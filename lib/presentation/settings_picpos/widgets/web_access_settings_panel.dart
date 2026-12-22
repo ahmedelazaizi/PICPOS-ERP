@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/design_system/typography.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -86,7 +87,7 @@ class _WebAccessSettingsPanelState
           ),
           Text(
             tr('يقدّم السيرفر نسخة الويب للقراءة فقط. كتابات جلسة المتصفح مغلقة؛ تفعيل الوصول لا يفتحها. مطفأ افتراضياً.'),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -112,7 +113,7 @@ class _WebAccessSettingsPanelState
             const SizedBox(height: 6),
             Text(
               tr('لم يُعثر على index.html في المجلد المحدد'),
-              style: const TextStyle(fontSize: 11, color: AppColors.error),
+              style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error),
             ),
           ],
           const SizedBox(height: 8),

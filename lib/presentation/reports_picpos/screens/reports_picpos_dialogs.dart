@@ -17,7 +17,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
           Text(
             tr('اختصارات سريعة'),
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: FontScale.compat115,
               fontWeight: FontWeight.w800,
               color: context.picposMuted,
             ),
@@ -77,7 +77,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
               children: [
                 const Icon(
                   PhosphorIconsBold.star,
-                  size: 18,
+                  size: IconScale.action,
                   color: AppColors.warning,
                 ),
                 const SizedBox(width: 11),
@@ -85,7 +85,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
                   child: Text(
                     tr('المفضّلة وآخر ما فُتح'),
                     style: TextStyle(
-                      fontSize: 14.5,
+                      fontSize: FontScale.compat145,
                       fontWeight: FontWeight.w800,
                       color: context.picposText,
                     ),
@@ -94,7 +94,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
                 Text(
                   tr('تُحفظ لكل مستخدم على حدة'),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted,
                   ),
@@ -157,7 +157,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     fontWeight: FontWeight.w800,
                     height: 1.4,
                     color: context.picposText,
@@ -174,7 +174,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: context.picposMuted,
                   ),
@@ -216,7 +216,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
             Text(
               s.title,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: FontWeight.w600,
                 color: cat.color,
               ),
@@ -327,7 +327,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                            fontSize: FontScale.body,
                           ),
                         ),
                       ),
@@ -345,7 +345,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
                           child: Text(
                             tr('اختصار'),
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               fontWeight: FontWeight.w700,
                               color: AppColors.warningDark,
                             ),
@@ -361,7 +361,7 @@ extension _ReportsPicposSearch on _ReportsPicposScreenState {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: context.picposMuted,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       height: 1.25,
                     ),
                   ),

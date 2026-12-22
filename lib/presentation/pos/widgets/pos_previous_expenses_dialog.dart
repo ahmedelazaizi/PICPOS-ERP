@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/client_write_interceptor.dart';
@@ -103,7 +104,7 @@ class _PosPreviousExpensesDialogState
             // Refresh button
             IconButton(
               onPressed: _refreshExpenses,
-              icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 18),
+              icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.action),
               tooltip: tr('تحديث'),
             ),
             if (!_canManageExpenses)
@@ -115,7 +116,7 @@ class _PosPreviousExpensesDialogState
                 ),
                 child:  Text(
                   tr('مصروفاتي'),
-                  style: const TextStyle(fontSize: 11, color: AppColors.info),
+                  style: const TextStyle(fontSize: FontScale.micro, color: AppColors.info),
                 ),
               ),
           ],
@@ -139,7 +140,7 @@ class _PosPreviousExpensesDialogState
                     children: [
                       Icon(
                         PhosphorIconsBold.money,
-                        size: 48,
+                        size: IconScale.illustration,
                         color: context.picposMuted,
                       ),
                       const SizedBox(height: 16),
@@ -185,7 +186,7 @@ class _PosPreviousExpensesDialogState
                               icon: const Icon(
                                 PhosphorIconsBold.trash,
                                 color: AppColors.error,
-                                size: 20,
+                                size: IconScale.medium,
                               ),
                               tooltip: tr('حذف'),
                               onPressed: () => _deleteExpense(voucher),
@@ -205,7 +206,7 @@ class _PosPreviousExpensesDialogState
               Navigator.pop(context);
               PosExpenseDialog.show(context);
             },
-            icon: const Icon(PhosphorIconsBold.plus, size: 18),
+            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             label:  Text(tr('إضافة مصروف')),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,

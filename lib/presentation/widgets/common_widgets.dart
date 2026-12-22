@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 /// Reusable confirmation dialog
@@ -138,14 +139,14 @@ class InfoCard extends StatelessWidget {
                 title,
                 style: TextStyle(
                   color: context.picposSecondary,
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 value,
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: FontScale.metric,
                   fontWeight: FontWeight.bold,
                   color: color,
                 ),
@@ -221,11 +222,11 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 64, color: context.picposMuted),
+          Icon(icon, size: IconScale.illustrationLarge, color: context.picposMuted),
           const SizedBox(height: 16),
           Text(
             message,
-            style: TextStyle(fontSize: 16, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.title, color: context.picposMuted),
             textAlign: TextAlign.center,
           ),
           if (action != null) ...[const SizedBox(height: 24), action!],

@@ -2,6 +2,7 @@ import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/unified_product_search_field.dart';
 // دفعة ٩ — حرّاس sales_print و sales_amounts_view في ملفات الـpart تحت.
@@ -283,7 +284,7 @@ class _SalesInvoicesPicposScreenState
           const SizedBox(width: 8),
           ElevatedButton.icon(
             onPressed: _openNewInvoiceFromList,
-            icon: const Icon(PhosphorIconsBold.plus, size: 18),
+            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             label: Text(
               quotationsOnly ? tr('عرض سعر جديد') : tr('فاتورة جديدة'),
             ),

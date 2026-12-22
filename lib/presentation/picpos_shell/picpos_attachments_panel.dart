@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/design_system/spacing.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../data/providers/providers.dart';
@@ -187,7 +188,7 @@ class _PicPosAttachmentsPanelState
     ),
     child: Text(
       text,
-      style: TextStyle(fontSize: 12, color: context.picposMuted),
+      style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
     ),
   );
 
@@ -195,7 +196,7 @@ class _PicPosAttachmentsPanelState
     children: [
       Icon(
         PhosphorIconsBold.paperclip,
-        size: 16,
+        size: IconScale.small,
         color: context.picposSecondary,
       ),
       const SizedBox(width: Spacing.xs),
@@ -205,7 +206,7 @@ class _PicPosAttachmentsPanelState
           'kAttachmentMaxPerDocument': kAttachmentMaxPerDocument,
         }),
         style: TextStyle(
-          fontSize: 13,
+          fontSize: FontScale.bodySmall,
           fontWeight: FontWeight.w700,
           color: context.picposSecondary,
         ),
@@ -214,7 +215,7 @@ class _PicPosAttachmentsPanelState
       TextButton.icon(
         key: const Key('attachments_add'),
         onPressed: onAdd,
-        icon: const Icon(PhosphorIconsBold.plus, size: 14),
+        icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
         label: Text(tr('إضافة')),
       ),
     ],
@@ -382,7 +383,7 @@ class _AttachmentTile extends StatelessWidget {
                   isAttachmentPdf(row.mimeType)
                       ? PhosphorIconsBold.filePdf
                       : PhosphorIconsBold.image,
-                  size: 18,
+                  size: IconScale.action,
                   color: context.picposSecondary,
                 ),
                 const SizedBox(width: Spacing.sm),
@@ -396,7 +397,7 @@ class _AttachmentTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -404,7 +405,7 @@ class _AttachmentTile extends StatelessWidget {
                         '${docType.displayLabel} · '
                         '${formatAttachmentSize(row.byteSize)}',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           color: context.picposMuted,
                         ),
                       ),
@@ -417,7 +418,7 @@ class _AttachmentTile extends StatelessWidget {
                     onPressed: busy ? null : onDelete,
                     icon: const Icon(
                       PhosphorIconsBold.trash,
-                      size: 16,
+                      size: IconScale.small,
                       color: AppColors.error,
                     ),
                     tooltip: tr('حذف'),
@@ -457,7 +458,7 @@ class _AttachmentPreview extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: FontScale.body,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -465,7 +466,7 @@ class _AttachmentPreview extends StatelessWidget {
                   IconButton(
                     key: const Key('attachment_preview_close'),
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(PhosphorIconsBold.x, size: 16),
+                    icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                   ),
                 ],
               ),
@@ -482,14 +483,14 @@ class _AttachmentPreview extends StatelessWidget {
                         children: [
                           Icon(
                             PhosphorIconsBold.filePdf,
-                            size: 48,
+                            size: IconScale.illustration,
                             color: context.picposMuted,
                           ),
                           const SizedBox(height: Spacing.md),
                           Text(
                             '${formatAttachmentSize(row.byteSize)} · PDF',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: FontScale.caption,
                               color: context.picposSecondary,
                             ),
                           ),

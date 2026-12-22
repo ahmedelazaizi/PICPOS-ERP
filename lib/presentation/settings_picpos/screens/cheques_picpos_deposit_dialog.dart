@@ -33,6 +33,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/repositories/treasury_repository.dart' show SafeData;
 import '../../picpos_shell/picpos_dialog.dart';
@@ -162,7 +163,7 @@ class _DepositBatchDialogState extends State<_DepositBatchDialog> {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: FontScale.caption,
             fontWeight: FontWeight.w700,
             color: picposDialogMuted(context),
           ),
@@ -208,7 +209,7 @@ class _DepositBatchDialogState extends State<_DepositBatchDialog> {
                 labelText: tr('البنك *'),
                 border: const OutlineInputBorder(),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.bank, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.small),
               ),
               items: [
                 for (final s in widget.bankSafes)
@@ -223,11 +224,11 @@ class _DepositBatchDialogState extends State<_DepositBatchDialog> {
                 labelText: tr('الحساب'),
                 border: const OutlineInputBorder(),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.hash, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.hash, size: IconScale.small),
               ),
               child: Text(
                 _bank?.accountNumber ?? '—',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
               ),
             ),
           ],
@@ -240,11 +241,11 @@ class _DepositBatchDialogState extends State<_DepositBatchDialog> {
                 labelText: tr('تاريخ الإيداع'),
                 border: const OutlineInputBorder(),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
               ),
               child: Text(
                 _fmt.format(DateTime.now()),
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
               ),
             ),
             TextField(
@@ -253,7 +254,7 @@ class _DepositBatchDialogState extends State<_DepositBatchDialog> {
                 labelText: tr('رقم قسيمة الإيداع'),
                 border: const OutlineInputBorder(),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.receipt, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.receipt, size: IconScale.small),
               ),
             ),
           ],
@@ -285,7 +286,7 @@ class _DepositBatchDialogState extends State<_DepositBatchDialog> {
                   ),
                   label: Text(
                     '${c.paperNumber} — ${c.amount.toStringAsFixed(0)}',
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                   ),
                   tooltip: tr('{p0} · يستحقّ {p1}', {'p0': c.partyName, 'p1': _fmt.format(c.dueDate)}),
                 ),

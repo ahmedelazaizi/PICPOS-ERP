@@ -83,6 +83,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // part تحت lib/presentation/screens/settings/.
 // ---------------------------------------------------------------------------
 
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 // يخدم أجزاءَ هذه المكتبة كلَّها (`part of`): حوارات المدير والعميل
 // والإعدادات العامّة تستعمل `PicPosDialog` من هنا.
@@ -415,7 +416,7 @@ class _SettingsPicposScreenState extends ConsumerState<SettingsPicposScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.lock, size: 64, color: Colors.grey),
+              const Icon(Icons.lock, size: IconScale.illustrationLarge, color: Colors.grey),
               const SizedBox(height: 16),
                Text(tr('الإعدادات محمية بكلمة مرور')),
               const SizedBox(height: 16),
@@ -526,12 +527,12 @@ class _SettingsPicposScreenState extends ConsumerState<SettingsPicposScreen> {
               decoration: InputDecoration(
                 hintText: tr('بحث في الإعدادات…'),
                 prefixIcon:
-                    const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                    const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                 isDense: true,
                 suffixIcon: _searchQuery.isEmpty
                     ? null
                     : IconButton(
-                        icon: const Icon(PhosphorIconsBold.x, size: 14),
+                        icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _searchQuery = '');

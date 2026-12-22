@@ -18,6 +18,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -405,7 +406,7 @@ class _PickRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: FontScale.compat125,
                       fontWeight: FontWeight.w800,
                       color: context.picposText,
                     ),
@@ -415,7 +416,7 @@ class _PickRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w600,
                       height: 1.45,
                       color: context.picposMuted,
@@ -538,7 +539,7 @@ class _FindingsPanel extends StatelessWidget {
                 child: Text(
                   badge,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: badgeTone,
                   ),
@@ -593,7 +594,7 @@ class _CheckRow extends StatelessWidget {
                 Text(
                   check.title,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w700,
                     color: context.picposText,
                   ),
@@ -602,7 +603,7 @@ class _CheckRow extends StatelessWidget {
                 Text(
                   check.note,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     height: 1.6,
                     color: context.picposMuted,

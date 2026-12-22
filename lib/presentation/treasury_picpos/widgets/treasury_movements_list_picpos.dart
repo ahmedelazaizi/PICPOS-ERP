@@ -23,6 +23,7 @@ import 'package:picpos_erp/l10n/app_localizations.dart';
 
 import '../../../core/config/brand.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/generators/thermal_receipt_generator.dart';
@@ -297,14 +298,14 @@ class _MovementsFrame extends StatelessWidget {
               children: [
                  Text(
                   tr('آخر الحركات'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w800),
                 ),
                 const Spacer(),
                 if (count != null)
                   Text(
                     tr('{count} حركة', {'count': count}),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w800,
                       color: context.picposMuted,
                     ),
@@ -366,7 +367,7 @@ class TreasuryMovementRowPicpos extends StatelessWidget {
               isReceipt
                   ? PhosphorIconsBold.arrowCircleDown
                   : PhosphorIconsBold.arrowCircleUp,
-              size: 16,
+              size: IconScale.small,
               color: color,
             ),
           ),
@@ -382,7 +383,7 @@ class TreasuryMovementRowPicpos extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -391,7 +392,7 @@ class TreasuryMovementRowPicpos extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: context.picposMuted,
                   ),
@@ -407,7 +408,7 @@ class TreasuryMovementRowPicpos extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: FontScale.compat115,
                 fontWeight: FontWeight.w600,
                 color: context.picposSecondary,
               ),
@@ -421,7 +422,7 @@ class TreasuryMovementRowPicpos extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.w600,
                 color: context.picposMuted,
               ),
@@ -436,7 +437,7 @@ class TreasuryMovementRowPicpos extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: FontScale.body,
                 fontWeight: FontWeight.w800,
                 color: color,
                 fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -445,7 +446,7 @@ class TreasuryMovementRowPicpos extends StatelessWidget {
           ),
           if (onPrint != null)
             IconButton(
-              icon: const Icon(PhosphorIconsBold.printer, size: 18),
+              icon: const Icon(PhosphorIconsBold.printer, size: IconScale.action),
               color: context.picposMuted,
               visualDensity: VisualDensity.compact,
               tooltip: tr('طباعة السند'),

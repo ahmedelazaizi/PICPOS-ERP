@@ -10,6 +10,7 @@ import 'dart:io' show exit;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
@@ -108,7 +109,7 @@ class _DeviceReprovisionTileState extends ConsumerState<DeviceReprovisionTile> {
           const SizedBox(height: 4),
           Text(
             tr('يُغيَّر الوضع من خيار واحد فقط: إعادة توفير هذا الجهاز، ثم يعود الإعداد الأول بعد إعادة التشغيل.'),
-            style: TextStyle(color: context.picposMuted, fontSize: 12.5),
+            style: TextStyle(color: context.picposMuted, fontSize: FontScale.compat125),
           ),
           const SizedBox(height: 10),
           if (_done) ...[
@@ -128,7 +129,7 @@ class _DeviceReprovisionTileState extends ConsumerState<DeviceReprovisionTile> {
             OutlinedButton.icon(
               key: const Key('device_reprovision_button'),
               onPressed: blocked ? null : _run,
-              icon: const Icon(Icons.settings_backup_restore, size: 18),
+              icon: const Icon(Icons.settings_backup_restore, size: IconScale.action),
               label: Text(tr('إعادة توفير هذا الجهاز')),
             ),
             if (!widget.allowed)
@@ -137,7 +138,7 @@ class _DeviceReprovisionTileState extends ConsumerState<DeviceReprovisionTile> {
                 child: Text(
                   tr('تتطلب صلاحية تعديل الإعدادات.'),
                   key: const Key('device_reprovision_denied'),
-                  style: TextStyle(color: context.picposMuted, fontSize: 12),
+                  style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
                 ),
               )
             else if (widget.offlineBlocked)
@@ -146,7 +147,7 @@ class _DeviceReprovisionTileState extends ConsumerState<DeviceReprovisionTile> {
                 child: Text(
                   tr('يلزم الاتصال بالسيرفر الرئيسي لإعادة توفير هذا الجهاز.'),
                   key: const Key('device_reprovision_offline'),
-                  style: TextStyle(color: context.picposMuted, fontSize: 12),
+                  style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
                 ),
               ),
           ],

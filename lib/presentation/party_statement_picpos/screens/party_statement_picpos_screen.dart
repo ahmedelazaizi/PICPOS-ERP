@@ -44,6 +44,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart' show fileUtils;
@@ -470,14 +471,14 @@ class _PartyStatementPicposScreenState
                 hintText: tr('ابحث بمستند أو مبلغ داخل الكشف...'),
                 prefixIcon: const Icon(
                   PhosphorIconsBold.magnifyingGlass,
-                  size: 16,
+                  size: IconScale.small,
                 ),
                 suffixIcon: ValueListenableBuilder<String>(
                   valueListenable: _queryVN,
                   builder: (context, q, _) => q.isEmpty
                       ? const SizedBox.shrink()
                       : IconButton(
-                          icon: const Icon(PhosphorIconsBold.x, size: 14),
+                          icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                           tooltip: tr('امسح البحث'),
                           onPressed: () {
                             _searchCtrl.clear();
@@ -495,7 +496,7 @@ class _PartyStatementPicposScreenState
             widget.isSupplier
                 ? PhosphorIconsBold.truck
                 : PhosphorIconsBold.storefront,
-            size: 18,
+            size: IconScale.action,
           ),
           // ⚠️ **اسمُ الطرف مقصوصٌ بسقف.** الحقلُ `name` طولُه ٢٠٠ حرفاً في
           // الجدول، واسمٌ طويلٌ في زرِّ ترويسةٍ يدفع بقيّةَ الأزرار خارجَ
@@ -679,7 +680,7 @@ class _StatementMessage extends StatelessWidget {
               text,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14.5,
+                fontSize: FontScale.compat145,
                 fontWeight: FontWeight.w800,
                 color: context.picposText,
               ),
@@ -690,7 +691,7 @@ class _StatementMessage extends StatelessWidget {
                 sub,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: FontWeight.w600,
                   color: context.picposMuted,
                 ),

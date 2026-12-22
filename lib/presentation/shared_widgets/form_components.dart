@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 
@@ -36,7 +37,7 @@ class CompactTextField extends StatelessWidget {
       maxLines: maxLines,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: icon != null ? Icon(icon, size: 20) : null,
+        prefixIcon: icon != null ? Icon(icon, size: IconScale.medium) : null,
         suffixText: suffix,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
         isDense: true,
@@ -108,7 +109,7 @@ class LabeledSwitch extends StatelessWidget {
         if (icon != null) ...[
           Icon(
             icon,
-            size: 20,
+            size: IconScale.medium,
             color: value ? AppColors.primary : context.picposMuted,
           ),
           const SizedBox(width: 8),

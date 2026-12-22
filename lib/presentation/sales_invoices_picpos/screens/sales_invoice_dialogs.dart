@@ -143,7 +143,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                     Text(
                       tr('ملاحظات: {p0}', {'p0': CashTenderTag.strip(invoice.notes) ?? ''}),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         color: context.picposSecondary,
                       ),
                     ),

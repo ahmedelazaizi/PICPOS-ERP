@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -176,7 +177,7 @@ class _RulesFormState extends ConsumerState<_RulesForm> {
                 tooltip: tr('حذف'),
                 onPressed: () => setState(() => rows.removeAt(i)),
                 icon: Icon(PhosphorIconsBold.trash,
-                    size: 16, color: AppColors.statusError(context)),
+                    size: IconScale.small, color: AppColors.statusError(context)),
               ),
             ]),
           ),
@@ -209,7 +210,7 @@ class _RulesFormState extends ConsumerState<_RulesForm> {
             FilledButton.icon(
               key: const Key('payroll_rules_save'),
               onPressed: canEdit && !_saving ? _save : null,
-              icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+              icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
               label: Text(tr('حفظ القواعد')),
             ),
           ],
@@ -332,7 +333,7 @@ class _RulesFormState extends ConsumerState<_RulesForm> {
                 onPressed: () => preset(11, 18.75),
               ),
               Text(tr('قيم مرجعية للبدء — راجع النسب السارية قبل الاعتماد'),
-                  style: TextStyle(fontSize: 11.5, color: context.picposMuted)),
+                  style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted)),
             ]),
           ]),
         ),
@@ -351,7 +352,7 @@ class _RulesFormState extends ConsumerState<_RulesForm> {
             ]),
             const SizedBox(height: 8),
             Text(tr('شرائح شهرية تصاعدية — اترك «حتى» فارغاً للشريحة الأخيرة'),
-                style: TextStyle(fontSize: 11.5, color: context.picposMuted)),
+                style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted)),
             const SizedBox(height: 6),
             _pairs('payroll_bracket', _brackets, tr('حتى مبلغ'),
                 tr('النسبة %'), tr('إضافة شريحة')),

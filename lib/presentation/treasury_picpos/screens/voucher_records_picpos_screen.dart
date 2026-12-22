@@ -26,6 +26,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/document_record_providers.dart';
@@ -128,7 +129,7 @@ class _VoucherRecordsPicPosScreenState
           FilledButton.icon(
             key: const Key('voucher_records_new'),
             onPressed: _openForm,
-            icon: const Icon(PhosphorIconsBold.plus, size: 18),
+            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             label:  Text(tr('جديد')),
           ),
         ],
@@ -179,7 +180,7 @@ class _VoucherRecordsPicPosScreenState
               decoration:  InputDecoration(
                 isDense: true,
                 hintText: tr('رقمُ السند · البيان · الطرف'),
-                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
               ),
             ),
           ),
@@ -329,7 +330,7 @@ class _VoucherRecordsPicPosScreenState
             SizedBox(
               width: 110,
               child: Text(label,
-                  style: TextStyle(color: context.picposMuted, fontSize: 13)),
+                  style: TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall)),
             ),
             Expanded(
               child: Text(value,

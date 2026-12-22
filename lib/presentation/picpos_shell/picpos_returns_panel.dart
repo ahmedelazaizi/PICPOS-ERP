@@ -14,6 +14,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/models/picpos_return_view.dart';
 import 'picpos_kpi_row.dart';
@@ -166,7 +167,7 @@ class PicPosReturnInvoiceTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: FontScale.compat125,
                           fontWeight: FontWeight.w800,
                           color: selected
                               ? AppColors.primary
@@ -181,7 +182,7 @@ class PicPosReturnInvoiceTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w600,
                           color: muted,
                         ),
@@ -198,7 +199,7 @@ class PicPosReturnInvoiceTile extends StatelessWidget {
                       row.totalLabel,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: FontScale.compat125,
                         fontWeight: FontWeight.w800,
                         color: theme.textTheme.bodyMedium?.color,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -216,7 +217,7 @@ class PicPosReturnInvoiceTile extends StatelessWidget {
                       ),
                       child: Text(
                         row.status.displayLabel,
-                        style: TextStyle(fontSize: 11, color: readableOn(context, statusColor)),
+                        style: TextStyle(fontSize: FontScale.micro, color: readableOn(context, statusColor)),
                       ),
                     ),
                   ],
@@ -279,12 +280,12 @@ class PicPosReturnsInvoicePanel extends StatelessWidget {
             child: Row(
               children: [
                 const Icon(PhosphorIconsBold.listDashes,
-                    size: 14, color: AppColors.primary),
+                    size: IconScale.compact, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Text(
                   tr('الفواتير'),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w800,
                     color: theme.textTheme.bodyLarge?.color,
                   ),
@@ -293,7 +294,7 @@ class PicPosReturnsInvoicePanel extends StatelessWidget {
                 Text(
                   '${rows.length}',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: muted,
                     fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -338,12 +339,12 @@ class PicPosReturnsInvoicePanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(PhosphorIconsBold.receipt,
-                  size: 48, color: muted.withValues(alpha: .4)),
+                  size: IconScale.illustration, color: muted.withValues(alpha: .4)),
               const SizedBox(height: 12),
               Text(
                 emptyMessage,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: muted),
+                style: TextStyle(fontSize: FontScale.caption, color: muted),
               ),
             ],
           ),

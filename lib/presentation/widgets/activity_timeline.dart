@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../core/design_system/type_scale.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/theme/app_colors.dart';
@@ -104,7 +105,7 @@ class ActivityTimeline extends StatelessWidget {
         children: [
           const Icon(
             PhosphorIconsBold.calendar,
-            size: 16,
+            size: IconScale.small,
             color: AppColors.primary,
           ),
           const SizedBox(width: 8),
@@ -113,7 +114,7 @@ class ActivityTimeline extends StatelessWidget {
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               color: AppColors.primary,
-              fontSize: 14,
+              fontSize: FontScale.body,
             ),
           ),
         ],
@@ -414,7 +415,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                     Text(
                       '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: _isHovered ? color : context.picposMuted,
                         fontWeight: FontWeight.w500,
                       ),
@@ -442,7 +443,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                       ),
                       child: Icon(
                         icon,
-                        size: 16,
+                        size: IconScale.small,
                         color: _isHovered ? Colors.white : color,
                       ),
                     ),
@@ -519,7 +520,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                             child: Text(
                               widget.actionLabel,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 fontWeight: FontWeight.bold,
                                 color: color,
                               ),
@@ -538,7 +539,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                             child: Text(
                               widget.entityLabel,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 color: context.picposMuted,
                               ),
                             ),
@@ -561,7 +562,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                               child: Text(
                                 '${log.amount!.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: FontScale.caption,
                                   fontWeight: FontWeight.bold,
                                   color: log.action == 'expense'
                                       ? AppColors.error
@@ -575,7 +576,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                       // Description
                       Text(
                         log.description,
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: FontScale.bodySmall),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -585,14 +586,14 @@ class _TimelineItemState extends State<_TimelineItem> {
                         children: [
                           Icon(
                             PhosphorIconsBold.user,
-                            size: 12,
+                            size: IconScale.micro,
                             color: context.picposMuted,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             log.userName,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               color: context.picposMuted,
                               fontWeight: FontWeight.w500,
                             ),
@@ -601,7 +602,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                             const SizedBox(width: 12),
                             Icon(
                               PhosphorIconsBold.arrowRight,
-                              size: 12,
+                              size: IconScale.micro,
                               color: context.picposMuted,
                             ),
                             const SizedBox(width: 4),
@@ -609,7 +610,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                               child: Text(
                                 '${log.oldValue ?? ""} → ${log.newValue ?? ""}',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   color: context.picposMuted,
                                 ),
                                 maxLines: 1,

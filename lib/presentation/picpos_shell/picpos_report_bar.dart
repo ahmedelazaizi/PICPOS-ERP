@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../widgets/report_components.dart' show DateRangeFilter;
 import 'picpos_surface.dart';
 
@@ -120,7 +121,7 @@ class PicPosReportFilterBar extends StatelessWidget {
           child: Text(
             p.label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: FontScale.caption,
               fontWeight: on ? FontWeight.w800 : FontWeight.w700,
               color: on ? context.picposBrandInk : context.picposMuted,
             ),
@@ -163,7 +164,7 @@ class PicPosReportFilterBar extends StatelessWidget {
                 '${fmt.format(selectedRange.start)} ← '
                 '${fmt.format(selectedRange.end)}',
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   fontWeight: FontWeight.w700,
                   color: context.picposText,
                   // أرقامٌ ثابتةُ العرض كي لا يرقص الزرُّ مع تبدّل التاريخ.

@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:math' as math;
 
@@ -141,7 +142,7 @@ class _PicPosDonutState extends State<PicPosDonut>
                 child: total <= 0
                     ? Text(
                         tr('لا بيانات'),
-                        style: TextStyle(fontSize: 12, color: _dim(context)),
+                        style: TextStyle(fontSize: FontScale.caption, color: _dim(context)),
                       )
                     : Column(
                         mainAxisSize: MainAxisSize.min,
@@ -151,12 +152,12 @@ class _PicPosDonutState extends State<PicPosDonut>
                                 ? '${(selected._safeValue / total * 100).toStringAsFixed(0)}%'
                                 : (widget.centerValue ?? total.toStringAsFixed(0)),
                             style: const TextStyle(
-                                fontWeight: FontWeight.w800, fontSize: 18),
+                                fontWeight: FontWeight.w800, fontSize: FontScale.section),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             selected?.label ?? widget.centerLabel ?? tr('الإجمالي'),
-                            style: TextStyle(fontSize: 11, color: _dim(context)),
+                            style: TextStyle(fontSize: FontScale.micro, color: _dim(context)),
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

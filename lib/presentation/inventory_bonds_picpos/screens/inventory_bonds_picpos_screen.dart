@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../../domain/entities/product_entity.dart';
 
@@ -453,7 +454,7 @@ class _InventoryBondsPicposScreenState
                                       icon: const Icon(
                                         PhosphorIconsBold.trash,
                                         color: AppColors.error,
-                                        size: 20,
+                                        size: IconScale.medium,
                                       ),
                                       onPressed: () => _removeItem(index),
                                     ),

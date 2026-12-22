@@ -6,6 +6,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/config/app_config.dart';
 import '../../core/config/brand.dart';
 import '../../core/config/business_profile_provider.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/enums/app_screen.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
@@ -195,7 +196,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     messenger.clearMaterialBanners();
     final banner = MaterialBanner(
       backgroundColor: color.withValues(alpha: 0.95),
-      leading: Icon(icon, color: Colors.white, size: 24),
+      leading: Icon(icon, color: Colors.white, size: IconScale.large),
       content: Text(
         message,
         style: const TextStyle(color: Colors.white),
@@ -534,7 +535,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: TextField(
           controller: _navSearchCtrl,
           onChanged: (v) => setState(() => _navQuery = v),
-          style: const TextStyle(color: Colors.white, fontSize: 12.5),
+          style: const TextStyle(color: Colors.white, fontSize: FontScale.compat125),
           cursorColor: AppColors.primary,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
@@ -542,7 +543,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             hintText: tr('ابحث عن شاشة أو ما بداخلها…'),
             hintStyle: TextStyle(
               color: context.picposMuted,
-              fontSize: 12,
+              fontSize: FontScale.caption,
             ),
             prefixIcon: Icon(
               PhosphorIconsBold.magnifyingGlass,
@@ -625,7 +626,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: context.picposMuted.withValues(alpha: 0.9),
-                fontSize: 12,
+                fontSize: FontScale.caption,
               ),
             ),
           ],
@@ -678,7 +679,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   tr(groupLabel),
                   style: TextStyle(
                     color: context.picposMuted,
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                   ),
                 ),
           onTap: () {
@@ -914,7 +915,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                AppConfig.appName,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 14, // Reduced from 18
+                                fontSize: FontScale.body, // Reduced from 18
                                 fontWeight: FontWeight.bold,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -1110,7 +1111,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                               const Icon(
                                 PhosphorIconsBold.shieldStar,
                                 color: AppColors.warning,
-                                size: 16,
+                                size: IconScale.small,
                               ),
                               const SizedBox(width: 6),
                               Expanded(
@@ -1118,7 +1119,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                   tr('وضع المدير — {p0}', {'p0': trData(authState.originalUser?.displayName)}),
                                   style: const TextStyle(
                                     color: AppColors.warning,
-                                    fontSize: 11,
+                                    fontSize: FontScale.micro,
                                     fontWeight: FontWeight.w600,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -1145,11 +1146,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                               },
                               icon: const Icon(
                                 PhosphorIconsBold.arrowUDownLeft,
-                                size: 14,
+                                size: IconScale.compact,
                               ),
                               label:  Text(
                                 tr('العودة للكاشير'),
-                                style: const TextStyle(fontSize: 11),
+                                style: const TextStyle(fontSize: FontScale.micro),
                               ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.warning,
@@ -1186,7 +1187,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                     ? PhosphorIconsBold.user
                                     : _getRoleIcon(role.name),
                                 color: Colors.white,
-                                size: 18,
+                                size: IconScale.action,
                               ),
                             ),
                             if (_isExpanded) ...[
@@ -1199,7 +1200,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                       trData(authState.originalUser?.displayName),
                                       style: const TextStyle(
                                         color: Colors.white,
-                                        fontSize: 13,
+                                        fontSize: FontScale.bodySmall,
                                         fontWeight: FontWeight.w500,
                                       ),
                                       overflow: TextOverflow.ellipsis,
@@ -1208,7 +1209,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                       role == null ? '' : trData(role.name),
                                       style: TextStyle(
                                         color: context.picposMuted,
-                                        fontSize: 11,
+                                        fontSize: FontScale.micro,
                                       ),
                                     ),
                                   ],
@@ -1218,7 +1219,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                 icon: Icon(
                                   PhosphorIconsBold.signOut,
                                   color: context.picposMuted,
-                                  size: 20,
+                                  size: IconScale.medium,
                                 ),
                                 onPressed: _showLogoutConfirmation,
                                 tooltip: tr('تسجيل الخروج'),

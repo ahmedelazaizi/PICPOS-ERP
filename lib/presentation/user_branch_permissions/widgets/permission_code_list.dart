@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -177,11 +178,11 @@ class _CodeRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700)),
+                        fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(entry.code,
                     textDirection: TextDirection.ltr,
-                    style: TextStyle(fontSize: 10.5, color: muted)),
+                    style: TextStyle(fontSize: FontScale.compat105, color: muted)),
               ],
             ),
           ),
@@ -243,11 +244,11 @@ class _Badge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 12, color: filled ? Colors.white : color),
+        Icon(icon, size: IconScale.micro, color: filled ? Colors.white : color),
         const SizedBox(width: 4),
         Text(label,
             style: TextStyle(
-                fontSize: 10.5,
+                fontSize: FontScale.compat105,
                 fontWeight: FontWeight.w800,
                 color: filled ? Colors.white : color)),
       ]),
@@ -285,7 +286,7 @@ class _TriToggle extends StatelessWidget {
           ),
           child: Text(label,
               style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: on ? FontWeight.w800 : FontWeight.w600,
                   color: on ? color : context.picposMuted)),
         ),

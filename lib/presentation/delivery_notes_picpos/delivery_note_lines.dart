@@ -232,7 +232,7 @@ class _DeliveryLinesCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (override == null) ...[
-                Icon(deliveryToneIcon(tone), size: 14, color: color),
+                Icon(deliveryToneIcon(tone), size: IconScale.compact, color: color),
                 const SizedBox(width: 4),
               ],
               Text(

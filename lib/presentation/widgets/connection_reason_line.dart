@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../services/websocket_sync_client.dart';
 import '../../services/ws_connection_recovery.dart';
@@ -28,7 +29,7 @@ class ConnectionReasonLine extends StatelessWidget {
           textDirection: TextDirection.rtl,
           style: TextStyle(
             color: Colors.red.shade800,
-            fontSize: 12,
+            fontSize: FontScale.caption,
           ),
         );
       },

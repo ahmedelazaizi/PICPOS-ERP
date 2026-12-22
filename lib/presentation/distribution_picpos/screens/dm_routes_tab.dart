@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -74,7 +75,7 @@ class _DmRoutesTabState extends ConsumerState<DmRoutesTab> {
               key: const Key('dm_route_new'),
               tooltip: tr('مسار جديد'),
               onPressed: () => showDmRouteDialog(context, ref),
-              icon: const Icon(PhosphorIconsBold.plus, size: 18),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             )
           : null,
       child: ListView(
@@ -85,13 +86,13 @@ class _DmRoutesTabState extends ConsumerState<DmRoutesTab> {
               selected: r.id == selected?.id,
               selectedTileColor:
                   AppColors.primary.withValues(alpha: context.picposIsDark ? .22 : .08),
-              leading: const Icon(PhosphorIconsBold.path, size: 20),
+              leading: const Icon(PhosphorIconsBold.path, size: IconScale.medium),
               title: Text(r.name,
                   style: TextStyle(
                       fontWeight: FontWeight.w700, color: context.picposText)),
               subtitle: Text(
                 '${r.repName ?? tr('بلا مندوب')} · ${r.areaName ?? r.legacyArea ?? tr('بلا منطقة')}',
-                style: TextStyle(color: context.picposMuted, fontSize: 12),
+                style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
               ),
               trailing: _CountBadge(count: r.customerCount),
               onTap: () => setState(() => _selected = r.id),
@@ -124,14 +125,14 @@ class _RouteDetail extends ConsumerWidget {
               OutlinedButton.icon(
                 key: const Key('dm_route_edit'),
                 onPressed: () => showDmRouteDialog(context, ref, route: route),
-                icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
+                icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.small),
                 label: Text(tr('تعديل')),
               ),
               FilledButton.icon(
                 key: const Key('dm_route_add_customer'),
                 onPressed: () => showDmAssignCustomerDialog(context, ref,
                     routeId: route.id),
-                icon: const Icon(PhosphorIconsBold.userPlus, size: 16),
+                icon: const Icon(PhosphorIconsBold.userPlus, size: IconScale.small),
                 label: Text(tr('إضافة عميل')),
               ),
             ])
@@ -175,7 +176,7 @@ class _RouteDetail extends ConsumerWidget {
                     backgroundColor: AppColors.primary.withValues(alpha: .14),
                     child: Text('${i + 1}',
                         style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             fontWeight: FontWeight.w800,
                             color: AppColors.primary)),
                   ),
@@ -185,7 +186,7 @@ class _RouteDetail extends ConsumerWidget {
                           color: context.picposText)),
                   subtitle: Text(
                     '${c.phone ?? ''}  ${tr('الرصيد')}: ${c.balance.toStringAsFixed(2)}',
-                    style: TextStyle(color: context.picposMuted, fontSize: 12),
+                    style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
                   ),
                   trailing: canManage
                       ? Row(mainAxisSize: MainAxisSize.min, children: [
@@ -193,7 +194,7 @@ class _RouteDetail extends ConsumerWidget {
                             tooltip: tr('أعلى'),
                             onPressed: i == 0 ? null : () => move(-1),
                             icon: const Icon(PhosphorIconsBold.arrowUp,
-                                size: 16),
+                                size: IconScale.small),
                           ),
                           IconButton(
                             tooltip: tr('أسفل'),
@@ -201,7 +202,7 @@ class _RouteDetail extends ConsumerWidget {
                                 ? null
                                 : () => move(1),
                             icon: const Icon(PhosphorIconsBold.arrowDown,
-                                size: 16),
+                                size: IconScale.small),
                           ),
                           IconButton(
                             tooltip: tr('إزالة من المسار'),
@@ -212,7 +213,7 @@ class _RouteDetail extends ConsumerWidget {
                               refreshDistribution(ref);
                             },
                             icon: const Icon(PhosphorIconsBold.x,
-                                size: 16, color: AppColors.error),
+                                size: IconScale.small, color: AppColors.error),
                           ),
                           const SizedBox(width: 24),
                         ])
@@ -254,13 +255,13 @@ class _DmPanel extends StatelessWidget {
                   children: [
                     Text(title,
                         style: TextStyle(
-                            fontSize: 15,
+                            fontSize: FontScale.bodyLarge,
                             fontWeight: FontWeight.w800,
                             color: context.picposText)),
                     if (subtitle != null)
                       Text(subtitle!,
                           style: TextStyle(
-                              fontSize: 12, color: context.picposMuted)),
+                              fontSize: FontScale.caption, color: context.picposMuted)),
                   ],
                 ),
               ),
@@ -290,7 +291,7 @@ class _CountBadge extends StatelessWidget {
       ),
       child: Text('$count',
           style: const TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.info)),
+              fontSize: FontScale.caption, fontWeight: FontWeight.w800, color: AppColors.info)),
     );
   }
 }

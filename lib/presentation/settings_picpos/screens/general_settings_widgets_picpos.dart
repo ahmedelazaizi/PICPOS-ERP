@@ -527,7 +527,7 @@ class _ShortagePolicyPerBranchDialogState
                       children: [
                          Text(
                           tr('اترك "افتراضى" للفروع التى تستخدم السياسة العامة. الإعداد لكل فرع يتجاوز الافتراضى ويسبق التخصيص لكل ماكينة.'),
-                          style: TextStyle(fontSize: 12, color: context.picposMuted),
+                          style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                         ),
                         const Divider(),
                         for (final b in branches)
