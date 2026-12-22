@@ -14,6 +14,7 @@ import 'first_run_providers.dart';
 import 'first_run_success_info.dart';
 import 'first_run_texts.dart';
 import 'widgets/first_run_callout.dart';
+import 'widgets/first_run_contrast.dart';
 
 class FirstRunSuccessPage extends ConsumerWidget {
   const FirstRunSuccessPage({super.key, required this.onStart, this.onRestart});
@@ -32,6 +33,15 @@ class FirstRunSuccessPage extends ConsumerWidget {
     final addresses = path == FirstRunPath.hq
         ? (ref.watch(firstRunLocalAddressesProvider).value ?? const <String>[])
         : const <String>[];
+    // كزرّ «التالي»: الفاتحُ كما في الثيم، والداكنُ مقروءٌ (≥ 4.5:1).
+    final buttonStyle = FilledButton.styleFrom(
+      backgroundColor: AppColors.primary,
+      foregroundColor: firstRunOnFill(
+        context,
+        AppColors.primary,
+        Theme.of(context).colorScheme.onPrimary,
+      ),
+    );
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
@@ -127,6 +137,7 @@ class FirstRunSuccessPage extends ConsumerWidget {
                 FilledButton.icon(
                   key: const Key('first_run_restart'),
                   onPressed: onRestart,
+                  style: buttonStyle,
                   icon: const Icon(Icons.restart_alt),
                   label: Text(tr('إعادة التشغيل الآن')),
                 )
@@ -134,6 +145,7 @@ class FirstRunSuccessPage extends ConsumerWidget {
                 FilledButton.icon(
                   key: const Key('first_run_start'),
                   onPressed: onStart,
+                  style: buttonStyle,
                   icon: const Icon(Icons.arrow_forward),
                   label: Text(tr('ابدأ الاستخدام')),
                 ),

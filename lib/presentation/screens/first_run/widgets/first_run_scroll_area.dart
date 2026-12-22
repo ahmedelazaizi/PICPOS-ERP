@@ -1,7 +1,11 @@
 // منطقةُ التمرير في جسم الخطوة + تدرّجٌ خفيفٌ (fade) أسفلها يظهر فقط حين يبقى
 // محتوىً تحت الحافة، فلا يُقصّ الحقلُ أو البطاقة عند التذييل بلا إشارة تمرير.
-// لا يغيّر الأبعاد: التدرّجُ طبقةٌ فوق المحتوى ولا يستقبل اللمس.
+// التدرّجُ طبقةٌ فوق المحتوى ولا يستقبل اللمس. وللمحتوى حاشيةٌ ثابتةٌ على جهة
+// شريط التمرير (نهايةَ الاتجاه) فلا يتراكب معه ولا يقفز عرضُه حين يظهر.
 import 'package:flutter/material.dart';
+
+/// أعرضُ من شريط التمرير عند التحويم (‏10 في ثيم التطبيق).
+const double _scrollbarGutter = 14;
 
 class FirstRunScrollArea extends StatefulWidget {
   const FirstRunScrollArea({super.key, required this.child});
@@ -36,7 +40,10 @@ class _FirstRunScrollAreaState extends State<FirstRunScrollArea> {
               _update(n.metrics, n.depth);
               return false;
             },
-            child: SingleChildScrollView(child: widget.child),
+            child: SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.only(end: _scrollbarGutter),
+              child: widget.child,
+            ),
           ),
         ),
         if (_more)

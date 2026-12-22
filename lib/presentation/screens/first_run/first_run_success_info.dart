@@ -14,7 +14,6 @@ List<(IconData, String)> successNextSteps(FirstRunPath path) => switch (path) {
           (Icons.inventory_2_outlined, tr('أضف أصنافك وأسعارها من شاشة الأصناف.')),
           (Icons.group_add_outlined, tr('أنشئ مستخدميك وصلاحياتهم من الإعدادات.')),
           (Icons.print_outlined, tr('جهّز الطابعة من الإعدادات › الطابعات.')),
-          (Icons.verified_outlined, tr('فعّل النسخة من الإعدادات › حول.')),
         ],
       FirstRunPath.hq => [
           (Icons.restart_alt, tr('أعد تشغيل التطبيق ليتصل بقاعدة PostgreSQL.')),
@@ -22,18 +21,13 @@ List<(IconData, String)> successNextSteps(FirstRunPath path) => switch (path) {
           (Icons.qr_code_2_outlined, tr('أصدر رموز إقران أجهزة كل فرع من الإعدادات › الشبكة.')),
           (Icons.store_outlined, tr('على جهاز كل فرع اختر «فرع تابع للسيرفر الرئيسي» وأدخل عنوان الخادم والرمز.')),
           (Icons.group_outlined, tr('سلّم كل موظف اسم دخوله وكلمته الأولية؛ يغيّرها عند أول دخول.')),
-          (Icons.verified_outlined, tr('فعّل النسخة من الإعدادات › حول.')),
         ],
       FirstRunPath.branch => [
           (Icons.login, tr('ادخل بحسابك المعتمد من الإدارة الرئيسية.')),
           (Icons.sync, tr('تتم المزامنة تلقائيًا؛ ما يُحفظ دون اتصال يُرسل عند عودته.')),
           (Icons.print_outlined, tr('جهّز الطابعة من الإعدادات › الطابعات.')),
-          (Icons.verified_outlined, tr('فعّل النسخة من الإعدادات › حول.')),
         ],
-      FirstRunPath.mirror => [
-          (Icons.login, tr('ادخل بحساب مدير السيرفر الرئيسي.')),
-          (Icons.verified_outlined, tr('فعّل النسخة من الإعدادات › حول.')),
-        ],
+      FirstRunPath.mirror => [(Icons.login, tr('ادخل بحساب مدير السيرفر الرئيسي.'))],
     };
 
 /// بطاقةُ معلومات الاتصال (‏أو `SizedBox.shrink()` للمستقل والمرآة).

@@ -9,7 +9,6 @@ import '../../../../domain/models/first_run/first_run_validation.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_controller.dart';
 import '../first_run_issue_fields.dart';
-import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_field.dart';
 
 class StepUsersLocal extends ConsumerStatefulWidget {
@@ -124,12 +123,6 @@ class _StepUsersLocalState extends ConsumerState<StepUsersLocal> {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 10),
-        FirstRunCallout(
-          title: tr('تُخزَّن كلمات المرور مُجزَّأة (hash) ولا تُحفظ نصًّا.'),
-          body: tr('إن أُغلق التطبيق قبل الإنهاء ستُطلب منك مجدداً.'),
-          icon: Icons.lock_outline,
         ),
       ],
     );
