@@ -51,13 +51,6 @@ List<FirstRunNote> firstRunStepNotes(FirstRunStep step, FirstRunPath path) =>
           FirstRunNote(
             title: tr('الباقة تضبط الأقسام الظاهرة، ويمكن تعديلها لاحقًا من الإعدادات.'),
           ),
-          FirstRunNote(
-            title: tr('العملة'),
-            body: tr(
-                'تُختار مرة واحدة ولا تتغير بعد أول فاتورة. الدينار الأردني والجنيه المصري فقط.'),
-            tone: FirstRunTone.warning,
-            icon: Icons.warning_amber_rounded,
-          ),
         ],
       FirstRunStep.link => [
           FirstRunNote(
@@ -86,20 +79,14 @@ List<FirstRunNote> firstRunStepNotes(FirstRunStep step, FirstRunPath path) =>
       FirstRunStep.users => switch (path) {
           FirstRunPath.hq => [
               _adminNote(),
+              _passwordHashNote(),
               FirstRunNote(
                 title: tr('بعد انتهاء المدة يُطلب اتصال بالرئيسي لتجديد التحقق.'),
                 body: tr('تُستعمل آخر صلاحيات متزامنة ضمن المدة المعتمدة.'),
                 icon: Icons.schedule_outlined,
               ),
             ],
-          _ => [
-              _adminNote(),
-              FirstRunNote(
-                title: tr('تُخزَّن كلمات المرور مُجزَّأة (hash) ولا تُحفظ نصًّا.'),
-                body: tr('إن أُغلق التطبيق قبل الإنهاء ستُطلب منك مجدداً.'),
-                icon: Icons.lock_outline,
-              ),
-            ],
+          _ => [_adminNote(), _passwordHashNote()],
         },
       FirstRunStep.firstSync => [
           FirstRunNote(
@@ -145,6 +132,12 @@ FirstRunNote _autosaveNote() => FirstRunNote(
 FirstRunNote _adminNote() => FirstRunNote(
       title: tr('المسؤول'),
       body: tr('اسم الدخول admin. اختر كلمة مرور من 8 أحرف على الأقل واحتفظ بها.'),
+    );
+
+FirstRunNote _passwordHashNote() => FirstRunNote(
+      title: tr('تُخزَّن كلمات المرور مُجزَّأة (hash) ولا تُحفظ نصًّا.'),
+      body: tr('إن أُغلق التطبيق قبل الإنهاء ستُطلب منك مجدداً.'),
+      icon: Icons.lock_outline,
     );
 
 FirstRunNote _localStorageNote() => FirstRunNote(
