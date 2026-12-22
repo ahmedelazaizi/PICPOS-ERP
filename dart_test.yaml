@@ -23,3 +23,7 @@ tags:
   needs_postgres:
     skip: "Needs Docker Postgres on :55432 — run: flutter test test/e2e --tags needs_postgres --run-skipped"
     timeout: 2x
+  # Golden screenshots of the first-run wizard (Windows only: font + anti-aliasing).
+  # The tests skip themselves unless Platform.isWindows and PICPOS_GOLDENS=1, so the
+  # tag only names the group; see test/widget/first_run/golden/first_run_goldens_test.dart.
+  golden: {}
