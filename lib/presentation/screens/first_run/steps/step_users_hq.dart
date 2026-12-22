@@ -12,7 +12,6 @@ import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_controller.dart';
 import '../first_run_issue_fields.dart';
 import '../first_run_providers.dart';
-import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_choice_card.dart';
 import '../widgets/first_run_field.dart';
 import '../widgets/first_run_inline_error.dart';
@@ -138,12 +137,6 @@ class StepUsersHq extends ConsumerWidget {
             }),
             if (offlineError != null) FirstRunInlineError(message: offlineError),
           ],
-        ),
-        const SizedBox(height: 10),
-        FirstRunCallout(
-          title: tr('بعد انتهاء المدة يُطلب اتصال بالرئيسي لتجديد التحقق.'),
-          body: tr('تُستعمل آخر صلاحيات متزامنة ضمن المدة المعتمدة.'),
-          icon: Icons.schedule_outlined,
         ),
       ],
     );
