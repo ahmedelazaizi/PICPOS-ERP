@@ -230,7 +230,8 @@ void main() {
         (tester) async {
       final db = await seeded(tester);
       await pumpLauncher(tester, db);
-      expect(find.byType(RadioListTile<String>), findsNWidgets(4));
+      // 3 أنواع: كاشير وفرع ومخزن (نوع «كونسول المرآة» لم يعد معروضاً).
+      expect(find.byType(RadioListTile<String>), findsNWidgets(3));
       expect(find.byKey(const Key('lan_pairing_preset_kind')), findsNothing);
     });
 
