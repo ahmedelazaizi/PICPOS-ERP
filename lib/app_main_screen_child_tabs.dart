@@ -11,4 +11,15 @@ extension _MainScreenChildTabs on _MainScreenState {
     if (_tabs.parentOf(screenIndex) == null) return;
     unawaited(_closeTab(screenIndex));
   }
+
+  /// TABS-2 — أُغلق نموذجُ الشاشة الفرعيّة (رجوع · إلغاء · حفظ · أو تنقّلٌ أزاله)
+  /// فلا يبقى تابُها يعرض القائمةَ تحت اسمِ «فاتورة …»: تعود القائمةُ نفسُها.
+  ///
+  /// ⚠️ ولا يُنتزَع التنشيطُ ممّن انتقل: التنقّلُ نفسُه هو ما أغلق النموذج.
+  Future<void> _finishChild(int screenIndex) async {
+    if (!mounted || !_tabs.contains(screenIndex)) return;
+    final destination = _tabs.active == screenIndex ? null : _tabs.active;
+    await _closeTab(screenIndex);
+    if (destination != null && mounted) _activateScreen(destination);
+  }
 }

@@ -201,6 +201,9 @@ extension _MainScreenNavigation on _MainScreenState {
               onBack: _tabs.parentOf(e.index) == null
                   ? null
                   : () => _returnFromChild(e.index),
+              onFinished: _listChildParentFor(e.index) == null
+                  ? null
+                  : () => unawaited(_finishChild(e.index)),
               child: TickerMode(
                 enabled: e.index == _tabs.active,
                 child: FocusScope(

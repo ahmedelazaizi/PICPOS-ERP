@@ -239,7 +239,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
   // CREATE NEW INVOICE
   // ══════════════════════════════════════════════════════
 
-  void _createNewInvoice({
+  /// تكتمل حين يُغلق النموذج (أو لا يُفتح أصلاً).
+  Future<void> _createNewInvoice({
     QuotationEntity? editQuotation,
     bool isConvert = false,
   }) async {
@@ -518,13 +519,13 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     );
 
     if (!mounted) return;
-    final dialogFuture = showGeneralDialog<void>(
+    await showGeneralDialog<void>(
       context: context,
       useRootNavigator: false,
       barrierDismissible: false,
       barrierLabel: 'Sales Invoice',
       transitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (ctx, _, _) => Scaffold(
+      pageBuilder: kept((ctx, _, _) => Scaffold(
         body: editQuotation != null
             ? SalesInvoiceForm(
                 customers: customersList,
@@ -621,18 +622,14 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                 routes: cashCtx.routes,
                 scope: scope,
               ),
-      ),
+      )),
     );
 
     unawaited(
-      dialogFuture.then((_) {
-        unawaited(
-          DiagnosticLogger.log(
-            'SPEC-090-DIALOG',
-            'showGeneralDialog Future completed — sales-invoice form route popped',
-          ),
-        );
-      }),
+      DiagnosticLogger.log(
+        'SPEC-090-DIALOG',
+        'showGeneralDialog Future completed — sales-invoice form route popped',
+      ),
     );
   }
 

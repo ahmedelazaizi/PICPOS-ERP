@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../../../app_main_screen.dart';
 import '../../../core/i18n/locale_provider.dart';
@@ -57,8 +56,8 @@ class FirstRunSetupScreen extends ConsumerStatefulWidget {
   /// «ابدأ الاستخدام» — الافتراضيُّ ينتقل إلى `MainScreen`.
   final VoidCallback? onStart;
 
-  /// إعادة التشغيل الآن (المقر: PostgreSQL يحتاج إقلاعا جديدا). الافتراضي يُنهي
-  /// العملية؛ هذه الشاشة تسبق تسجيل الدخول فلا سلة بيع قائمة تُفقد.
+  /// إعادة التشغيل الآن (المقر: PostgreSQL يحتاج إقلاعا جديدا). الافتراضي يغلق
+  /// القاعدة ويشغّل نسخة جديدة؛ هذه الشاشة تسبق تسجيل الدخول فلا سلة تُفقد.
   final VoidCallback? onRestart;
 
   @override
@@ -232,9 +231,12 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
               child: s.loading
                   ? const Center(child: CircularProgressIndicator())
                   : s.committed
-                      ? FirstRunSuccessPage(
-                          onStart: _start,
-                          onRestart: widget.onRestart ?? windowManager.close,
+                      ? Builder(
+                          builder: (context) => FirstRunSuccessPage(
+                            onStart: _start,
+                            onRestart: widget.onRestart ??
+                                () => FirstRunWindowClose.restart(context),
+                          ),
                         )
                       : _shell(context, s),
             ),
