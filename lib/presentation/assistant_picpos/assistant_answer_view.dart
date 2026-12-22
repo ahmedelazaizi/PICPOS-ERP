@@ -225,6 +225,8 @@ class AssistantAnswerView extends StatelessWidget {
             child: FilledButton.tonalIcon(
               key: const Key('assistant_open_screen_btn'),
               style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
                 minimumSize: const Size(kAssistantMinTarget, kAssistantMinTarget),
               ),
               onPressed: () => onOpenScreen!(screenRef),
@@ -294,6 +296,8 @@ class AssistantAnswerView extends StatelessWidget {
         child: FilledButton.tonalIcon(
           key: const Key('assistant_open_screen_btn'),
           style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+            foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
             minimumSize: const Size(kAssistantMinTarget, kAssistantMinTarget),
           ),
           onPressed: () => onOpenAction != null

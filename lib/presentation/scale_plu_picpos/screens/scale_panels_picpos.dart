@@ -580,6 +580,8 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                   icon: const Icon(PhosphorIconsBold.plus, size: 16),
                   label:  Text(tr('إضافة ميزان'), style: const TextStyle(fontSize: 12)),
                   style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                    foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     minimumSize: const Size(0, 32),
                   ),

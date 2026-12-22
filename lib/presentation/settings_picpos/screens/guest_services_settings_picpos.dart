@@ -155,6 +155,10 @@ class _PublicBaseUrlRowState extends ConsumerState<_PublicBaseUrlRow> {
               ),
               const SizedBox(width: 8),
               FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                  foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+                ),
                 onPressed: _save,
                 child:  Text(tr('حفظ')),
               ),
@@ -255,6 +259,10 @@ class _WhatsAppSettingsCardState extends ConsumerState<WhatsAppSettingsCard> {
                   ),
                   const SizedBox(width: 8),
                   FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                      foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+                    ),
                     onPressed: _save,
                     child:  Text(tr('حفظ')),
                   ),
