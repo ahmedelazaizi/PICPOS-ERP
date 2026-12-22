@@ -10,7 +10,6 @@ import '../../../../domain/models/first_run/first_run_path.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_branch_code_hint.dart';
 import '../first_run_controller.dart';
-import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_choice_card.dart';
 import '../widgets/first_run_field.dart';
 import 'step_company_finance.dart';
@@ -93,10 +92,7 @@ class StepCompany extends ConsumerWidget {
             );
           },
         ),
-        const SizedBox(height: 8),
-        FirstRunCallout(
-          title: tr('الباقة تضبط الأقسام الظاهرة، ويمكن تعديلها لاحقًا من الإعدادات.'),
-        ),
+        // تنبيه «الباقة تضبط الأقسام…» في عمود الملاحظات فقط (لا ازدواج).
         const SizedBox(height: 20),
         _title(context, tr('بيانات المنشأة')),
         FirstRunField(

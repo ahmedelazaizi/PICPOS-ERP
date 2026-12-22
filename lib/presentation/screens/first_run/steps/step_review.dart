@@ -71,6 +71,7 @@ class StepReview extends ConsumerWidget {
             title: tr('البيانات والمسؤول'),
             editKey: const Key('first_run_edit_users'),
             onEdit: () => edit(FirstRunStep.users),
+            pathRows: const {0},
             rows: [
               (tr('مكان البيانات'), s.storage?.path ?? '—'),
               (tr('المسؤول'), kFirstRunAdminUsername),
@@ -114,16 +115,6 @@ class StepReview extends ConsumerWidget {
           Text(
             key: const Key('first_run_run_stage'),
             s.runStage?.label ?? tr('جارٍ التشغيل…'),
-          ),
-        ],
-        if (s.failedStage != null) ...[
-          const SizedBox(height: 12),
-          FirstRunCallout(
-            key: const Key('first_run_failure'),
-            title: tr('فشلت مرحلة: {p0}', {'p0': s.failedStage!.label}),
-            body: s.failureMessage,
-            tone: FirstRunTone.danger,
-            icon: Icons.error_outline,
           ),
         ],
       ],

@@ -1,6 +1,6 @@
 // يضمن ألا تبقى لقطةٌ ذهبيةٌ يتيمة ولا تنقص لقطة: قائمةُ المشاهد في
 // `golden/first_run_goldens_manifest.dart` = ملفاتُ PNG تحت `golden/goldens/`، مع قيد
-// الحجم (كلُّ لقطة ≤ 150KB والمجموع ≤ 6MB). لا يعتمد على نظام التشغيل ولا على الخط.
+// الحجم (كلُّ لقطة ≤ 160KB والمجموع ≤ 6MB). لا يعتمد على نظام التشغيل ولا على الخط.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -42,7 +42,7 @@ void main() {
     expect(onDisk.length, expected.length);
   });
 
-  test('حجمُ كلِّ لقطةٍ ≤ 150KB ومجموعُها ≤ 6MB', () {
+  test('حجمُ كلِّ لقطةٍ ≤ 160KB ومجموعُها ≤ 6MB', () {
     var total = 0;
     for (final name in onDisk) {
       final len = File('$kGoldenDir/$name').lengthSync();

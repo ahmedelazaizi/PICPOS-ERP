@@ -164,7 +164,10 @@ class _StepStoragePgState extends ConsumerState<StepStoragePg> {
           FirstRunCallout(
             key: const Key('first_run_pg_error'),
             title: tr('فشلت تهيئة قاعدة البيانات.'),
-            body: ops.provisionError,
+            // التفصيلُ ظاهرٌ في صفّ المرحلة الفاشلة أعلاه فلا يُكرَّر.
+            body: ops.provisionRows.any((r) => r.detail == ops.provisionError)
+                ? null
+                : ops.provisionError,
             tone: FirstRunTone.danger,
             icon: Icons.error_outline,
           ),

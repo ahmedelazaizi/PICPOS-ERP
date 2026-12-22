@@ -191,7 +191,9 @@ void main() {
     await h.pump(tester);
     await fillHqUntilReview(tester, userPassword: 'short');
     // fillHqUntilReview لا يتجاوز users بكلمة قصيرة؛ ما زلنا على الخطوة.
-    expect(find.byKey(const Key('first_run_blocked_hint')), findsOneWidget);
+    // البانر العام يحلّ محلّ التلميح بجانب «التالي» (لا تكرار).
+    expect(find.byKey(const Key('first_run_error')), findsOneWidget);
+    expect(find.byKey(const Key('first_run_blocked_hint')), findsNothing);
     expect(find.textContaining('8 أحرف'), findsWidgets);
     await h.teardown(tester);
   });

@@ -21,6 +21,7 @@ import '../../../domain/models/first_run/first_run_path.dart';
 import '../../../domain/models/first_run/first_run_steps.dart';
 import '../../../domain/models/first_run/first_run_validation.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../setup_wizard/setup_finish_runner.dart' show SetupRunStageLabel;
 import 'first_run_controller.dart';
 import 'first_run_issue_fields.dart';
 import 'first_run_step_notes.dart';
@@ -42,9 +43,12 @@ import 'steps/step_storage_pg.dart';
 import 'steps/step_users_hq.dart';
 import 'steps/step_users_local.dart';
 import 'widgets/first_run_callout.dart';
+import 'widgets/first_run_contrast.dart';
+import 'widgets/first_run_failure_banner.dart';
 import 'widgets/first_run_header.dart';
 import 'widgets/first_run_notes_column.dart';
 import 'widgets/first_run_rail.dart';
+import 'widgets/first_run_scroll_area.dart';
 import 'widgets/first_run_stepper.dart';
 
 class FirstRunSetupScreen extends ConsumerStatefulWidget {
@@ -287,7 +291,8 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
                   label: Text(tr('السابق')),
                 ),
               const Spacer(),
-              if (issue != null && !s.busy)
+              // التلميحُ يكرّر نصَّ البانر حرفياً؛ يظهر فقط حين لا بانر معروض.
+              if (issue != null && !s.busy && shown == null)
                 Flexible(
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(end: 12),
@@ -304,7 +309,11 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
                 onPressed: s.busy ? null : () => _onNext(s),
                 style: FilledButton.styleFrom(
                   backgroundColor: isReview ? AppColors.success : AppColors.primary,
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  foregroundColor: firstRunOnFill(
+                    context,
+                    isReview ? AppColors.success : AppColors.primary,
+                    Theme.of(context).colorScheme.onPrimary,
+                  ),
                 ),
                 icon: s.busy
                     ? const SizedBox(
@@ -312,7 +321,14 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(isReview ? Icons.check_circle_outline : Icons.arrow_forward, size: 18),
+                    : Icon(
+                        isReview
+                            ? (s.failedStage != null
+                                ? Icons.refresh
+                                : Icons.check_circle_outline)
+                            : Icons.arrow_forward,
+                        size: 18,
+                      ),
                 label: Text(
                   isReview
                       ? (s.failedStage != null
@@ -367,8 +383,17 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
               icon: Icons.history,
             ),
           ),
+        // فشلُ الإنهاء ثابتٌ فوق الجسم الممرَّر فيراه المستخدم دون تمرير.
+        if (step == FirstRunStep.review && s.failedStage != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: FirstRunFailureBanner(
+              stageLabel: s.failedStage!.label,
+              message: s.failureMessage,
+            ),
+          ),
         Expanded(
-          child: SingleChildScrollView(
+          child: FirstRunScrollArea(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

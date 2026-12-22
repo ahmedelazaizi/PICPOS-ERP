@@ -17,7 +17,7 @@ library;
 // التحديث (بعد تغييرٍ بصريٍّ مقصود، ثم راجع الصور بالعين قبل التسليم):
 //   $env:PICPOS_GOLDENS='1'
 //   flutter test --update-goldens --tags golden test/widget/first_run/golden/first_run_goldens_test.dart
-// الملفاتُ المرجعية: `goldens/`؛ قيدُها: كلُّ لقطة ≤ 150KB والمجموع ≤ 6MB
+// الملفاتُ المرجعية: `goldens/`؛ قيدُها: كلُّ لقطة ≤ 160KB والمجموع ≤ 6MB
 // (يتحقّق منه `../first_run_goldens_manifest_test.dart`، وهو يضمن ألا تبقى لقطةٌ يتيمة).
 import 'dart:io';
 
