@@ -25,6 +25,7 @@ void main() {
       await h.pump(tester);
       await tapKey(tester, 'first_run_next');
       await enterKey(tester, 'first_run_company_name', 'شركة');
+      await tapKey(tester, 'first_run_next'); // company: العملة والضريبة
 
       final chips = find.byWidgetPredicate((w) =>
           w is ChoiceChip &&

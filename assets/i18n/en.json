@@ -13079,5 +13079,10 @@
   "قراراتك حتى الآن": "Your decisions so far",
   "لم تختر بعد": "Not chosen yet",
   "ملاحظات هذه الخطوة": "Notes for this step",
-  "يُحفظ تقدّمك تلقائيًا (بدون كلمات المرور)": "Your progress is saved automatically (passwords are not saved)"
+  "يُحفظ تقدّمك تلقائيًا (بدون كلمات المرور)": "Your progress is saved automatically (passwords are not saved)",
+  "المنشأة والباقة": "Business and pack",
+  "المنشأة والفروع": "Business and branches",
+  "المسؤول وكلمة المطوّر": "Administrator and developer password",
+  "مستخدمو الفروع والأوفلاين": "Branch users and offline",
+  "رمز مقترح: {p0}": "Suggested code: {p0}"
 }

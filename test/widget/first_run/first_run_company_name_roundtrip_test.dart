@@ -19,7 +19,8 @@ void main() {
     // «تعديل» من المراجعة ⇒ خطوة الشركة، نغيّر الاسم، ونعود.
     await tapKey(tester, 'first_run_edit_company');
     await enterKey(tester, 'first_run_company_name', 'مؤسسة الأمل الحديثة');
-    for (var i = 0; i < 4; i++) {
+    // العملة والضريبة ثم التخزين ثم المسؤول ثم التجهيز ثم المراجعة.
+    for (var i = 0; i < 5; i++) {
       await tapKey(tester, 'first_run_next');
     }
     expect(find.byKey(const Key('first_run_finish')), findsOneWidget);

@@ -16,6 +16,7 @@ import '../../../app_main_screen.dart';
 import '../../../core/i18n/locale_provider.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../domain/models/first_run/first_run_draft.dart';
 import '../../../domain/models/first_run/first_run_path.dart';
 import '../../../domain/models/first_run/first_run_steps.dart';
 import '../../../domain/models/first_run/first_run_validation.dart';
@@ -23,6 +24,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import 'first_run_controller.dart';
 import 'first_run_issue_fields.dart';
 import 'first_run_step_notes.dart';
+import 'first_run_subchecks.dart';
 import 'first_run_success_page.dart';
 import 'first_run_texts.dart';
 import 'first_run_view_state.dart';
@@ -72,11 +74,34 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     );
   }
 
+  /// فهرسُ الصفحة الفرعيّة الحاليّة مقصوصاً لعدد صفحات الخطوة.
+  int _sub(FirstRunDraft d) {
+    final last = firstRunSubPageCount(d.currentStep, d.path) - 1;
+    final i = ref.read(firstRunSubPageProvider);
+    return i > last ? last : i;
+  }
+
   /// «التالي» دائماً مفعَّل: الآلةُ تُرجع `blocked` فيبقى المستخدمُ ويظهر الخطأ.
+  /// داخل خطوةٍ ذات صفحاتٍ فرعيّة: صفحةٌ صالحةٌ غيرُ أخيرة ⇒ الصفحةُ التالية دون
+  /// تغيير `draft.step`؛ وغيرُ صالحة ⇒ تبقى ويظهر الخطأ عند حقلها؛ والأخيرةُ ⇒
+  /// التحقّقُ الكاملُ للخطوة ثم الانتقال (وفشلُه بسبب صفحةٍ سابقةٍ يقفز إليها).
   void _onNext(FirstRunUiState s) {
     // مسودةٌ قديمةٌ اختارت «المرآة» (لم تعد متاحةً): لا تقدُّم حتى يُختار مسارٌ آخر.
     if (s.draft.currentStep == FirstRunStep.mode &&
         s.draft.path == FirstRunPath.mirror) {
+      return;
+    }
+    final d = s.draft;
+    final sub = _sub(d);
+    final subIssue = ref.read(firstRunSubPageIssueProvider.notifier);
+    subIssue.clear();
+    if (sub < firstRunSubPageCount(d.currentStep, d.path) - 1) {
+      final issue = validateSubPage(d.currentStep, d.path, sub, d, s.secrets);
+      if (issue != null) {
+        subIssue.show(issue);
+        return;
+      }
+      ref.read(firstRunSubPageProvider.notifier).select(sub + 1);
       return;
     }
     final ctl = ref.read(firstRunControllerProvider.notifier);
@@ -102,25 +127,54 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     final s = ref.read(firstRunControllerProvider);
     if (s.loading || s.busy || s.committed) return KeyEventResult.ignored;
     // Enter أثناء الكتابة لا يُظهر أخطاء الخطوة قبل أن يضغط المستخدم «التالي».
-    if (validateStep(s.draft.currentStep, s.draft, s.secrets) != null) {
+    final d = s.draft;
+    if (validateSubPage(d.currentStep, d.path, _sub(d), d, s.secrets) != null) {
       return KeyEventResult.ignored;
     }
     _onNext(s);
     return KeyEventResult.handled;
   }
 
+  /// «السابق»: صفحةٌ فرعيّةٌ سابقةٌ إن وُجدت، وإلا الخطوةُ السابقة.
+  void _onBack(FirstRunUiState s) {
+    final sub = _sub(s.draft);
+    ref.read(firstRunSubPageIssueProvider.notifier).clear();
+    if (sub > 0) {
+      ref.read(firstRunSubPageProvider.notifier).select(sub - 1);
+      return;
+    }
+    ref.read(firstRunControllerProvider.notifier).back();
+  }
+
+  /// سببُ المنع المعروضُ الآن: منعُ المتحكّم (إن كان صفحتُه الحاليّة) وإلا منعُ
+  /// «التالي» الفرعيّ.
+  FirstRunStepIssue? _shownError(FirstRunUiState s) {
+    final d = s.draft;
+    final step = d.currentStep;
+    final sub = _sub(d);
+    final err = s.error;
+    if (err != null &&
+        (err.step != step ||
+            firstRunIssueSubPage(err.issue, step, d.path) == sub)) {
+      return err;
+    }
+    final own = ref.watch(firstRunSubPageIssueProvider);
+    return own == null ? null : FirstRunStepIssue(step, own);
+  }
+
   Widget _stepBody(FirstRunUiState s) {
     final path = s.draft.path;
+    final sub = _sub(s.draft);
     return switch (s.draft.currentStep) {
       FirstRunStep.mode => const StepMode(),
-      FirstRunStep.company => const StepCompany(),
+      FirstRunStep.company => StepCompany(page: sub),
       FirstRunStep.storage => switch (path) {
           FirstRunPath.hq => const StepStoragePg(),
           FirstRunPath.branch => const StepStorageBranch(),
           _ => const StepStorageLocal(),
         },
       FirstRunStep.users => path == FirstRunPath.hq
-          ? const StepUsersHq()
+          ? StepUsersHq(page: sub)
           : const StepUsersLocal(),
       FirstRunStep.prep => const StepPrep(),
       FirstRunStep.link => const StepLink(),
@@ -135,24 +189,31 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
   Widget build(BuildContext context) {
     // إعادةُ البناء عند تبديل اللغة (‏`tr()` يقرأ اللغةَ الحاليّة).
     ref.watch(userLocaleProvider);
-    // الصفحةُ الفرعيّةُ عرضٌ فقط: تعود إلى الأولى مع كلّ خطوةٍ جديدة.
-    ref.listen<int>(
-      firstRunControllerProvider.select((s) => s.draft.step),
-      (_, _) => ref.read(firstRunSubPageProvider.notifier).reset(),
-    );
-    // عند منعٍ جديد: يُركَّز الحقلُ المسؤول بعد رسم الإطار الذي يحمل الخطأ.
-    ref.listen<FirstRunStepIssue?>(
-      firstRunControllerProvider.select((s) => s.error),
-      (_, next) {
-        if (next == null) return;
-        final s = ref.read(firstRunControllerProvider);
-        final key = firstRunIssueFieldKey(next.issue, s.draft, s.secrets);
-        if (key == null) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) focusFirstRunField(context, key);
-        });
-      },
-    );
+    // الصفحةُ الفرعيّةُ عرضٌ فقط: تعود إلى الأولى مع كلّ خطوةٍ جديدة، وعند منعٍ
+    // جديدٍ يُقفز إلى صفحته الفرعيّة (فشلُ التحقّق الكامل بسبب صفحةٍ سابقة) ثم
+    // يُركَّز الحقلُ المسؤول بعد رسم الإطار الذي يحمل الخطأ. مستمعٌ واحدٌ كي
+    // يسبق التصفيرُ القفزَ دوماً.
+    ref.listen<FirstRunUiState>(firstRunControllerProvider, (prev, s) {
+      final subIssue = ref.read(firstRunSubPageIssueProvider.notifier);
+      if (prev?.draft.step != s.draft.step) {
+        ref.read(firstRunSubPageProvider.notifier).reset();
+        subIssue.clear();
+      }
+      if (!identical(prev?.draft, s.draft) ||
+          !identical(prev?.secrets, s.secrets)) {
+        subIssue.clear();
+      }
+      final next = s.error;
+      if (next == null || identical(prev?.error, next)) return;
+      ref.read(firstRunSubPageProvider.notifier).select(
+            firstRunIssueSubPage(next.issue, s.draft.currentStep, s.draft.path),
+          );
+      _focusIssue(next.issue);
+    });
+    // منعُ «التالي» الفرعيّ: يُركَّز حقلُه بعد الرسم.
+    ref.listen<FirstRunIssue?>(firstRunSubPageIssueProvider, (_, issue) {
+      if (issue != null) _focusIssue(issue);
+    });
     final isEnglish = I18nCatalog.activeLocale.languageCode == 'en';
     final s = ref.watch(firstRunControllerProvider);
     return Directionality(
@@ -179,12 +240,21 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     );
   }
 
+  void _focusIssue(FirstRunIssue issue) {
+    final s = ref.read(firstRunControllerProvider);
+    final key = firstRunIssueFieldKey(issue, s.draft, s.secrets);
+    if (key == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) focusFirstRunField(context, key);
+    });
+  }
+
   Widget _footer(BuildContext context, FirstRunUiState s) {
     final d = s.draft;
     final step = d.currentStep;
-    final issue = validateStep(step, d, s.secrets);
+    final issue = validateSubPage(step, d.path, _sub(d), d, s.secrets);
+    final shown = _shownError(s);
     final isReview = step == FirstRunStep.review;
-    final ctl = ref.read(firstRunControllerProvider.notifier);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
@@ -195,13 +265,13 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
           Semantics(
             liveRegion: true,
             container: true,
-            child: s.error == null
+            child: shown == null
                 ? const SizedBox.shrink()
                 : Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: FirstRunCallout(
                       key: const Key('first_run_error'),
-                      title: firstRunIssueText(s.error!.issue),
+                      title: firstRunIssueText(shown.issue),
                       tone: FirstRunTone.danger,
                       icon: Icons.error_outline,
                     ),
@@ -209,10 +279,10 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
           ),
           Row(
             children: [
-              if (d.step > 0)
+              if (d.step > 0 || _sub(d) > 0)
                 OutlinedButton.icon(
                   key: const Key('first_run_back'),
-                  onPressed: s.busy ? null : ctl.back,
+                  onPressed: s.busy ? null : () => _onBack(s),
                   icon: const Icon(Icons.arrow_back, size: 18),
                   label: Text(tr('السابق')),
                 ),
@@ -264,7 +334,7 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
       {List<FirstRunNote> notesBelow = const []}) {
     final d = s.draft;
     final step = d.currentStep;
-    final err = s.error;
+    final err = _shownError(s);
     final fieldKey = err != null && err.step == step
         ? firstRunIssueFieldKey(err.issue, d, s.secrets)
         : null;

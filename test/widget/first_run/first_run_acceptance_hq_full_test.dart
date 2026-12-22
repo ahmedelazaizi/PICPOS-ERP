@@ -7,6 +7,7 @@ import 'package:picpos_erp/domain/models/first_run/first_run_draft.dart';
 import 'package:picpos_erp/domain/models/first_run/first_run_packs.dart';
 import 'package:picpos_erp/domain/models/first_run/first_run_path.dart';
 import 'package:picpos_erp/presentation/screens/first_run/first_run_controller.dart';
+import 'package:picpos_erp/presentation/screens/first_run/first_run_view_state.dart';
 
 import 'first_run_server_kit.dart';
 import 'first_run_test_kit.dart';
@@ -31,6 +32,9 @@ void main() {
         branches: const [FirstRunBranchRow(code: 'BR-01', name: 'فرع')],
       ),
     );
+    await tester.pumpAndSettle();
+    // «مستخدمو الفروع والأوفلاين» الصفحةُ الفرعيّةُ الثانية من خطوة المستخدمين.
+    h.container.read(firstRunSubPageProvider.notifier).select(1);
     await tester.pumpAndSettle();
 
     final button = find.byKey(const Key('first_run_hq_user_add'));
@@ -142,6 +146,7 @@ void main() {
       await tapKey(tester, 'first_run_next');
       await tapKey(tester, 'first_run_pack_pos');
       await enterKey(tester, 'first_run_company_name', 'شركة');
+      await tapKey(tester, 'first_run_next'); // company: العملة والضريبة
       await tapKey(tester, 'first_run_currency_EGP');
       await tapKey(tester, 'first_run_next'); // storage
       expect(find.byKey(const Key('first_run_pg_host')), findsOneWidget);

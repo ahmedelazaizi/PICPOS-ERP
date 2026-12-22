@@ -17,6 +17,7 @@ void main() {
     await tapKey(tester, 'first_run_next');
     await tapKey(tester, 'first_run_pack_restaurant');
     await enterKey(tester, 'first_run_company_name', 'مطعم الياسمين');
+    await tapKey(tester, 'first_run_next'); // company: العملة والضريبة
     await tapKey(tester, 'first_run_currency_JOD');
     await tapKey(tester, 'first_run_next'); // storage
     await tapKey(tester, 'first_run_next'); // users
@@ -55,6 +56,7 @@ void main() {
     await tapKey(tester, 'first_run_next');
     await tapKey(tester, 'first_run_pack_restaurant');
     await enterKey(tester, 'first_run_company_name', 'مطعم');
+    await tapKey(tester, 'first_run_next'); // company: العملة والضريبة
     await tapKey(tester, 'first_run_currency_JOD');
     await tapKey(tester, 'first_run_next');
     await tapKey(tester, 'first_run_next');

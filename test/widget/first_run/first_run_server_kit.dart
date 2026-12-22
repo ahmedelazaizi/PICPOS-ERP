@@ -33,10 +33,11 @@ Future<void> fillHqUntilReview(
   await tapKey(tester, 'first_run_next'); // mode → company
   await tapKey(tester, 'first_run_pack_full');
   await enterKey(tester, 'first_run_company_name', company);
-  await tapKey(tester, 'first_run_currency_JOD');
   await tapKey(tester, 'first_run_hq_branch_add');
   await enterKey(tester, 'first_run_hq_branch_code_0', branchCode);
   await enterKey(tester, 'first_run_hq_branch_name_0', branchName);
+  await tapKey(tester, 'first_run_next'); // company: page 1 (العملة والضريبة)
+  await tapKey(tester, 'first_run_currency_JOD');
   await tapKey(tester, 'first_run_next'); // company → storage (PG)
   await enterKey(tester, 'first_run_pg_password', 'pg-secret');
   await tapKey(tester, 'first_run_pg_provision');
@@ -46,6 +47,7 @@ Future<void> fillHqUntilReview(
   await enterKey(tester, 'first_run_admin_password_confirm', adminPassword);
   await enterKey(tester, 'first_run_dev_password', 'dev123');
   await enterKey(tester, 'first_run_dev_password_confirm', 'dev123');
+  await tapKey(tester, 'first_run_next'); // users: page 1 (مستخدمو الفروع والأوفلاين)
   if (addUser) {
     await tapKey(tester, 'first_run_hq_user_add');
     await enterKey(tester, 'first_run_hq_user_name_0', 'كاشير عمّان');

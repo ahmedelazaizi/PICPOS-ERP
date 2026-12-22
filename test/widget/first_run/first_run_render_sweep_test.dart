@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/domain/models/first_run/first_run_draft.dart';
 import 'package:picpos_erp/domain/models/first_run/first_run_packs.dart';
+import 'package:picpos_erp/domain/models/first_run/first_run_path.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+import 'package:picpos_erp/presentation/screens/first_run/first_run_view_state.dart';
 
 import 'first_run_test_kit.dart';
 
@@ -82,6 +84,58 @@ void main() {
     }
   }
 
+  // الصفحاتُ الفرعيّة: «العملة والضريبة» (مستقلّ/مقرّ) و«مستخدمو الفروع
+  // والأوفلاين» (مقرّ) بلا فيض ولا مفتاحِ ترجمةٍ ناقص، فاتحاً وداكناً وبعرضٍ ضيّق.
+  for (final english in [false, true]) {
+    for (final dark in [false, true]) {
+      for (final w in [1366.0, 700.0]) {
+        final tag =
+            '${english ? 'EN' : 'AR'} · ${dark ? 'dark' : 'light'} · $w';
+        for (final (path, step, page) in [
+          (FirstRunPath.standalone, 1, 1),
+          (FirstRunPath.hq, 1, 0),
+          (FirstRunPath.hq, 1, 1),
+          (FirstRunPath.hq, 3, 0),
+          (FirstRunPath.hq, 3, 1),
+        ]) {
+          testWidgets('صفحة فرعية ${path.name}/خطوة $step/صفحة $page · $tag',
+              (tester) async {
+            useLocale(english: english);
+            final d = const FirstRunDraft(draftId: 'sweep').copyWith(
+              path: path,
+              step: step,
+              maxStep: 5,
+              pack: FirstRunPack.restaurant,
+              companyName: 'مطعم الياسمين',
+              currency: 'JOD',
+              branchName: 'الفرع الرئيسي',
+              warehouseName: 'المخزن الرئيسي',
+              branches: path == FirstRunPath.hq
+                  ? const [FirstRunBranchRow(code: 'AMM', name: 'عمّان')]
+                  : const [],
+              hqUsers: step == 3
+                  ? const [FirstRunUserRow(name: 'س', username: 'u1', rowId: 1)]
+                  : const [],
+            );
+            final settings = MemorySettings()
+              ..values['setup_draft_v2'] = jsonEncode(d.toJson());
+            final h = FirstRunHarness(settings: settings);
+            await h.pump(tester, dark: dark, size: Size(w, 900));
+            h.container.read(firstRunSubPageProvider.notifier).select(page);
+            await tester.pump();
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+            expect(find.byKey(const Key('first_run_step_title')), findsOneWidget);
+            if (english) {
+              expect(I18nCatalog.missingKeys, isEmpty,
+                  reason: '${I18nCatalog.missingKeys}');
+            }
+            await h.teardown(tester);
+          });
+        }
+      }
+    }
+  }
   testWidgets('عرض ضيّق 700 يستعمل ستيبراً مضغوطاً بلا فيض', (tester) async {
     useLocale(english: true);
     final h = FirstRunHarness(settings: _seeded(1));

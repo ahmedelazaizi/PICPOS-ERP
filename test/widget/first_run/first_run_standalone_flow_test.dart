@@ -90,8 +90,10 @@ void main() {
 
     await enter(); // mode → company
     await enterKey(tester, 'first_run_company_name', 'متجر النور');
-    await tapKey(tester, 'first_run_currency_EGP');
     // البؤرة في حقل الاسم (بعد enterText) ⇒ Enter عليه يتقدّم.
+    await enter(); // → العملة والضريبة (صفحة فرعية، الخطوة نفسها)
+    expect(h.container.read(firstRunControllerProvider).draft.step, 1);
+    await tapKey(tester, 'first_run_currency_EGP');
     await enter(); // → storage
     expect(find.byKey(const Key('first_run_storage_badge')), findsOneWidget);
     await h.teardown(tester);

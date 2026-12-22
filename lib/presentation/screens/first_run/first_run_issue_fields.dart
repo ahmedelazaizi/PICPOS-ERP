@@ -12,7 +12,9 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/first_run/first_run_draft.dart';
 import '../../../domain/models/first_run/first_run_path.dart';
+import '../../../domain/models/first_run/first_run_steps.dart';
 import '../../../domain/models/first_run/first_run_validation.dart';
+import 'first_run_view_state.dart';
 
 /// أسبابٌ لحقلٍ (أو عنصرٍ) واحدٍ ثابتٍ في الخطوة.
 const Map<FirstRunIssue, String> kFirstRunIssueFieldKeys = {
@@ -67,6 +69,60 @@ const Map<FirstRunIssue, String> kFirstRunIssueNoField = {
       'never raised by validateStep and there is no mirror-admin field in the '
           'UI (the mirror path is hidden)',
 };
+
+/// الصفحةُ الفرعيّةُ المالكةُ لكلّ سببٍ (فهرسٌ من 0) داخل خطوته. الخطواتُ ذاتُ
+/// الصفحةِ الواحدةِ كلُّ أسبابها 0. الشركة: 0 «المنشأة والفروع/الباقة»،
+/// 1 «العملة والضريبة». المستخدمون (المقرّ): 0 «المسؤول وكلمة المطوّر»،
+/// 1 «مستخدمو الفروع والأوفلاين». يُقصّ الفهرسُ لعدد صفحات الخطوة الفعليّ.
+const Map<FirstRunIssue, int> kFirstRunIssueSubPage = {
+  FirstRunIssue.companyNameRequired: 0,
+  FirstRunIssue.currencyRequired: 1,
+  FirstRunIssue.currencyUnsupported: 1,
+  FirstRunIssue.fiscalYearInvalid: 1,
+  FirstRunIssue.branchNameRequired: 0,
+  FirstRunIssue.warehouseRequired: 0,
+  FirstRunIssue.branchCodeTooLong: 0,
+  FirstRunIssue.branchRowsIncomplete: 0,
+  FirstRunIssue.branchCodesDuplicate: 0,
+  FirstRunIssue.adminPasswordShort: 0,
+  FirstRunIssue.adminPasswordMismatch: 0,
+  FirstRunIssue.developerPasswordShort: 0,
+  FirstRunIssue.developerPasswordMismatch: 0,
+  FirstRunIssue.userRowsIncomplete: 1,
+  FirstRunIssue.usernamesDuplicate: 1,
+  FirstRunIssue.userScopeInvalid: 1,
+  FirstRunIssue.tablesCountInvalid: 0,
+  FirstRunIssue.endpointRequired: 0,
+  FirstRunIssue.portInvalid: 0,
+  FirstRunIssue.deviceNameRequired: 0,
+  FirstRunIssue.linkNotVerified: 0,
+  FirstRunIssue.storageNotChecked: 0,
+  FirstRunIssue.serverNotProvisioned: 0,
+  FirstRunIssue.firstSyncPending: 0,
+  FirstRunIssue.accountNotVerified: 0,
+  FirstRunIssue.pgHostRequired: 0,
+  FirstRunIssue.pgPortInvalid: 0,
+  FirstRunIssue.pgDatabaseRequired: 0,
+  FirstRunIssue.pgUserRequired: 0,
+  FirstRunIssue.userPasswordShort: 1,
+  FirstRunIssue.userPasswordWeak: 1,
+  FirstRunIssue.userPasswordDuplicate: 1,
+  FirstRunIssue.offlineDaysInvalid: 1,
+  FirstRunIssue.branchNotSelected: 0,
+  FirstRunIssue.mirrorAdminRequired: 0,
+};
+
+/// فهرسُ الصفحة الفرعيّة المالكة لـ[issue] في [step] من [path] (مقصوصٌ إلى عدد
+/// صفحات الخطوة: المستقلُّ صفحةٌ واحدةٌ للمستخدمين فيرجع 0).
+int firstRunIssueSubPage(
+  FirstRunIssue issue,
+  FirstRunStep step,
+  FirstRunPath path,
+) {
+  final last = firstRunSubPageCount(step, path) - 1;
+  final owner = kFirstRunIssueSubPage[issue] ?? 0;
+  return owner > last ? last : owner;
+}
 
 /// مفتاحُ حقل [issue] الحاليّ في [d]/[s]، أو `null` إن لم يكن له حقل
 /// ([kFirstRunIssueNoField]) أو لم يُعثر على الصفّ المسؤول.

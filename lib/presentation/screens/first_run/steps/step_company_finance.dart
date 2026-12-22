@@ -9,11 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart' show CurrencyInfo;
 import '../../../../core/i18n/tr.dart';
 import '../../../../domain/models/first_run/first_run_currency.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_controller.dart';
 import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_choice_card.dart';
 import '../widgets/first_run_field.dart';
+import '../widgets/first_run_inline_error.dart';
 
 String _eInvoiceTitle(FirstRunEInvoice e) => switch (e) {
       FirstRunEInvoice.jordan => tr('الأردن — JoFotara'),
@@ -35,6 +37,9 @@ class StepCompanyFinance extends ConsumerWidget {
     final d = ref.watch(firstRunControllerProvider.select((s) => s.draft));
     final ctl = ref.read(firstRunControllerProvider.notifier);
     final defaults = currencyDefaultsFor(d.currency);
+    // مفتاح خطأ العملة في first_run_issue_fields هو مفتاح بطاقة JOD.
+    final currencyError =
+        firstRunInlineErrorFor(context, 'first_run_currency_JOD');
     Widget label(String t) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
@@ -60,9 +65,14 @@ class StepCompanyFinance extends ConsumerWidget {
                 selected: d.currency == c.code,
                 onSelected: (_) => ctl.setCurrency(c.code),
                 label: Text('${c.nameAr} (${c.code})'),
+                // خطأُ «اختر العملة»: حدٌّ أحمرُ على البطاقتين + السطرُ تحتهما.
+                side: currencyError == null
+                    ? null
+                    : const BorderSide(color: AppColors.error, width: 1.5),
               ),
           ],
         ),
+        if (currencyError != null) FirstRunInlineError(message: currencyError),
         const SizedBox(height: 8),
         if (defaults != null)
           Text(
