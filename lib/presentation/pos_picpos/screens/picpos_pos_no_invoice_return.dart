@@ -364,7 +364,7 @@ class PicPosReturnEntryToggle extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(PhosphorIconsBold.arrowUUpLeft,
-                    size: 12, color: active ? Colors.white : AppColors.error),
+                    size: IconScale.micro, color: active ? Colors.white : AppColors.error),
                 const SizedBox(width: 4),
                 Text(
                   active ? tr('مرتجع: مُشتعل') : tr('مرتجع'),

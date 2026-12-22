@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/arabic_utils.dart';
 import '../../core/widgets/app_toast.dart';
@@ -117,10 +118,10 @@ class _AccountMappingPicPosScreenState
             isDense: true,
             hintText: tr('بحث في العمليات...'),
             prefixIcon:
-                const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
             suffixIcon: _query.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(PhosphorIconsBold.x, size: 14),
+                    icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                     onPressed: () {
                       _searchCtrl.clear();
                       setState(() => _query = '');
@@ -340,7 +341,7 @@ class _GroupStrip extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(g.icon,
-                            size: 14,
+                            size: IconScale.compact,
                             color: on ? g.color : context.picposMuted),
                         const SizedBox(width: 6),
                         Text(g.title,
@@ -400,7 +401,7 @@ class _Banner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: tint),
+          Icon(icon, size: IconScale.small, color: tint),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,
@@ -461,7 +462,7 @@ class _PurposeRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(PhosphorIconsBold.plugsConnected,
-                    size: 16, color: tint),
+                    size: IconScale.small, color: tint),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -489,7 +490,7 @@ class _PurposeRow extends StatelessWidget {
                       mapped
                           ? PhosphorIconsBold.pencilSimple
                           : PhosphorIconsBold.plus,
-                      size: 14),
+                      size: IconScale.compact),
                   label: Text(mapped ? tr('تعديل') : tr('ربط')),
                 ),
               ],
@@ -560,7 +561,7 @@ class _StatusBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(flagged ? PhosphorIconsBold.warning : PhosphorIconsBold.check,
-              size: 12, color: tint),
+              size: IconScale.micro, color: tint),
           const SizedBox(width: 5),
           Text(label(),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -632,14 +633,14 @@ class _MappingChip extends StatelessWidget {
             const SizedBox(width: 6),
             IconButton(
               tooltip: tr('تعديل'),
-              iconSize: 14,
+              iconSize: IconScale.compact,
               visualDensity: VisualDensity.compact,
               icon: const Icon(PhosphorIconsBold.pencilSimple),
               onPressed: onEdit,
             ),
             IconButton(
               tooltip: tr('حذف'),
-              iconSize: 14,
+              iconSize: IconScale.compact,
               visualDensity: VisualDensity.compact,
               color: AppColors.error,
               icon: const Icon(PhosphorIconsBold.trash),
@@ -727,7 +728,7 @@ class _MappingEditorDialogState extends State<_MappingEditorDialog> {
           decoration:  InputDecoration(
             isDense: true,
             hintText: tr('بحث بالاسم أو الرمز...'),
-            prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           ),
         ),
         const SizedBox(height: 8),
@@ -748,7 +749,7 @@ class _MappingEditorDialogState extends State<_MappingEditorDialog> {
                       groupValue: _accountId,
                       onChanged: (v) => setState(() => _accountId = v),
                       title: Text('${a.code} — ${trData(a.name)}',
-                          style: const TextStyle(fontSize: 13)),
+                          style: const TextStyle(fontSize: FontScale.bodySmall)),
                     );
                   },
                 ),

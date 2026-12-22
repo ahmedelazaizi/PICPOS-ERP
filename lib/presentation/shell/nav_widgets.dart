@@ -269,7 +269,7 @@ class _CollapsibleNavGroupsState extends State<_CollapsibleNavGroups> {
                       color: hasActiveItem
                           ? Colors.white
                           : Colors.white.withValues(alpha: 0.5),
-                      size: 16,
+                      size: IconScale.small,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -279,7 +279,7 @@ class _CollapsibleNavGroupsState extends State<_CollapsibleNavGroups> {
                           color: hasActiveItem
                               ? Colors.white
                               : Colors.white.withValues(alpha: 0.55),
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: hasActiveItem ? FontWeight.w700 : FontWeight.w600,
                           letterSpacing: 0.3,
                         ),
@@ -291,7 +291,7 @@ class _CollapsibleNavGroupsState extends State<_CollapsibleNavGroups> {
                       child: Icon(
                         PhosphorIconsBold.caretLeft,
                         color: Colors.white.withValues(alpha: 0.35),
-                        size: 12,
+                        size: IconScale.micro,
                       ),
                     ),
                   ],
@@ -338,7 +338,7 @@ class _CollapsibleNavGroupsState extends State<_CollapsibleNavGroups> {
         ),
         child: Row(
           children: [
-            Icon(item.icon, color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.6), size: 18),
+            Icon(item.icon, color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.6), size: IconScale.action),
             const SizedBox(width: 10),
             ValueListenableBuilder<Locale>(
               valueListenable: I18nCatalog.localeNotifier,
@@ -346,7 +346,7 @@ class _CollapsibleNavGroupsState extends State<_CollapsibleNavGroups> {
                 tr(item.label),
                 style: TextStyle(
                   color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.7),
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
@@ -388,7 +388,7 @@ class _CollapsibleNavGroupsState extends State<_CollapsibleNavGroups> {
                   tr(item.label),
                   style: TextStyle(
                     color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.65),
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                   ),
                   overflow: TextOverflow.ellipsis,

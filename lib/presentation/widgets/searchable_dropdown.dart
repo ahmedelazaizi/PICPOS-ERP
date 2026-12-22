@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
@@ -190,12 +191,12 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
                             hintText:
                                 '${widget.searchHint} (${widget.items.length})',
                             hintStyle: GoogleFonts.cairo(
-                              fontSize: 12,
+                              fontSize: FontScale.caption,
                               color: _dropdownMuted(context),
                             ),
                             prefixIcon: const Icon(
                               Icons.search,
-                              size: 18,
+                              size: IconScale.action,
                               color: AppColors.primary,
                             ),
                             isDense: true,
@@ -216,7 +217,7 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
                               ),
                             ),
                           ),
-                          style: GoogleFonts.cairo(fontSize: 13),
+                          style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
                           onChanged: _filterItems,
                         ),
                       ),
@@ -230,7 +231,7 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
                                   tr('لا توجد نتائج'),
                                   style: GoogleFonts.cairo(
                                     color: _dropdownMuted(context),
-                                    fontSize: 12,
+                                    fontSize: FontScale.caption,
                                   ),
                                 ),
                               )
@@ -268,7 +269,7 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
                                           Text(
                                             widget.labelBuilder(item),
                                             style: GoogleFonts.cairo(
-                                              fontSize: 13,
+                                              fontSize: FontScale.bodySmall,
                                               fontWeight: isSelected
                                                   ? FontWeight.w700
                                                   : FontWeight.w500,
@@ -309,7 +310,7 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
                 ? '${widget.label} *'
                 : widget.label!,
             style: GoogleFonts.cairo(
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               fontWeight: FontWeight.w600,
               color: _dropdownSecondary(context),
             ),
@@ -343,7 +344,7 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
                     child: Text(
                       selectedLabel,
                       style: GoogleFonts.cairo(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         color: widget.value != null
                             ? _dropdownText(context)
                             : _dropdownMuted(context),
@@ -358,7 +359,7 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
                       },
                       child: Icon(
                         Icons.close,
-                        size: 16,
+                        size: IconScale.small,
                         color: _dropdownMuted(context),
                       ),
                     ),
@@ -367,7 +368,7 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
                   Icon(
                     _isOpen ? Icons.arrow_drop_up : Icons.arrow_drop_down,
                     color: _dropdownSecondary(context),
-                    size: 20,
+                    size: IconScale.medium,
                   ),
                 ],
               ),
@@ -419,7 +420,7 @@ class PartySearchableDropdown extends StatelessWidget {
       secondarySearchBuilder: (party) => party.phone ?? '',
       itemBuilder: (party) => Row(
         children: [
-          Icon(Icons.person_outline, size: 16, color: _dropdownMuted(context)),
+          Icon(Icons.person_outline, size: IconScale.small, color: _dropdownMuted(context)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -429,7 +430,7 @@ class PartySearchableDropdown extends StatelessWidget {
                 Text(
                   party.name ?? tr('بدون اسم'),
                   style: GoogleFonts.cairo(
-                    fontSize: 13,
+                    fontSize: FontScale.bodySmall,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -437,7 +438,7 @@ class PartySearchableDropdown extends StatelessWidget {
                   Text(
                     party.phone,
                     style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       color: _dropdownMuted(context),
                     ),
                   ),
@@ -500,7 +501,7 @@ class AccountSearchableDropdown extends StatelessWidget {
             child: Text(
               a.code,
               style: monoTextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primary,
               ),
@@ -511,7 +512,7 @@ class AccountSearchableDropdown extends StatelessWidget {
             child: Text(
               a.name,
               style: GoogleFonts.cairo(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: FontWeight.w500,
               ),
               overflow: TextOverflow.ellipsis,

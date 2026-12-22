@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../data/providers/auth_providers.dart';
@@ -149,7 +150,7 @@ class _LanPairingDialogState extends State<LanPairingDialog> {
             SelectableText(
               offer.code,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: FontScale.emphasisLarge, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             PairingCountdown(expiresAt: offer.expiresAt),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../data/providers/sales_return_details_providers.dart';
 import '../picpos_shell/picpos_dialog.dart';
@@ -27,7 +28,7 @@ class SalesInvoiceReturnsLink extends ConsumerWidget {
     return TextButton.icon(
       key: const Key('invoice_view_returns'),
       onPressed: () => showInvoiceReturnsDialog(context, invoiceId),
-      icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: 16),
+      icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.small),
       label: Text(
         count == null
             ? tr('عرض المرتجعات')

@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/stock_read_access.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -206,7 +207,7 @@ class _InventoryMovementsTabPicposState
               ref.read(inventoryNotifierProvider.notifier).setMovementProduct(null);
               setState(() => _selectedMovementType = null);
             },
-            icon: const Icon(PhosphorIconsBold.x, size: 18),
+            icon: const Icon(PhosphorIconsBold.x, size: IconScale.action),
             tooltip: tr('إزالة الفلاتر'),
             style: IconButton.styleFrom(
               backgroundColor: AppColors.error.withValues(alpha: 0.1),
@@ -223,7 +224,7 @@ class _InventoryMovementsTabPicposState
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: isSelected ? Colors.white : context.picposMuted),
+          Icon(icon, size: IconScale.compact, color: isSelected ? Colors.white : context.picposMuted),
           const SizedBox(width: 4),
           Text(label),
         ],
@@ -237,7 +238,7 @@ class _InventoryMovementsTabPicposState
       labelStyle: TextStyle(
         color: isSelected ? Colors.white : context.picposMuted,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        fontSize: 12,
+        fontSize: FontScale.caption,
       ),
     );
   }

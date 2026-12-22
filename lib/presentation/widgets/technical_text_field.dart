@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../core/utils/technical_input.dart';
@@ -103,20 +104,20 @@ class _TechnicalTextFieldState extends State<TechnicalTextField> {
                 tooltip: _revealed ? tr('إخفاء') : tr('إظهار'),
                 icon: Icon(
                   _revealed ? Icons.visibility_off : Icons.visibility,
-                  size: 18,
+                  size: IconScale.action,
                 ),
                 onPressed: () => setState(() => _revealed = !_revealed),
               ),
             IconButton(
               key: const Key('technical_field_paste'),
               tooltip: tr('لصق'),
-              icon: const Icon(Icons.content_paste, size: 18),
+              icon: const Icon(Icons.content_paste, size: IconScale.action),
               onPressed: _paste,
             ),
             IconButton(
               key: const Key('technical_field_copy'),
               tooltip: tr('نسخ'),
-              icon: const Icon(Icons.copy, size: 18),
+              icon: const Icon(Icons.copy, size: IconScale.action),
               onPressed: _hidden ? null : _copy,
             ),
           ],

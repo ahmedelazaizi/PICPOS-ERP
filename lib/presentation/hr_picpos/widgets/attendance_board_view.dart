@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/app_error_handler.dart';
@@ -185,13 +186,13 @@ class _AttendanceBoardViewState extends ConsumerState<AttendanceBoardView> {
           OutlinedButton.icon(
             key: const Key('att_import'),
             onPressed: canEdit ? _import : null,
-            icon: const Icon(PhosphorIconsBold.fileCsv, size: 16),
+            icon: const Icon(PhosphorIconsBold.fileCsv, size: IconScale.small),
             label: Text(tr('استيراد البصمة')),
           ),
           FilledButton.icon(
             key: const Key('att_mark_all'),
             onPressed: canEdit ? () => _markAll(rows) : null,
-            icon: const Icon(PhosphorIconsBold.checks, size: 16),
+            icon: const Icon(PhosphorIconsBold.checks, size: IconScale.small),
             label: Text(tr('تحضير الكل')),
           ),
         ]),
@@ -258,7 +259,7 @@ class _AttendanceBoardViewState extends ConsumerState<AttendanceBoardView> {
                 child: Text(statusSub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                    style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
               ),
           ],
         ),
@@ -287,7 +288,7 @@ class _AttendanceBoardViewState extends ConsumerState<AttendanceBoardView> {
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints(),
               padding: const EdgeInsets.all(4),
-              iconSize: 16,
+              iconSize: IconScale.small,
               onPressed: () => _edit(r),
               icon: Icon(PhosphorIconsBold.pencilSimple,
                   color: context.picposBrandInk),

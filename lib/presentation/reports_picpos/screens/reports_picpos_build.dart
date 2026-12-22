@@ -27,7 +27,7 @@ extension _ReportsPicposBuild on _ReportsPicposScreenState {
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: FontScale.compat135, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -49,11 +49,11 @@ extension _ReportsPicposBuild on _ReportsPicposScreenState {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: tr('بحث في جميع التقارير...'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
           suffixIcon: _query.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 16),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _query = '');

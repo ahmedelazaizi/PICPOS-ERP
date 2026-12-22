@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -44,7 +45,7 @@ class DmRepsTab extends ConsumerWidget {
           Expanded(
             child: Text(tr('المناديب ومواردهم'),
                 style: TextStyle(
-                    fontSize: 15,
+                    fontSize: FontScale.bodyLarge,
                     fontWeight: FontWeight.w800,
                     color: context.picposText)),
           ),
@@ -52,7 +53,7 @@ class DmRepsTab extends ConsumerWidget {
             FilledButton.icon(
               key: const Key('dm_rep_new'),
               onPressed: () => showDmRepResourcesDialog(context, ref),
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label: Text(tr('تعيين موارد مندوب')),
             ),
         ]),
@@ -118,12 +119,12 @@ class _RepCard extends ConsumerWidget {
             Icon(icon, size: 15, color: context.picposMuted),
             const SizedBox(width: 6),
             Text('$label: ',
-                style: TextStyle(fontSize: 12, color: context.picposMuted)),
+                style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
             Expanded(
               child: Text(value,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: FontScale.compat125,
                       fontWeight: FontWeight.w700,
                       color: context.picposText)),
             ),
@@ -152,7 +153,7 @@ class _RepCard extends ConsumerWidget {
             Expanded(
               child: Text(employee.name,
                   style: TextStyle(
-                      fontSize: 15,
+                      fontSize: FontScale.bodyLarge,
                       fontWeight: FontWeight.w800,
                       color: context.picposText)),
             ),
@@ -161,7 +162,7 @@ class _RepCard extends ConsumerWidget {
                 tooltip: tr('تعديل الموارد'),
                 onPressed: () => showDmRepResourcesDialog(context, ref,
                     employeeId: employee.id),
-                icon: const Icon(PhosphorIconsBold.gear, size: 18),
+                icon: const Icon(PhosphorIconsBold.gear, size: IconScale.action),
               ),
           ]),
           const SizedBox(height: 8),
@@ -193,7 +194,7 @@ class _RepCard extends ConsumerWidget {
                   ? null
                   : () => showDmVanTransferDialog(context, ref,
                       repEmployeeId: employee.id, load: true),
-              icon: const Icon(PhosphorIconsBold.arrowSquareIn, size: 16),
+              icon: const Icon(PhosphorIconsBold.arrowSquareIn, size: IconScale.small),
               label: Text(tr('تحميل')),
             ),
             OutlinedButton.icon(
@@ -202,7 +203,7 @@ class _RepCard extends ConsumerWidget {
                   ? null
                   : () => showDmVanTransferDialog(context, ref,
                       repEmployeeId: employee.id, load: false),
-              icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: 16),
+              icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: IconScale.small),
               label: Text(tr('تفريغ')),
             ),
             FilledButton.tonalIcon(
@@ -211,7 +212,7 @@ class _RepCard extends ConsumerWidget {
                   ? null
                   : () => showDmHandoverDialog(context, ref,
                       repEmployeeId: employee.id),
-              icon: const Icon(PhosphorIconsBold.handCoins, size: 16),
+              icon: const Icon(PhosphorIconsBold.handCoins, size: IconScale.small),
               label: Text(tr('تسليم العهدة')),
             ),
           ]),
@@ -391,7 +392,7 @@ Future<void> showDmVanTransferDialog(BuildContext context, WidgetRef ref,
                   ),
                   IconButton(
                     onPressed: () => setState(() => lines.remove(l)),
-                    icon: const Icon(PhosphorIconsBold.x, size: 16),
+                    icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                   ),
                 ]),
             ],

@@ -25,6 +25,7 @@
 // النصُّ المقصوصُ إلى حرفٍ واحدٍ بيانةٌ ضائعةٌ لا تنسيقٌ مشدود.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import 'picpos_surface.dart';
 
 /// صفٌّ واحدٌ في القائمة — بياناتٌ خالصة.
@@ -100,7 +101,7 @@ class PicPosBarList extends StatelessWidget {
                 child: Text(
                   emptyHint,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted,
                   ),
@@ -159,7 +160,7 @@ class PicPosBarList extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14.5,
+                fontSize: FontScale.compat145,
                 fontWeight: FontWeight.w800,
                 color: context.picposText,
               ),
@@ -174,7 +175,7 @@ class PicPosBarList extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.w600,
                   color: context.picposMuted,
                 ),
@@ -210,7 +211,7 @@ class PicPosBarList extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: FontScale.body,
                   fontWeight: FontWeight.w800,
                   color: context.picposText,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -241,7 +242,7 @@ class PicPosBarList extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   fontWeight: FontWeight.w700,
                   color: context.picposText,
                 ),
@@ -252,7 +253,7 @@ class PicPosBarList extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: context.picposMuted,
                   ),
@@ -308,7 +309,7 @@ class PicPosBarList extends StatelessWidget {
                           overflow: TextOverflow.clip,
                           softWrap: false,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             fontWeight: FontWeight.w800,
                             // أبيضُ فوق أرضيّةٍ مصبوغة — مقدّمةٌ لا خلفيّة،
                             // فلا يتبع سمةَ النهار/الليل.
@@ -331,7 +332,7 @@ class PicPosBarList extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w800,
                         color: context.picposText,
                       ),

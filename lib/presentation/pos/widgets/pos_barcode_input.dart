@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_osk.dart';
@@ -271,7 +272,7 @@ class _PosBarcodeInputState extends ConsumerState<PosBarcodeInput> {
                   focusNode: widget.focusNode,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontSize: FontScale.title,
                   ),
                   decoration: InputDecoration(
                     hintText: isSupermarket
@@ -341,7 +342,7 @@ class _PosBarcodeInputState extends ConsumerState<PosBarcodeInput> {
         child: const Icon(
           PhosphorIconsBold.scan,
           color: AppColors.success,
-          size: 20,
+          size: IconScale.medium,
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../providers/cart_controller.dart';
@@ -59,18 +60,18 @@ class TablePosCartPanel extends ConsumerWidget {
             child: Row(
               children: [
                 const Icon(PhosphorIconsBold.receipt,
-                    size: 16, color: AppColors.primary),
+                    size: IconScale.small, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Text(tr('سلة الطلب'),
                     style: GoogleFonts.cairo(
-                        fontSize: 14,
+                        fontSize: FontScale.body,
                         fontWeight: FontWeight.w700,
                         color: Colors.white)),
                 const Spacer(),
                 Text(
                   '${total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                   style: GoogleFonts.cairo(
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary),
                 ),
@@ -120,14 +121,14 @@ class TablePosCartPanel extends ConsumerWidget {
           const SizedBox(height: 14),
           Text(tr('السلة فارغة'),
               style: GoogleFonts.cairo(
-                  fontSize: 14,
+                  fontSize: FontScale.body,
                   color:
                       Colors.white.withValues(alpha: 0.2),
                   fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text(tr('اختر أصناف من القائمة'),
               style: GoogleFonts.cairo(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   color:
                       Colors.white.withValues(alpha: 0.1))),
         ],

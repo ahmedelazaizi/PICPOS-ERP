@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
@@ -250,7 +251,7 @@ class _RotateConfirmDialogState extends State<_RotateConfirmDialog> {
       Text(
         tr('تحذير: سيُبطل هذا كل جلسات الأجهزة والويب مرة واحدة. تعيد الأجهزة المقترنة جلساتها تلقائياً، أما جلسات الويب والمستخدمون المتصلون فسيُطلب منهم تسجيل الدخول من جديد.'),
         style: const TextStyle(
-            fontSize: 13, fontWeight: FontWeight.w600, height: 1.6),
+            fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600, height: 1.6),
       ),
       TextField(
         key: const Key('ld_rotate_confirm_field'),

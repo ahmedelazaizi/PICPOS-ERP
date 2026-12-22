@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'sidebar_mode.dart';
@@ -134,9 +135,9 @@ class _LabeledAction extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: color, size: 14),
+              Icon(icon, color: color, size: IconScale.compact),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(color: color, fontSize: 11)),
+              Text(label, style: TextStyle(color: color, fontSize: FontScale.micro)),
             ],
           ),
         ),
@@ -168,7 +169,7 @@ class _IconAction extends StatelessWidget {
         child: SizedBox(
           height: 40,
           width: double.infinity,
-          child: Center(child: Icon(icon, color: color, size: 18)),
+          child: Center(child: Icon(icon, color: color, size: IconScale.action)),
         ),
       ),
     );

@@ -28,6 +28,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -365,7 +366,7 @@ class _TypeChip extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 14,
+              size: IconScale.compact,
               color: selected ? Colors.white : PicPosText.labelOf(context),
             ),
             const SizedBox(width: 5),
@@ -604,7 +605,7 @@ class _ToggleTile extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 14,
+              size: IconScale.compact,
               color: active ? AppColors.primary : PicPosText.labelOf(context),
             ),
             const SizedBox(width: 5),
@@ -781,7 +782,7 @@ class _SafeChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 12, color: ink),
+              Icon(icon, size: IconScale.micro, color: ink),
               const SizedBox(width: 5),
               Text(label, style: PicPosText.v(context, 11 * scale, color: ink)),
               if (onTap != null) ...[

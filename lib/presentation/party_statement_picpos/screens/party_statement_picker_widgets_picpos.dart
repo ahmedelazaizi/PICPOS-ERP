@@ -69,7 +69,7 @@ class _BranchPickerButton extends ConsumerWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: FontWeight.w700,
                   color: on ? context.picposBrandInk : context.picposText,
                 ),
@@ -77,7 +77,7 @@ class _BranchPickerButton extends ConsumerWidget {
               const SizedBox(width: 5),
               Icon(
                 PhosphorIconsBold.caretDown,
-                size: 12,
+                size: IconScale.micro,
                 color: context.picposMuted,
               ),
             ],
@@ -133,7 +133,7 @@ class _ColumnPickerDialogState extends State<_ColumnPickerDialog> {
         title: Text(
           tr('تخصيص الأعمدة'),
           style: TextStyle(
-            fontSize: 15,
+            fontSize: FontScale.bodyLarge,
             fontWeight: FontWeight.w800,
             color: context.picposText,
           ),
@@ -150,13 +150,13 @@ class _ColumnPickerDialogState extends State<_ColumnPickerDialog> {
                   value: _sel.contains(c.id),
                   title: Text(
                     c.label,
-                    style: TextStyle(fontSize: 13, color: context.picposText),
+                    style: TextStyle(fontSize: FontScale.bodySmall, color: context.picposText),
                   ),
                   subtitle: c.id == kStatementColumnDate
                       ? Text(
                           tr('ثابتٌ — لا يُخفى'),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: context.picposMuted,
                           ),
                         )
@@ -174,7 +174,7 @@ class _ColumnPickerDialogState extends State<_ColumnPickerDialog> {
               const SizedBox(height: 6),
               Text(
                 tr('يُحفَظ لك وحدَك على هذا النظام.'),
-                style: TextStyle(fontSize: 11, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
               ),
             ],
           ),

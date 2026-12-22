@@ -13,6 +13,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/audit_providers.dart'
@@ -123,7 +124,7 @@ class _ZeroCostPolicyCardState extends ConsumerState<ZeroCostPolicyCard> {
               const SizedBox(height: 4),
               Text(
                 tr('ما يحدث حين يُباع أو يُصرف صنفٌ لا تكلفة معروفة له.'),
-                style: TextStyle(fontSize: 12, color: hint),
+                style: TextStyle(fontSize: FontScale.caption, color: hint),
               ),
               const SizedBox(height: 6),
               if (value == null)
@@ -148,7 +149,7 @@ class _ZeroCostPolicyCardState extends ConsumerState<ZeroCostPolicyCard> {
                   _describe(value),
                   key: const Key('zero_cost_policy_desc'),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: value == 'allow' ? Theme.of(context).colorScheme.error : hint,
                   ),
                 ),
@@ -159,7 +160,7 @@ class _ZeroCostPolicyCardState extends ConsumerState<ZeroCostPolicyCard> {
                   child: Text(
                     tr('تغيير هذه السياسة يتطلب صلاحية «ضبط سياسة التكلفة الصفرية».'),
                     key: const Key('zero_cost_policy_no_permission'),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                   ),
                 ),
             ],

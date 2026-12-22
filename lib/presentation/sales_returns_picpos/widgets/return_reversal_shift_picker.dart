@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/return_reversal_providers.dart';
 import '../../picpos_shell/picpos_dialog.dart';
@@ -37,14 +38,14 @@ class ReturnReversalShiftPicker extends ConsumerWidget {
           error: (e, _) => Text(
             key: const Key('return_reversal_shift_error'),
             '$e',
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: FontScale.caption),
           ),
           data: (choices) {
             if (choices.shifts.isEmpty) {
               return Text(
                 key: const Key('return_reversal_shift_none'),
                 tr('لا توجد وردية مغلقة فائضها المتبقّي يغطّي المبلغ'),
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: FontScale.caption),
               );
             }
             return DropdownButtonFormField<int>(

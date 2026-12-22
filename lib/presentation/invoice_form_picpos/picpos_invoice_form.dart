@@ -39,6 +39,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/navigation/dirty_screens_registry.dart';
 import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/tax/line_tax_rate_override.dart';
@@ -1100,13 +1101,13 @@ class _SearchPickerDialogState extends State<_SearchPickerDialog> {
                       child: Text(
                         widget.title,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: FontScale.bodyLarge,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(PhosphorIconsBold.x, size: 16),
+                      icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
@@ -1145,13 +1146,13 @@ class _SearchPickerDialogState extends State<_SearchPickerDialog> {
                             dense: true,
                             title: Text(it.title,
                                 style: const TextStyle(
-                                    fontSize: 13,
+                                    fontSize: FontScale.bodySmall,
                                     fontWeight: FontWeight.w700)),
                             subtitle: it.subtitle.isEmpty
                                 ? null
                                 : Text(it.subtitle,
                                     style: TextStyle(
-                                        fontSize: 11, color: muted)),
+                                        fontSize: FontScale.micro, color: muted)),
                             onTap: () => Navigator.pop(context, it.id),
                           );
                         },

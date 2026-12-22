@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/readable_colors.dart';
 import '../../domain/models/finance_dashboard_models.dart';
@@ -57,7 +58,7 @@ class FinanceCard extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: FontScale.bodyLarge,
                         fontWeight: FontWeight.bold,
                         color: context.picposText,
                       ),
@@ -66,7 +67,7 @@ class FinanceCard extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: TextStyle(
-                            fontSize: 11, color: context.picposMuted),
+                            fontSize: FontScale.micro, color: context.picposMuted),
                       ),
                   ],
                 ),
@@ -178,14 +179,14 @@ class FinanceErrorTile extends StatelessWidget {
           runSpacing: 6,
           children: [
             Icon(Icons.error_outline,
-                size: 18, color: Theme.of(context).colorScheme.error),
+                size: IconScale.action, color: Theme.of(context).colorScheme.error),
             Text(
               tr('تعذّر تحميل المؤشرات المالية'),
-              style: TextStyle(fontSize: 12.5, color: context.picposSecondary),
+              style: TextStyle(fontSize: FontScale.compat125, color: context.picposSecondary),
             ),
             TextButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh, size: 16),
+              icon: const Icon(Icons.refresh, size: IconScale.small),
               label: Text(tr('إعادة المحاولة')),
             ),
           ],
@@ -210,7 +211,7 @@ class FinanceEmptyTile extends StatelessWidget {
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12.5, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.compat125, color: context.picposMuted),
         ),
       ),
     );

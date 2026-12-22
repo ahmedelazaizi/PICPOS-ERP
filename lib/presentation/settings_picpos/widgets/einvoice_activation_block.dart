@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/country_profile.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/auth_providers.dart' show authProvider;
 import '../../../data/providers/e_invoicing_providers.dart'
@@ -208,7 +209,7 @@ class _EInvoiceActivationBlockState
               gate.effective
                   ? PhosphorIconsBold.checkCircle
                   : PhosphorIconsBold.prohibit,
-              size: 20,
+              size: IconScale.medium,
               color: gate.effective ? scheme.primary : hint,
             ),
             const SizedBox(width: 8),
@@ -229,11 +230,11 @@ class _EInvoiceActivationBlockState
               ? tr('لم يُسجَّل تاريخ بدء الإرسال (يُسجَّل لحظة التفعيل).')
               : tr('بدء الإرسال: {p0}', {'p0': _fmt(gate.startAt!)}),
           key: const Key('einvoice_start_at_text'),
-          style: TextStyle(fontSize: 12, color: hint),
+          style: TextStyle(fontSize: FontScale.caption, color: hint),
         ),
         if (snap.approvalRef != null)
           Text(tr('مرجع موافقة إدارة العميل: {p0}', {'p0': snap.approvalRef}),
-              style: TextStyle(fontSize: 12, color: hint)),
+              style: TextStyle(fontSize: FontScale.caption, color: hint)),
         Text(
           last == null
               ? tr('لا تفعيل ولا إيقاف مسجَّلَين بعد.')
@@ -245,7 +246,7 @@ class _EInvoiceActivationBlockState
                   'p2': _fmt(last.at),
                 }),
           key: const Key('einvoice_last_change'),
-          style: TextStyle(fontSize: 12, color: hint),
+          style: TextStyle(fontSize: FontScale.caption, color: hint),
         ),
         const Divider(height: 24),
         // (ب) الدولةُ ونوعُ المكلَّف.
@@ -300,7 +301,7 @@ class _EInvoiceActivationBlockState
           child: OutlinedButton.icon(
             key: const Key('einvoice_save_profile_btn'),
             onPressed: canEdit && _dirty ? _saveProfile : null,
-            icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+            icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
             label: Text(tr('حفظ الدولة ونوع المكلَّف')),
           ),
         ),
@@ -315,7 +316,7 @@ class _EInvoiceActivationBlockState
               onPressed: !client && !gate.masterOn && !_busy
                   ? () => _act(enable: true)
                   : null,
-              icon: const Icon(PhosphorIconsBold.power, size: 16),
+              icon: const Icon(PhosphorIconsBold.power, size: IconScale.small),
               label: Text(tr('تفعيل الفوترة الإلكترونية')),
             ),
             FilledButton.icon(
@@ -324,7 +325,7 @@ class _EInvoiceActivationBlockState
               onPressed: !client && gate.masterOn && !_busy
                   ? () => _act(enable: false)
                   : null,
-              icon: const Icon(PhosphorIconsBold.prohibit, size: 16),
+              icon: const Icon(PhosphorIconsBold.prohibit, size: IconScale.small),
               label: Text(tr('إيقاف الفوترة الإلكترونية')),
             ),
           ],
@@ -335,7 +336,7 @@ class _EInvoiceActivationBlockState
             child: Text(
               tr('هذا الجهاز في وضع العميل: التفعيل والإيقاف يتمّان من المضيف/الخادم، ومسار الإعدادات في الخادم يحجب هذه المفاتيح عمداً.'),
               key: const Key('einvoice_client_note'),
-              style: TextStyle(fontSize: 12, color: scheme.error),
+              style: TextStyle(fontSize: FontScale.caption, color: scheme.error),
             ),
           )
         else if (gate.masterOn)
@@ -343,7 +344,7 @@ class _EInvoiceActivationBlockState
             padding: const EdgeInsets.only(top: 10),
             child: Text(
               tr('الدولة ونوع المكلَّف مقفلان والفوترة مفعّلة: أوقفها أولاً لتغييرهما.'),
-              style: TextStyle(fontSize: 12, color: hint),
+              style: TextStyle(fontSize: FontScale.caption, color: hint),
             ),
           ),
         if (_result != null) _resultText(scheme),

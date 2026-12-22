@@ -34,7 +34,7 @@ Widget buildSalesPrintButtonGuarded({required VoidCallback onPrint}) {
     actionName: tr('طباعة فاتورة بيع'),
     onGranted: onPrint,
     child: IconButton(
-      icon: const Icon(PhosphorIconsBold.printer, size: 18),
+      icon: const Icon(PhosphorIconsBold.printer, size: IconScale.action),
       color: AppColors.primary,
       tooltip: tr('طباعة'),
       onPressed: onPrint,
@@ -86,7 +86,7 @@ class _RowAction extends StatelessWidget {
               border: Border.all(color: Theme.of(context).dividerColor),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(icon, size: 14, color: color),
+            child: Icon(icon, size: IconScale.compact, color: color),
           ),
         ),
       ),
@@ -169,7 +169,7 @@ class SalesInvoicesTable extends ConsumerWidget {
                 children: [
                   Icon(
                     PhosphorIconsBold.lockKey,
-                    size: 64,
+                    size: IconScale.illustrationLarge,
                     color: AppColors.warning.withValues(alpha: 0.35),
                   ),
                   const SizedBox(height: 16),
@@ -185,7 +185,7 @@ class SalesInvoicesTable extends ConsumerWidget {
                    Text(
                     tr('الفواتيرُ المرتبطةُ بفرعٍ مخفيّةٌ عنك حتى يُسنِد لك مديرُ النظام فرعاً واحداً على الأقل. وهذا ليس عطباً في البيانات — الفواتيرُ موجودةٌ ومحجوبة.'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: context.picposMuted),
+                    style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                   ),
                 ],
               ),
@@ -203,7 +203,7 @@ class SalesInvoicesTable extends ConsumerWidget {
                 hasFilters
                     ? PhosphorIconsBold.funnelSimple
                     : PhosphorIconsBold.receipt,
-                size: 64,
+                size: IconScale.illustrationLarge,
                 color: context.picposMuted.withValues(alpha: 0.3),
               ),
               const SizedBox(height: 16),
@@ -217,7 +217,7 @@ class SalesInvoicesTable extends ConsumerWidget {
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   icon: const Icon(PhosphorIconsBold.arrowsCounterClockwise,
-                      size: 16),
+                      size: IconScale.small),
                   label:  Text(tr('إعادة تعيين الفلاتر')),
                   onPressed: () => ref
                       .read(salesInvoicesControllerProvider.notifier)
@@ -297,7 +297,7 @@ class _HeaderRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w800,
               color: muted,
             ),
@@ -328,7 +328,7 @@ class _HeaderRow extends StatelessWidget {
             child: Text(
               tr('الحالة'),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.w800,
                 color: muted,
               ),
@@ -340,7 +340,7 @@ class _HeaderRow extends StatelessWidget {
               tr('الإجراءات'),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.w800,
                 color: muted,
               ),
@@ -496,7 +496,7 @@ class _InvoiceCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: FontScale.bodySmall,
                           fontWeight: FontWeight.w800,
                           color: theme.textTheme.bodyLarge?.color,
                           fontFeatures: const [
@@ -528,7 +528,7 @@ class _InvoiceCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: muted,
                   ),
@@ -545,7 +545,7 @@ class _InvoiceCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: FontScale.compat125,
                 fontWeight: FontWeight.w700,
                 color: AppColors.info,
               ),
@@ -562,7 +562,7 @@ class _InvoiceCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w700,
                 color: theme.textTheme.bodyMedium?.color,
                 fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -588,7 +588,7 @@ class _InvoiceCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: theme.textTheme.bodyMedium?.color,
                         ),
@@ -601,7 +601,7 @@ class _InvoiceCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: muted,
                   ),
@@ -619,7 +619,7 @@ class _InvoiceCard extends StatelessWidget {
                 allOf: kSalesFiguresCodes,
                 text: invoice.total.toStringAsFixed(AppConstants.decimalPlaces),
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: FontScale.body,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.3,
                   color: theme.textTheme.bodyLarge?.color,
@@ -667,7 +667,7 @@ class _InvoiceCard extends StatelessWidget {
                     Text(
                       statusLabel,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w800,
                         color: statusColor,
                       ),
@@ -715,7 +715,7 @@ class _InvoiceCard extends StatelessWidget {
                     padding: const EdgeInsetsDirectional.only(start: 5),
                     child: Tooltip(
                       message: tr(kInvoiceLockedHint),
-                      child: const Icon(PhosphorIconsBold.lock, size: 16),
+                      child: const Icon(PhosphorIconsBold.lock, size: IconScale.small),
                     ),
                   ),
                 if (!invoice.isLocked && !policyLocked) ...[

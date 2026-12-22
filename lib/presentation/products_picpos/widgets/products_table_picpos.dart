@@ -6,6 +6,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -230,7 +231,7 @@ Widget buildProductLockButton({
         icon: Icon(
           isLocked ? PhosphorIconsBold.lockOpen : PhosphorIconsBold.lock,
         ),
-        iconSize: 18,
+        iconSize: IconScale.action,
         color: isLocked ? AppColors.success : context.picposSecondary,
         tooltip:
             isLocked ? tr('إلغاء الاستثناء') : tr('استثناء من قفل التصنيف'),
@@ -342,11 +343,11 @@ class _ProductsTableState extends ConsumerState<ProductsTablePicpos> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(PhosphorIconsBold.warning, size: 48, color: AppColors.error),
+              const Icon(PhosphorIconsBold.warning, size: IconScale.illustration, color: AppColors.error),
               const SizedBox(height: 12),
               Text(
                 error,
-                style: const TextStyle(color: AppColors.error, fontSize: 14),
+                style: const TextStyle(color: AppColors.error, fontSize: FontScale.body),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
@@ -354,7 +355,7 @@ class _ProductsTableState extends ConsumerState<ProductsTablePicpos> {
                 onPressed: () => ref
                     .read(productsControllerProvider.notifier)
                     .loadNextPage(isRefresh: true),
-                icon: const Icon(PhosphorIconsBold.arrowClockwise, size: 16),
+                icon: const Icon(PhosphorIconsBold.arrowClockwise, size: IconScale.small),
                 label:  Text(tr('إعادة المحاولة')),
               ),
             ],
@@ -371,16 +372,16 @@ class _ProductsTableState extends ConsumerState<ProductsTablePicpos> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(PhosphorIconsBold.package,
-                  size: 48, color: context.picposMuted.withValues(alpha: 0.5)),
+                  size: IconScale.illustration, color: context.picposMuted.withValues(alpha: 0.5)),
               const SizedBox(height: 12),
                Text(
                 tr('لا توجد أصناف بعد'),
-                style: TextStyle(color: context.picposMuted, fontSize: 16),
+                style: TextStyle(color: context.picposMuted, fontSize: FontScale.title),
               ),
               const SizedBox(height: 8),
                Text(
                 tr('اضغط "إضافة صنف" لإنشاء أول صنف'),
-                style: TextStyle(color: context.picposMuted, fontSize: 13),
+                style: TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall),
               ),
             ],
           ),
@@ -729,7 +730,7 @@ class _ProductRow extends ConsumerWidget {
                     ? '-'
                     : (categoryMap[product.categoryId!] ?? '-'),
                 categoryWidth,
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 tooltip: product.categoryId == null
                     ? null
                     : categoryMap[product.categoryId!],
@@ -750,14 +751,14 @@ class _ProductRow extends ConsumerWidget {
               _textCell(
                 picposSaleUnitLabel(isSoldByWeight: product.isSoldByWeight),
                 _kUnitColWidth,
-                fontSize: 12,
+                fontSize: FontScale.caption,
               ),
               _textCell(
                 product.warehouseId == null
                     ? '-'
                     : (warehouseMap[product.warehouseId!] ?? '-'),
                 warehouseWidth,
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 tooltip: product.warehouseId == null
                     ? null
                     : warehouseMap[product.warehouseId!],
@@ -867,7 +868,7 @@ class _MarginBadge extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: FontScale.micro,
           fontWeight: FontWeight.w800,
           color: color,
         ),
@@ -937,7 +938,7 @@ class _StatusBadge extends StatelessWidget {
                 color: effectivelyActive
                     ? (isCategoryLocked ? AppColors.warning : AppColors.success)
                     : AppColors.error,
-                fontSize: 12,
+                fontSize: FontScale.caption,
               ),
             ),
           ],
@@ -974,7 +975,7 @@ class _ProductTypeBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: FontScale.micro, color: color, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -1011,7 +1012,7 @@ class _AvgCostCell extends StatelessWidget {
       child: Text(
         '${value!.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
         style: TextStyle(
-          fontSize: 12,
+          fontSize: FontScale.caption,
           color: diff.abs() > 10 ? AppColors.warning : context.picposText,
           fontWeight: diff.abs() > 10 ? FontWeight.bold : FontWeight.normal,
         ),
@@ -1068,7 +1069,7 @@ class _ProductActions extends ConsumerWidget {
   }) {
     return IconButton(
       icon: Icon(icon),
-      iconSize: 18,
+      iconSize: IconScale.action,
       color: color,
       tooltip: tooltip,
       padding: const EdgeInsets.all(4),

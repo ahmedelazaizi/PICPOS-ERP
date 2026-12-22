@@ -240,3 +240,5 @@ backups/postgres/backup.log
 !tool/qa/*.ps1
 !tool/qa/*.py
 !tool/qa/*.json
+# the font/icon ratchet baseline must be tracked (it matches font_*.txt above)
+!test/structural/font_icon_baseline.txt

@@ -75,6 +75,7 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_toast.dart';
@@ -390,7 +391,7 @@ class _JournalVoucherPicposScreenState
               ),
               TextButton.icon(
                 onPressed: () => setState(() => _lines.add(JournalLineInput())),
-                icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
                 label:  Text(tr('إضافة سطر')),
               ),
             ],
@@ -419,13 +420,13 @@ class _JournalVoucherPicposScreenState
             children: [
               Text(tr('سطر {p0}', {'p0': i + 1}),
                   style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w700)),
+                      fontSize: FontScale.micro, fontWeight: FontWeight.w700)),
               const Spacer(),
               // «نسخ السطر» — قيدُ الرواتب عشرةُ سطورٍ تختلف في رقمٍ واحد.
               IconButton(
                 tooltip: tr('نسخ السطر'),
                 onPressed: () => _duplicateLine(i),
-                icon: const Icon(PhosphorIconsBold.copy, size: 14),
+                icon: const Icon(PhosphorIconsBold.copy, size: IconScale.compact),
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 padding: EdgeInsets.zero,
               ),
@@ -437,7 +438,7 @@ class _JournalVoucherPicposScreenState
                     ? () => setState(() => _lines.removeAt(i))
                     : null,
                 icon: const Icon(PhosphorIconsBold.trash,
-                    size: 14, color: AppColors.error),
+                    size: IconScale.compact, color: AppColors.error),
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 padding: EdgeInsets.zero,
               ),

@@ -15,6 +15,7 @@
 // فلو رُسم سهمٌ لصفرٍ لقرأه المشغّلُ اتّجاهاً، وهو لا اتّجاه.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import 'picpos_surface.dart';
 
@@ -91,7 +92,7 @@ class PicPosHubKpiCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted,
                   ),
@@ -105,7 +106,7 @@ class PicPosHubKpiCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 25,
+              fontSize: FontScale.emphasisMedium,
               fontWeight: FontWeight.w800,
               height: 1.1,
               color: context.picposText,
@@ -128,7 +129,7 @@ class PicPosHubKpiCard extends StatelessWidget {
                   Text(
                     kpi.delta!,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: FontScale.compat115,
                       fontWeight: FontWeight.w800,
                       color: deltaFg,
                     ),
@@ -142,7 +143,7 @@ class PicPosHubKpiCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted,
                       ),

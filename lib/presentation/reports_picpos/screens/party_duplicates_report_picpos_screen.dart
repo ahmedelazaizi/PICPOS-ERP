@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:picpos_erp/core/i18n/tr.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/party_duplicates_report_provider.dart';
 import '../../../domain/models/party_name_match.dart';
@@ -97,7 +98,7 @@ class _PartyDuplicatesReportPicposScreenState
         : p.isCustomer
             ? tr('عميل')
             : tr('مورد');
-    final style = TextStyle(fontSize: 12, color: context.picposText);
+    final style = TextStyle(fontSize: FontScale.caption, color: context.picposText);
     return Container(
       decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: context.picposHairline))),

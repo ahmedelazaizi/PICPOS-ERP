@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/db_encryption_actions.dart';
 import '../../../services/generators/base_generator.dart';
@@ -37,7 +38,7 @@ Future<void> printRecoveryCode(String code) async {
         pw.SizedBox(height: 16),
         pw.Directionality(
           textDirection: pw.TextDirection.ltr,
-          child: pw.Text(code, style: const pw.TextStyle(fontSize: 20)),
+          child: pw.Text(code, style: const pw.TextStyle(fontSize: FontScale.metric)),
         ),
         pw.SizedBox(height: 16),
         pw.Text(tr(
@@ -147,7 +148,7 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontFamily: 'Consolas',
-                  fontSize: 20,
+                  fontSize: FontScale.metric,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.2,
                 ),
@@ -156,7 +157,7 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
             Wrap(spacing: 8, runSpacing: 8, children: [
               OutlinedButton.icon(
                 key: const Key('dbenc_code_copy'),
-                icon: const Icon(Icons.copy, size: 18),
+                icon: const Icon(Icons.copy, size: IconScale.action),
                 label: Text(tr('نسخ')),
                 onPressed: () {
                   unawaited(Clipboard.setData(ClipboardData(text: widget.code))
@@ -166,7 +167,7 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
               ),
               OutlinedButton.icon(
                 key: const Key('dbenc_code_print'),
-                icon: const Icon(Icons.print_outlined, size: 18),
+                icon: const Icon(Icons.print_outlined, size: IconScale.action),
                 label: Text(tr('طباعة')),
                 onPressed: () async {
                   try {
@@ -180,7 +181,7 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
               ),
             ]),
             if (_note != null)
-              Text(_note!, style: const TextStyle(fontSize: 12)),
+              Text(_note!, style: const TextStyle(fontSize: FontScale.caption)),
             CheckboxListTile(
               key: const Key('dbenc_code_saved'),
               contentPadding: EdgeInsets.zero,
@@ -312,7 +313,7 @@ class _UpgradeEncryptionDialogState extends State<UpgradeEncryptionDialog> {
           Text(
             tr('ينقل هذا الإجراء القاعدة من مفتاح مشتق من معرّف الجهاز إلى مفتاح عشوائي قوي محفوظ في حساب ويندوز، مع رمز استرداد. لا يبدأ فورًا: يُسجَّل طلب ويُنفَّذ عند التشغيل التالي قبل فتح القاعدة، وتُؤخذ نسخة احتياطية قبل أي تغيير؛ وإن فشلت أي خطوة بقيت القاعدة كما هي.'),
             style: const TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w600, height: 1.6),
+                fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600, height: 1.6),
           ),
           _spaceBlock(),
           TextField(
@@ -367,7 +368,7 @@ class _PortableExportDialogState extends State<PortableExportDialog> {
           Text(
             tr('ينتج ملف قاعدة مشفّر بكلمة المرور وحدها، يُفتح على أي جهاز. احفظ الكلمة؛ لا يمكن استرجاعها.'),
             style: const TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w600, height: 1.6),
+                fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600, height: 1.6),
           ),
           TextField(
             key: const Key('dbenc_export_pw'),

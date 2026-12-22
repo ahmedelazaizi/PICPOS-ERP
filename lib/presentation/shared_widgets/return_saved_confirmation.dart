@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/sales_return_details_providers.dart';
@@ -47,12 +48,12 @@ class ReturnSavedNumberBlock extends StatelessWidget {
       Text(
         tr('رقم المرتجع: {p0}', {'p0': returnNumber}),
         key: const Key('return_saved_number'),
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.w800),
       ),
       TextButton.icon(
         key: const Key('return_saved_view'),
         onPressed: onView,
-        icon: const Icon(PhosphorIconsBold.eye, size: 16),
+        icon: const Icon(PhosphorIconsBold.eye, size: IconScale.small),
         label: Text(tr('عرض المرتجع')),
       ),
     ],

@@ -5,6 +5,7 @@
 // وهذا الشريطُ يقود نفسَ `TabController` فلا يتبدّل المنطق.
 import 'package:flutter/material.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -60,14 +61,14 @@ class TreasuryTabBarPicpos extends StatelessWidget {
               child: TextField(
                 controller: searchController,
                 onChanged: onSearchChanged,
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: FontScale.caption),
                 decoration: InputDecoration(
                   hintText: searchHint ?? tr('بحث في الخزينة (سندات، صناديق)...'),
                   hintStyle: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: context.picposMuted,
                   ),
-                  prefixIcon: const Icon(Icons.search, size: 16),
+                  prefixIcon: const Icon(Icons.search, size: IconScale.small),
                   prefixIconConstraints: const BoxConstraints(
                     minWidth: 34,
                     minHeight: 34,
@@ -75,7 +76,7 @@ class TreasuryTabBarPicpos extends StatelessWidget {
                   suffixIcon: searchQuery.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.clear, size: 16),
+                          icon: const Icon(Icons.clear, size: IconScale.small),
                           visualDensity: VisualDensity.compact,
                           onPressed: () {
                             searchController.clear();
@@ -136,12 +137,12 @@ class _Tab extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: fg),
+            Icon(icon, size: IconScale.small, color: fg),
             const SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                 color: fg,
               ),

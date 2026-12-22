@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -45,7 +46,7 @@ class HrTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final head = TextStyle(
-        fontSize: 11.5, fontWeight: FontWeight.w800, color: context.picposMuted);
+        fontSize: FontScale.compat115, fontWeight: FontWeight.w800, color: context.picposMuted);
     Widget line(List<Widget> cells) => Row(children: [
           for (var i = 0; i < columns.length; i++)
             Expanded(
@@ -131,7 +132,7 @@ class HrCellText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strong = TextStyle(
-      fontSize: 13,
+      fontSize: FontScale.bodySmall,
       fontWeight: FontWeight.w700,
       color: color ?? context.picposText,
       fontFeatures: number ? const [FontFeature.tabularFigures()] : null,
@@ -147,7 +148,7 @@ class HrCellText extends StatelessWidget {
         Text(sub!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11.5, color: context.picposMuted)),
+            style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted)),
       ],
     );
   }
@@ -246,7 +247,7 @@ class HrStepper extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(
           key: Key('${keyPrefix}_prev'),
-          iconSize: 16,
+          iconSize: IconScale.small,
           onPressed: onPrev,
           icon: Icon(rtl
               ? PhosphorIconsBold.caretRight
@@ -259,7 +260,7 @@ class HrStepper extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Text(label,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: FontScale.compat135,
                   fontWeight: FontWeight.w800,
                   color: context.picposText,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -268,7 +269,7 @@ class HrStepper extends StatelessWidget {
         ),
         IconButton(
           key: Key('${keyPrefix}_next'),
-          iconSize: 16,
+          iconSize: IconScale.small,
           onPressed: onNext,
           icon: Icon(rtl
               ? PhosphorIconsBold.caretLeft

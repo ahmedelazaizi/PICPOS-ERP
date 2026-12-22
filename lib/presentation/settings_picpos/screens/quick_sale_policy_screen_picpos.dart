@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
@@ -156,7 +157,7 @@ class _QuickSalePolicyScreenState
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: FilledButton.icon(
               onPressed: _saving ? null : _save,
-              icon: const Icon(PhosphorIconsBold.floppyDisk, size: 18),
+              icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.action),
               label: Text(_draft.isEmpty ? tr('حفظ') : tr('حفظ ({p0})', {'p0': _draft.length})),
             ),
           ),
@@ -197,7 +198,7 @@ class _QuickSalePolicyScreenState
             padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 8, 8),
             child: Text(tr('خطوات البيع'),
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.4,
                   color: context.picposMuted,
@@ -269,7 +270,7 @@ class _QuickSalePolicyScreenState
       ),
       child: Text(text,
           style: TextStyle(
-              fontSize: 12, height: 1.7, color: context.picposMuted)),
+              fontSize: FontScale.caption, height: 1.7, color: context.picposMuted)),
     );
   }
 
@@ -277,12 +278,12 @@ class _QuickSalePolicyScreenState
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(4, 8, 4, 0),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(PhosphorIconsBold.info, size: 14, color: AppColors.warning),
+        const Icon(PhosphorIconsBold.info, size: IconScale.compact, color: AppColors.warning),
         const SizedBox(width: 8),
         Expanded(
           child: Text(note,
               style: TextStyle(
-                  fontSize: 11, height: 1.6, color: context.picposMuted)),
+                  fontSize: FontScale.micro, height: 1.6, color: context.picposMuted)),
         ),
       ]),
     );
@@ -329,7 +330,7 @@ class _QuickSalePolicyScreenState
           ),
           child:  Text(tr('يُحفَظ ولا يُنفَّذ بعد'),
               style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w800,
                   color: AppColors.warning)),
         ),
@@ -337,7 +338,7 @@ class _QuickSalePolicyScreenState
         Expanded(
           child: Text(tr(row.notEnforcedReason ?? ''),
               style: TextStyle(
-                  fontSize: 11, height: 1.55, color: context.picposMuted)),
+                  fontSize: FontScale.micro, height: 1.55, color: context.picposMuted)),
         ),
       ]),
     );
@@ -352,7 +353,7 @@ class _QuickSalePolicyScreenState
             ...boldMarkupSpans(tr(caveat)),
           ]),
           style: TextStyle(
-              fontSize: 11, height: 1.55, color: context.picposMuted)),
+              fontSize: FontScale.micro, height: 1.55, color: context.picposMuted)),
     );
   }
 
@@ -388,7 +389,7 @@ class _QuickSalePolicyScreenState
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 12.5,
+                      fontSize: FontScale.compat125,
                       color: context.picposText)),
             ),
           ]),
@@ -414,7 +415,7 @@ class _QuickSalePolicyScreenState
           for (var i = 0; i < row.options.length; i++)
             ChoiceChip(
               label: Text(tr(row.options[i]),
-                  style: const TextStyle(fontSize: 11.5)),
+                  style: const TextStyle(fontSize: FontScale.compat115)),
               selected: i == selected,
               onSelected: (_) => _put(QuickSalePolicyValues.write(row, i)),
             ),
@@ -458,7 +459,7 @@ class _QuickSalePolicyScreenState
                     children: [
                       Text(tr(row.options[i]),
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             fontWeight: FontWeight.w800,
                             color: i == selected
                                 ? AppColors.primary
@@ -468,7 +469,7 @@ class _QuickSalePolicyScreenState
                         Text(tr(row.optionSubs[i]),
                             textAlign: TextAlign.end,
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 height: 1.45,
                                 color: context.picposMuted)),
                     ],
@@ -532,12 +533,12 @@ class _QuickSalePolicyScreenState
         padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 24),
         children: [
           Row(children: [
-            const Icon(PhosphorIconsBold.eye, size: 18, color: AppColors.primary),
+            const Icon(PhosphorIconsBold.eye, size: IconScale.action, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(tr('أثر الإعدادات الحالية'),
                   style: TextStyle(
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       fontWeight: FontWeight.w800,
                       color: context.picposText)),
             ),
@@ -545,7 +546,7 @@ class _QuickSalePolicyScreenState
           const SizedBox(height: 6),
           Text(tr('ما الذي يتغيّر فعلاً على شاشة الكاشير بهذه الإعدادات'),
               style:
-                  TextStyle(fontSize: 11, color: context.picposMuted)),
+                  TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
           const SizedBox(height: 12),
           QuickSaleCashierPreview(stepId: step.id, values: values),
           const SizedBox(height: 14),
@@ -571,7 +572,7 @@ class _QuickSalePolicyScreenState
                 Expanded(
                   child: Text(tr(line.text),
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           height: 1.7,
                           color: context.picposText)),
                 ),

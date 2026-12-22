@@ -65,7 +65,7 @@ class _CollectionCell extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.w800,
                   color: AppColors.success,
                   fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -80,7 +80,7 @@ class _CollectionCell extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w700,
                   color: remainingColor,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -168,7 +168,7 @@ class _ReturnBadge extends StatelessWidget {
             Text(
               full ? tr('مُرتجعة') : tr('مُرتجعة جزئياً'),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),

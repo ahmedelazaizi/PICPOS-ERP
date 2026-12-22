@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/utils/number_utils.dart';
 import '../../domain/models/line_discount.dart';
 import '../../domain/models/picpos_invoice_draft.dart';
@@ -86,7 +87,7 @@ class _PicPosLineDiscountFieldState extends State<PicPosLineDiscountField> {
             ],
             textAlign: TextAlign.start,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: FontScale.compat125,
               fontWeight: FontWeight.w700,
               color: widget.textColor,
             ),
@@ -111,7 +112,7 @@ class _PicPosLineDiscountFieldState extends State<PicPosLineDiscountField> {
               // رمزٌ مضغوط (¤ = مبلغ، % = نسبة): كلمةُ «قيمة» كانت تفرض حدّاً
               // أدنى يفوق عرضَ العمود فينهار حقلُ الإدخال إلى صفر.
               _asPercent ? '%' : '¤',
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: FontScale.compat105, fontWeight: FontWeight.w800),
             ),
           ),
         ),

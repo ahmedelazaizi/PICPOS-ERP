@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_error_handler.dart';
@@ -240,7 +241,7 @@ class _ReturnReversalDialogState extends ConsumerState<ReturnReversalDialog> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               tr('يُرحَّل مؤقتاً على حساب العجز النقدي'),
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: FontScale.caption),
             ),
           ),
         if (_side == ReturnReversalCashSide.shiftSurplus)

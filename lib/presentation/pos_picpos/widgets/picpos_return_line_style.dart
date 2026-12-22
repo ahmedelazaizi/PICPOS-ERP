@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../domain/entities/cart_item_entity.dart';
@@ -65,7 +66,7 @@ class PicPosLineName extends StatelessWidget {
           child: Text(tr('مرتجع'),
               style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.bold)),
         ),
         Expanded(child: name),

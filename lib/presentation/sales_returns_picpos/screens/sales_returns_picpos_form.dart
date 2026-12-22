@@ -207,7 +207,7 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
               Text(
                 tr('الأصناف المرتجعة'),
                 style:
-                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                    const TextStyle(fontSize: FontScale.body, fontWeight: FontWeight.w800),
               ),
               Wrap(
                 spacing: 8,
@@ -378,11 +378,11 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
               controller: returnReasonController,
               decoration: InputDecoration(
                 labelText: tr('ملاحظات إضافية'),
-                prefixIcon: const Icon(PhosphorIconsBold.textT, size: 18),
+                prefixIcon: const Icon(PhosphorIconsBold.textT, size: IconScale.action),
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: FontScale.bodySmall),
               maxLines: 1,
             ),
             const SizedBox(height: 10),
@@ -390,7 +390,7 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
           if (state.invoiceItems.isEmpty)
             Text(
               tr('اختر الفاتورة الأصلية لعرض أصنافها'),
-              style: TextStyle(fontSize: 12, color: muted),
+              style: TextStyle(fontSize: FontScale.caption, color: muted),
             )
           else
             for (final item in state.invoiceItems)
@@ -402,7 +402,7 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
                       item.taxAmount > 0
                           ? PhosphorIconsBold.receipt
                           : PhosphorIconsBold.prohibit,
-                      size: 12,
+                      size: IconScale.micro,
                       color: item.taxAmount > 0 ? AppColors.primary : muted,
                     ),
                     const SizedBox(width: 6),
@@ -412,7 +412,7 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
                             tr('صنف #{p0}', {'p0': item.productId}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: FontScale.caption),
                       ),
                     ),
                     Text(
@@ -423,7 +423,7 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
                             })
                           : tr('معفى من الضريبة'),
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w700,
                         color: item.taxAmount > 0 ? AppColors.primary : muted,
                       ),
@@ -472,14 +472,14 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
                             child: Text(
                               tr('اختر الفاتورة الأصلية'),
                               style: const TextStyle(
-                                fontSize: 16,
+                                fontSize: FontScale.title,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
                           IconButton(
                             tooltip: tr('إغلاق'),
-                            icon: const Icon(PhosphorIconsBold.x, size: 16),
+                            icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                             onPressed: () => Navigator.pop(dCtx),
                           ),
                         ],

@@ -14,6 +14,7 @@ import 'package:picpos_erp/data/providers/financial_figures_providers.dart';
 // ملفٍّ واحد. ويومَ تُبنى شاشةُ عرضٍ للمردود، التركيبُ سطران.
 
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -257,18 +258,18 @@ class _PurchaseReturnsPicposScreenState
           height: 36,
           child: TextField(
             controller: _searchController,
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: FontScale.caption),
             decoration: InputDecoration(
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 8),
               hintText: tr('البحث برقم الفاتورة (رقمنا أو رقم المورد)...'),
               hintStyle: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: picposReturnsMuted(context),
               ),
               prefixIcon: Icon(
                 PhosphorIconsBold.magnifyingGlass,
-                size: 14,
+                size: IconScale.compact,
                 color: picposReturnsMuted(context),
               ),
               prefixIconConstraints:
@@ -321,7 +322,7 @@ class _PurchaseReturnsPicposScreenState
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: theme.textTheme.bodyMedium?.color,
                   ),
@@ -346,10 +347,10 @@ class _PurchaseReturnsPicposScreenState
           initialValue: selected,
           isExpanded: true,
           isDense: true,
-          style: TextStyle(fontSize: 13, color: context.picposText),
+          style: TextStyle(fontSize: FontScale.bodySmall, color: context.picposText),
           decoration: InputDecoration(
             hintText: tr('المورد'),
-            prefixIcon: const Icon(PhosphorIconsBold.truck, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.truck, size: IconScale.small),
             isDense: true,
             contentPadding:
                 const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
@@ -358,13 +359,13 @@ class _PurchaseReturnsPicposScreenState
           items: [
              DropdownMenuItem<int?>(
               value: null,
-              child: Text(tr('كل الموردين'), style: const TextStyle(fontSize: 13)),
+              child: Text(tr('كل الموردين'), style: const TextStyle(fontSize: FontScale.bodySmall)),
             ),
             for (final s in suppliers)
               DropdownMenuItem<int?>(
                 value: s.id,
                 child: Text(s.name,
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: FontScale.bodySmall),
                     overflow: TextOverflow.ellipsis),
               ),
           ],
@@ -385,10 +386,10 @@ class _PurchaseReturnsPicposScreenState
         initialValue: selected,
         isExpanded: true,
         isDense: true,
-        style: TextStyle(fontSize: 13, color: context.picposText),
+        style: TextStyle(fontSize: FontScale.bodySmall, color: context.picposText),
         decoration: InputDecoration(
           hintText: tr('الصنف'),
-          prefixIcon: const Icon(PhosphorIconsBold.package, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.package, size: IconScale.small),
           isDense: true,
           contentPadding:
               const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
@@ -397,13 +398,13 @@ class _PurchaseReturnsPicposScreenState
         items: [
            DropdownMenuItem<int?>(
             value: null,
-            child: Text(tr('كل الأصناف'), style: const TextStyle(fontSize: 13)),
+            child: Text(tr('كل الأصناف'), style: const TextStyle(fontSize: FontScale.bodySmall)),
           ),
           for (final p in products)
             DropdownMenuItem<int?>(
               value: p.id,
               child: Text(p.name,
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: FontScale.bodySmall),
                   overflow: TextOverflow.ellipsis),
             ),
         ],

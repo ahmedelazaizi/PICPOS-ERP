@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_toast.dart';
@@ -144,7 +145,7 @@ class _WhatsAppSendDialogState extends ConsumerState<WhatsAppSendDialog> {
                     ? tr('لا يمكن تسويةُ الرقم — راجِعه')
                     : tr('سيُفتَح على: {normalized}', {'normalized': normalized}),
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.bold,
                   color: normalized == null
                       ? AppColors.error
@@ -178,7 +179,7 @@ class _WhatsAppSendDialogState extends ConsumerState<WhatsAppSendDialog> {
           ),
           ElevatedButton.icon(
             onPressed: normalized == null ? null : () => _open(normalized),
-            icon: const Icon(PhosphorIconsBold.whatsappLogo, size: 16),
+            icon: const Icon(PhosphorIconsBold.whatsappLogo, size: IconScale.small),
             label:  Text(tr('فتح واتساب')),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.success,
@@ -208,7 +209,7 @@ class _WhatsAppSendDialogState extends ConsumerState<WhatsAppSendDialog> {
         children: [
           Icon(icon, size: 15, color: color),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 11.5))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: FontScale.compat115))),
         ],
       ),
     );
@@ -299,14 +300,14 @@ class _CountryCodeFieldState extends ConsumerState<_CountryCodeField> {
             tr('رمزُ الدولة غيرُ مضبوط'),
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              fontSize: 12.5,
+              fontSize: FontScale.compat125,
               color: AppColors.error,
             ),
           ),
           const SizedBox(height: 2),
            Text(
             tr('يلزم لتحويل أرقام العملاء المحلّيّة إلى الصيغة الدوليّة.'),
-            style: const TextStyle(fontSize: 11),
+            style: const TextStyle(fontSize: FontScale.micro),
           ),
           const SizedBox(height: 8),
           Row(

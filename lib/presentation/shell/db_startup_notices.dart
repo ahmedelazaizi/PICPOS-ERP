@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/db_path_risk.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 
@@ -46,7 +47,7 @@ class SingleInstanceBlockedApp extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(tr('البرنامج يعمل بالفعل على ملف البيانات هذا'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                        style: const TextStyle(fontSize: FontScale.metric, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     Text(
                       tr('توجد نسخة أخرى من البرنامج تستخدم ملف البيانات نفسه. تشغيل نسختين معاً قد يسبب أخطاء «قاعدة البيانات مقفلة» وضياع فواتير. أغلق النسخة الأخرى ثم أعد التشغيل.'),
@@ -57,7 +58,7 @@ class SingleInstanceBlockedApp extends StatelessWidget {
                     Text(
                       tr('إن كنت أغلقت البرنامج للتوّ فقد يكون ما زال يُغلق؛ انتظر بضع ثوانٍ ثم أعد التشغيل. وإن كان مجلد البيانات مشتركاً فقد يكون مستخدم آخر على الجهاز هو من يستعمله.'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: FontScale.bodySmall),
                     ),
                     const SizedBox(height: 24),
                     FilledButton(onPressed: onClose, child: Text(tr('إغلاق'))),

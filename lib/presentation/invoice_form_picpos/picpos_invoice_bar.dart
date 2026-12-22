@@ -186,7 +186,7 @@ class _PicPosBottomBar extends StatelessWidget {
       FilledButton.icon(
         key: const Key('picpos_invoice_approve'),
         onPressed: saveOff ? null : () => state._save(printAfterSave: false),
-        icon: const Icon(PhosphorIconsBold.checkCircle, size: 16),
+        icon: const Icon(PhosphorIconsBold.checkCircle, size: IconScale.small),
         label: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -205,7 +205,7 @@ class _PicPosBottomBar extends StatelessWidget {
               ),
               child: Text('F9',
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w700,
                       color: onPrimary.withValues(alpha: .8))),
             ),
@@ -377,7 +377,7 @@ class _PicPosBottomBar extends StatelessWidget {
                 key: const Key('invoice_local_equivalent'),
                 maxLines: 1,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w700,
                   color: muted,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -590,7 +590,7 @@ class _PicPosBottomBar extends StatelessWidget {
         child: Row(
           children: [
             const Icon(PhosphorIconsBold.warning,
-                size: 16, color: AppColors.warning),
+                size: IconScale.small, color: AppColors.warning),
             const SizedBox(width: 8),
             Expanded(
               child: Text(text,
@@ -617,7 +617,7 @@ class _PicPosBottomBar extends StatelessWidget {
           Row(
             children: [
               const Icon(PhosphorIconsBold.warning,
-                  size: 16, color: AppColors.error),
+                  size: IconScale.small, color: AppColors.error),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

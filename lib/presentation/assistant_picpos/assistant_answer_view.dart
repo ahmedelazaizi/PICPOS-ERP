@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_assistant/picpos_assistant.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import 'assistant_action_support.dart';
@@ -95,7 +96,7 @@ class AssistantAnswerView extends StatelessWidget {
             key: const Key('assistant_unknown'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(PhosphorIconsBold.question, size: 20, color: scheme.primary),
+              Icon(PhosphorIconsBold.question, size: IconScale.medium, color: scheme.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -120,7 +121,7 @@ class AssistantAnswerView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(PhosphorIconsBold.clockCountdown,
-                    size: 20, color: scheme.primary),
+                    size: IconScale.medium, color: scheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(answer.text,
@@ -227,7 +228,7 @@ class AssistantAnswerView extends StatelessWidget {
                 minimumSize: const Size(kAssistantMinTarget, kAssistantMinTarget),
               ),
               onPressed: () => onOpenScreen!(screenRef),
-              icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: 18),
+              icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: IconScale.action),
               label: Text(tr('افتح الشاشة')),
             ),
           ),
@@ -298,7 +299,7 @@ class AssistantAnswerView extends StatelessWidget {
           onPressed: () => onOpenAction != null
               ? onOpenAction!(action)
               : onOpenScreen!(action.screenRef),
-          icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: 18),
+          icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: IconScale.action),
           label: Text(action.label),
         ),
       ),
@@ -330,7 +331,7 @@ class _Notice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: color),
+          Icon(icon, size: IconScale.action, color: color),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

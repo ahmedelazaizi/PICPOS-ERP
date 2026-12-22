@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 /// Summary card widget - optimized
@@ -49,14 +50,14 @@ class SummaryCard extends StatelessWidget {
                     child: Icon(
                       icon,
                       color: iconColor ?? AppColors.primary,
-                      size: 24,
+                      size: IconScale.large,
                     ),
                   ),
                   const Spacer(),
                   if (onTap != null)
                     Icon(
                       PhosphorIconsBold.arrowRight,
-                      size: 16,
+                      size: IconScale.small,
                       color: context.picposMuted,
                     ),
                 ],
@@ -65,7 +66,7 @@ class SummaryCard extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   color: context.picposMuted,
                 ),
               ),
@@ -73,7 +74,7 @@ class SummaryCard extends StatelessWidget {
               Text(
                 value,
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: FontScale.metric,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -106,7 +107,7 @@ class AlertBadge extends StatelessWidget {
         count > 99 ? '99+' : count.toString(),
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 11,
+          fontSize: FontScale.micro,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -172,13 +173,13 @@ class EmptyStateWidget extends StatelessWidget {
         children: [
           Icon(
             icon,
-            size: 64,
+            size: IconScale.illustrationLarge,
             color: context.picposMuted.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 16),
           Text(
             message,
-            style: TextStyle(fontSize: 16, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.title, color: context.picposMuted),
             textAlign: TextAlign.center,
           ),
           if (actionLabel != null && onAction != null) ...[

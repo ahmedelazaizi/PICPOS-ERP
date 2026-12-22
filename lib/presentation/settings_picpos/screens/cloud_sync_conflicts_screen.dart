@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/auth_providers.dart';
@@ -165,14 +166,14 @@ class _CloudSyncConflictsScreenState
           Text(_reasonLabel(_reasonCode(conflict)),
               style: TextStyle(color: context.picposText)),
           if ((conflict.reason ?? '').isNotEmpty)
-            Text(conflict.reason!, style: TextStyle(fontSize: 11,
+            Text(conflict.reason!, style: TextStyle(fontSize: FontScale.micro,
                 color: context.picposMuted)),
           Text([
             tr('المحاولات: {n}', {'n': conflict.attempts}),
             if (conflict.updatedAt != null)
               tr('آخر محاولة: {t}', {'t': DateFormat('yyyy-MM-dd HH:mm')
                   .format(conflict.updatedAt!)}),
-          ].join(' · '), style: TextStyle(fontSize: 11,
+          ].join(' · '), style: TextStyle(fontSize: FontScale.micro,
               color: context.picposMuted)),
           if (conflict.retryRequested)
             Text(tr('ستُعاد المحاولة في المزامنة القادمة'))

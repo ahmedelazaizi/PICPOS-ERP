@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import 'picpos_surface.dart';
@@ -78,7 +79,7 @@ class PicPosFormActionBar extends StatelessWidget {
               // تحمل `matchTextDirection` فتنعكس وحدَها في RTL. فـ«يسارٌ»
               // يُرسَم «‹» في LTR و«›» في RTL — أي نحو بداية السطر دائماً.
               // و`chevron_right` القديمةُ كانت تشير إلى النهاية في الاتجاهين.
-              icon: const Icon(Icons.chevron_left, size: 18),
+              icon: const Icon(Icons.chevron_left, size: IconScale.action),
               label: Text(backLabel ?? tr('رجوع')),
             )
           else
@@ -91,19 +92,19 @@ class PicPosFormActionBar extends StatelessWidget {
               if (hint != null)
                 Text(
                   hint!,
-                  style: TextStyle(fontSize: 12, color: muted),
+                  style: TextStyle(fontSize: FontScale.caption, color: muted),
                 ),
               ...extras,
               if (draft case final d?)
                 OutlinedButton.icon(
                   onPressed: busy ? null : d.onPressed,
-                  icon: Icon(d.icon ?? Icons.save_outlined, size: 18),
+                  icon: Icon(d.icon ?? Icons.save_outlined, size: IconScale.action),
                   label: Text(d.label),
                 ),
               if (primary case final p?)
                 FilledButton.icon(
                   onPressed: busy ? null : p.onPressed,
-                  icon: Icon(p.icon ?? Icons.check, size: 18),
+                  icon: Icon(p.icon ?? Icons.check, size: IconScale.action),
                   label: Text(p.label),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,

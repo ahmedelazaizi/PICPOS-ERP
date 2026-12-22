@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -79,7 +80,7 @@ class _HrEmployeesPicPosScreenState
         decoration: InputDecoration(
           isDense: true,
           hintText: tr('بحث بالاسم أو الكود أو الهاتف'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
         ),
         onChanged: (v) =>
             setState(() => _filter = _filter.copyWith(query: v)),
@@ -88,7 +89,7 @@ class _HrEmployeesPicPosScreenState
         FilledButton.icon(
           key: const Key('hr_new_employee'),
           onPressed: canManage ? () => _open(null) : null,
-          icon: const Icon(PhosphorIconsBold.userPlus, size: 16),
+          icon: const Icon(PhosphorIconsBold.userPlus, size: IconScale.small),
           label: Text(tr('موظف جديد')),
         ),
       ],
@@ -145,7 +146,7 @@ class _HrEmployeesPicPosScreenState
                   _search.clear();
                   _filter = const EmployeeListFilter();
                 }),
-                icon: const Icon(PhosphorIconsBold.x, size: 14),
+                icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                 label: Text(tr('مسح المرشحات')),
               ),
             Wrap(spacing: 6, children: [
@@ -198,7 +199,7 @@ class _EmployeesTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final head = TextStyle(
-        fontSize: 11.5, fontWeight: FontWeight.w800, color: context.picposMuted);
+        fontSize: FontScale.compat115, fontWeight: FontWeight.w800, color: context.picposMuted);
     Widget cell(int i, Widget child) => Expanded(flex: _flex[i], child: child);
     return LayoutBuilder(builder: (context, c) {
       final width = c.maxWidth < 900 ? 900.0 : c.maxWidth;
@@ -246,8 +247,8 @@ class _EmployeesTable extends StatelessWidget {
   Widget _row(BuildContext context, EmployeeProfile p,
       Widget Function(int, Widget) cell) {
     final strong = TextStyle(
-        fontSize: 13, fontWeight: FontWeight.w700, color: context.picposText);
-    final sub = TextStyle(fontSize: 11.5, color: context.picposMuted);
+        fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700, color: context.picposText);
+    final sub = TextStyle(fontSize: FontScale.compat115, color: context.picposMuted);
     final docs = expiring[p.id] ?? 0;
     return InkWell(
       key: Key('hr_row_${p.id}'),
@@ -288,7 +289,7 @@ class _EmployeesTable extends StatelessWidget {
                   message: tr('{p0} مستند منتهٍ أو قارب الانتهاء', {'p0': docs}),
                   child: Icon(PhosphorIconsBold.warning,
                       key: Key('hr_docs_warning_${p.id}'),
-                      size: 16,
+                      size: IconScale.small,
                       color: AppColors.statusWarning(context)),
                 ),
             ]),
@@ -314,7 +315,7 @@ class _EmployeesTable extends StatelessWidget {
                   Tooltip(
                     message: hrRoleTagLabel(t),
                     child: Icon(hrRoleTagIcon(t),
-                        size: 16, color: context.picposBrandInk),
+                        size: IconScale.small, color: context.picposBrandInk),
                   ),
               if (p.roleTags.isEmpty) Text('—', style: sub),
             ]),

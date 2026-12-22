@@ -213,7 +213,7 @@ class _QuickReturnLinesEditorDialogState
                   hintText: tr('باركود أو كود الصنف — يزيد الكميةَ سطراً بسطر'),
                   isDense: true,
                   border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(PhosphorIconsBold.barcode, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.barcode, size: IconScale.action),
                 ),
                 onSubmitted: _resolveSearch,
               ),
@@ -222,13 +222,13 @@ class _QuickReturnLinesEditorDialogState
                 children: [
                   TextButton.icon(
                     onPressed: _selectAllFull,
-                    icon: const Icon(PhosphorIconsBold.checkCircle, size: 16),
+                    icon: const Icon(PhosphorIconsBold.checkCircle, size: IconScale.small),
                     label:  Text(tr('تحديد الكلّ (مرتجعٌ كامل)')),
                   ),
                   const SizedBox(width: 4),
                   TextButton.icon(
                     onPressed: _hasAnyQty ? _clearAll : null,
-                    icon: const Icon(PhosphorIconsBold.xCircle, size: 16),
+                    icon: const Icon(PhosphorIconsBold.xCircle, size: IconScale.small),
                     label:  Text(tr('تصفيرُ الكلّ')),
                   ),
                 ],
@@ -253,7 +253,7 @@ class _QuickReturnLinesEditorDialogState
                       _refundTotal.toStringAsFixed(2),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                        fontSize: FontScale.section,
                         color: AppColors.error,
                       ),
                     ),
@@ -276,7 +276,7 @@ class _QuickReturnLinesEditorDialogState
               backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
             ),
-            icon: const Icon(PhosphorIconsBold.check, size: 18),
+            icon: const Icon(PhosphorIconsBold.check, size: IconScale.action),
             label:  Text(tr('تأكيد المرتجع')),
           ),
         ],
@@ -303,13 +303,13 @@ class _QuickReturnLinesEditorDialogState
                 Text(
                   tr('مباع {p0} · مرتجعٌ سابقاً {p1} · متاح {p2} · السعر {p3}', {'p0': line.soldQty.toStringAsFixed(2), 'p1': line.alreadyReturnedQty.toStringAsFixed(2), 'p2': line.availableQty.toStringAsFixed(2), 'p3': _mode.unitPriceOf(line.invoiceItemId).toStringAsFixed(2)}),
                   style: TextStyle(
-                      fontSize: 11, color: context.picposMuted),
+                      fontSize: FontScale.micro, color: context.picposMuted),
                 ),
               ],
             ),
           ),
           IconButton(
-            icon: const Icon(PhosphorIconsBold.minusCircle, size: 20),
+            icon: const Icon(PhosphorIconsBold.minusCircle, size: IconScale.medium),
             // `pos_item_minus` — كان محروساً في النظير القديم وحدَه
             // (`pos/widgets/cart_item_tile.dart:302`) على زرِّ «−» لكمية
             // صنفٍ في سلّة البيع. جدولُ PicPos أُعيدت كتابتُه بلا مِسطرةِ
@@ -343,7 +343,7 @@ class _QuickReturnLinesEditorDialogState
             ),
           ),
           IconButton(
-            icon: const Icon(PhosphorIconsBold.plusCircle, size: 20),
+            icon: const Icon(PhosphorIconsBold.plusCircle, size: IconScale.medium),
             // `pos_item_plus` — نفسُ قصّة `pos_item_minus` فوق، على زرِّ «+»
             // (`cart_item_tile.dart:381`).
             onPressed: !atMax
@@ -359,7 +359,7 @@ class _QuickReturnLinesEditorDialogState
           if (qty > 0)
             IconButton(
               icon: const Icon(PhosphorIconsBold.x,
-                  size: 16, color: AppColors.error),
+                  size: IconScale.small, color: AppColors.error),
               tooltip: tr('استبعادُ الصنف من المرتجع'),
               onPressed: () => _setQty(line, 0),
             ),

@@ -62,7 +62,7 @@ class _PartyPickerDialogState extends State<_PartyPickerDialog> {
         title: Text(
           tr('اختر {label}', {'label': label}),
           style: TextStyle(
-            fontSize: 15,
+            fontSize: FontScale.bodyLarge,
             fontWeight: FontWeight.w800,
             color: context.picposText,
           ),
@@ -81,7 +81,7 @@ class _PartyPickerDialogState extends State<_PartyPickerDialog> {
                   hintText: tr('ابحث بالاسم أو الكود أو الهاتف…'),
                   prefixIcon: const Icon(
                     PhosphorIconsBold.magnifyingGlass,
-                    size: 18,
+                    size: IconScale.action,
                   ),
                   filled: true,
                   fillColor: context.picposField,
@@ -98,7 +98,7 @@ class _PartyPickerDialogState extends State<_PartyPickerDialog> {
                         child: Text(
                           tr('لا {label} يطابق البحث', {'label': label}),
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: FontScale.compat125,
                             fontWeight: FontWeight.w700,
                             color: context.picposMuted,
                           ),
@@ -117,7 +117,7 @@ class _PartyPickerDialogState extends State<_PartyPickerDialog> {
                               widget.isSupplier
                                   ? PhosphorIconsBold.truck
                                   : PhosphorIconsBold.storefront,
-                              size: 18,
+                              size: IconScale.action,
                               color: on
                                   ? AppColors.primary
                                   : context.picposMuted,
@@ -127,7 +127,7 @@ class _PartyPickerDialogState extends State<_PartyPickerDialog> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: FontScale.bodySmall,
                                 fontWeight: FontWeight.w700,
                                 color: context.picposText,
                               ),
@@ -140,7 +140,7 @@ class _PartyPickerDialogState extends State<_PartyPickerDialog> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 fontWeight: FontWeight.w600,
                                 color: context.picposMuted,
                               ),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/app_error_handler.dart';
@@ -80,7 +81,7 @@ class _EfRepPanelState extends ConsumerState<EfRepPanel> {
         OutlinedButton.icon(
           key: const Key('ef_rep_pairing'),
           onPressed: widget.canManage ? () => _pairingCode(context) : null,
-          icon: const Icon(PhosphorIconsBold.deviceMobile, size: 16),
+          icon: const Icon(PhosphorIconsBold.deviceMobile, size: IconScale.small),
           label: Text(tr('إصدار رمز اقتران')),
         ),
       ],
@@ -119,7 +120,7 @@ class _EfRepPanelState extends ConsumerState<EfRepPanel> {
                               vanWarehouseId: _van,
                               custodySafeId: _safe),
                           tr('تم حفظ عهدة المندوب')),
-                  icon: const Icon(PhosphorIconsBold.check, size: 16),
+                  icon: const Icon(PhosphorIconsBold.check, size: IconScale.small),
                   label: Text(tr('حفظ العهدة')),
                 ),
               ),
@@ -169,7 +170,7 @@ class _EfRepPanelState extends ConsumerState<EfRepPanel> {
                               .setRouteRep(routeId, _id),
                           tr('تم إسناد خط السير للمندوب'));
                     },
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label: Text(tr('إسناد')),
             ),
           ),
@@ -216,7 +217,7 @@ class _EfRepPanelState extends ConsumerState<EfRepPanel> {
                               .setVoucherBookHolder(bookId, _id),
                           tr('تم تسليم الدفتر للمندوب'));
                     },
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label: Text(tr('تسليم')),
             ),
           ),
@@ -237,7 +238,7 @@ class _EfRepPanelState extends ConsumerState<EfRepPanel> {
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(text,
             style: TextStyle(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: FontWeight.w800,
                 color: context.picposText)),
       );
@@ -245,7 +246,7 @@ class _EfRepPanelState extends ConsumerState<EfRepPanel> {
   Widget _muted(BuildContext context, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Text(text,
-            style: TextStyle(fontSize: 12.5, color: context.picposMuted)),
+            style: TextStyle(fontSize: FontScale.compat125, color: context.picposMuted)),
       );
 
   /// رمزُ اقترانٍ لتطبيق المندوب عبر الربط السحابيّ القائم (I-3) — المسارُ
@@ -281,25 +282,25 @@ class _ItemRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(children: [
-        Icon(icon, size: 16, color: context.picposBrandInk),
+        Icon(icon, size: IconScale.small, color: context.picposBrandInk),
         const SizedBox(width: 8),
         Expanded(
           child: Text(title,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   fontWeight: FontWeight.w700,
                   color: context.picposText)),
         ),
         Text(subtitle,
             style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: context.picposMuted,
                 fontFeatures: const [FontFeature.tabularFigures()])),
         IconButton(
           tooltip: tr('إزالة'),
           onPressed: onRemove,
-          icon: const Icon(PhosphorIconsBold.x, size: 16),
+          icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
         ),
       ]),
     );

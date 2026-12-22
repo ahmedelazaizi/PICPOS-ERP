@@ -57,7 +57,7 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
                             p.currentStock <= 0 ? tr('نفذ') : tr('منخفض'),
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 14,
+                              fontSize: FontScale.body,
                             ),
                           ),
                         ),
@@ -112,7 +112,7 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
                           child: Icon(
                             PhosphorIconsBold.xCircle,
                             color: AppColors.error,
-                            size: 20,
+                            size: IconScale.medium,
                           ),
                         ),
                         title: Text(
@@ -263,7 +263,7 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
                  Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(children: [
-                    const Icon(Icons.check_circle, color: Colors.green, size: 16),
+                    const Icon(Icons.check_circle, color: Colors.green, size: IconScale.small),
                     const SizedBox(width: 4),
                     Text(tr('مُتسوٍّ'), style: const TextStyle(color: Colors.green)),
                   ]),
@@ -272,7 +272,7 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
                  Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(children: [
-                    const Icon(Icons.warning, color: Colors.orange, size: 16),
+                    const Icon(Icons.warning, color: Colors.orange, size: IconScale.small),
                     const SizedBox(width: 4),
                     Text(tr('يوجد فرق — راجع القيود'),
                         style: const TextStyle(color: Colors.orange)),
@@ -361,7 +361,7 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
                  Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(children: [
-                    const Icon(Icons.check_circle, color: Colors.green, size: 16),
+                    const Icon(Icons.check_circle, color: Colors.green, size: IconScale.small),
                     const SizedBox(width: 4),
                     Text(tr('مُتسوٍّ'), style: const TextStyle(color: Colors.green)),
                   ]),
@@ -370,7 +370,7 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
                  Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(children: [
-                    const Icon(Icons.warning, color: Colors.orange, size: 16),
+                    const Icon(Icons.warning, color: Colors.orange, size: IconScale.small),
                     const SizedBox(width: 4),
                     Text(tr('يوجد فرق — راجع مصادر الفروق أعلاه'),
                         style: const TextStyle(color: Colors.orange)),

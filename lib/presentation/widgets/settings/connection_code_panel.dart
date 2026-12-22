@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:picpos_api_client/picpos_api_client.dart' show ConnectionCode;
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../services/api/lan_pairing_service.dart';
 
@@ -183,12 +184,12 @@ class _ConnectionCodePanelState extends State<ConnectionCodePanel> {
               key: const Key('connection_code.text'),
               textDirection: TextDirection.ltr,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, fontFamily: 'monospace', fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: FontScale.bodyLarge, fontFamily: 'monospace', fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Text(
               tr('لا تصوّر هذه الشاشة ولا ترسلها. الرمز صالح لمرة واحدة.'),
-              style: const TextStyle(fontSize: 11),
+              style: const TextStyle(fontSize: FontScale.micro),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),

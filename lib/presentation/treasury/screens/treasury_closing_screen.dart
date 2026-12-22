@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -62,16 +63,16 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(PhosphorIconsBold.checkCircle, color: AppColors.success.withValues(alpha: 0.8), size: 64),
+                      Icon(PhosphorIconsBold.checkCircle, color: AppColors.success.withValues(alpha: 0.8), size: IconScale.illustrationLarge),
                       const SizedBox(height: 16),
                        Text(
                         tr('جميع الخزائن تمت تسويتها'),
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: FontScale.metric, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                        Text(
                         tr('لا توجد خزائن حالية تتطلب إقفال مباشر. الأرصدة مصفرة (تم إقفالها مسبقاً عبر ورديات الكاشير).'),
-                        style: TextStyle(color: context.picposMuted, fontSize: 14),
+                        style: TextStyle(color: context.picposMuted, fontSize: FontScale.body),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -124,7 +125,7 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
           Expanded(
             child: Text(
               tr('يرجى إدخال المبلغ الفعلي الموجود في كل خزينة لمطابقته مع رصيد النظام.'),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              style: const TextStyle(fontSize: FontScale.body, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -180,14 +181,14 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                     safe.name,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: FontScale.title,
                     ),
                   ),
                   Text(
                     safe.safeType == 'bank' ? tr('حساب بنكي') : tr('خزينة نقدية'),
                     style: TextStyle(
                       color: context.picposMuted,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                     ),
                   ),
                 ],
@@ -199,13 +200,13 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                 children: [
                    Text(
                     tr('رصيد النظام'),
-                    style: TextStyle(fontSize: 12, color: context.picposMuted),
+                    style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                   ),
                   Text(
                     '${systemBalance.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: FontScale.title,
                     ),
                   ),
                 ],
@@ -237,13 +238,13 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                 children: [
                    Text(
                     tr('الفارق'),
-                    style: TextStyle(fontSize: 12, color: context.picposMuted),
+                    style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                   ),
                   Text(
                     '${variance > 0 ? '+' : ''}${variance.toStringAsFixed(AppConstants.decimalPlaces)}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: FontScale.title,
                       color: !hasVariance
                           ? AppColors.success
                           : (variance < 0
@@ -289,7 +290,7 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
               children: [
                  Text(
                   tr('إجمالي الفوارق'),
-                  style: TextStyle(color: context.picposMuted, fontSize: 14),
+                  style: TextStyle(color: context.picposMuted, fontSize: FontScale.body),
                 ),
                 Text(
                   '${totalVariance.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
@@ -327,7 +328,7 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                   )
                 :  Text(
                     tr('اعتماد الإقفال وترحيل الفوارق'),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold),
                   ),
           ),
           const SizedBox(width: 16),

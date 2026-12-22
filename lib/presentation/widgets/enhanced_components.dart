@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 
@@ -459,7 +460,7 @@ class _EnhancedSummaryCardState extends State<EnhancedSummaryCard> {
                     Text(
                       widget.title,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         color: isDark
                             ? context.picposMuted
                             : context.picposSecondary,
@@ -479,7 +480,7 @@ class _EnhancedSummaryCardState extends State<EnhancedSummaryCard> {
                       Text(
                         widget.subtitle!,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           color: isDark
                               ? context.picposMuted
                               : context.picposSecondary,
@@ -509,7 +510,7 @@ class _EnhancedSummaryCardState extends State<EnhancedSummaryCard> {
                         widget.trendValue! >= 0
                             ? PhosphorIconsBold.arrowUp
                             : PhosphorIconsBold.arrowDown,
-                        size: 14,
+                        size: IconScale.compact,
                         color: widget.trendValue! >= 0
                             ? AppColors.success
                             : AppColors.error,
@@ -518,7 +519,7 @@ class _EnhancedSummaryCardState extends State<EnhancedSummaryCard> {
                       Text(
                         '${widget.trendValue!.abs().toStringAsFixed(1)}%',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.bold,
                           color: widget.trendValue! >= 0
                               ? AppColors.success
@@ -648,7 +649,7 @@ class SectionHeader extends StatelessWidget {
                 color: AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 20),
+              child: Icon(icon, color: AppColors.primary, size: IconScale.medium),
             ),
             const SizedBox(width: 12),
           ],
@@ -736,7 +737,7 @@ class EmptyStateWidget extends StatelessWidget {
               Text(
                 description!,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   color: context.picposMuted,
                 ),
                 textAlign: TextAlign.center,
@@ -746,7 +747,7 @@ class EmptyStateWidget extends StatelessWidget {
               const SizedBox(height: 20),
               ElevatedButton.icon(
                 onPressed: onAction,
-                icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
                 label: Text(actionLabel!),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -823,13 +824,13 @@ class _QuickActionButtonState extends State<QuickActionButton> {
                   ),
                 ],
               ),
-              child: Icon(widget.icon, color: Colors.white, size: 24),
+              child: Icon(widget.icon, color: Colors.white, size: IconScale.large),
             ),
             const SizedBox(height: 8),
             Text(
               widget.label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w500,
                 color: widget.color,
               ),

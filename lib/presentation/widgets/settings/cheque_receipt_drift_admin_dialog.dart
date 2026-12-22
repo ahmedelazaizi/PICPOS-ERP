@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/permissions/permission_codes.dart';
@@ -185,12 +186,12 @@ class _ChequeReceiptDriftAdminDialogState
       child: Row(
         children: [
           Icon(ok ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.xCircle,
-              color: color, size: 18),
+              color: color, size: IconScale.action),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               _resultMessage(r),
-              style: TextStyle(fontSize: 12, color: color),
+              style: TextStyle(fontSize: FontScale.caption, color: color),
             ),
           ),
         ],
@@ -261,7 +262,7 @@ class _ChequeReceiptDriftAdminDialogState
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white),
                     )
-                  : const Icon(PhosphorIconsBold.wrench, size: 16),
+                  : const Icon(PhosphorIconsBold.wrench, size: IconScale.small),
               label:  Text(tr('تطبيق الإصلاح')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.warning,
@@ -290,18 +291,18 @@ class _ChequeReceiptDriftAdminDialogState
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(PhosphorIconsBold.checkCircle,
-              size: 48, color: AppColors.success),
+              size: IconScale.illustration, color: AppColors.success),
           const SizedBox(height: 12),
           Text(
             tr('لا يوجد ازدواج في سجلات شيكات القبض.'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: FontScale.body),
           ),
           const SizedBox(height: 4),
           Text(
             tr('كل سندات قبض الشيكات تم تسجيلها بقيد واحد لكل شيك.'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: context.picposSecondary),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposSecondary),
           ),
         ],
       );
@@ -337,7 +338,7 @@ class _ChequeReceiptDriftAdminDialogState
         const SizedBox(height: 12),
          Text(
           tr('اضغط "تطبيق الإصلاح" لتصحيح أرصدة العملاء المتأثرين بقيد تسوية متوازن (لا يتم المساس بأرصدة الخزائن). يُطبَّق مرة واحدة فقط لكل جهاز.'),
-          style: TextStyle(fontSize: 12, color: context.picposSecondary),
+          style: TextStyle(fontSize: FontScale.caption, color: context.picposSecondary),
         ),
         if (_lastResult != null) ...[
           const SizedBox(height: 8),
@@ -388,12 +389,12 @@ class _Stat extends StatelessWidget {
       children: [
         Text(label,
             style: TextStyle(
-                fontSize: 11, color: context.picposSecondary)),
+                fontSize: FontScale.micro, color: context.picposSecondary)),
         const SizedBox(height: 2),
         Text(
           value,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: FontScale.title,
             fontWeight: FontWeight.bold,
             color: color,
           ),

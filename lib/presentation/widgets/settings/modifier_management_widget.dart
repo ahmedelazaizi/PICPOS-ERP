@@ -3,6 +3,7 @@ import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/modifier_repository.dart';
@@ -28,7 +29,7 @@ Widget buildModifiersManageAddGroupButton({required VoidCallback onPressed}) {
     onGranted: onPressed,
     child: FilledButton.icon(
       onPressed: onPressed,
-      icon: const Icon(PhosphorIconsBold.plus, size: 16),
+      icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
       label:  Text(tr('مجموعة جديدة')),
     ),
   );
@@ -121,7 +122,7 @@ class _ModifierManagementWidgetState extends ConsumerState<ModifierManagementWid
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(PhosphorIconsBold.forkKnife, size: 64, color: theme.colorScheme.outline),
+                      Icon(PhosphorIconsBold.forkKnife, size: IconScale.illustrationLarge, color: theme.colorScheme.outline),
                       const SizedBox(height: 16),
                       Text(tr('لا توجد مجموعات إضافات'), style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
@@ -168,8 +169,8 @@ class _ModifierManagementWidgetState extends ConsumerState<ModifierManagementWid
                 const SizedBox(height: 12),
                 SegmentedButton<String>(
                   segments:  [
-                    ButtonSegment(value: 'addon', label: Text(tr('إضافة (بسعر)')), icon: const Icon(PhosphorIconsBold.plusCircle, size: 16)),
-                    ButtonSegment(value: 'option', label: Text(tr('خيار (بدون سعر)')), icon: const Icon(PhosphorIconsBold.listBullets, size: 16)),
+                    ButtonSegment(value: 'addon', label: Text(tr('إضافة (بسعر)')), icon: const Icon(PhosphorIconsBold.plusCircle, size: IconScale.small)),
+                    ButtonSegment(value: 'option', label: Text(tr('خيار (بدون سعر)')), icon: const Icon(PhosphorIconsBold.listBullets, size: IconScale.small)),
                   ],
                   selected: {type},
                   onSelectionChanged: (v) => setDialogState(() => type = v.first),
@@ -319,7 +320,7 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
               child: Icon(
                 g.type == 'addon' ? PhosphorIconsBold.plusCircle : PhosphorIconsBold.listBullets,
                 color: typeColor,
-                size: 20,
+                size: IconScale.medium,
               ),
             ),
             title: Text(g.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
@@ -331,12 +332,12 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                     color: typeColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(typeLabel, style: TextStyle(fontSize: 11, color: readableOn(context, typeColor))),
+                  child: Text(typeLabel, style: TextStyle(fontSize: FontScale.micro, color: readableOn(context, typeColor))),
                 ),
                 const SizedBox(width: 8),
                 if (g.isRequired) ...[
-                  const Icon(PhosphorIconsBold.asteriskSimple, size: 12, color: AppColors.error),
-                   Text(tr(' مطلوب'), style: TextStyle(fontSize: 11, color: readableOn(context, AppColors.error))),
+                  const Icon(PhosphorIconsBold.asteriskSimple, size: IconScale.micro, color: AppColors.error),
+                   Text(tr(' مطلوب'), style: TextStyle(fontSize: FontScale.micro, color: readableOn(context, AppColors.error))),
                   const SizedBox(width: 8),
                 ],
                 Text(tr('{p0}-{p1} اختيار', {'p0': g.minSelect, 'p1': g.maxSelect}), style: theme.textTheme.bodySmall),
@@ -351,7 +352,7 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                   actionName: tr('ربط أصناف بمجموعة إضافات'),
                   onGranted: () => _showLinkProductsDialog(),
                   child: IconButton(
-                    icon: const Icon(PhosphorIconsBold.link, size: 18),
+                    icon: const Icon(PhosphorIconsBold.link, size: IconScale.action),
                     tooltip: tr('ربط الأصناف'),
                     onPressed: () => _showLinkProductsDialog(),
                   ),
@@ -362,12 +363,12 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                   actionName: tr('حذف مجموعة إضافات'),
                   onGranted: () => _confirmAndDeleteGroup(context, g),
                   child: IconButton(
-                    icon: const Icon(PhosphorIconsBold.trash, size: 18),
+                    icon: const Icon(PhosphorIconsBold.trash, size: IconScale.action),
                     onPressed: () => _confirmAndDeleteGroup(context, g),
                   ),
                 ),
                 IconButton(
-                  icon: Icon(_expanded ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown, size: 18),
+                  icon: Icon(_expanded ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown, size: IconScale.action),
                   onPressed: () {
                     setState(() => _expanded = !_expanded);
                     if (_expanded) _loadItems();
@@ -387,7 +388,7 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
                           item.isDefault ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.circle,
-                          size: 18,
+                          size: IconScale.action,
                           color: item.isDefault ? theme.colorScheme.primary : theme.colorScheme.outline,
                         ),
                         title: Text(item.name),
@@ -396,7 +397,7 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                           children: [
                             if (item.extraPrice > 0)
                               Chip(
-                                label: Text('+${item.extraPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11)),
+                                label: Text('+${item.extraPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: FontScale.micro)),
                                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 visualDensity: VisualDensity.compact,
                               ),
@@ -406,7 +407,7 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                               actionName: tr('حذف عنصر إضافة'),
                               onGranted: () => _deleteItem(item),
                               child: IconButton(
-                                icon: const Icon(PhosphorIconsBold.trash, size: 16),
+                                icon: const Icon(PhosphorIconsBold.trash, size: IconScale.small),
                                 onPressed: () => _deleteItem(item),
                               ),
                             ),
@@ -420,7 +421,7 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                     onGranted: () => _showAddItemDialog(),
                     child: TextButton.icon(
                       onPressed: () => _showAddItemDialog(),
-                      icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                      icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
                       label:  Text(tr('إضافة عنصر')),
                     ),
                   ),
@@ -456,7 +457,7 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
           return AlertDialog(
             title: Row(
               children: [
-                const Icon(PhosphorIconsBold.link, size: 20),
+                const Icon(PhosphorIconsBold.link, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Expanded(child: Text('\u0631\u0628\u0637 \u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0628\u0640 "${widget.group.name}"')),
               ],
@@ -469,7 +470,7 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                   TextField(
                     decoration:  InputDecoration(
                       hintText: tr('بحث عن صنف...'),
-                      prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                      prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                       isDense: true,
                     ),
                     onChanged: (v) => setDialogState(() => searchQuery = v),
@@ -478,15 +479,15 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                   Row(
                     children: [
                       Text('${selected.length} \u0635\u0646\u0641 \u0645\u062d\u062f\u062f',
-                          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.primary)),
+                          style: TextStyle(fontSize: FontScale.caption, color: Theme.of(context).colorScheme.primary)),
                       const Spacer(),
                       TextButton(
                         onPressed: () => setDialogState(() => selected.addAll(filtered.map((p) => p.id))),
-                        child:  Text(tr('تحديد الكل'), style: const TextStyle(fontSize: 12)),
+                        child:  Text(tr('تحديد الكل'), style: const TextStyle(fontSize: FontScale.caption)),
                       ),
                       TextButton(
                         onPressed: () => setDialogState(() => selected.clear()),
-                        child:  Text(tr('إلغاء الكل'), style: const TextStyle(fontSize: 12)),
+                        child:  Text(tr('إلغاء الكل'), style: const TextStyle(fontSize: FontScale.caption)),
                       ),
                     ],
                   ),
@@ -498,9 +499,9 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                         final p = filtered[i];
                         return CheckboxListTile(
                           dense: true,
-                          title: Text(p.name, style: const TextStyle(fontSize: 13)),
+                          title: Text(p.name, style: const TextStyle(fontSize: FontScale.bodySmall)),
                           subtitle: p.categoryId != null && categoryMap.containsKey(p.categoryId)
-                              ? Text(categoryMap[p.categoryId]!, style: const TextStyle(fontSize: 11))
+                              ? Text(categoryMap[p.categoryId]!, style: const TextStyle(fontSize: FontScale.micro))
                               : null,
                           value: selected.contains(p.id),
                           onChanged: (v) {

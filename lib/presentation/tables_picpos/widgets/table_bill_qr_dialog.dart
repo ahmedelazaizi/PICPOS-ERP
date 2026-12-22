@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/feature_settings_providers.dart';
@@ -104,11 +105,11 @@ class TableBillQrDialog extends ConsumerWidget {
                   value: enabled.asData?.value ?? false,
                   title:  Text(
                     tr('تفعيل رمز حساب الطاولة'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall),
                   ),
                   subtitle:  Text(
                     tr('يفتح مساراً على شبكة المحلّ يقرأ منه الضيفُ حسابَ طاولته بلا تسجيل دخول. أطفِئه إن لم تكن تستعمله.'),
-                    style: const TextStyle(fontSize: 11.5),
+                    style: const TextStyle(fontSize: FontScale.compat115),
                   ),
                   onChanged: enabled.isLoading
                       ? null
@@ -153,7 +154,7 @@ class TableBillQrDialog extends ConsumerWidget {
                             subtitle: Text(
                               url ?? tr('لا رابط — الخادمُ غيرُ مهيّأ'),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 color: url == null
                                     ? AppColors.error
                                     : context.picposMuted,
@@ -165,7 +166,7 @@ class TableBillQrDialog extends ConsumerWidget {
                                 ? null
                                 : IconButton(
                                     icon: const Icon(PhosphorIconsBold.copy,
-                                        size: 16),
+                                        size: IconScale.small),
                                     tooltip: tr('نسخ الرابط'),
                                     onPressed: () async {
                                       await Clipboard.setData(
@@ -213,9 +214,9 @@ class TableBillQrDialog extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 18),
+          Icon(icon, color: color, size: IconScale.action),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: FontScale.compat125))),
         ],
       ),
     );
@@ -245,12 +246,12 @@ class TableBillQrDialog extends ConsumerWidget {
                 pw.Text(
                   tr('طاولة {p0}', {'p0': table.name}),
                   style: pw.TextStyle(
-                    fontSize: 30,
+                    fontSize: FontScale.emphasisLarge,
                     fontWeight: pw.FontWeight.bold,
                   ),
                 ),
                 pw.SizedBox(height: 10),
-                pw.Text(tr('امسح الرمز لترى حسابك'), style: const pw.TextStyle(fontSize: 15)),
+                pw.Text(tr('امسح الرمز لترى حسابك'), style: const pw.TextStyle(fontSize: FontScale.bodyLarge)),
                 pw.SizedBox(height: 22),
                 pw.BarcodeWidget(
                   data: url,
@@ -266,7 +267,7 @@ class TableBillQrDialog extends ConsumerWidget {
                   publicBase == null
                       ? tr('الاتّصالُ بشبكة المحلّ شرطٌ لفتح الرابط')
                       : tr('يفتح من أيّ مكان — والرقمُ يُطلَب من النادل'),
-                  style: const pw.TextStyle(fontSize: 11),
+                  style: const pw.TextStyle(fontSize: FontScale.micro),
                 ),
               ],
             ),
@@ -330,15 +331,15 @@ class _PublicBaseUrlFieldState extends ConsumerState<_PublicBaseUrlField> {
           Expanded(
             child: TextField(
               controller: _ctrl,
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: FontScale.compat125),
               decoration: InputDecoration(
                 isDense: true,
                 labelText: tr('دومين الخادم العامّ (اختياريّ)'),
-                labelStyle: const TextStyle(fontSize: 12),
+                labelStyle: const TextStyle(fontSize: FontScale.caption),
                 hintText: 'https://shop.example.com',
-                hintStyle: const TextStyle(fontSize: 11.5),
+                hintStyle: const TextStyle(fontSize: FontScale.compat115),
                 helperText: tr('اتركه فارغاً إن كان الخادمُ على شبكة المحلّ فقط'),
-                helperStyle: const TextStyle(fontSize: 11),
+                helperStyle: const TextStyle(fontSize: FontScale.micro),
                 errorText: _error,
                 border: const OutlineInputBorder(),
               ),

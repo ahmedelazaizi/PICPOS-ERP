@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -16,10 +17,10 @@ Widget receiptCalculationRow(String label, String value,
     {Color? color, bool isBold = false}) => Row(
   mainAxisAlignment: MainAxisAlignment.spaceBetween,
   children: [
-    Text(label, style: TextStyle(fontSize: 13,
+    Text(label, style: TextStyle(fontSize: FontScale.bodySmall,
         fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
     Text('$value ${AppConstants.currencySymbolEn}', style: TextStyle(
-        fontSize: 13, color: color,
+        fontSize: FontScale.bodySmall, color: color,
         fontWeight: isBold ? FontWeight.bold : FontWeight.w600)),
   ],
 );

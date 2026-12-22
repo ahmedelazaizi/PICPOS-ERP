@@ -4,6 +4,7 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -151,11 +152,11 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
                     children: [
                        Row(
                         children: [
-                          const Icon(PhosphorIconsBold.chartBar, size: 16, color: AppColors.primary),
+                          const Icon(PhosphorIconsBold.chartBar, size: IconScale.small, color: AppColors.primary),
                           const SizedBox(width: 6),
                           Text(
                             tr('ملخص اليوم'),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primary),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall, color: AppColors.primary),
                           ),
                         ],
                       ),
@@ -208,7 +209,7 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
               // ═══════════════════════════════════════════
                Text(
                 tr('العد الفعلي:'),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall),
               ),
               const SizedBox(height: 10),
 
@@ -263,7 +264,7 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
                       '${numberFormat.format(_actualTotal)} ${AppConstants.currencySymbol}',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                        fontSize: FontScale.section,
                         color: AppColors.primary,
                       ),
                     ),
@@ -294,7 +295,7 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
                           color: difference < 0
                               ? AppColors.error
                               : AppColors.success,
-                          size: 20,
+                          size: IconScale.medium,
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -334,7 +335,7 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
               Text(
                 localizations.closingNote,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   color: context.picposMuted,
                 ),
               ),
@@ -406,7 +407,7 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFEE5A24),
           ),
-          icon: const Icon(PhosphorIconsBold.lockKey, size: 18),
+          icon: const Icon(PhosphorIconsBold.lockKey, size: IconScale.action),
           label: Text(localizations.confirmCloseAndReset),
         ),
       ],
@@ -432,11 +433,11 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 16),
+              Icon(icon, color: color, size: IconScale.small),
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(fontWeight: FontWeight.w600, color: color, fontSize: 12),
+                style: TextStyle(fontWeight: FontWeight.w600, color: color, fontSize: FontScale.caption),
               ),
             ],
           ),
@@ -464,9 +465,9 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: IconScale.compact, color: color),
             const SizedBox(width: 6),
-            Text(label, style: TextStyle(fontSize: 12, color: isBold ? null : context.picposMuted)),
+            Text(label, style: TextStyle(fontSize: FontScale.caption, color: isBold ? null : context.picposMuted)),
           ],
         ),
         Text(

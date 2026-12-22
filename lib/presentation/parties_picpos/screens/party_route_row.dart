@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/picpos_party_view.dart';
@@ -35,13 +36,13 @@ class PartyRouteRow extends StatelessWidget {
             children: [
               Text(label,
                   style: TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w700, color: muted)),
+                      fontSize: FontScale.micro, fontWeight: FontWeight.w700, color: muted)),
               Text(
                 value ?? '—',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w800,
                   color: theme.textTheme.bodyLarge?.color,
                 ),
@@ -65,7 +66,7 @@ class PartyRouteRow extends StatelessWidget {
               child: Text(
                 tr('متاح على كل المسارات والمناطق'),
                 style: TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w700, color: muted),
+                    fontSize: FontScale.micro, fontWeight: FontWeight.w700, color: muted),
               ),
             )
           else if (onRoute) ...[
@@ -77,7 +78,7 @@ class PartyRouteRow extends StatelessWidget {
               child: Text(
                 tr('ليس على مسار'),
                 style: TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w700, color: muted),
+                    fontSize: FontScale.micro, fontWeight: FontWeight.w700, color: muted),
               ),
             ),
           if (onAssign != null && !everyRoute)
@@ -90,7 +91,7 @@ class PartyRouteRow extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 onPressed: () => onAssign!(party),
                 icon: const Icon(PhosphorIconsBold.path,
-                    size: 14, color: AppColors.info),
+                    size: IconScale.compact, color: AppColors.info),
               ),
             ),
         ],

@@ -50,6 +50,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -433,13 +434,13 @@ class _AssetCategoryPanelState extends State<AssetCategoryPanel> {
                 child: Text(
                   isNew ? tr('فئة جديدة') : tr('تعديل الفئة'),
                   style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w800),
+                      fontSize: FontScale.bodyLarge, fontWeight: FontWeight.w800),
                 ),
               ),
               IconButton(
                 tooltip: tr('إغلاق'),
                 onPressed: widget.onClose,
-                icon: const Icon(PhosphorIconsBold.x, size: 16),
+                icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
               ),
             ],
           ),
@@ -504,12 +505,12 @@ class _AssetCategoryPanelState extends State<AssetCategoryPanel> {
           //    ناقص».
            Text(
             tr('الحساباتُ المعروضة تفصيليّةٌ نشطةٌ وحدَها — والمحرّك يرفض الترحيل على حسابٍ رئيسيّ.'),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
           if (reason != null) ...[
             const SizedBox(height: 8),
             Text(reason,
-                style: const TextStyle(fontSize: 11.5, color: _err)),
+                style: const TextStyle(fontSize: FontScale.compat115, color: _err)),
           ],
           const SizedBox(height: 12),
           Row(
@@ -604,7 +605,7 @@ class _AccountField extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text('✓ ${current.code} - ${current.name}',
                 style: const TextStyle(
-                    fontSize: 11, color: AppColors.success)),
+                    fontSize: FontScale.micro, color: AppColors.success)),
           ),
       ],
     );

@@ -21,6 +21,7 @@
 // ويتمرّر الجدولُ أفقيّاً حين لا يتّسع بدل أن يهرس الأعمدة.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import 'picpos_surface.dart';
@@ -258,7 +259,7 @@ class PicPosDataTable extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: FontScale.compat145,
                     fontWeight: FontWeight.w800,
                     color: context.picposText,
                   ),
@@ -271,7 +272,7 @@ class PicPosDataTable extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted,
                       ),
@@ -326,7 +327,7 @@ class PicPosDataTable extends StatelessWidget {
               Text(
                 tr(c.label),
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.w700,
                   color: fg,
                 ),
@@ -336,7 +337,7 @@ class PicPosDataTable extends StatelessWidget {
                 Text(
                   c.count,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: fg.withValues(alpha: .75),
                   ),
@@ -393,7 +394,7 @@ class PicPosDataTable extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: FontScale.compat115,
                 fontWeight: FontWeight.w800,
                 color: context.picposMuted,
               ),
@@ -442,7 +443,7 @@ class PicPosDataTable extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: FontScale.compat135,
                 fontWeight: FontWeight.w800,
                 color: context.picposText,
                 fontFeatures: const [FontFeature.tabularFigures()],
@@ -459,7 +460,7 @@ class PicPosDataTable extends StatelessWidget {
           child: Text(
             tr(emptyLabel),
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: FontScale.compat125,
               fontWeight: FontWeight.w700,
               color: context.picposMuted,
             ),
@@ -492,7 +493,7 @@ class PicPosDataTable extends StatelessWidget {
                 c.selected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
-                size: 18,
+                size: IconScale.action,
                 color: c.selected ? AppColors.primary : context.picposMuted,
               ),
             ),
@@ -533,7 +534,7 @@ class PicPosDataTable extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: end ? TextAlign.end : TextAlign.start,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       fontWeight: (c.bold ?? end)
                           ? FontWeight.w800
                           : FontWeight.w700,
@@ -550,7 +551,7 @@ class PicPosDataTable extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textAlign: end ? TextAlign.end : TextAlign.start,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted,
                         ),
@@ -580,7 +581,7 @@ class PicPosDataTable extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w800,
                     color: c.tint,
                   ),
@@ -608,7 +609,7 @@ class PicPosDataTable extends StatelessWidget {
             Text(
               tr(c.text),
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w800,
                 color: c.tint,
                 fontFeatures: const [FontFeature.tabularFigures()],
@@ -625,7 +626,7 @@ class PicPosDataTable extends StatelessWidget {
           children: [
             Icon(
               c.up ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-              size: 14,
+              size: IconScale.compact,
               color: fg,
             ),
             const SizedBox(width: 5),
@@ -635,7 +636,7 @@ class PicPosDataTable extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   fontWeight: FontWeight.w800,
                   color: fg,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -675,7 +676,7 @@ class PicPosDataTable extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: FontScale.compat115,
                               fontWeight: FontWeight.w800,
                               color: c.tint,
                             ),
@@ -718,7 +719,7 @@ class PicPosTabNote extends StatelessWidget {
         children: [
           Icon(
             icon ?? Icons.info_outline_rounded,
-            size: 14,
+            size: IconScale.compact,
             color: context.picposMuted,
           ),
           const SizedBox(width: 8),
@@ -728,7 +729,7 @@ class PicPosTabNote extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: FontScale.compat115,
                 fontWeight: FontWeight.w600,
                 color: context.picposMuted,
               ),

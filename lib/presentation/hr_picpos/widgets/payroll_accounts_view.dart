@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -78,7 +79,7 @@ class _PayrollAccountsViewState extends ConsumerState<PayrollAccountsView> {
             FilledButton.icon(
               key: const Key('payroll_accounts_save'),
               onPressed: canEdit && !_saving ? _save : null,
-              icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+              icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
               label: Text(tr('حفظ')),
             ),
           ],
@@ -131,7 +132,7 @@ class _PayrollAccountsViewState extends ConsumerState<PayrollAccountsView> {
         const SizedBox(height: 8),
         Text(
           tr('القيد: من حـ/ المصروفات إلى حـ/ الرواتب والتأمينات والضريبة المستحقة وسلف الموظفين.'),
-          style: TextStyle(fontSize: 12, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
         ),
       ],
     );

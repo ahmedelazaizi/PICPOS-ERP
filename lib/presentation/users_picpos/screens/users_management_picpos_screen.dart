@@ -30,6 +30,7 @@ import 'package:picpos_erp/services/dual_approval_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/auth/bootstrap_admin.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
@@ -280,7 +281,7 @@ class _UsersManagementPicposScreenState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: FontScale.compat135,
                         fontWeight: FontWeight.w800,
                         color: theme.textTheme.bodyLarge?.color,
                       ),
@@ -290,7 +291,7 @@ class _UsersManagementPicposScreenState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted,
                       ),
@@ -309,7 +310,7 @@ class _UsersManagementPicposScreenState
                 child: Text(
                   stLabel,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: stColor,
                   ),
@@ -381,38 +382,38 @@ class _UsersManagementPicposScreenState
                      PopupMenuItem(
                       value: 'settings',
                       child: Text(tr('الدور والإعدادات'),
-                          style: const TextStyle(fontSize: 12)),
+                          style: const TextStyle(fontSize: FontScale.caption)),
                     ),
                     PopupMenuItem(
                       value: 'toggle',
                       child: Text(user.isActive ? tr('تعطيل') : tr('تفعيل'),
-                          style: const TextStyle(fontSize: 12)),
+                          style: const TextStyle(fontSize: FontScale.caption)),
                     ),
                     PopupMenuItem(
                       value: 'lock',
                       child: Text(user.isLocked ? tr('فتح القفل') : tr('قفل'),
-                          style: const TextStyle(fontSize: 12)),
+                          style: const TextStyle(fontSize: FontScale.caption)),
                     ),
                      PopupMenuItem(
                       value: 'pin',
                       child: Text(tr('تعيين PIN'),
-                          style: const TextStyle(fontSize: 12)),
+                          style: const TextStyle(fontSize: FontScale.caption)),
                     ),
                      PopupMenuItem(
                       value: 'branches',
                       child:
-                          Text(tr('إدارة الفروع'), style: const TextStyle(fontSize: 12)),
+                          Text(tr('إدارة الفروع'), style: const TextStyle(fontSize: FontScale.caption)),
                     ),
                     ?userBranchPermissionsMenuItem(ref),
                      PopupMenuItem(
                       value: 'warehouses',
                       child: Text(tr('إدارة المخازن'),
-                          style: const TextStyle(fontSize: 12)),
+                          style: const TextStyle(fontSize: FontScale.caption)),
                     ),
                      PopupMenuItem(
                       value: 'delete',
                       child: Text(tr('حذف'),
-                          style: const TextStyle(fontSize: 12, color: AppColors.error)),
+                          style: const TextStyle(fontSize: FontScale.caption, color: AppColors.error)),
                     ),
                   ],
                 ),
@@ -440,7 +441,7 @@ class _UsersManagementPicposScreenState
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: FontScale.compat115,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
               color: bold ? null : context.picposMuted,
             ),
@@ -469,7 +470,7 @@ class _UsersManagementPicposScreenState
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: FontScale.compat115,
             fontWeight: FontWeight.w700,
             color: theme.textTheme.bodyMedium?.color,
           ),
@@ -668,7 +669,7 @@ class _UsersManagementPicposScreenState
                             icon: const Icon(
                               PhosphorIconsBold.x,
                               color: AppColors.error,
-                              size: 18,
+                              size: IconScale.action,
                             ),
                             tooltip: tr('إزالة الحد'),
                             onPressed: () => _updateMaxDiscount(user.id, ''),
@@ -695,7 +696,7 @@ class _UsersManagementPicposScreenState
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(PhosphorIconsBold.lockKey,
-                    size: 48, color: context.picposMuted),
+                    size: IconScale.illustration, color: context.picposMuted),
                 const SizedBox(height: 16),
                 Text(
                   message,
@@ -1103,7 +1104,7 @@ class _UsersManagementPicposScreenState
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: Colors.teal,
                 fontWeight: FontWeight.w500,
               ),

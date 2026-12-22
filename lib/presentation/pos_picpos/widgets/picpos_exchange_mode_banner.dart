@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../domain/models/exchange_settlement.dart';
@@ -66,7 +67,7 @@ class PicPosExchangeModeBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(PhosphorIconsBold.arrowsLeftRight, size: 16, color: ink),
+              Icon(PhosphorIconsBold.arrowsLeftRight, size: IconScale.small, color: ink),
               const SizedBox(width: 8),
               Text(tr('وضع الاستبدال'),
                   style: PicPosText.v(context, 13, color: ink)),

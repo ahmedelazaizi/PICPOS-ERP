@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -52,13 +53,13 @@ class _KdsSettingsWidgetState extends ConsumerState<KdsSettingsWidget> {
         children: [
           Row(
             children: [
-              const Icon(PhosphorIconsBold.house, size: 18, color: AppColors.primary),
+              const Icon(PhosphorIconsBold.house, size: IconScale.action, color: AppColors.primary),
               const SizedBox(width: 8),
-               Text(tr('محطات المطبخ'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+               Text(tr('محطات المطبخ'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body)),
               const Spacer(),
               TextButton.icon(
                 onPressed: () => _showAddStationDialog(kitchenRepo),
-                icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                 label:  Text(tr('إضافة محطة')),
               ),
             ],
@@ -87,9 +88,9 @@ class _KdsSettingsWidgetState extends ConsumerState<KdsSettingsWidget> {
                 spacing: 8,
                 runSpacing: 8,
                 children: stations.map((s) => Chip(
-                  avatar: const Icon(PhosphorIconsBold.cookingPot, size: 16),
+                  avatar: const Icon(PhosphorIconsBold.cookingPot, size: IconScale.small),
                   label: Text(trData(s.name)),
-                  deleteIcon: const Icon(PhosphorIconsBold.x, size: 14),
+                  deleteIcon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                   onDeleted: () => _confirmDeleteStation(kitchenRepo, s),
                 )).toList(),
               );
@@ -108,15 +109,15 @@ class _KdsSettingsWidgetState extends ConsumerState<KdsSettingsWidget> {
         children: [
            Row(
             children: [
-              const Icon(PhosphorIconsBold.arrowsLeftRight, size: 18, color: AppColors.primary),
+              const Icon(PhosphorIconsBold.arrowsLeftRight, size: IconScale.action, color: AppColors.primary),
               const SizedBox(width: 8),
-              Text(tr('ربط التصنيف بالمحطة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              Text(tr('ربط التصنيف بالمحطة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body)),
             ],
           ),
           const SizedBox(height: 4),
            Text(
             tr('عند إرسال الطلب للمطبخ، يتم توزيع الأصناف تلقائياً على المحطات حسب تصنيفها'),
-            style: TextStyle(fontSize: 12, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
           ),
           const SizedBox(height: 12),
           Consumer(
@@ -160,11 +161,11 @@ class _KdsSettingsWidgetState extends ConsumerState<KdsSettingsWidget> {
                                   ),
                                   child: Icon(
                                     PhosphorIconsBold.tag,
-                                    size: 16,
+                                    size: IconScale.small,
                                     color: _parseColor(cat.color),
                                   ),
                                 ),
-                                title: Text(cat.name, style: const TextStyle(fontSize: 13)),
+                                title: Text(cat.name, style: const TextStyle(fontSize: FontScale.bodySmall)),
                                 trailing: SizedBox(
                                   width: 180,
                                   child: DropdownButtonFormField<int?>(
@@ -174,15 +175,15 @@ class _KdsSettingsWidgetState extends ConsumerState<KdsSettingsWidget> {
                                       contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       isDense: true,
                                     ),
-                                    hint:  Text(tr('تلقائي (مطبخ)'), style: const TextStyle(fontSize: 12)),
+                                    hint:  Text(tr('تلقائي (مطبخ)'), style: const TextStyle(fontSize: FontScale.caption)),
                                     items: [
                                        DropdownMenuItem<int?>(
                                         value: null,
-                                        child: Text(tr('تلقائي (مطبخ)'), style: const TextStyle(fontSize: 12)),
+                                        child: Text(tr('تلقائي (مطبخ)'), style: const TextStyle(fontSize: FontScale.caption)),
                                       ),
                                       ...stations.map((s) => DropdownMenuItem<int?>(
                                         value: s.id,
-                                        child: Text(trData(s.name), style: const TextStyle(fontSize: 12)),
+                                        child: Text(trData(s.name), style: const TextStyle(fontSize: FontScale.caption)),
                                       )),
                                     ],
                                     onChanged: _savingMappingCategoryIds.contains(cat.id) ? null : (stationId) async {

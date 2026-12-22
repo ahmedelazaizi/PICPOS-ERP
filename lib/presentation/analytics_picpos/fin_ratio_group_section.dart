@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design_system/spacing.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../domain/analytics/ratio_engine.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -26,7 +27,7 @@ class FinancialRatioGroupSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final headStyle = TextStyle(fontSize: 11, color: context.picposMuted);
+    final headStyle = TextStyle(fontSize: FontScale.micro, color: context.picposMuted);
     return Container(
       key: ValueKey('ratio-group-${group.name}'),
       decoration: BoxDecoration(
@@ -46,7 +47,7 @@ class FinancialRatioGroupSection extends StatelessWidget {
                 Text(
                   finGroupLabel(group),
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: FontScale.bodyLarge,
                     fontWeight: FontWeight.bold,
                     color: context.picposText,
                   ),

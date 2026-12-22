@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../data/providers/manufacturing_providers.dart';
@@ -160,7 +161,7 @@ class _GeneralLedgerPicPosScreenState
             const SizedBox(width: 10),
             IconButton(
               tooltip: tr('طباعة PDF'),
-              icon: const Icon(PhosphorIconsBold.filePdf, size: 18),
+              icon: const Icon(PhosphorIconsBold.filePdf, size: IconScale.action),
               onPressed: () => ReportPdfGenerator.printGeneralLedger(
                 accountName: _accountName ?? '',
                 data: _rows,
@@ -170,7 +171,7 @@ class _GeneralLedgerPicPosScreenState
             ),
             IconButton(
               tooltip: tr('تصدير Excel'),
-              icon: const Icon(PhosphorIconsBold.fileXls, size: 18),
+              icon: const Icon(PhosphorIconsBold.fileXls, size: IconScale.action),
               onPressed: _exportExcel,
             ),
           ],
@@ -228,7 +229,7 @@ class _GeneralLedgerPicPosScreenState
         ),
         FilledButton.icon(
           onPressed: _accountId != null ? () => _load(repo) : null,
-          icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+          icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           label:  Text(tr('عرض')),
         ),
       ],
@@ -452,7 +453,7 @@ class _GeneralLedgerPicPosScreenState
         body: [
           ListTile(
             dense: true,
-            leading: const Icon(PhosphorIconsBold.list, size: 16),
+            leading: const Icon(PhosphorIconsBold.list, size: IconScale.small),
             title: Text(allLabel),
             onTap: () => Navigator.pop(ctx, (null,)),
           ),
@@ -460,7 +461,7 @@ class _GeneralLedgerPicPosScreenState
           for (final (id, label) in items)
             ListTile(
               dense: true,
-              title: Text(label, style: const TextStyle(fontSize: 13)),
+              title: Text(label, style: const TextStyle(fontSize: FontScale.bodySmall)),
               onTap: () => Navigator.pop(ctx, (id,)),
             ),
         ],
@@ -509,7 +510,7 @@ class _AccountPickerButton extends StatelessWidget {
         child: Row(
           children: [
             const Icon(PhosphorIconsBold.listMagnifyingGlass,
-                size: 16, color: AppColors.primary),
+                size: IconScale.small, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -530,7 +531,7 @@ class _AccountPickerButton extends StatelessWidget {
               ),
             ),
             Icon(PhosphorIconsBold.caretDown,
-                size: 14, color: context.picposMuted),
+                size: IconScale.compact, color: context.picposMuted),
           ],
         ),
       ),
@@ -571,7 +572,7 @@ class _FilterChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon,
-                size: 14,
+                size: IconScale.compact,
                 color: active ? AppColors.primary : context.picposMuted),
             const SizedBox(width: 8),
             Text(label,
@@ -582,7 +583,7 @@ class _FilterChip extends StatelessWidget {
                     )),
             const SizedBox(width: 6),
             Icon(PhosphorIconsBold.caretDown,
-                size: 12, color: context.picposMuted),
+                size: IconScale.micro, color: context.picposMuted),
           ],
         ),
       ),

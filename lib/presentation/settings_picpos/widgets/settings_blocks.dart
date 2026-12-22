@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/permission_guard.dart';
@@ -653,7 +654,7 @@ class _Tile extends StatelessWidget {
                   ),
                 ),
                 Icon(PhosphorIconsBold.caretLeft,
-                    size: 14, color: context.picposMuted),
+                    size: IconScale.compact, color: context.picposMuted),
               ],
             ),
             const SizedBox(height: 12),

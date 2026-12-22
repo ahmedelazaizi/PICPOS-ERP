@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -43,14 +44,14 @@ class SalesInvoicePrintActions extends ConsumerWidget {
         TextButton.icon(
           key: const Key('sales_invoice_print_invoice'),
           onPressed: onPrintInvoice,
-          icon: const Icon(PhosphorIconsBold.printer, size: 16),
+          icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
           label: Text(tr('طباعة الفاتورة')),
         ),
         if (returnedAmount > 0)
           TextButton.icon(
             key: const Key('sales_invoice_print_return'),
             onPressed: () => _printReturn(context, ref),
-            icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: 16),
+            icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.small),
             label: Text(tr('طباعة المرتجع')),
           ),
       ],

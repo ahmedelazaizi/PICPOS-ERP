@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../domain/models/hr_employee_file.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -87,7 +88,7 @@ class EfPayTab extends StatelessWidget {
                 OutlinedButton.icon(
                   key: const Key('ef_allowance_add'),
                   onPressed: form.addAllowance,
-                  icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                  icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                   label: Text(tr('إضافة بدل')),
                 ),
               ],
@@ -97,7 +98,7 @@ class EfPayTab extends StatelessWidget {
                   if (form.allowances.isEmpty)
                     Text(tr('لا بدلات — أضف بدل سكن أو انتقال أو غيره.'),
                         style: TextStyle(
-                            fontSize: 12.5, color: context.picposMuted)),
+                            fontSize: FontScale.compat125, color: context.picposMuted)),
                   for (final (i, a) in form.allowances.indexed)
                     _AllowanceRowView(
                         key: ObjectKey(a), index: i, row: a, form: form),
@@ -114,7 +115,7 @@ class EfPayTab extends StatelessWidget {
                         Expanded(
                           child: Text(tr('إجمالي البدلات الشهري'),
                               style: TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: FontScale.compat125,
                                   fontWeight: FontWeight.w700,
                                   color: context.picposMuted)),
                         ),
@@ -122,7 +123,7 @@ class EfPayTab extends StatelessWidget {
                           (form.allowancesTotal).toStringAsFixed(2),
                           key: const Key('ef_allowances_total'),
                           style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: FontScale.compat135,
                               fontWeight: FontWeight.w800,
                               color: context.picposText,
                               fontFeatures: const [
@@ -244,7 +245,7 @@ class _AllowanceRowView extends StatelessWidget {
             tooltip: tr('حذف'),
             onPressed: () => form.removeAllowance(row),
             icon: Icon(PhosphorIconsBold.trash,
-                size: 18, color: Theme.of(context).colorScheme.error),
+                size: IconScale.action, color: Theme.of(context).colorScheme.error),
           ),
         ],
       ),

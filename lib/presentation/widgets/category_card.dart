@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -95,14 +96,14 @@ class _CategoryCardState extends State<CategoryCard> {
                       const Icon(
                         PhosphorIconsBold.lock,
                         color: Colors.white,
-                        size: 12,
+                        size: IconScale.micro,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         tr('مقفل'),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -130,14 +131,14 @@ class _CategoryCardState extends State<CategoryCard> {
                       const Icon(
                         PhosphorIconsBold.eyeSlash,
                         color: Colors.white,
-                        size: 12,
+                        size: IconScale.micro,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         tr('مستثنى'),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -165,14 +166,14 @@ class _CategoryCardState extends State<CategoryCard> {
                       const Icon(
                         PhosphorIconsBold.prohibit,
                         color: Colors.white,
-                        size: 12,
+                        size: IconScale.micro,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         tr('مخفي'),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -199,7 +200,7 @@ class _CategoryCardState extends State<CategoryCard> {
                     child: const Icon(
                       PhosphorIconsBold.printer,
                       color: AppColors.info,
-                      size: 12,
+                      size: IconScale.micro,
                     ),
                   ),
                 ),
@@ -250,7 +251,7 @@ class _CategoryCardState extends State<CategoryCard> {
                       widget.cat.name,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         color:
                             widget.isLocked ? context.picposSecondary : null,
                         decoration: widget.isLocked
@@ -311,7 +312,7 @@ class _CategoryCardState extends State<CategoryCard> {
         ),
         child: Icon(
           PhosphorIconsBold.dotsThreeVertical,
-          size: 16,
+          size: IconScale.small,
           color: context.picposSecondary,
         ),
       ),
@@ -344,13 +345,13 @@ class _CategoryCardState extends State<CategoryCard> {
                 widget.isLocked
                     ? PhosphorIconsBold.lockOpen
                     : PhosphorIconsBold.lock,
-                size: 18,
+                size: IconScale.action,
                 color: widget.isLocked ? AppColors.success : AppColors.warning,
               ),
               const SizedBox(width: 10),
               Text(
                 widget.isLocked ? tr('فتح التصنيف') : tr('قفل التصنيف'),
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
               ),
             ],
           ),
@@ -364,13 +365,13 @@ class _CategoryCardState extends State<CategoryCard> {
                 widget.isExcluded
                     ? PhosphorIconsBold.eye
                     : PhosphorIconsBold.eyeSlash,
-                size: 18,
+                size: IconScale.action,
                 color: widget.isExcluded ? AppColors.info : AppColors.warning,
               ),
               const SizedBox(width: 10),
               Text(
                 widget.isExcluded ? tr('إلغاء الاستثناء') : tr('استثناء من العرض'),
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
               ),
             ],
           ),
@@ -385,7 +386,7 @@ class _CategoryCardState extends State<CategoryCard> {
                   widget.cat.showInPos
                       ? PhosphorIconsBold.prohibit
                       : PhosphorIconsBold.storefront,
-                  size: 18,
+                  size: IconScale.action,
                   color: widget.cat.showInPos
                       ? AppColors.error
                       : AppColors.success,
@@ -395,7 +396,7 @@ class _CategoryCardState extends State<CategoryCard> {
                   widget.cat.showInPos
                       ? tr('إخفاء من البيع السريع')
                       : tr('إظهار في البيع السريع'),
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: FontScale.bodySmall),
                 ),
               ],
             ),
@@ -408,13 +409,13 @@ class _CategoryCardState extends State<CategoryCard> {
             children: [
               const Icon(
                 PhosphorIconsBold.upload,
-                size: 18,
+                size: IconScale.action,
                 color: AppColors.info,
               ),
               const SizedBox(width: 10),
               Text(
                 tr('ترحيل للميزان'),
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
               ),
             ],
           ),
@@ -471,12 +472,12 @@ class _ActionChipState extends State<_ActionChip> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(widget.icon, size: 14, color: widget.color),
+                Icon(widget.icon, size: IconScale.compact, color: widget.color),
                 const SizedBox(width: 4),
                 Text(
                   widget.label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: widget.color,
                   ),
@@ -533,7 +534,7 @@ class _CategoryActionButtonState extends State<CategoryActionButton> {
               color: widget.color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(widget.icon, size: 16, color: widget.color),
+            child: Icon(widget.icon, size: IconScale.small, color: widget.color),
           ),
         ),
       ),

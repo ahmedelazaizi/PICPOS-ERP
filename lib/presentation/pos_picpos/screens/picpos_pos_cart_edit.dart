@@ -121,7 +121,7 @@ extension _PicPosCartEditOps on _PicPosOperations {
         textDirection: Directionality.of(ctx),
         child: AlertDialog(
           title: Text(item.productName,
-              style: const TextStyle(fontSize: 16)),
+              style: const TextStyle(fontSize: FontScale.title)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

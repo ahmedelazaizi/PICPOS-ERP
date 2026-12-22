@@ -1,6 +1,7 @@
 import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -198,7 +199,7 @@ class _PicposPastShiftsPanelState
                   Navigator.pop(ctx);
                   PicposCashierClosingDialog.show(context);
                 },
-                icon: const Icon(PhosphorIconsBold.lockKey, size: 16),
+                icon: const Icon(PhosphorIconsBold.lockKey, size: IconScale.small),
                 label:  Text(tr('إغلاق الوردية')),
               ),
             ],
@@ -251,7 +252,7 @@ class _PicposPastShiftsPanelState
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _pickRange,
-                icon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+                icon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
                 label: Text(
                   '${_dateFormat.format(_range.start).split(' ').first}'
                   '  ←  '
@@ -262,7 +263,7 @@ class _PicposPastShiftsPanelState
             const SizedBox(width: 8),
             IconButton(
               onPressed: _loading ? null : _load,
-              icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 18),
+              icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.action),
               tooltip: tr('تحديث'),
             ),
           ],
@@ -321,7 +322,7 @@ class _Notice extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: TextStyle(color: color, fontSize: 13),
+            style: TextStyle(color: color, fontSize: FontScale.bodySmall),
           ),
         ],
       ),
@@ -360,7 +361,7 @@ class _ShiftTile extends StatelessWidget {
                 '#${shift.id}',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   color: context.picposMuted,
                 ),
               ),
@@ -373,14 +374,14 @@ class _ShiftTile extends StatelessWidget {
                   Text(
                     shift.userName,
                     style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 13),
+                        fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${fmt.format(shift.startTime)}'
                     '${shift.endTime != null ? '  ←  ${fmt.format(shift.endTime!)}' : ''}',
                     style: TextStyle(
-                        fontSize: 11, color: context.picposMuted),
+                        fontSize: FontScale.micro, color: context.picposMuted),
                   ),
                 ],
               ),
@@ -405,7 +406,7 @@ class _ShiftTile extends StatelessWidget {
               ),
             const SizedBox(width: 6),
             Icon(PhosphorIconsBold.caretLeft,
-                size: 14, color: context.picposMuted),
+                size: IconScale.compact, color: context.picposMuted),
           ],
         ),
       ),
@@ -431,7 +432,7 @@ class _Pill extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-            fontSize: 11, fontWeight: FontWeight.bold, color: color),
+            fontSize: FontScale.micro, fontWeight: FontWeight.bold, color: color),
       ),
     );
   }
@@ -462,7 +463,7 @@ class _ShiftReportDialog extends StatelessWidget {
         title: Row(
           children: [
             const Icon(PhosphorIconsBold.receipt,
-                size: 20, color: AppColors.primary),
+                size: IconScale.medium, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(child: Text(tr('تقرير وردية #{p0}', {'p0': shift.id}))),
           ],
@@ -487,12 +488,12 @@ class _ShiftReportDialog extends StatelessWidget {
                     child:  Row(
                       children: [
                         const Icon(PhosphorIconsBold.warningCircle,
-                            size: 16, color: AppColors.warning),
+                            size: IconScale.small, color: AppColors.warning),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             tr('معاد احتسابه — بدون لقطة أصلية. الوردية دي اتقفلت قبل حفظ لقطة الإغلاق، فالمبالغ الفعلية للبطاقة وكليك غير متاحة.'),
-                            style: const TextStyle(fontSize: 11),
+                            style: const TextStyle(fontSize: FontScale.micro),
                           ),
                         ),
                       ],
@@ -581,7 +582,7 @@ class _ShiftReportDialog extends StatelessWidget {
         actions: [
           TextButton.icon(
             onPressed: onReprint,
-            icon: const Icon(PhosphorIconsBold.printer, size: 16),
+            icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
             label:  Text(tr('إعادة الطباعة')),
           ),
           TextButton(
@@ -606,7 +607,7 @@ class _SectionLabel extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 12,
+          fontSize: FontScale.caption,
           fontWeight: FontWeight.bold,
           color: AppColors.primary,
         ),
@@ -628,11 +629,11 @@ class _Meta extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label,
-            style: TextStyle(fontSize: 11, color: context.picposMuted)),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
         const SizedBox(height: 2),
         Text(value,
             style:
-                const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w600)),
       ],
     );
   }
@@ -672,7 +673,7 @@ class _ReconHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = TextStyle(
-        fontSize: 11, fontWeight: FontWeight.bold, color: context.picposMuted);
+        fontSize: FontScale.micro, fontWeight: FontWeight.bold, color: context.picposMuted);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
@@ -713,7 +714,7 @@ class _ReconRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const cell = TextStyle(fontSize: 12);
+    const cell = TextStyle(fontSize: FontScale.caption);
     final varianceColor = unavailable
         ? context.picposMuted
         : (variance.abs() < 0.01
@@ -728,7 +729,7 @@ class _ReconRow extends StatelessWidget {
             flex: 3,
             child: Text(label,
                 style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600)),
+                    fontSize: FontScale.caption, fontWeight: FontWeight.w600)),
           ),
           Expanded(
             flex: 3,

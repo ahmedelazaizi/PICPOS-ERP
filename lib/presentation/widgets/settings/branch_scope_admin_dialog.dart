@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_danger_confirm.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -169,7 +170,7 @@ class _BranchScopeAdminDialogState
         const SizedBox(width: 10),
         Text(
           tr('أدوات صيانة المسؤول'),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
         ),
         const Spacer(),
       ],
@@ -197,17 +198,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.broom,
-                    color: AppColors.warning, size: 20),
+                    color: AppColors.warning, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('حصر بيانات الفروع'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('فحص الصفوف التابعة لفروع أخرى التي بقيت محلياً قبل تفعيل الحصر من السيرفر. التنظيف الفعلي اختياري ويتم بعد عرض الأعداد لكل جدول.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             Row(
@@ -219,7 +220,7 @@ class _BranchScopeAdminDialogState
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                   label:  Text(tr('فحص')),
                   onPressed: _scanningForeign ? null : _scanForeign,
                 ),
@@ -232,7 +233,7 @@ class _BranchScopeAdminDialogState
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(PhosphorIconsBold.trash, size: 16),
+                      : const Icon(PhosphorIconsBold.trash, size: IconScale.small),
                   label: Text(hasForeign
                       ? tr('تنظيف ({totalForeign} صف)', {'totalForeign': totalForeign})
                       : tr('تنظيف')),
@@ -266,7 +267,7 @@ class _BranchScopeAdminDialogState
                       const SizedBox(height: 6),
                       ...counts.entries.map((e) => Text(
                           '  • ${e.key}: ${e.value}',
-                          style: const TextStyle(fontSize: 13))),
+                          style: const TextStyle(fontSize: FontScale.bodySmall))),
                     ],
                   ),
                 ),
@@ -379,17 +380,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.stethoscope,
-                    color: AppColors.info, size: 20),
+                    color: AppColors.info, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('تشخيص قيود اليومية'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('فحص قيود غير متوازنة أو سطور تشير لحسابات غير موجودة. إجراء قراءة فقط — لا يعدّل أي بيانات.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             ElevatedButton.icon(
@@ -399,7 +400,7 @@ class _BranchScopeAdminDialogState
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                  : const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
               label:  Text(tr('فحص')),
               onPressed: _scanningOrphans ? null : _scanOrphans,
             ),
@@ -425,13 +426,13 @@ class _BranchScopeAdminDialogState
                             padding: const EdgeInsets.symmetric(vertical: 2),
                             child: Text(
                               tr('  • قيد {p0} ({p1}): {p2}', {'p0': o['entryNumber'], 'p1': o['issue'], 'p2': o['detail']}),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                             ),
                           )),
                       if (orphans.length > 20)
                         Text(tr('  … و {p0} مشكلة أخرى', {'p0': orphans.length - 20}),
                             style: TextStyle(
-                                fontSize: 12, color: context.picposMuted)),
+                                fontSize: FontScale.caption, color: context.picposMuted)),
                     ],
                   ),
                 ),
@@ -480,17 +481,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.copy,
-                    color: AppColors.warning, size: 20),
+                    color: AppColors.warning, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('دمج التصنيفات المكرَّرة'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('البحث عن التصنيفات التي تشترك في نفس الاسم بعد إزالة الفراغات وتوحيد حالة الأحرف. الدمج يبقي أقدم صف ويُعيد ربط المنتجات والفروع به ثم يحذف المكرَّر.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             Row(
@@ -502,7 +503,7 @@ class _BranchScopeAdminDialogState
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                   label:  Text(tr('فحص')),
                   onPressed: _scanningDupCategories ? null : _scanDupCategories,
                 ),
@@ -515,7 +516,7 @@ class _BranchScopeAdminDialogState
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(PhosphorIconsBold.gitMerge, size: 16),
+                      : const Icon(PhosphorIconsBold.gitMerge, size: IconScale.small),
                   label: Text(hasDups ? tr('دمج ({totalExtra} صف)', {'totalExtra': totalExtra}) : tr('دمج')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: hasDups ? AppColors.error : Colors.grey,
@@ -553,14 +554,14 @@ class _BranchScopeAdminDialogState
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Text(
                             '  • ${names.join(" / ")} — ids: ${ids.join(",")}',
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: FontScale.caption),
                           ),
                         );
                       }),
                       if (groups.length > 20)
                         Text(tr('  … و {p0} مجموعة أخرى', {'p0': groups.length - 20}),
                             style: TextStyle(
-                                fontSize: 12, color: context.picposMuted)),
+                                fontSize: FontScale.caption, color: context.picposMuted)),
                     ],
                   ),
                 ),
@@ -668,17 +669,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.buildings,
-                    color: AppColors.warning, size: 20),
+                    color: AppColors.warning, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('إصلاح الفروع المكررة (السيرفر)'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('فحص ودمج الفروع التي لها نفس الاسم على السيرفر. الدمج يُعيد ربط صلاحيات المستخدمين بالفرع الأساسي (الأكثر استخدامًا) ثم يُلغي تفعيل المكرر. الفروع التي لها فواتير أو ورديات يتم تجاوزها — استخدم نافذة حذف الفرع لدمج بياناتها يدويًا أولاً.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             Row(
@@ -690,7 +691,7 @@ class _BranchScopeAdminDialogState
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                   label:  Text(tr('فحص')),
                   onPressed: _scanningBranchDups ? null : _scanBranchDups,
                 ),
@@ -703,7 +704,7 @@ class _BranchScopeAdminDialogState
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(PhosphorIconsBold.gitMerge, size: 16),
+                      : const Icon(PhosphorIconsBold.gitMerge, size: IconScale.small),
                   label: Text(hasDups ? tr('دمج ({totalDups} صف)', {'totalDups': totalDups}) : tr('دمج')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: hasDups ? AppColors.error : Colors.grey,
@@ -744,7 +745,7 @@ class _BranchScopeAdminDialogState
                                 '• "${g.name}"',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 13),
+                                    fontSize: FontScale.bodySmall),
                               ),
                               Padding(
                                 padding: const EdgeInsetsDirectional.only(
@@ -752,7 +753,7 @@ class _BranchScopeAdminDialogState
                                 child: Text(
                                   tr('  أساسي: id={p0} (refs={p1})', {'p0': g.canonical.id, 'p1': g.canonical.refCount}),
                                   style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: FontScale.caption,
                                       color: AppColors.success),
                                 ),
                               ),
@@ -762,7 +763,7 @@ class _BranchScopeAdminDialogState
                                     child: Text(
                                       tr('  مكرر: id={p0} (refs={p1}{p2})', {'p0': d.id, 'p1': d.refCount, 'p2': d.attachedTxnRefs > 0 ? tr(', فواتير/ورديات={p0} — سيتم تخطيه', {'p0': d.attachedTxnRefs}) : ""}),
                                       style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: FontScale.caption,
                                           color: d.attachedTxnRefs > 0
                                               ? context.picposMuted
                                               : AppColors.error),
@@ -832,7 +833,7 @@ class _BranchScopeAdminDialogState
             children: [
               Text(
                 tr('سيتم دمج الفروع المكررة في الفرع الأساسي وإلغاء تفعيل المكرر. الفروع التي لها فواتير أو ورديات سيتم تخطيها.\n\nهذا الإجراء يعمل على السيرفر مباشرة — لا يمكن التراجع. تأكد من وجود نسخة احتياطية حديثة.\n\nاكتب اسم الفرع للتأكيد: "{expectedName}"', {'expectedName': expectedName}),
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -927,17 +928,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.users,
-                    color: AppColors.warning, size: 20),
+                    color: AppColors.warning, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('إصلاح العملاء/الموردين المكررين (السيرفر)'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('فحص ودمج العملاء أو الموردين الذين يتشاركون نفس الاسم على السيرفر. يتم إلغاء تفعيل المكررات الفارغة (التي لا تملك أي فواتير/سندات/أوراق تجارية). المكررات التي لها معاملات يتم تخطيها — استخدم أداة دمج الطرف يدويًا قبل الإصلاح.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             Row(
@@ -949,7 +950,7 @@ class _BranchScopeAdminDialogState
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                   label:  Text(tr('فحص')),
                   onPressed: _scanningPartyDups ? null : _scanPartyDups,
                 ),
@@ -962,7 +963,7 @@ class _BranchScopeAdminDialogState
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(PhosphorIconsBold.gitMerge, size: 16),
+                      : const Icon(PhosphorIconsBold.gitMerge, size: IconScale.small),
                   label: Text(hasDups
                       ? tr('دمج ({mergeable} من {totalDups})', {'mergeable': mergeable, 'totalDups': totalDups})
                       : tr('دمج')),
@@ -1009,7 +1010,7 @@ class _BranchScopeAdminDialogState
                                     : ""}',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 13),
+                                    fontSize: FontScale.bodySmall),
                               ),
                               Padding(
                                 padding: const EdgeInsetsDirectional.only(
@@ -1017,7 +1018,7 @@ class _BranchScopeAdminDialogState
                                 child: Text(
                                   tr('  أساسي: id={p0} (refs={p1}, رصيد={p2})', {'p0': g.canonical.id, 'p1': g.canonical.refCount, 'p2': g.canonical.balance.toStringAsFixed(3)}),
                                   style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: FontScale.caption,
                                       color: AppColors.success),
                                 ),
                               ),
@@ -1027,7 +1028,7 @@ class _BranchScopeAdminDialogState
                                     child: Text(
                                       tr('  مكرر: id={p0} (refs={p1}, رصيد={p2}{p3})', {'p0': d.id, 'p1': d.refCount, 'p2': d.balance.toStringAsFixed(3), 'p3': d.attachedTxnRefs > 0 ? tr(', معاملات={p0} — سيتم تخطيه', {'p0': d.attachedTxnRefs}) : ""}),
                                       style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: FontScale.caption,
                                           color: d.attachedTxnRefs > 0
                                               ? context.picposMuted
                                               : AppColors.error),
@@ -1095,7 +1096,7 @@ class _BranchScopeAdminDialogState
             children: [
               Text(
                 tr('سيتم إلغاء تفعيل الأطراف المكررة الفارغة (بدون فواتير أو سندات). الأطراف التي لها معاملات سيتم تخطيها — استخدم أداة دمج الطرف يدويًا أولًا.\n\nهذا الإجراء يعمل على قاعدة بيانات هذا الجهاز مباشرة — لا يمكن التراجع. تأكد من وجود نسخة احتياطية حديثة.\n\nاكتب اسم الطرف للتأكيد: "{expectedName}"', {'expectedName': expectedName}),
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1171,17 +1172,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.wrench,
-                    color: AppColors.warning, size: 20),
+                    color: AppColors.warning, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('إصلاح حسابات الموردين والعملاء المفقودة'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('إنشاء حساب فرعي في دليل الحسابات لكل مورد/عميل تنقصه ربط. يتم تشغيلها مرة واحدة عند ظهور خطأ "حساب رئيسي" في القيود.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             ElevatedButton.icon(
@@ -1191,7 +1192,7 @@ class _BranchScopeAdminDialogState
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(PhosphorIconsBold.play, size: 16),
+                  : const Icon(PhosphorIconsBold.play, size: IconScale.small),
               label:  Text(tr('تشغيل الإصلاح')),
               onPressed: _repairingPartySubAccounts
                   ? null
@@ -1210,7 +1211,7 @@ class _BranchScopeAdminDialogState
                 ),
                 child: Text(
                   tr('تم: {p0} | تخطي: {p1} | فشل: {p2} | الإجمالي: {p3}', {'p0': r['repaired'], 'p1': r['skipped'], 'p2': r['failed'], 'p3': r['total']}),
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: FontScale.bodySmall),
                 ),
               ),
             ],
@@ -1267,17 +1268,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.notebook,
-                    color: AppColors.warning, size: 20),
+                    color: AppColors.warning, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('إعادة ترحيل قيود اليومية للفواتير المفقودة'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('إعادة ترحيل القيود المحاسبية لكل فاتورة (مبيعات / مشتريات) لم يتم ترحيلها سابقاً. شغّل أداة إصلاح الحسابات أولاً.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             ElevatedButton.icon(
@@ -1287,7 +1288,7 @@ class _BranchScopeAdminDialogState
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(PhosphorIconsBold.play, size: 16),
+                  : const Icon(PhosphorIconsBold.play, size: IconScale.small),
               label:  Text(tr('تشغيل إعادة الترحيل')),
               onPressed:
                   _repairingInvoiceJEs ? null : _runRepairInvoiceJEs,
@@ -1309,18 +1310,18 @@ class _BranchScopeAdminDialogState
                   children: [
                     Text(
                       tr('مبيعات — تم: {p0} | تخطي: {p1} | فشل: {p2}', {'p0': r['salesRepaired'], 'p1': r['salesSkipped'], 'p2': r['salesFailed']}),
-                      style: const TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: FontScale.bodySmall),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       tr('مشتريات — تم: {p0} | تخطي: {p1} | فشل: {p2}', {'p0': r['purchasesRepaired'], 'p1': r['purchasesSkipped'], 'p2': r['purchasesFailed']}),
-                      style: const TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: FontScale.bodySmall),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       tr('الإجمالي المفحوص: {p0}', {'p0': r['totalScanned']}),
                       style: TextStyle(
-                          fontSize: 12, color: context.picposMuted),
+                          fontSize: FontScale.caption, color: context.picposMuted),
                     ),
                   ],
                 ),
@@ -1350,17 +1351,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.shuffle,
-                    color: AppColors.info, size: 20),
+                    color: AppColors.info, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('نقل القيود إلى الحسابات الفرعية'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('بعد إنشاء الحسابات الفرعية للأطراف، تُنقَل القيود التاريخية من حسابات الذمم الرئيسية (1121 / 2111) إلى الحسابات الفرعية المُنشأة. يجعل كشف دفتر الأستاذ لكل طرف يعرض حركاته الفعلية.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             ElevatedButton.icon(
@@ -1370,7 +1371,7 @@ class _BranchScopeAdminDialogState
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(PhosphorIconsBold.play, size: 16),
+                  : const Icon(PhosphorIconsBold.play, size: IconScale.small),
               label:  Text(tr('تشغيل النقل')),
               onPressed: _rewiringJELines ? null : _runRewireJELines,
             ),
@@ -1387,7 +1388,7 @@ class _BranchScopeAdminDialogState
                 ),
                 child: Text(
                   tr('سطور تم نقلها: {p0} | أطراف مفحوصة: {p1} | فشل: {p2}', {'p0': r['linesMoved'], 'p1': r['partiesScanned'], 'p2': r['failed']}),
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: FontScale.bodySmall),
                 ),
               ),
             ],
@@ -1440,17 +1441,17 @@ class _BranchScopeAdminDialogState
              Row(
               children: [
                 const Icon(PhosphorIconsBold.cloudSlash,
-                    color: AppColors.warning, size: 20),
+                    color: AppColors.warning, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('تنظيف صفوف المزامنة العالقة (Outbox)'),
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 6),
              Text(
               tr('إذا تم تحويل جهاز عميل سابق إلى مستقل/سيرفر بعد كتابات لم تُرسل، تبقى تلك الصفوف عالقة في outbox ولن تُرسل أبداً. هذه الأداة تحصرها للعرض فقط ولا تختمها كمُزامَنة: لا تُعلَّم أي عملية مُزامَنة دون إرسالها فعلاً.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
             const SizedBox(height: 12),
             Row(
@@ -1462,7 +1463,7 @@ class _BranchScopeAdminDialogState
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                   label:  Text(tr('فحص')),
                   onPressed:
                       _scanningStranded ? null : _scanStrandedOutbox,
@@ -1484,7 +1485,7 @@ class _BranchScopeAdminDialogState
                   _strandedCount! == 0
                       ? tr('✓ لا توجد صفوف مزامنة عالقة.')
                       : tr('الصفوف العالقة: {_strandedCount}', {'_strandedCount': _strandedCount}),
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: FontScale.bodySmall),
                 ),
               ),
             ],

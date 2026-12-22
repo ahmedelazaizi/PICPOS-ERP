@@ -50,6 +50,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -394,7 +395,7 @@ class _PermissionsMatrixDialogState
         child: Text(
           tr('لا أدوارَ أو صلاحياتٍ لعرضها'),
           style: TextStyle(
-            fontSize: 13,
+            fontSize: FontScale.bodySmall,
             fontWeight: FontWeight.w700,
             color: context.picposMuted,
           ),
@@ -483,7 +484,7 @@ class _PermissionsMatrixDialogState
                 child: Text(
                   tr('الصلاحية'),
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w800,
                     color: context.picposMuted,
                   ),
@@ -511,7 +512,7 @@ class _PermissionsMatrixDialogState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(_roleIcon(r.name), size: 16, color: tint),
+          Icon(_roleIcon(r.name), size: IconScale.small, color: tint),
           const SizedBox(height: 4),
           Text(
             r.name,
@@ -519,7 +520,7 @@ class _PermissionsMatrixDialogState
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: FontScale.compat115,
               fontWeight: FontWeight.w800,
               color: context.picposText,
             ),
@@ -528,7 +529,7 @@ class _PermissionsMatrixDialogState
           Text(
             '${_roleCount(r.id)}',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w700,
               color: context.picposMuted,
             ),
@@ -548,7 +549,7 @@ class _PermissionsMatrixDialogState
       ),
       child: Row(
         children: [
-          Icon(permissionCategoryIcon(g.category), size: 16, color: tint),
+          Icon(permissionCategoryIcon(g.category), size: IconScale.small, color: tint),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
@@ -556,7 +557,7 @@ class _PermissionsMatrixDialogState
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: FontScale.compat125,
                 fontWeight: FontWeight.w800,
                 color: tint,
               ),
@@ -565,7 +566,7 @@ class _PermissionsMatrixDialogState
           Text(
             tr('{p0} صلاحية', {'p0': g.perms.length}),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w700,
               color: context.picposMuted,
             ),
@@ -602,7 +603,7 @@ class _PermissionsMatrixDialogState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: FontScale.compat125,
                         fontWeight: FontWeight.w700,
                         color: context.picposText,
                       ),
@@ -693,7 +694,7 @@ class _PermissionsMatrixDialogState
                     ? Border.all(color: AppColors.primary, width: 2)
                     : null,
               ),
-              child: Icon(s.icon, size: 14, color: s.fg),
+              child: Icon(s.icon, size: IconScale.compact, color: s.fg),
             ),
           ),
         ),
@@ -724,7 +725,7 @@ class _PermissionsMatrixDialogState
             child: Text(
               tr('التعديلات غير المحفوظة'),
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: FontScale.compat135,
                 fontWeight: FontWeight.w800,
                 color: context.picposText,
               ),
@@ -743,7 +744,7 @@ class _PermissionsMatrixDialogState
                         tr('لا تعديلَ بعد — اضغط أيَّ خليّةٍ لتبديل الصلاحية، ويظهر التعديلُ هنا قبل الحفظ.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: FontScale.compat115,
                           fontWeight: FontWeight.w600,
                           height: 1.7,
                           color: context.picposMuted,
@@ -797,13 +798,13 @@ class _PermissionsMatrixDialogState
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: tint),
+              Icon(icon, size: IconScale.small, color: tint),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     fontWeight: FontWeight.w800,
                     height: 1.5,
                     color: tint,
@@ -817,7 +818,7 @@ class _PermissionsMatrixDialogState
             Text(
               tr('صلاحيةٌ ماليّةٌ حرجة — تُفحَص على الخادم ولا يتخطّاها تجاوزُ المدير.'),
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: FontScale.compat115,
                 fontWeight: FontWeight.w600,
                 height: 1.6,
                 color: context.picposMuted,
@@ -841,13 +842,13 @@ class _PermissionsMatrixDialogState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(PhosphorIconsBold.warning,
-              size: 16, color: AppColors.warning),
+              size: IconScale.small, color: AppColors.warning),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               tr('التغيير يسري على كل مستخدمي الدور عند العملية التالية، والصلاحيات المعلَّمة بمثلث تحذير تُفحَص على الخادم ولا يمكن تجاوزها محلياً.'),
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: FontScale.compat115,
                 fontWeight: FontWeight.w600,
                 height: 1.7,
                 color: context.picposText,
@@ -878,7 +879,7 @@ class _PermissionsMatrixDialogState
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w600,
                     color: context.picposText,
                   ),
@@ -901,7 +902,7 @@ class _PermissionsMatrixDialogState
           Text(
             tr('مفتاح الرموز'),
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: FontScale.compat115,
               fontWeight: FontWeight.w700,
               color: context.picposMuted,
             ),

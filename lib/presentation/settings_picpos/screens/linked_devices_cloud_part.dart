@@ -79,7 +79,7 @@ class _CloudDevicesBodyState extends ConsumerState<_CloudDevicesBody> {
                 FilledButton.icon(
                   key: const Key('ld_rep_issue'),
                   onPressed: enabled ? _issueForRep : null,
-                  icon: const Icon(PhosphorIconsBold.deviceMobile, size: 16),
+                  icon: const Icon(PhosphorIconsBold.deviceMobile, size: IconScale.small),
                   label: Text(tr('إصدار رمز اقتران لمندوب')),
                 ),
               ],

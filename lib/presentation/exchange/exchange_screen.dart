@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/models/exchange_payment.dart';
@@ -187,7 +188,7 @@ class _PanelFrame extends StatelessWidget {
               color: color.withValues(alpha: 0.12),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(children: [
-                Icon(icon, color: color, size: 20),
+                Icon(icon, color: color, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(title,
@@ -300,7 +301,7 @@ class _ReturnedPanelState extends State<_ReturnedPanel> {
         Text(
           tr('السعرُ هو ما يُحتسب للعميل عند الإرجاع. فوق الحدّ يلزم مسؤول.'),
           style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 6),
@@ -341,7 +342,7 @@ class _ReturnedPanelState extends State<_ReturnedPanel> {
             ),
           ]),
           if (_qtyError != null)
-            Text(_qtyError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+            Text(_qtyError!, style: const TextStyle(color: Colors.red, fontSize: FontScale.caption)),
           Expanded(
             child: ListView(
               children: [
@@ -526,7 +527,7 @@ class _LineRow extends StatelessWidget {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.delete_outline, size: 18),
+              icon: const Icon(Icons.delete_outline, size: IconScale.action),
               onPressed: onRemove,
             ),
           ]),
@@ -599,12 +600,12 @@ class _SummaryCard extends StatelessWidget {
             _row(tr('الضريبة (بديل / مُرجَع)'),
                 s.replacementTax - s.returnedTax),
           const Divider(),
-          Text(tr('الفرق'), style: const TextStyle(fontSize: 12)),
+          Text(tr('الفرق'), style: const TextStyle(fontSize: FontScale.caption)),
           Text(
             s.difference.toStringAsFixed(2),
             key: const ValueKey('exchange-difference'),
             style: TextStyle(
-                fontSize: 28, fontWeight: FontWeight.bold, color: verdictColor),
+                fontSize: FontScale.metricLarge, fontWeight: FontWeight.bold, color: verdictColor),
           ),
           Container(
             margin: const EdgeInsets.only(top: 4, bottom: 8),
@@ -617,7 +618,7 @@ class _SummaryCard extends StatelessWidget {
               s.verdict,
               key: const ValueKey('exchange-verdict'),
               style: TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.bold, color: verdictColor),
+                  fontSize: FontScale.title, fontWeight: FontWeight.bold, color: verdictColor),
             ),
           ),
           if (s.direction == ExchangeCashDirection.collect) ...[
@@ -698,7 +699,7 @@ class _SummaryCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(blocked,
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ),
           FilledButton.icon(

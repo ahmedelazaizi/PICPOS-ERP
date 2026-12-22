@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/navigation/screen_id.dart';
 import '../../../core/permissions/permission_codes.dart';
@@ -59,12 +60,12 @@ class _AlertRow extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(children: [
-        Icon(icon, size: 18, color: readableOn(context, color, on: bg)),
+        Icon(icon, size: IconScale.action, color: readableOn(context, color, on: bg)),
         const SizedBox(width: 10),
         Expanded(
           child: Text(text,
               style: TextStyle(
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   fontWeight: FontWeight.w500,
                   color: context.picposText)),
         ),
@@ -74,7 +75,7 @@ class _AlertRow extends StatelessWidget {
               style: TextButton.styleFrom(
                   foregroundColor:
                       readableOn(context, context.picposBrandInk, on: bg)),
-              child: Text(tr('عرض'), style: const TextStyle(fontSize: 12))),
+              child: Text(tr('عرض'), style: const TextStyle(fontSize: FontScale.caption))),
       ]),
     );
   }
@@ -175,7 +176,7 @@ class HomeAlertsPanel extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(tr('التنبيهات'),
                 style: TextStyle(
-                    fontSize: 15,
+                    fontSize: FontScale.bodyLarge,
                     fontWeight: FontWeight.w700,
                     color: context.picposText)),
           ),
@@ -185,7 +186,7 @@ class HomeAlertsPanel extends ConsumerWidget {
               child: Center(
                 child: Text(tr('لا توجد تنبيهات'),
                     style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: FontScale.compat125,
                         color: readableOn(context, context.picposMuted,
                             on: context.picposCard))),
               ),

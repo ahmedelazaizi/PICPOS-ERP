@@ -12,6 +12,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/models/picpos_invoice_draft.dart';
@@ -413,7 +414,7 @@ class PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
               ? IconButton(
                   key: Key('picpos_doc_del_$i'),
                   tooltip: tr('حذف السطر'),
-                  iconSize: 18,
+                  iconSize: IconScale.action,
                   color: AppColors.error,
                   onPressed: () => _remove(i),
                   icon: const Icon(Icons.delete_outline),

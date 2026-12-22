@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/cash_link_gate.dart' show isCashLinkSettingOn;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/audit_providers.dart'
@@ -115,12 +116,12 @@ class _WalkInCashLinkCardState extends ConsumerState<WalkInCashLinkCard> {
             Text(
               tr('يُضبط هذا الخيار من الجهاز الرئيسي فقط؛ المضيف هو من يربط الفواتير.'),
               key: const Key('cash_link_client_reason'),
-              style: TextStyle(fontSize: 12, color: hint),
+              style: TextStyle(fontSize: FontScale.caption, color: hint),
             ),
           Text(
             tr('مفتاح طوارئ للرجوع. الوضع المعتاد: مشغَّل — كل بيع نقدي مسدَّد بالكامل بلا عميل يُسجَّل على سجل «عميل نقدي». إطفاؤه يرجع السلوك السابق للفواتير الجديدة فقط؛ لا تُطفئه إلا للضرورة.'),
             key: const Key('cash_link_warning'),
-            style: TextStyle(fontSize: 12, color: warn, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: FontScale.caption, color: warn, fontWeight: FontWeight.w700),
           ),
         ],
       ],

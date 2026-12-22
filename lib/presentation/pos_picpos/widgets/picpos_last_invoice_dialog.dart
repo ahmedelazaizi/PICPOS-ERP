@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../../core/constants/payment_methods.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,7 +103,7 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
                     children: [
                       Icon(
                         PhosphorIconsBold.clock,
-                        size: 14,
+                        size: IconScale.compact,
                         color: context.picposMuted,
                       ),
                       const SizedBox(width: 4),
@@ -110,7 +111,7 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Icon(
                         PhosphorIconsBold.wallet,
-                        size: 14,
+                        size: IconScale.compact,
                         color: context.picposMuted,
                       ),
                       const SizedBox(width: 4),
@@ -122,7 +123,7 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
                         const SizedBox(width: 12),
                         Icon(
                           PhosphorIconsBold.hash,
-                          size: 14,
+                          size: IconScale.compact,
                           color: context.picposMuted,
                         ),
                         const SizedBox(width: 4),
@@ -149,7 +150,7 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
               permission: PermissionCodes.posPrint,
               child: ElevatedButton.icon(
                 onPressed: () => _reprint(context, ref, invoice.id),
-                icon: const Icon(PhosphorIconsBold.printer, size: 18),
+                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.action),
                 label: Text(tr('إعادة الطباعة')),
               ),
             ),

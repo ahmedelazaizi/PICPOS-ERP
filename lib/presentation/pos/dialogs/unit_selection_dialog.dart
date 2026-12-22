@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/database/database.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -49,7 +50,7 @@ class UnitSelectionDialog extends StatelessWidget {
               tr('اختر وحدة البيع'),
               style: GoogleFonts.cairo(
                 fontWeight: FontWeight.w700,
-                fontSize: 16,
+                fontSize: FontScale.title,
               ),
             ),
           ),
@@ -64,7 +65,7 @@ class UnitSelectionDialog extends StatelessWidget {
             Text(
               productName,
               style: GoogleFonts.cairo(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 color: context.picposMuted,
               ),
             ),
@@ -123,14 +124,14 @@ class _UnitCard extends StatelessWidget {
                       unit.unitName,
                       style: GoogleFonts.cairo(
                         fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                        fontSize: FontScale.body,
                       ),
                     ),
                     if (!isBase && unit.quantityInBase > 1)
                       Text(
                         tr('{p0} قطعة', {'p0': unit.quantityInBase.toStringAsFixed(0)}),
                         style: GoogleFonts.cairo(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           color: context.picposMuted,
                         ),
                       ),
@@ -148,7 +149,7 @@ class _UnitCard extends StatelessWidget {
                     unit.salePrice.toStringAsFixed(AppConstants.decimalPlaces),
                     style: GoogleFonts.cairo(
                       fontWeight: FontWeight.w700,
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       color: AppColors.success,
                     ),
                   ),

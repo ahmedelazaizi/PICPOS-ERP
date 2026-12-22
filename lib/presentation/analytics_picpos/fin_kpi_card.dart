@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design_system/spacing.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../domain/analytics/kpi_comparison.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -45,14 +46,14 @@ class FinancialKpiCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: context.picposBrandInk),
+              Icon(icon, size: IconScale.small, color: context.picposBrandInk),
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: context.picposMuted),
+                  style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                 ),
               ),
             ],
@@ -64,7 +65,7 @@ class FinancialKpiCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 20,
+              fontSize: FontScale.metric,
               fontWeight: FontWeight.bold,
               color: context.picposText,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -116,7 +117,7 @@ class FinVarianceLine extends StatelessWidget {
         child: Text(
           tr('غير متاح'),
           key: valueKey,
-          style: TextStyle(fontSize: 11.5, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted),
         ),
       );
     } else {
@@ -130,12 +131,12 @@ class FinVarianceLine extends StatelessWidget {
         key: valueKey,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (arrow != null) Icon(arrow, size: 12, color: color),
+          if (arrow != null) Icon(arrow, size: IconScale.micro, color: color),
           if (arrow != null) const SizedBox(width: 2),
           Text(
             text,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: FontScale.compat115,
               fontWeight: FontWeight.bold,
               color: color,
             ),
@@ -150,7 +151,7 @@ class FinVarianceLine extends StatelessWidget {
             caption,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
         ),
         const SizedBox(width: Spacing.sm),

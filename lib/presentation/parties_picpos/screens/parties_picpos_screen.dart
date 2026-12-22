@@ -29,6 +29,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/widgets/shimmer_loading.dart';
@@ -165,7 +166,7 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
       headerActions: [
         OutlinedButton.icon(
           onPressed: () => _openHeaderStatement(supplier: false),
-          icon: const Icon(PhosphorIconsBold.user, size: 18),
+          icon: const Icon(PhosphorIconsBold.user, size: IconScale.action),
           label:  Text(tr('كشف حساب عميل')),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.primary,
@@ -174,7 +175,7 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
         const SizedBox(width: 8),
         OutlinedButton.icon(
           onPressed: () => _openHeaderStatement(supplier: true),
-          icon: const Icon(PhosphorIconsBold.truck, size: 18),
+          icon: const Icon(PhosphorIconsBold.truck, size: IconScale.action),
           label:  Text(tr('كشف حساب مورد')),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.warning,
@@ -183,13 +184,13 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
         const SizedBox(width: 8),
         OutlinedButton.icon(
           onPressed: () => showExcelOptionsDialog(context, ref, isExport: true),
-          icon: const Icon(PhosphorIconsBold.fileArrowUp, size: 18),
+          icon: const Icon(PhosphorIconsBold.fileArrowUp, size: IconScale.action),
           label:  Text(tr('تصدير')),
         ),
         const SizedBox(width: 8),
         OutlinedButton.icon(
           onPressed: () => showExcelOptionsDialog(context, ref, isExport: false),
-          icon: const Icon(PhosphorIconsBold.fileArrowDown, size: 18),
+          icon: const Icon(PhosphorIconsBold.fileArrowDown, size: IconScale.action),
           label:  Text(tr('استيراد')),
         ),
         const SizedBox(width: 12),

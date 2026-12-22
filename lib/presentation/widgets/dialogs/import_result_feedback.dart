@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
@@ -136,7 +137,7 @@ class ImportErrorsDialog extends StatelessWidget {
         actions: [
           TextButton.icon(
             key: const ValueKey('import_errors_copy'),
-            icon: const Icon(PhosphorIconsBold.copy, size: 18),
+            icon: const Icon(PhosphorIconsBold.copy, size: IconScale.action),
             label: Text(tr('نسخ الأخطاء')),
             onPressed: () async {
               await Clipboard.setData(

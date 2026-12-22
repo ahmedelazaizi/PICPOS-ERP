@@ -2,6 +2,7 @@
 // فقط) — مشتركةٌ بين طلب البيع وعرض السعر.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../invoice_form_picpos/picpos_invoice_density.dart';
@@ -71,7 +72,7 @@ class PicPosDocCancelBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(children: [
-          const Icon(Icons.block, size: 16, color: AppColors.error),
+          const Icon(Icons.block, size: IconScale.small, color: AppColors.error),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

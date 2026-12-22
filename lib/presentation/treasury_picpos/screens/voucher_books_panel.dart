@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -88,7 +89,7 @@ class VoucherBooksPanel extends ConsumerWidget {
                     ? tr('دفاتر سندات القبض')
                     : tr('دفاتر سندات الصرف'),
                 style: TextStyle(
-                    fontSize: 15,
+                    fontSize: FontScale.bodyLarge,
                     fontWeight: FontWeight.w800,
                     color: context.picposText),
               ),
@@ -96,7 +97,7 @@ class VoucherBooksPanel extends ConsumerWidget {
             FilledButton.icon(
               key: const Key('voucher_books_new'),
               onPressed: () => _createBook(context, ref),
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label: Text(tr('دفتر جديد')),
             ),
           ],
@@ -164,13 +165,13 @@ class VoucherBooksPanel extends ConsumerWidget {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(statusLabel,
-                style: TextStyle(fontSize: 11, color: statusColor)),
+                style: TextStyle(fontSize: FontScale.micro, color: statusColor)),
           ),
           if (b.status == 'active') ...[
             OutlinedButton.icon(
               key: Key('voucher_book_cancel_leaf_${b.id}'),
               onPressed: () => _cancelLeaf(context, ref, b),
-              icon: const Icon(PhosphorIconsBold.prohibit, size: 14),
+              icon: const Icon(PhosphorIconsBold.prohibit, size: IconScale.compact),
               label: Text(tr('إلغاء ورقة')),
             ),
             TextButton(

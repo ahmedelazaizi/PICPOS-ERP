@@ -7,6 +7,7 @@ import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_filter_strip.dart';
 import '../../picpos_shell/picpos_hub_kpi.dart';
@@ -98,7 +99,7 @@ class _TaxReportPicposScreenState extends ConsumerState<TaxReportPicposScreen> {
           constraints: const BoxConstraints.tightFor(width: 34, height: 34),
           visualDensity: VisualDensity.compact,
           tooltip: tr('توضيح صافي الضريبة'),
-          icon: const Icon(PhosphorIconsBold.info, size: 18),
+          icon: const Icon(PhosphorIconsBold.info, size: IconScale.action),
           onPressed: () => setState(() => _explanationOpen = !_explanationOpen),
         ),
       ],

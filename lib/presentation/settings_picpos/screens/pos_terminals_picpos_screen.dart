@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../screens/pos_terminals_screen.dart' show PosTerminalsBody;
 
@@ -48,10 +49,10 @@ class _PosTerminalsPicposScreenState extends State<PosTerminalsPicposScreen> {
         decoration: InputDecoration(
           isDense: true,
           hintText: tr('بحث باسم نقطة البيع...'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           suffixIcon: _query.isNotEmpty
               ? IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 14),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _query = '');

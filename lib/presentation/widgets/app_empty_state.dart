@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/theme/app_colors.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 /// Unified empty state widget used across all screens.
@@ -97,7 +98,7 @@ class AppEmptyState extends StatelessWidget {
                 onPressed: onAction,
                 icon: Icon(
                   actionIcon ?? PhosphorIconsBold.plus,
-                  size: 18,
+                  size: IconScale.action,
                 ),
                 label: Text(actionLabel!),
                 style: FilledButton.styleFrom(

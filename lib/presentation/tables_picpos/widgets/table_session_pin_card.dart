@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/api/table_bill_token.dart';
@@ -43,12 +44,12 @@ class TableSessionPinCard extends ConsumerWidget {
            Row(
             children: [
               const Icon(PhosphorIconsBold.password,
-                  size: 14, color: AppColors.primary),
+                  size: IconScale.compact, color: AppColors.primary),
               const SizedBox(width: 6),
               Text(
                 tr('رقمُ الجلسة'),
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
                 ),
@@ -67,7 +68,7 @@ class TableSessionPinCard extends ConsumerWidget {
           ),
            Text(
             tr('قُلْه للضيف ليطلب الحساب من هاتفه'),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
         ],
       ),

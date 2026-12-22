@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/mirror_state.dart';
 
@@ -93,7 +94,7 @@ class MirrorBadge extends StatelessWidget {
           // mirror mode.
           const Text(
             '🪞 ',
-            style: TextStyle(fontSize: 11, height: 1.0),
+            style: TextStyle(fontSize: FontScale.micro, height: 1.0),
           ),
           Flexible(
             child: Text(
@@ -102,7 +103,7 @@ class MirrorBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -121,7 +122,7 @@ class MirrorBadge extends StatelessWidget {
             statusLabel,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w500,
             ),
           ),

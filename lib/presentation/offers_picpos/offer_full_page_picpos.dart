@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_dialog.dart';
@@ -71,7 +72,7 @@ class OfferFullPagePicPos extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: FontScale.title,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -81,7 +82,7 @@ class OfferFullPagePicPos extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               fontWeight: FontWeight.w600,
                               color: muted,
                             ),
@@ -91,7 +92,7 @@ class OfferFullPagePicPos extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: onCancel,
-                    icon: Icon(PhosphorIconsBold.x, size: 16, color: muted),
+                    icon: Icon(PhosphorIconsBold.x, size: IconScale.small, color: muted),
                   ),
                 ],
               ),
@@ -136,11 +137,11 @@ class OfferFullPagePicPos extends StatelessWidget {
                                   color: Colors.white,
                                 ),
                               )
-                            : Icon(action.icon, size: 16),
+                            : Icon(action.icon, size: IconScale.small),
                         label: Text(
                           action.label,
                           style: const TextStyle(
-                            fontSize: 13.5,
+                            fontSize: FontScale.compat135,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -151,7 +152,7 @@ class OfferFullPagePicPos extends StatelessWidget {
                     child: Text(
                       tr('إلغاء'),
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: FontScale.compat125,
                         fontWeight: FontWeight.w700,
                         color: muted,
                       ),

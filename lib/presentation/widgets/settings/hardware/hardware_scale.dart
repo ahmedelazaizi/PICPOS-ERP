@@ -162,9 +162,9 @@ mixin _HardwareScaleMixin on ConsumerState<HardwareSettingsWidget> {
         children: [
           // Header
           Row(children: [
-            Icon(PhosphorIconsBold.scales, color: scaleConnected ? AppColors.success : AppColors.primary, size: 20),
+            Icon(PhosphorIconsBold.scales, color: scaleConnected ? AppColors.success : AppColors.primary, size: IconScale.medium),
             const SizedBox(width: 8),
-             Text(tr('الميزان الرقمي'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+             Text(tr('الميزان الرقمي'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodyLarge)),
             const Spacer(),
             if (scaleConnected) buildStatusBadge(tr('متصل'), AppColors.success, PhosphorIconsBold.checkCircle),
           ]),
@@ -217,7 +217,7 @@ mixin _HardwareScaleMixin on ConsumerState<HardwareSettingsWidget> {
                   labelText: tr('عنوان IP الميزان'),
                   hintText: tr('مثال: 192.168.1.100'),
                   isDense: true,
-                  prefixIcon: const Icon(PhosphorIconsBold.globe, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.globe, size: IconScale.action),
                 ),
                 onChanged: (v) => scaleTcpHost = v.trim(),
               )),
@@ -241,11 +241,11 @@ mixin _HardwareScaleMixin on ConsumerState<HardwareSettingsWidget> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child:  Row(children: [
-                const Icon(PhosphorIconsBold.info, size: 14, color: AppColors.info),
+                const Icon(PhosphorIconsBold.info, size: IconScale.compact, color: AppColors.info),
                 const SizedBox(width: 6),
                 Expanded(child: Text(
                   tr('أدخل عنوان IP الميزان فقط. المنافذ الشائعة: 4001, 8000, 9100. لا حاجة لـ COM Port.'),
-                  style: const TextStyle(fontSize: 11, color: AppColors.info),
+                  style: const TextStyle(fontSize: FontScale.micro, color: AppColors.info),
                 )),
               ]),
             ),
@@ -333,22 +333,22 @@ mixin _HardwareScaleMixin on ConsumerState<HardwareSettingsWidget> {
           Row(children: [
             if (scaleConnected)
               Expanded(child: OutlinedButton.icon(
-                onPressed: disconnectScale, icon: const Icon(PhosphorIconsBold.plugsConnected, size: 16), label:  Text(tr('قطع الاتصال')),
+                onPressed: disconnectScale, icon: const Icon(PhosphorIconsBold.plugsConnected, size: IconScale.small), label:  Text(tr('قطع الاتصال')),
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
               ))
             else
               Expanded(child: ElevatedButton.icon(
                 onPressed: _canConnect() ? connectScale : null,
-                icon: const Icon(PhosphorIconsBold.plugs, size: 16), label:  Text(tr('اتصال')),
+                icon: const Icon(PhosphorIconsBold.plugs, size: IconScale.small), label:  Text(tr('اتصال')),
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
               )),
             const SizedBox(width: 8),
-            ElevatedButton.icon(onPressed: !scaleConnected ? null : testScale, icon: const Icon(PhosphorIconsBold.scales, size: 16), label:  Text(tr('اختبار'))),
+            ElevatedButton.icon(onPressed: !scaleConnected ? null : testScale, icon: const Icon(PhosphorIconsBold.scales, size: IconScale.small), label:  Text(tr('اختبار'))),
             const SizedBox(width: 8),
-            ElevatedButton.icon(onPressed: !scaleConnected ? null : tareScale, icon: const Icon(PhosphorIconsBold.arrowCounterClockwise, size: 16), label:  Text(tr('تصفير')),
+            ElevatedButton.icon(onPressed: !scaleConnected ? null : tareScale, icon: const Icon(PhosphorIconsBold.arrowCounterClockwise, size: IconScale.small), label:  Text(tr('تصفير')),
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning)),
             const SizedBox(width: 8),
-            ElevatedButton.icon(onPressed: !scaleConnected ? null : calibrateScale, icon: const Icon(PhosphorIconsBold.wrench, size: 16), label:  Text(tr('معايرة')),
+            ElevatedButton.icon(onPressed: !scaleConnected ? null : calibrateScale, icon: const Icon(PhosphorIconsBold.wrench, size: IconScale.small), label:  Text(tr('معايرة')),
               style: ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple)),
           ]),
         ],

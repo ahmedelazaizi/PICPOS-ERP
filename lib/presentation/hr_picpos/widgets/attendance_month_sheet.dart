@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/hr_attendance.dart';
@@ -62,13 +63,13 @@ class AttendanceTotals extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted)),
                 const SizedBox(height: 2),
                 Text(value,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: FontScale.section,
                       fontWeight: FontWeight.w800,
                       color: context.picposText,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -165,7 +166,7 @@ class _Calendar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w800,
                         color: context.picposMuted)),
               ),
@@ -207,7 +208,7 @@ class _Calendar extends StatelessWidget {
             Row(children: [
               Text('$day',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     fontWeight: FontWeight.w800,
                     color: context.picposText,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -221,13 +222,13 @@ class _Calendar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w800, color: readableOn(context, color))),
+                      fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: readableOn(context, color))),
             if (times != null)
               Text(times,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: context.picposMuted,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   )),
@@ -238,7 +239,7 @@ class _Calendar extends StatelessWidget {
                       size: 10, color: AppColors.statusWarning(context)),
                   Text(' ${a.lateMinutes}',
                       style: TextStyle(
-                          fontSize: 11, color: AppColors.statusWarning(context))),
+                          fontSize: FontScale.micro, color: AppColors.statusWarning(context))),
                   const SizedBox(width: 4),
                 ],
                 if (a.overtimeMinutes > 0) ...[
@@ -246,7 +247,7 @@ class _Calendar extends StatelessWidget {
                       size: 10, color: AppColors.statusSuccess(context)),
                   Text(' ${a.overtimeMinutes}',
                       style: TextStyle(
-                          fontSize: 11, color: AppColors.statusSuccess(context))),
+                          fontSize: FontScale.micro, color: AppColors.statusSuccess(context))),
                 ],
               ]),
           ],

@@ -13,6 +13,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // ما تغيّر: عمقُ الاستيراد، اسمُ الصنف العامّ، وشريطُ امتلاءِ المخزون تحت
 // الرصيد (‏`barW`/`barC` في التصميم). ولا منطقَ تغيّر.
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -252,7 +253,7 @@ class _StockBalancesTableState extends ConsumerState<StockBalancesTablePicpos> {
                 children: [
                   Icon(
                     PhosphorIconsBold.archive,
-                    size: 48,
+                    size: IconScale.illustration,
                     color: context.picposMuted,
                   ),
                   const SizedBox(height: 16),
@@ -280,7 +281,7 @@ class _StockBalancesTableState extends ConsumerState<StockBalancesTablePicpos> {
                   tr('يتم عرض أول {_maxRenderedRows} من {p0} صنف. استخدم البحث لتضييق النتائج.', {'_maxRenderedRows': _maxRenderedRows, 'p0': filteredAll.length}),
                   style: const TextStyle(
                     color: AppColors.warning,
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -529,7 +530,7 @@ class _StockBalanceRow extends StatelessWidget {
           _textCell(
             unitLabel,
             _kUnitColWidth,
-            fontSize: 12,
+            fontSize: FontScale.caption,
             color: context.picposSecondary,
           ),
           SizedBox(
@@ -583,7 +584,7 @@ class _StockBalanceRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(PhosphorIconsRegular.plusMinus, size: 18),
+                  icon: const Icon(PhosphorIconsRegular.plusMinus, size: IconScale.action),
                   tooltip: tr('تسوية الجرد'),
                   color: AppColors.primary,
                   padding: const EdgeInsets.all(6),
@@ -592,7 +593,7 @@ class _StockBalanceRow extends StatelessWidget {
                   onPressed: onAdjust,
                 ),
                 IconButton(
-                  icon: const Icon(PhosphorIconsRegular.barcode, size: 18),
+                  icon: const Icon(PhosphorIconsRegular.barcode, size: IconScale.action),
                   tooltip: tr('طباعة باركود'),
                   color: AppColors.info,
                   padding: const EdgeInsets.all(6),
@@ -691,7 +692,7 @@ class StockCellPicpos extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: FontScale.body,
                   fontWeight: FontWeight.w800,
                   color: stockColor,
                 ),
@@ -705,7 +706,7 @@ class StockCellPicpos extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted,
                   ),
@@ -761,7 +762,7 @@ class _StockStatusBadge extends StatelessWidget {
         text,
         style: TextStyle(
           color: color,
-          fontSize: 12,
+          fontSize: FontScale.caption,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -786,7 +787,7 @@ class _ExpiryBadge extends StatelessWidget {
         ),
         child: Text(
           '-',
-          style: TextStyle(color: context.picposMuted, fontSize: 12),
+          style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
         ),
       );
     }
@@ -801,7 +802,7 @@ class _ExpiryBadge extends StatelessWidget {
           tr('سليم'),
           style: const TextStyle(
             color: AppColors.success,
-            fontSize: 12,
+            fontSize: FontScale.caption,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -831,7 +832,7 @@ class _ExpiryBadge extends StatelessWidget {
         text,
         style: TextStyle(
           color: color,
-          fontSize: 12,
+          fontSize: FontScale.caption,
           fontWeight: FontWeight.w500,
         ),
       ),

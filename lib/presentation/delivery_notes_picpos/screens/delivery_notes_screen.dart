@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -153,7 +154,7 @@ class _DeliveryNotesPicPosScreenState
                 onSubmitted: (v) => setState(() => _query = v.trim()),
                 decoration: InputDecoration(
                   isDense: true,
-                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                   hintText: tr('بحث برقم الإذن أو الفاتورة أو العميل'),
                 ),
               ),
@@ -167,7 +168,7 @@ class _DeliveryNotesPicPosScreenState
                   _inForm = true;
                   _note = null;
                 }),
-                icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                 label: Text(tr('إذن تسليم جديد')),
               ),
             ),
@@ -257,7 +258,7 @@ class _DeliveryNotesPicPosScreenState
               child: Row(
                 children: [
                   Icon(deliveryStatusIcon(n.status, cancelled: n.cancelled),
-                      size: 14, color: color),
+                      size: IconScale.compact, color: color),
                   const SizedBox(width: 4),
                   Text(
                     deliveryStatusLabel(n.status, cancelled: n.cancelled),

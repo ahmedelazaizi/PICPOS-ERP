@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../domain/models/quick_sale_policy.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -196,7 +197,7 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
                             ? tr('لا توجد وردية مفتوحة')
                             : tr('يوجد وردية مفتوحة حالياً'),
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: FontScale.title,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -205,7 +206,7 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
                           tr('رقم الوردية: #{p0}', {'p0': state.resolvedShiftId}),
                           style: TextStyle(
                             color: context.picposMuted,
-                            fontSize: 13,
+                            fontSize: FontScale.bodySmall,
                           ),
                         ),
                     ],

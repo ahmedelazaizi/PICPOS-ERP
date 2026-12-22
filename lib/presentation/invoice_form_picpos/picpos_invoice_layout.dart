@@ -121,7 +121,7 @@ class _PicPosPageHeader extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               fontWeight: FontWeight.w700,
               color: muted,
             ),
@@ -140,7 +140,7 @@ class _PicPosPageHeader extends StatelessWidget {
             // «مسودة» حتى يُحفَظ المستند — والتحريرُ يقول ما هو.
             w.isEdit ? tr('تعديل') : tr('مسودة'),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w800,
               color: statusColor,
             ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/product_entity.dart';
@@ -47,10 +48,10 @@ class ProductPricingInquiry extends ConsumerWidget {
           ),
           padding: const EdgeInsets.symmetric(vertical: 12),
         ),
-        icon: const Icon(PhosphorIconsBold.scan, size: 20),
+        icon: const Icon(PhosphorIconsBold.scan, size: IconScale.medium),
         label:  Text(
           tr('تسعير الأصناف (إستعلام)'),
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: FontScale.body, fontWeight: FontWeight.bold),
         ),
       ),
     );
@@ -177,13 +178,13 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
                 color: AppColors.primary.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(PhosphorIconsBold.scan, color: AppColors.primary, size: 24),
+              child: const Icon(PhosphorIconsBold.scan, color: AppColors.primary, size: IconScale.large),
             ),
             const SizedBox(width: 12),
-             Text(tr('استعلام تسعير المنتجات'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+             Text(tr('استعلام تسعير المنتجات'), style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold)),
             const Spacer(),
             IconButton(
-              icon: const Icon(PhosphorIconsBold.x, size: 20),
+              icon: const Icon(PhosphorIconsBold.x, size: IconScale.medium),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -197,14 +198,14 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
               TextField(
                 controller: _searchController,
                 focusNode: _searchFocusNode,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
                   hintText: tr('ابحث بالاسم أو الباركود ثم اضغط Enter...'),
-                  hintStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
-                  prefixIcon: const Icon(PhosphorIconsBold.barcode, size: 24, color: AppColors.primary),
+                  hintStyle: const TextStyle(fontSize: FontScale.body, fontWeight: FontWeight.normal),
+                  prefixIcon: const Icon(PhosphorIconsBold.barcode, size: IconScale.large, color: AppColors.primary),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(PhosphorIconsBold.xCircle, size: 20),
+                          icon: const Icon(PhosphorIconsBold.xCircle, size: IconScale.medium),
                           onPressed: () {
                             _searchController.clear();
                             setState(() {
@@ -262,7 +263,7 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
                       const SizedBox(width: 8),
                       Text(
                         tr('لم يتم العثور على منتج يطابق عملية البحث'),
-                        style: const TextStyle(color: AppColors.error, fontSize: 14, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: AppColors.error, fontSize: FontScale.body, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -303,12 +304,12 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
             child: Row(
               children: [
                 const Icon(PhosphorIconsBold.listMagnifyingGlass,
-                    size: 18, color: AppColors.primary),
+                    size: IconScale.action, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Text(
                   tr('اختر الصنفَ المطلوب ({p0})', {'p0': _candidates.length}),
                   style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.bold),
+                      fontSize: FontScale.bodySmall, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -328,17 +329,17 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
                   title: Text(
                     product.name,
                     style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold),
+                        fontSize: FontScale.body, fontWeight: FontWeight.bold),
                   ),
                   subtitle: Text(
                     product.code,
                     style: TextStyle(
-                        fontSize: 12, color: context.picposMuted),
+                        fontSize: FontScale.caption, color: context.picposMuted),
                   ),
                   trailing: Text(
                     '${product.salePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary,
                     ),
@@ -379,7 +380,7 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: context.picposHairline),
                 ),
-                child: const Center(child: Icon(PhosphorIconsBold.package, color: AppColors.primary, size: 24)),
+                child: const Center(child: Icon(PhosphorIconsBold.package, color: AppColors.primary, size: IconScale.large)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -388,7 +389,7 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
                   children: [
                     Text(
                       product.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.section),
                     ),
                     const SizedBox(height: 4),
                     Row(
@@ -403,11 +404,11 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
                             ),
                             child: Row(
                               children: [
-                                Icon(PhosphorIconsBold.barcode, size: 12, color: context.picposMuted),
+                                Icon(PhosphorIconsBold.barcode, size: IconScale.micro, color: context.picposMuted),
                                 const SizedBox(width: 4),
                                 Text(
                                   product.barcode!,
-                                  style: TextStyle(fontSize: 12, color: context.picposMuted, fontWeight: FontWeight.bold),
+                                  style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted, fontWeight: FontWeight.bold),
                                 ),
                               ],
                             ),
@@ -417,7 +418,7 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
                           Expanded(
                             child: Text(
                               tr('السعر شامل الضريبة: {p0} ({p1}%)', {'p0': originalPriceWithTax.toStringAsFixed(AppConstants.decimalPlaces), 'p1': taxRate.toStringAsFixed(0)}),
-                              style: TextStyle(fontSize: 11, color: context.picposMuted),
+                              style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
                             ),
                           ),
                       ],
@@ -435,7 +436,7 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
             children: [
                Text(
                 tr('سعر البيع:'),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body),
               ),
               const SizedBox(width: 12),
               Text(

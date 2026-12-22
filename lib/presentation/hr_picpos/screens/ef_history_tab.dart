@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../domain/models/hr_employee_file.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
@@ -67,7 +68,7 @@ class EfHistoryTab extends ConsumerWidget {
                             children: [
                               Text(hrEventLabel(e.eventType),
                                   style: TextStyle(
-                                      fontSize: 13.5,
+                                      fontSize: FontScale.compat135,
                                       fontWeight: FontWeight.w800,
                                       color: context.picposText)),
                               if (e.fromValue != null || e.toValue != null)
@@ -77,20 +78,20 @@ class EfHistoryTab extends ConsumerWidget {
                                   '${hrEventValue(e.eventType, e.toValue)}',
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                      fontSize: 12, color: context.picposMuted),
+                                      fontSize: FontScale.caption, color: context.picposMuted),
                                 ),
                               if (e.notes != null)
                                 Text(e.notes!,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: FontScale.caption,
                                         color: context.picposMuted)),
                             ],
                           ),
                         ),
                         Text(hrDate(e.eventDate),
                             style: TextStyle(
-                                fontSize: 12,
+                                fontSize: FontScale.caption,
                                 fontWeight: FontWeight.w700,
                                 color: context.picposMuted,
                                 fontFeatures: const [

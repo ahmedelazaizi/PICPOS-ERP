@@ -32,6 +32,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../domain/models/account_facts.dart';
@@ -197,7 +198,7 @@ class _AccountDetailPanelState extends State<AccountDetailPanel> {
                   _isNew
                       ? PhosphorIconsBold.plusCircle
                       : PhosphorIconsBold.identificationCard,
-                  size: 16,
+                  size: IconScale.small,
                   color: context.picposBrandInk,
                 ),
                 const SizedBox(width: 8),
@@ -219,7 +220,7 @@ class _AccountDetailPanelState extends State<AccountDetailPanel> {
               child: Row(
                 children: [
                   const Icon(PhosphorIconsBold.lock,
-                      size: 14, color: AppColors.warning),
+                      size: IconScale.compact, color: AppColors.warning),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -382,14 +383,14 @@ class _AccountDetailPanelState extends State<AccountDetailPanel> {
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     onPressed: widget.onOpenLedger,
-                    icon: const Icon(PhosphorIconsBold.book, size: 14),
+                    icon: const Icon(PhosphorIconsBold.book, size: IconScale.compact),
                     label:  Text(tr('دفتر الأستاذ')),
                   ),
                 ],
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   onPressed: widget.onClose,
-                  icon: const Icon(PhosphorIconsBold.caretLeft, size: 14),
+                  icon: const Icon(PhosphorIconsBold.caretLeft, size: IconScale.compact),
                   label:  Text(tr('رجوع')),
                 ),
               ],

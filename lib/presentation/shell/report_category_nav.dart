@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/e_invoicing_providers.dart';
 import '../../domain/models/nav_search.dart';
 import '../reports_picpos/screens/reports_picpos_screen.dart';
@@ -113,7 +114,7 @@ class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: isOpen ? 0.95 : 0.72),
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: isOpen ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
@@ -156,7 +157,7 @@ class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.62),
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                       ),
                     ),
                   ),

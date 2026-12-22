@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -53,7 +54,7 @@ class AdminDevicePendingBadge extends StatelessWidget {
     child: Text(
       tr('بانتظار التوثيق'),
       style: const TextStyle(
-        fontSize: 11.5,
+        fontSize: FontScale.compat115,
         fontWeight: FontWeight.w800,
         color: AppColors.warning,
       ),

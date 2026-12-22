@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:picpos_erp/core/config/brand.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 
@@ -59,7 +60,7 @@ class StaleSettingsGuardView extends StatelessWidget {
                     tr('تم العثور على إعدادات نسخة سابقة تتصل بقاعدة PostgreSQL على هذا الجهاز.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.bold),
+                        fontSize: FontScale.metric, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 24),
                   FilledButton(

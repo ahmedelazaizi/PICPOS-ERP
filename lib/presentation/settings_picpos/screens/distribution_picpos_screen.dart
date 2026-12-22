@@ -31,6 +31,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_data_table.dart';
@@ -140,11 +141,11 @@ class _DistributionPicposScreenState
         decoration: InputDecoration(
           isDense: true,
           hintText: tr('ابحث عن مسار أو مندوب...'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           suffixIcon: _query.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 14),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _query = '');
@@ -551,7 +552,7 @@ class _DistributionPicposScreenState
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: FontScale.compat125,
               fontWeight: FontWeight.w700,
               color: context.picposMuted,
             ),

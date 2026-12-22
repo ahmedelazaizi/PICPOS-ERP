@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/theme_mode_provider.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -30,7 +31,7 @@ class ThemeToggleTile extends ConsumerWidget {
     final icon = Icon(
       isDark ? PhosphorIconsBold.sun : PhosphorIconsBold.moon,
       color: isDark ? AppColors.warning : context.picposMuted,
-      size: 16,
+      size: IconScale.small,
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -57,7 +58,7 @@ class ThemeToggleTile extends ConsumerWidget {
                           label,
                           style: const TextStyle(
                             color: Colors.white70,
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                           ),
                         ),
                       ),

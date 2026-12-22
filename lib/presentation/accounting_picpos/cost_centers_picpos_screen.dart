@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import '../../domain/repositories/accounting_repository.dart';
@@ -91,10 +92,10 @@ class _CostCentersPicPosScreenState
                 isDense: true,
                 hintText: tr('بحث باسم أو رمز المركز...'),
                 prefixIcon:
-                    const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                    const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(PhosphorIconsBold.x, size: 14),
+                        icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                         onPressed: () {
                           _searchCtrl.clear();
                           setState(() => _query = '');
@@ -109,7 +110,7 @@ class _CostCentersPicPosScreenState
             headerActions: [
               FilledButton.icon(
                 onPressed: () => _openEditor(),
-                icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                 label:  Text(tr('مركز تكلفة')),
               ),
             ],
@@ -250,18 +251,18 @@ class _CostCentersPicPosScreenState
             actions: [
               IconButton(
                 tooltip: tr('تعديل'),
-                icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
+                icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.small),
                 onPressed: () => _openEditor(existing: center),
               ),
               IconButton(
                 tooltip: tr('إضافة مركز فرعي'),
-                icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                 onPressed: () => _openEditor(parentId: center.id),
               ),
               if (center.isActive)
                 IconButton(
                   tooltip: tr('تعطيل'),
-                  icon: const Icon(PhosphorIconsBold.prohibit, size: 16),
+                  icon: const Icon(PhosphorIconsBold.prohibit, size: IconScale.small),
                   color: AppColors.error,
                   onPressed: () => _confirmDeactivate(repo, center),
                 ),

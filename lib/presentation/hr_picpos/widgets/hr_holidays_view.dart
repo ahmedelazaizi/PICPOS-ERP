@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -73,7 +74,7 @@ class _HrHolidaysViewState extends ConsumerState<HrHolidaysView> {
         FilledButton.icon(
           key: const Key('hol_add'),
           onPressed: canEdit ? () => _edit() : null,
-          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
           label: Text(tr('عطلة جديدة')),
         ),
       ]),
@@ -109,7 +110,7 @@ class _HrHolidaysViewState extends ConsumerState<HrHolidaysView> {
                         visualDensity: VisualDensity.compact,
                         constraints: const BoxConstraints(),
                         padding: const EdgeInsets.all(4),
-                        iconSize: 16,
+                        iconSize: IconScale.small,
                         onPressed: () => _delete(h),
                         icon: Icon(PhosphorIconsBold.trash,
                             color: AppColors.statusError(context)),

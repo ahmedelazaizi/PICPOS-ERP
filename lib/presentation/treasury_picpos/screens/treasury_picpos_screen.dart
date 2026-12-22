@@ -35,6 +35,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../widgets/cash_box_ledger_reconciliation_card.dart';
@@ -344,7 +345,7 @@ class _CashFlowTab extends ConsumerWidget {
               if (result.inflowsByCategory.isNotEmpty) ...[
                 Text(tr('تفصيل الواردات'),
                     style: GoogleFonts.cairo(
-                        fontSize: 14, fontWeight: FontWeight.w700)),
+                        fontSize: FontScale.body, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 ...result.inflowsByCategory.entries.map((e) => _catBar(
                       cashFlowCategoryLabel(e.key),
@@ -359,7 +360,7 @@ class _CashFlowTab extends ConsumerWidget {
               if (result.outflowsByCategory.isNotEmpty) ...[
                 Text(tr('تفصيل الصادرات'),
                     style: GoogleFonts.cairo(
-                        fontSize: 14, fontWeight: FontWeight.w700)),
+                        fontSize: FontScale.body, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 ...result.outflowsByCategory.entries.map((e) => _catBar(
                       cashFlowCategoryLabel(e.key),
@@ -391,12 +392,12 @@ class _CashFlowTab extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(amount.toStringAsFixed(AppConstants.decimalPlaces),
                 style: GoogleFonts.cairo(
-                    fontSize: 20,
+                    fontSize: FontScale.metric,
                     fontWeight: FontWeight.w800,
                     color: color)),
             Text(title,
                 style: GoogleFonts.cairo(
-                    fontSize: 11, color: context.picposMuted)),
+                    fontSize: FontScale.micro, color: context.picposMuted)),
           ],
         ),
       ),
@@ -413,7 +414,7 @@ class _CashFlowTab extends ConsumerWidget {
               width: 80,
               child: Text(label,
                   style: GoogleFonts.cairo(
-                      fontSize: 11, fontWeight: FontWeight.w600))),
+                      fontSize: FontScale.micro, fontWeight: FontWeight.w600))),
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
@@ -432,7 +433,7 @@ class _CashFlowTab extends ConsumerWidget {
                 '${value.toStringAsFixed(0)} (${(pct * 100).toStringAsFixed(0)}%)',
                 textAlign: TextAlign.end,
                 style: GoogleFonts.cairo(
-                    fontSize: 11, fontWeight: FontWeight.w600)),
+                    fontSize: FontScale.micro, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -589,19 +590,19 @@ class _ReconciliationDialogState extends ConsumerState<_ReconciliationDialog> {
         leading: Icon(
           hasIssues ? PhosphorIconsBold.warning : PhosphorIconsBold.checkCircle,
           color: hasIssues ? AppColors.warning : AppColors.success,
-          size: 20,
+          size: IconScale.medium,
         ),
         title: Text(report.entityType, style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
         subtitle: Text(
           tr('تم فحص {p0} — {p1} فرق{p2}', {'p0': report.totalChecked, 'p1': report.discrepanciesFound, 'p2': report.fixed > 0 ? tr(' — تم إصلاح {p0}', {'p0': report.fixed}) : ''}),
-          style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+          style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         children: report.discrepancies.map((d) => ListTile(
           dense: true,
-          title: Text(d.entityName, style: GoogleFonts.cairo(fontSize: 12)),
+          title: Text(d.entityName, style: GoogleFonts.cairo(fontSize: FontScale.caption)),
           subtitle: Text(
             tr('مخزّن: {p0} | محسوب: {p1} | فرق: {p2}', {'p0': d.cachedValue.toStringAsFixed(AppConstants.decimalPlaces), 'p1': d.calculatedValue.toStringAsFixed(AppConstants.decimalPlaces), 'p2': d.difference.toStringAsFixed(AppConstants.decimalPlaces)}),
-            style: GoogleFonts.cairo(fontSize: 11, color: AppColors.error),
+            style: GoogleFonts.cairo(fontSize: FontScale.micro, color: AppColors.error),
           ),
         )).toList(),
       ),

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/navigation/screen_id.dart';
 import '../../../core/permissions/permission_codes.dart';
@@ -200,7 +201,7 @@ class HomeKpiTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: muted,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
@@ -216,14 +217,14 @@ class HomeKpiTile extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontSize: 15,
+                                fontSize: FontScale.bodyLarge,
                                 fontWeight: FontWeight.w800,
                                 color: ink)),
                       ),
                       const SizedBox(width: 3),
                       Text(suffix,
                           style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               color: muted,
                               fontWeight: FontWeight.w600)),
                     ],
@@ -232,7 +233,7 @@ class HomeKpiTile extends StatelessWidget {
                   Text(caption!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10.5, color: muted)),
+                      style: TextStyle(fontSize: FontScale.compat105, color: muted)),
               ],
             ),
           ),
@@ -270,7 +271,7 @@ class HomeFinanceLink extends ConsumerWidget {
             foregroundColor: readableOn(context, context.picposBrandInk,
                 on: Theme.of(context).scaffoldBackgroundColor)),
         child: Text('${tr('عرض الأداء المالي')} ←',
-            style: const TextStyle(fontSize: 12)),
+            style: const TextStyle(fontSize: FontScale.caption)),
       ),
     );
   }

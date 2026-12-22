@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
@@ -32,7 +33,7 @@ class SystemPartyBadge extends StatelessWidget {
         child: Text(
           tr('نظامي'),
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: FontScale.micro,
             fontWeight: FontWeight.w800,
             color: AppColors.info,
           ),

@@ -221,7 +221,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
           tr(
             'تحديد بادئة الترقيم لكل نوع مستند. اترك الحقل فارغاً للترقيم الافتراضي.',
           ),
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         const SizedBox(height: 8),
         // Sales group
@@ -233,7 +233,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                 decoration: InputDecoration(
                   labelText: tr('فاتورة مبيعات (POS)'),
                   hintText: 'R-',
-                  prefixIcon: const Icon(PhosphorIconsBold.receipt, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.receipt, size: IconScale.action),
                   isDense: true,
                 ),
                 onChanged: (v) => _prefixSalesPos = v,
@@ -246,7 +246,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                 decoration: InputDecoration(
                   labelText: tr('فاتورة مبيعات (يدوية)'),
                   hintText: 'INV',
-                  prefixIcon: const Icon(PhosphorIconsBold.fileText, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.fileText, size: IconScale.action),
                   isDense: true,
                 ),
                 onChanged: (v) => _prefixSalesManual = v,
@@ -265,7 +265,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                   hintText: 'RET-',
                   prefixIcon: const Icon(
                     PhosphorIconsBold.arrowUUpLeft,
-                    size: 18,
+                    size: IconScale.action,
                   ),
                   isDense: true,
                 ),
@@ -281,7 +281,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                   hintText: 'QUO',
                   prefixIcon: const Icon(
                     PhosphorIconsBold.clipboardText,
-                    size: 18,
+                    size: IconScale.action,
                   ),
                   isDense: true,
                 ),
@@ -302,7 +302,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                   hintText: 'PUR',
                   prefixIcon: const Icon(
                     PhosphorIconsBold.shoppingBag,
-                    size: 18,
+                    size: IconScale.action,
                   ),
                   isDense: true,
                 ),
@@ -318,7 +318,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                   hintText: 'PRET',
                   prefixIcon: const Icon(
                     PhosphorIconsBold.arrowUUpRight,
-                    size: 18,
+                    size: IconScale.action,
                   ),
                   isDense: true,
                 ),
@@ -337,7 +337,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                 decoration: InputDecoration(
                   labelText: tr('سند قبض'),
                   hintText: 'RV',
-                  prefixIcon: const Icon(PhosphorIconsBold.arrowDown, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.arrowDown, size: IconScale.action),
                   isDense: true,
                 ),
                 onChanged: (v) => _prefixReceiptVoucher = v,
@@ -350,7 +350,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                 decoration: InputDecoration(
                   labelText: tr('سند صرف'),
                   hintText: 'PV',
-                  prefixIcon: const Icon(PhosphorIconsBold.arrowUp, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.arrowUp, size: IconScale.action),
                   isDense: true,
                 ),
                 onChanged: (v) => _prefixPaymentVoucher = v,

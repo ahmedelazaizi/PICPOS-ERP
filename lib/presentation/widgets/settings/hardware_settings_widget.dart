@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'dart:ui' as ui;
@@ -174,7 +175,7 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
       children: [
         SwitchListTile(title:  Text(tr('صوت عند المسح')), subtitle:  Text(tr('تشغيل صوت عند مسح باركود بنجاح')), value: _scannerSound, onChanged: (v) => setState(() => _scannerSound = v), contentPadding: EdgeInsets.zero),
         const Divider(),
-         Text(tr('ملاحظة: ماسح الباركود USB يعمل تلقائياً'), style: TextStyle(color: context.picposMuted, fontSize: 12)),
+         Text(tr('ملاحظة: ماسح الباركود USB يعمل تلقائياً'), style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption)),
       ],
     );
   }
@@ -213,7 +214,7 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
     return buildSectionCard(
       title: tr('درج النقد'), icon: PhosphorIconsBold.wallet, iconColor: AppColors.warning,
       children: [
-         Text(tr('درج النقد يتصل بالطابعة الحرارية عبر كابل RJ12. حدد الطابعة لإرسال أمر الفتح.'), style: TextStyle(fontSize: 12, color: context.picposMuted)),
+         Text(tr('درج النقد يتصل بالطابعة الحرارية عبر كابل RJ12. حدد الطابعة لإرسال أمر الفتح.'), style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
         const SizedBox(height: 12),
         TextField(
           decoration:  InputDecoration(labelText: tr('اسم الطابعة (للدرج)'), hintText: tr('مثال: POS58 أو XP-58'), prefixIcon: const Icon(PhosphorIconsBold.printer)),
@@ -222,7 +223,7 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
         ),
         const SizedBox(height: 12),
         SizedBox(width: double.infinity, child: ElevatedButton.icon(
-          onPressed: _testCashDrawer, icon: const Icon(PhosphorIconsBold.wallet, size: 16), label:  Text(tr('اختبار فتح الدرج')),
+          onPressed: _testCashDrawer, icon: const Icon(PhosphorIconsBold.wallet, size: IconScale.small), label:  Text(tr('اختبار فتح الدرج')),
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning),
         )),
       ],
@@ -248,7 +249,7 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [Icon(icon, color: iconColor, size: 20), const SizedBox(width: 8), Text(title, style: const TextStyle(fontWeight: FontWeight.bold))]),
+          Row(children: [Icon(icon, color: iconColor, size: IconScale.medium), const SizedBox(width: 8), Text(title, style: const TextStyle(fontWeight: FontWeight.bold))]),
           const SizedBox(height: 12),
           ...children,
         ],
@@ -262,8 +263,8 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, color: color, size: 14), const SizedBox(width: 4),
-        Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold)),
+        Icon(icon, color: color, size: IconScale.compact), const SizedBox(width: 4),
+        Text(text, style: TextStyle(color: color, fontSize: FontScale.caption, fontWeight: FontWeight.bold)),
       ]),
     );
   }

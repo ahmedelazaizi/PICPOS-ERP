@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import 'package:flutter/material.dart';
@@ -30,7 +31,7 @@ class FieldGeoLink extends StatelessWidget {
           : null,
       onPressed: () =>
           launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication),
-      icon: const Icon(Icons.location_on_outlined, size: 16),
+      icon: const Icon(Icons.location_on_outlined, size: IconScale.small),
       label: Text(tr('الموقع')),
     );
   }

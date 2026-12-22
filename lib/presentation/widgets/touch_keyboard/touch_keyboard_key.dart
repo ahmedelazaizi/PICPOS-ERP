@@ -9,6 +9,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 class TouchKeyboardKey extends StatelessWidget {
@@ -54,7 +55,7 @@ class TouchKeyboardKey extends StatelessWidget {
                   border: Border.all(color: context.picposHairline, width: 0.5),
                 ),
                 child: icon != null
-                    ? Icon(icon, color: fg, size: 20)
+                    ? Icon(icon, color: fg, size: IconScale.medium)
                     : Text(
                         label,
                         style: TextStyle(

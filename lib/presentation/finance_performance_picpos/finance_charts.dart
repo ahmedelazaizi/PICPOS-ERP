@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
@@ -125,7 +126,7 @@ class _LegendDot extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(label,
-              style: TextStyle(fontSize: 11.5, color: context.picposSecondary)),
+              style: TextStyle(fontSize: FontScale.compat115, color: context.picposSecondary)),
         ],
       );
 }
@@ -241,12 +242,12 @@ class _LegendRow extends StatelessWidget {
               child: Text(name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: context.picposText)),
+                  style: TextStyle(fontSize: FontScale.caption, color: context.picposText)),
             ),
             const SizedBox(width: 8),
             Text(amount,
                 style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w700,
                     color: context.picposText,
                     fontFeatures: const [FontFeature.tabularFigures()])),
@@ -255,7 +256,7 @@ class _LegendRow extends StatelessWidget {
               width: 34,
               child: Text(percent,
                   textAlign: TextAlign.end,
-                  style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                  style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
             ),
           ],
         ),

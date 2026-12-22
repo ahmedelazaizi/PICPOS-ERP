@@ -8,6 +8,7 @@
 // يُختار بالاستيراد الشرطي (`dart.library.js_interop`)؛ الديسكتوب (io) يبقى
 // على الجسم الأصلي دون تغيير.
 import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 class PosTerminalsBody extends StatelessWidget {
@@ -25,7 +26,7 @@ class PosTerminalsBody extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.point_of_sale_outlined,
-                size: 48, color: theme.colorScheme.outline),
+                size: IconScale.illustration, color: theme.colorScheme.outline),
             const SizedBox(height: 12),
             Text(tr('إدارة نقاط البيع متاحة من تطبيق سطح المكتب'),
                 style: theme.textTheme.titleMedium),

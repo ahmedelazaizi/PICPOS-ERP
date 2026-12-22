@@ -9,6 +9,7 @@
 // حشوٍ لأنّ نوعَ مرشِّحه اختلف.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import 'picpos_surface.dart';
 
 /// شريطٌ يحمل مرشِّحاتِ التقرير تحت الترويسة.
@@ -89,7 +90,7 @@ class PicPosFilterPill extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: FontScale.compat125,
               fontWeight: FontWeight.w700,
               color: fg,
               fontFeatures:

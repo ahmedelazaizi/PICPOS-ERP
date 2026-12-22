@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // «ورديتُك مفتوحةٌ على جهازٍ آخر» — حوارٌ حاجزٌ لا إشعارٌ عابر.
 //
@@ -77,7 +78,7 @@ Future<ShiftConflictChoice> showPicposShiftConflictDialog(
           ElevatedButton.icon(
             onPressed: () =>
                 Navigator.pop(ctx, ShiftConflictChoice.closeExisting),
-            icon: const Icon(PhosphorIconsBold.lockKey, size: 16),
+            icon: const Icon(PhosphorIconsBold.lockKey, size: IconScale.small),
             label:  Text(tr('إغلاق الوردية المفتوحة')),
           ),
         ],

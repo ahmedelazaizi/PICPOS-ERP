@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -44,7 +45,7 @@ class CommissionPlansView extends ConsumerWidget {
         FilledButton.icon(
           key: const Key('commission_plan_new'),
           onPressed: canManage ? () => edit() : null,
-          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
           label: Text(tr('خطة جديدة')),
         ),
       ]),
@@ -104,7 +105,7 @@ class CommissionPlansView extends ConsumerWidget {
                         visualDensity: VisualDensity.compact,
                         constraints: const BoxConstraints(),
                         padding: const EdgeInsets.all(4),
-                        iconSize: 16,
+                        iconSize: IconScale.small,
                         onPressed: () async {
                           await ref.read(databaseProvider).deleteCommissionPlan(
                               p.id!,
@@ -217,7 +218,7 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
           tooltip: tr('حذف'),
           onPressed: onTap,
           icon: Icon(PhosphorIconsBold.trash,
-              size: 16, color: AppColors.statusError(context)),
+              size: IconScale.small, color: AppColors.statusError(context)),
         );
     return PicPosDialog(
       icon: PhosphorIconsBold.percent,
@@ -265,7 +266,7 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
               number: true),
         ]),
         Text(tr('شرائح تحقيق الهدف (تستبدل نسبة المبيعات)'),
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: FontScale.bodySmall)),
         for (var i = 0; i < _tiers.length; i++)
           Row(children: [
             Expanded(
@@ -296,7 +297,7 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
           ),
         ),
         Text(tr('نسب خاصة لفئات المنتجات (اختياري)'),
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: FontScale.bodySmall)),
         for (var i = 0; i < _categories.length; i++)
           Row(children: [
             Expanded(

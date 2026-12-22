@@ -114,7 +114,7 @@ class _QtyFieldState extends State<_QtyField> {
       onSubmitted: (_) => _commit(),
       onTapOutside: (_) => _focus.unfocus(),
       style: const TextStyle(
-        fontSize: 12.5,
+        fontSize: FontScale.compat125,
         fontWeight: FontWeight.w800,
         fontFeatures: [ui.FontFeature.tabularFigures()],
       ),
@@ -184,7 +184,7 @@ class _TaxPill extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: color,
                   ),
