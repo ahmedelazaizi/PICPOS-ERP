@@ -33,12 +33,6 @@ class _StepAccountState extends ConsumerState<StepAccount> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FirstRunCallout(
-          title: tr('مستخدمو الفرع من الإدارة الرئيسية.'),
-          body: tr('أدخل حسابًا أنشأه المسؤول لهذا الفرع. لا يُنشأ مستخدم محلي هنا.'),
-          icon: Icons.admin_panel_settings_outlined,
-        ),
-        const SizedBox(height: 14),
         FirstRunField(
           key: const Key('first_run_account_username'),
           label: tr('اسم المستخدم المعتمد'),
@@ -147,12 +141,6 @@ class _StepAccountState extends ConsumerState<StepAccount> {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        FirstRunCallout(
-          title: tr('دون اتصال تُستخدم آخر صلاحيات متزامنة ضمن المدة المعتمدة.'),
-          body: tr('تحدد الإدارة الرئيسية مدة السماح، وبعدها يلزم الاتصال لتجديد التحقق.'),
-          icon: Icons.schedule_outlined,
-        ),
       ],
     );
   }

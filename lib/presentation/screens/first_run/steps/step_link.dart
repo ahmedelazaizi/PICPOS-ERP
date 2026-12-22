@@ -1,7 +1,7 @@
-// الخطوة ٢ (فرع) / ٢ (مرآة) — الربط بالسيرفر الرئيسي.
+// الخطوة ٢ (فرع) — الربط بالسيرفر الرئيسي.
 //
 // الفرع: عنوان + منفذ + اسم الجهاز + **رمز الإقران** الذي يصدره الرئيسي (٨ أحرف،
-// يُمسح من الذاكرة بعد نجاح الإقران). المرآة: عنوان + منفذ + مدير الرئيسي وكلمته.
+// يُمسح من الذاكرة بعد نجاح الإقران).
 // لا شارة «تم الربط» قبل ردّ حقيقيّ من الخادم؛ وتعديل أيّ مُدخَل يُبطل الربط
 // وما بعده (المزامنة والحساب).
 import 'dart:io' show Platform;
@@ -59,7 +59,6 @@ class _StepLinkState extends ConsumerState<StepLink> {
     final ops = ref.watch(firstRunOpsProvider);
     final ctl = ref.read(firstRunControllerProvider.notifier);
     final opsCtl = ref.read(firstRunOpsProvider.notifier);
-    final mirror = d.path == FirstRunPath.mirror;
 
     void edit(FirstRunDraft Function(FirstRunDraft x) change, inv.FirstRunField f) =>
         ctl.update((x) => inv.invalidate(change(x), f));
@@ -98,8 +97,7 @@ class _StepLinkState extends ConsumerState<StepLink> {
           ],
         ),
         const SizedBox(height: 12),
-        // A1: branch AND mirror devices are paired by the one-time code the
-        // main issued (it carries the device kind and, for a branch, the branch).
+        // يُقرَن الجهاز برمز الاستخدام الواحد الصادر من الرئيسي.
         FirstRunField(
           key: const Key('first_run_link_device'),
           label: tr('اسم هذا الجهاز'),
@@ -167,14 +165,6 @@ class _StepLinkState extends ConsumerState<StepLink> {
               icon: Icons.warning_amber_rounded,
             ),
           ),
-        FirstRunCallout(
-          title: mirror
-              ? tr('المرآة تعرض بيانات المقر وتعمل بحساب مدير.')
-              : tr('التهيئة الأولى تحتاج اتصالًا بالسيرفر الرئيسي.'),
-          body: mirror
-              ? tr('يصدر رمز المرآة من الإعدادات › الشبكة على السيرفر الرئيسي، ويُفعَّل الوضع عند إنهاء الإعداد.')
-              : tr('يصدر رمز الإقران من الإعدادات › الشبكة على السيرفر الرئيسي.'),
-        ),
       ],
     );
   }

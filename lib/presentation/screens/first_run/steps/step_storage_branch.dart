@@ -8,7 +8,6 @@ import '../../../../core/i18n/tr.dart';
 import '../../../../domain/models/first_run/first_run_invalidation.dart' as inv;
 import '../../../../domain/models/first_run/first_run_path.dart';
 import '../first_run_controller.dart';
-import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_choice_card.dart';
 import 'step_storage_local.dart';
 
@@ -47,11 +46,6 @@ class StepStorageBranch extends ConsumerWidget {
         ),
         if (role == BranchDeviceRole.additional) ...[
           const SizedBox(height: 10),
-          FirstRunCallout(
-            key: const Key('first_run_branch_additional_note'),
-            title: tr('لا يُنشأ خادم فرع ولا قاعدة مشتركة.'),
-            body: tr('يتصل هذا الجهاز بالسيرفر الرئيسي مباشرة ويُسجَّل برمز طرفية مستقل.'),
-          ),
         ],
         const SizedBox(height: 16),
         const StepStorageLocal(),

@@ -1,4 +1,4 @@
-// أقسامُ المراجعة الخاصة بالمقرّ والفرع والمرآة (‏عنوان/قيمة بروابط «تعديل»).
+// أقسامُ المراجعة الخاصة بالمقرّ والفرع (‏عنوان/قيمة بروابط «تعديل»).
 // لا تُعرض كلماتُ المرور ولا رمزُ الإقران — «••••••••» فقط للمسؤول.
 import 'package:flutter/material.dart';
 
@@ -84,23 +84,6 @@ List<Widget> reviewBranchSections(
         (tr('الفرع'), '${d.selectedBranchName} (${d.selectedBranchCode})'),
         (tr('المزامنة الأولى'), tr('تمت')),
         (tr('الحساب المعتمد'), d.accountUsername.trim()),
-      ],
-    ),
-  ];
-}
-
-List<Widget> reviewMirrorSections(
-  FirstRunDraft d,
-  void Function(FirstRunStep) edit,
-) {
-  return [
-    FirstRunSummarySection(
-      title: tr('الربط بالرئيسي'),
-      onEdit: () => edit(FirstRunStep.link),
-      rows: [
-        (tr('نوع النسخة'), tr('نسخة مرآة للسيرفر الرئيسي')),
-        (tr('السيرفر'), '${d.endpoint.trim()}:${d.port.trim()}'),
-        (tr('مدير الرئيسي'), d.accountUsername.trim()),
       ],
     ),
   ];

@@ -42,12 +42,9 @@ class StepReview extends ConsumerWidget {
     void edit(FirstRunStep step) => ctl.jumpToStep(steps.indexOf(step));
     final currency = d.currency.isEmpty ? '—' : CurrencyInfo.fromCode(d.currency).nameAr;
     final company = reviewIsCompanyPath(d.path);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (d.path == FirstRunPath.branch) ...reviewBranchSections(d, edit),
-        if (d.path == FirstRunPath.mirror) ...reviewMirrorSections(d, edit),
-        if (company) ...[
+    final sections = <Widget>[
+      if (d.path == FirstRunPath.branch) ...reviewBranchSections(d, edit),
+      if (company) ...[
         FirstRunSummarySection(
           title: tr('الشركة والنشاط'),
           editKey: const Key('first_run_edit_company'),
@@ -64,10 +61,7 @@ class StepReview extends ConsumerWidget {
           onEdit: () => edit(FirstRunStep.company),
           rows: [
             (tr('العملة'), '$currency (${d.currency})'),
-            (
-              tr('ضريبة القيمة المضافة'),
-              d.vatEnabled ? '${d.vatRate.toInt()}%' : tr('معطّلة')
-            ),
+            (tr('ضريبة القيمة المضافة'), d.vatEnabled ? '${d.vatRate.toInt()}%' : tr('معطّلة')),
             (tr('الفوترة الإلكترونية'), _eInvoiceName(d.eInvoice)),
             (tr('السنة المالية'), '${d.fiscalYear}'),
           ],
@@ -84,7 +78,27 @@ class StepReview extends ConsumerWidget {
             ],
           ),
         if (d.path == FirstRunPath.hq) ...reviewHqSections(d, edit),
-        ],
+      ],
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final twoColumns = MediaQuery.sizeOf(context).width >= 1100;
+            final cardWidth = twoColumns
+                ? (constraints.maxWidth - 12) / 2
+                : constraints.maxWidth;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 0,
+              children: [
+                for (final section in sections)
+                  SizedBox(width: cardWidth, child: section),
+              ],
+            );
+          },
+        ),
         if (company && d.currency.isNotEmpty)
           FirstRunCallout(
             key: const Key('first_run_currency_confirm'),
