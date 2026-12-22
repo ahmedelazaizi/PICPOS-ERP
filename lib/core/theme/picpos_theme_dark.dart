@@ -17,6 +17,13 @@ ThemeData _buildPicPosDarkTheme() {
     dividerColor: PicPosTheme._hairlineDark,
     textTheme: text,
 
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+      ),
+    ),
+
     appBarTheme: AppBarTheme(
       backgroundColor: PicPosTheme._cardDark,
       foregroundColor: Colors.white,

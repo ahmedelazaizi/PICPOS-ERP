@@ -207,6 +207,10 @@ class _RepCard extends ConsumerWidget {
               label: Text(tr('تفريغ')),
             ),
             FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+              ),
               key: Key('dm_rep_handover_${employee.id}'),
               onPressed: custody == null || !canHandover
                   ? null
