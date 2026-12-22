@@ -28,7 +28,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tapKey(tester, 'first_run_next'); // storage
     await tapKey(tester, 'first_run_branch_role_additional');
-    expect(find.byKey(const Key('first_run_branch_additional_note')), findsOneWidget);
+    expect(find.text('لا يُنشأ خادم فرع ولا قاعدة مشتركة.'), findsOneWidget);
     await tapKey(tester, 'first_run_next'); // firstSync
     await tapKey(tester, 'first_run_sync_start');
     await tester.pump(const Duration(milliseconds: 50));

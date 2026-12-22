@@ -169,11 +169,6 @@ class _StepStoragePgState extends ConsumerState<StepStoragePg> {
             icon: Icons.error_outline,
           ),
         ],
-        const SizedBox(height: 14),
-        FirstRunCallout(
-          title: tr('التهيئة آمنة للإعادة: لا تُحذف بيانات موجودة.'),
-          body: tr('تُنشأ الجداول وتُزرع الأدوار والحسابات الأساسية، ولا تُغلق التطبيق أثناءها.'),
-        ),
       ],
     );
   }

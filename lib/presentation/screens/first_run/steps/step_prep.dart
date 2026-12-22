@@ -8,7 +8,6 @@ import '../../../../domain/models/first_run/first_run_packs.dart';
 import '../../../../domain/models/first_run/first_run_path.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_controller.dart';
-import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_choice_card.dart';
 import '../widgets/first_run_field.dart';
 
@@ -81,12 +80,6 @@ class StepPrep extends ConsumerWidget {
           subtitle: Text(tr('لهذا الجهاز فقط، ويمكن تغييره لاحقًا.')),
           value: d.touchMode,
           onChanged: (v) => ctl.update((x) => x.copyWith(touchMode: v)),
-        ),
-        const SizedBox(height: 10),
-        FirstRunCallout(
-          title: tr('الطابعة والمطبخ يُجهَّزان بعد البدء.'),
-          body: tr('من الإعدادات › الطابعات. لا حاجة لهما لإكمال الإعداد.'),
-          icon: Icons.print_outlined,
         ),
       ],
     );

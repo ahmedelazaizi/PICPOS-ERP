@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/i18n/tr.dart';
-import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_controller.dart';
 import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_field.dart';
@@ -72,16 +71,6 @@ class StepStorageLocal extends ConsumerWidget {
             icon: Icons.warning_amber_rounded,
           ),
         ],
-        const SizedBox(height: 12),
-        FirstRunCallout(
-          title: tr('البيانات مشفّرة ومحفوظة على هذا الجهاز فقط.'),
-          body: tr('تُحفظ النسخ الاحتياطية المحلية بجوارها، ويمكن ضبط النسخ عن بُعد لاحقًا.'),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          tr('يمكن تعديل هذا لاحقًا من الإعدادات › النسخ الاحتياطي.'),
-          style: TextStyle(fontSize: 12, color: context.picposMuted),
-        ),
       ],
     );
   }
