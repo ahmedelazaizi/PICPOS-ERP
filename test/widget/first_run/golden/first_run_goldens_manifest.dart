@@ -9,7 +9,9 @@ import 'package:picpos_erp/domain/models/first_run/first_run_path.dart';
 const Map<int, int> kGoldenResolutions = {1920: 1080, 1366: 768};
 
 /// حدّا الحجم (بايت): لكل لقطة، وللمجموع.
-const int kGoldenMaxFileBytes = 150 * 1024;
+// WIZ-6: 150→160KB؛ أكبرُ لقطة (hq_4_users_p2_1920) صارت 153KB لأنّ إصلاح الوصف الفارغ
+// كشف جزءاً أكبر من المحتوى التالي (لا تُحذف لقطة).
+const int kGoldenMaxFileBytes = 160 * 1024;
 const int kGoldenMaxTotalBytes = 6 * 1024 * 1024;
 
 /// مجلد الملفات المرجعية نسبةً إلى جذر المشروع.
@@ -164,6 +166,15 @@ List<GoldenScene> goldenScenes() => [
     GoldenKind.pageScrolled,
     FirstRunPath.hq,
     step: 1,
+    widths: [1366],
+  ),
+  // فشلُ الإنهاء في الداكن (بانر مثبَّت + «إعادة المحاولة» بأيقونة تحديث + تباين).
+  const GoldenScene(
+    'dark_finish_failed_standalone',
+    GoldenKind.finishFailed,
+    FirstRunPath.standalone,
+    step: 5,
+    dark: true,
     widths: [1366],
   ),
   // الداكن بدقة 1366 فقط وبلا «حفظ البيانات» و«تجهيز النشاط»: حدُّ المجموع 6MB.

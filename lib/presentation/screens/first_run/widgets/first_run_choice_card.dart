@@ -81,14 +81,16 @@ class FirstRunChoiceCard extends StatelessWidget {
                           color: context.picposText,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: context.picposMuted,
+                      if (subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: context.picposMuted,
+                          ),
                         ),
-                      ),
+                      ],
                       if (_hasMeta) ...[
                         const SizedBox(height: 6),
                         Text(

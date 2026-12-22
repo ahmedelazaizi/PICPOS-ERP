@@ -136,7 +136,8 @@ void main() {
       );
       expect(_inField('first_run_company_name', find.text('أدخل اسم الشركة.')),
           findsOneWidget);
-      expect(find.byKey(const Key('first_run_blocked_hint')), findsOneWidget);
+      // التلميح بجانب «التالي» يكرّر البانر حرفياً فيختفي ما دام البانر معروضاً.
+      expect(find.byKey(const Key('first_run_blocked_hint')), findsNothing);
       // الحقلُ المسؤول مُركَّز.
       final editable = tester.widget<EditableText>(
           _inField('first_run_company_name', find.byType(EditableText)));

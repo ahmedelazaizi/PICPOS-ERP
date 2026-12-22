@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/tr.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../picpos_shell/picpos_surface.dart';
+import 'first_run_contrast.dart';
 
 class FirstRunStepper extends StatelessWidget {
   const FirstRunStepper({
@@ -149,6 +150,8 @@ class _Item extends StatelessWidget {
         : done
             ? AppColors.success
             : context.picposHairline;
+    final onBadge = firstRunOnFill(
+        context, badgeColor, Theme.of(context).colorScheme.onPrimary);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -176,15 +179,13 @@ class _Item extends StatelessWidget {
                   color: badgeColor.withValues(alpha: active || done ? 1 : 0.5),
                 ),
                 child: done && !active
-                    ? Icon(Icons.check, size: 15, color: Theme.of(context).colorScheme.onPrimary)
+                    ? Icon(Icons.check, size: 15, color: onBadge)
                     : Text(
                         '${index + 1}',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: active
-                              ? Theme.of(context).colorScheme.onPrimary
-                              : context.picposMuted,
+                          color: active ? onBadge : context.picposMuted,
                         ),
                       ),
               ),

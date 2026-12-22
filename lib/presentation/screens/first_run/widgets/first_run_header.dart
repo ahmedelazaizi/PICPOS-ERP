@@ -33,13 +33,7 @@ class FirstRunHeader extends StatelessWidget {
           color: context.picposCard,
           child: Row(
             children: [
-              Image.asset(
-                Brand.logoAsset,
-                key: const Key('first_run_logo'),
-                height: 30,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const SizedBox(height: 30),
-              ),
+              _Logo(dark: context.picposIsDark),
               const SizedBox(width: 14),
               Container(width: 1, height: 22, color: context.picposHairline),
               const SizedBox(width: 14),
@@ -52,7 +46,7 @@ class FirstRunHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              Flexible(
+              Expanded(
                 child: Text(
                   firstRunPathTitle(path),
                   key: const Key('first_run_header_path'),
@@ -60,7 +54,7 @@ class FirstRunHeader extends StatelessWidget {
                   style: TextStyle(color: context.picposMuted, fontSize: 13),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 12),
               Text(
                 tr('{p0} من {p1}', {'p0': index + 1, 'p1': total}),
                 key: const Key('first_run_step_counter'),
@@ -93,6 +87,35 @@ class FirstRunHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// الشعارُ بحروفه الكحليّة: في الداكن يُوضَع على لوحٍ أبيضَ مدوَّرٍ صغيرٍ كي لا
+/// تختفي حروفه على الترويسة الداكنة؛ وفي الفاتح يبقى كما هو بلا لوح.
+class _Logo extends StatelessWidget {
+  const _Logo({required this.dark});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = Image.asset(
+      Brand.logoAsset,
+      key: const Key('first_run_logo'),
+      height: 30,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => const SizedBox(height: 30),
+    );
+    if (!dark) return image;
+    return Container(
+      key: const Key('first_run_logo_plate'),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.white, // dark-ok: لوحٌ أبيضُ ثابتٌ خلف شعارٍ كحليِّ الحروف
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: image,
     );
   }
 }

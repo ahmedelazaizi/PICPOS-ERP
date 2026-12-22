@@ -8,6 +8,7 @@ import '../../../../core/i18n/tr.dart';
 import '../../../../domain/models/first_run/first_run_validation.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_controller.dart';
+import '../first_run_issue_fields.dart';
 import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_field.dart';
 
@@ -35,6 +36,11 @@ class _StepUsersLocalState extends ConsumerState<StepUsersLocal> {
         s.adminPassword.length < kFirstRunPasswordMin;
     final mismatch = s.adminPasswordConfirm.isNotEmpty &&
         s.adminPassword != s.adminPasswordConfirm;
+    // نصُّ المساعدة لا يكرّر خطأَ الحقل نفسِه حين يُعرَض عنده (بند تكرار الرسالة).
+    String? scoped(String key) =>
+        FirstRunFieldErrorScope.messageFor(context, Key(key));
+    final fieldHasError = scoped('first_run_admin_password') != null ||
+        scoped('first_run_admin_password_confirm') != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -70,20 +76,22 @@ class _StepUsersLocalState extends ConsumerState<StepUsersLocal> {
           onChanged: (v) =>
               ctl.updateSecrets((x) => x.copyWith(adminPasswordConfirm: v)),
         ),
-        const SizedBox(height: 6),
-        Text(
-          short
-              ? tr('كلمة مرور المسؤول يجب أن تكون 8 أحرف على الأقل.')
-              : mismatch
-                  ? tr('كلمتا المرور غير متطابقتين.')
-                  : tr('8 أحرف على الأقل. لا تُحفظ في ملف المسودة.'),
-          key: const Key('first_run_password_hint'),
-          style: TextStyle(
-            fontSize: 12,
-            color: short || mismatch ? context.picposText : context.picposMuted,
-            fontWeight: short || mismatch ? FontWeight.w800 : FontWeight.w400,
+        if (!fieldHasError) ...[
+          const SizedBox(height: 6),
+          Text(
+            short
+                ? tr('كلمة مرور المسؤول يجب أن تكون 8 أحرف على الأقل.')
+                : mismatch
+                    ? tr('كلمتا المرور غير متطابقتين.')
+                    : tr('8 أحرف على الأقل. لا تُحفظ في ملف المسودة.'),
+            key: const Key('first_run_password_hint'),
+            style: TextStyle(
+              fontSize: 12,
+              color: short || mismatch ? context.picposText : context.picposMuted,
+              fontWeight: short || mismatch ? FontWeight.w800 : FontWeight.w400,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 14),
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
