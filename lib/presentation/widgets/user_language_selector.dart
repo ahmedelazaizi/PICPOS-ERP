@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/locale_provider.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
@@ -60,7 +61,7 @@ class UserLanguageToggle extends ConsumerWidget {
           minimumSize: Size.zero,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
         ),
-        child: Text(label, style: const TextStyle(fontSize: 11)),
+        child: Text(label, style: const TextStyle(fontSize: FontScale.micro)),
       )),
     );
   }

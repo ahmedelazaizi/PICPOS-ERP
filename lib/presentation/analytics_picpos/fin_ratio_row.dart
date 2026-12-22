@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design_system/spacing.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/design_system/typography.dart';
 import '../../core/i18n/tr.dart';
 import '../../domain/analytics/ratio_engine.dart';
@@ -36,7 +37,7 @@ class FinStatusBadge extends StatelessWidget {
           Text(
             finStatusLabel(status),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w700,
               color: color,
             ),
@@ -74,13 +75,13 @@ class _FinancialRatioRowState extends State<FinancialRatioRow> {
     final valueText = finRatioValue(r.value, r.unit);
     final priorText = finRatioValue(widget.prior?.value, r.unit);
     final valueStyle = TextStyle(
-      fontSize: 13,
+      fontSize: FontScale.bodySmall,
       fontWeight: FontWeight.bold,
       color: r.value == null ? context.picposMuted : context.picposText,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final priorStyle = TextStyle(
-      fontSize: 12,
+      fontSize: FontScale.caption,
       color: context.picposMuted,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
@@ -88,7 +89,7 @@ class _FinancialRatioRowState extends State<FinancialRatioRow> {
     final label = Text(
       r.labelText,
       style: TextStyle(
-        fontSize: 13,
+        fontSize: FontScale.bodySmall,
         fontWeight: FontWeight.w600,
         color: context.picposText,
       ),
@@ -115,7 +116,7 @@ class _FinancialRatioRowState extends State<FinancialRatioRow> {
                 builder: (context, c) {
                   final chevron = Icon(
                     _open ? Icons.expand_less : Icons.expand_more,
-                    size: 18,
+                    size: IconScale.action,
                     color: context.picposMuted,
                   );
                   if (c.maxWidth >= 560) {
@@ -182,7 +183,7 @@ class _FinancialRatioRowState extends State<FinancialRatioRow> {
                 children: [
                   Text(
                     tr('المعادلة'),
-                    style: TextStyle(fontSize: 11, color: context.picposMuted),
+                    style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
                   ),
                   const SizedBox(height: 2),
                   // المعادلةُ نصٌّ إنجليزيٌّ من المحرّك — تُعرض يساراً دائماً.
@@ -193,7 +194,7 @@ class _FinancialRatioRowState extends State<FinancialRatioRow> {
                       child: SelectableText(
                         r.formula,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           fontFamily: AppTypography.mono,
                           color: context.picposText,
                         ),
@@ -203,13 +204,13 @@ class _FinancialRatioRowState extends State<FinancialRatioRow> {
                   const SizedBox(height: Spacing.sm),
                   Text(
                     tr('التفسير'),
-                    style: TextStyle(fontSize: 11, color: context.picposMuted),
+                    style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     r.interpretationText,
                     key: ValueKey('ratio-${r.key}-interpretation'),
-                    style: TextStyle(fontSize: 12.5, color: context.picposText),
+                    style: TextStyle(fontSize: FontScale.compat125, color: context.picposText),
                   ),
                 ],
               ),

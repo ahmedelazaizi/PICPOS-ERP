@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/data/providers/financial_figures_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../core/design_system/type_scale.dart';
 import '../../../services/cash_drawer_service.dart';
 import '../../../services/should_open_drawer.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
@@ -261,18 +262,18 @@ class _SalesReturnsPicposScreenState
           height: 36,
           child: TextField(
             controller: _invoiceSearchController,
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: FontScale.caption),
             decoration: InputDecoration(
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 8),
               hintText: tr('البحث برقم الفاتورة...'),
               hintStyle: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: picposReturnsMuted(context),
               ),
               prefixIcon: Icon(
                 PhosphorIconsBold.magnifyingGlass,
-                size: 14,
+                size: IconScale.compact,
                 color: picposReturnsMuted(context),
               ),
               prefixIconConstraints:
@@ -319,7 +320,7 @@ class _SalesReturnsPicposScreenState
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: theme.textTheme.bodyMedium?.color,
                   ),

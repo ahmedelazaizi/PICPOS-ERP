@@ -19,6 +19,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../permission_guard.dart';
@@ -103,10 +104,10 @@ Widget buildCurrencyTileGuarded({
       title:  Text(tr('عملة النظام')),
       subtitle: Text(
         tr('{subtitle} — مقفولة بعد تسجيل حركات مالية.\nالدقة العشرية للعملة جزءٌ من كل مبلغ محفوظ، فتبديلها الآن يعيد تقريب المبالغ القائمة وقد يُخلّ قيوداً متّزنة.', {'subtitle': subtitle}),
-        style: const TextStyle(fontSize: 11.5),
+        style: const TextStyle(fontSize: FontScale.compat115),
       ),
       isThreeLine: true,
-      trailing: const Icon(PhosphorIconsBold.lockSimple, size: 16),
+      trailing: const Icon(PhosphorIconsBold.lockSimple, size: IconScale.small),
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 // `SalesInvoiceItemWithProduct` يجي من `providers.dart` — ملف `projections.dart`
 // نفسه `part of` قاعدة البيانات فمايتستوردش مباشرة.
@@ -122,7 +123,7 @@ class PosInvoiceItemsView extends ConsumerWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: AppColors.success,
-                      fontSize: 18,
+                      fontSize: FontScale.section,
                     ),
                   ),
                 ],

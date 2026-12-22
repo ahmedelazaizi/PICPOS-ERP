@@ -41,7 +41,7 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
         children: [
           Text(
             tr('تم تحديد {p0} فاتورة مسجلة', {'p0': selectedInvoices.length}),
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontScale.title),
           ),
           Row(
             children: [
@@ -59,7 +59,7 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
                     AppToast.show(context, tr('جاري تطوير طباعة الفواتير المجمعة'), type: ToastType.info);
                   }
                 },
-                icon: const Icon(PhosphorIconsBold.printer, size: 18),
+                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.action),
                 label:  Text(tr('طباعة المحددة')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
@@ -151,7 +151,7 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
                         height: 14,
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
-                    : const Icon(PhosphorIconsBold.trash, size: 18),
+                    : const Icon(PhosphorIconsBold.trash, size: IconScale.action),
                 label:  Text(policyLocked ? tr('الحذف مقفل بسياسة الشركة') : tr('حذف المحددة')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.error,

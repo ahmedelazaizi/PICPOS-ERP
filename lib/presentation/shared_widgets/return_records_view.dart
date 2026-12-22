@@ -9,6 +9,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../domain/models/return_draft.dart';
 import '../picpos_shell/picpos_data_table.dart';
@@ -81,7 +82,7 @@ class ReturnRecordsFilterBar extends StatelessWidget {
               hintText: searchHint,
               prefixIcon: const Icon(
                 PhosphorIconsBold.magnifyingGlass,
-                size: 18,
+                size: IconScale.action,
               ),
             ),
           ),
@@ -249,7 +250,7 @@ class ReturnRecordActionBar extends StatelessWidget {
         children: [
           Text(
             '${row.number} · ${returnStatusLabel(row.status)}',
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: FontScale.bodySmall),
           ),
           ...actions,
         ],
@@ -289,7 +290,7 @@ class ReturnRecordField extends StatelessWidget {
           width: 170,
           child: Text(
             label,
-            style: TextStyle(color: context.picposMuted, fontSize: 13),
+            style: TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall),
           ),
         ),
         Expanded(

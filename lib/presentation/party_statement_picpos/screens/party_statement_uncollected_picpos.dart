@@ -86,7 +86,7 @@ Widget _companyLevelNote() => Builder(
   builder: (context) => Text(
     tr('على مستوى الشركة (كل الفروع) — لا يتأثر باختيار الفرع أو الفترة'),
     style: TextStyle(
-      fontSize: 12,
+      fontSize: FontScale.caption,
       fontWeight: FontWeight.w600,
       color: context.picposMuted,
     ),

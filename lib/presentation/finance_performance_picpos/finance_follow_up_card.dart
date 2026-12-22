@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/finance_dashboard_providers.dart';
@@ -96,7 +97,7 @@ class FinanceFollowUpCard extends ConsumerWidget {
                 Text(
                   tr('يحتاج مراجعة'),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w800,
                     color: context.picposText,
                   ),
@@ -132,7 +133,7 @@ class _Row extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: finReadable(context, tint)),
+            Icon(icon, size: IconScale.small, color: finReadable(context, tint)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -143,7 +144,7 @@ class _Row extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: FontScale.compat125,
                           fontWeight: FontWeight.w700,
                           color: context.picposText)),
                   if (sub != null)
@@ -151,7 +152,7 @@ class _Row extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 11, color: context.picposMuted)),
+                            fontSize: FontScale.micro, color: context.picposMuted)),
                 ],
               ),
             ),
@@ -161,7 +162,7 @@ class _Row extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(value,
                     style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: FontScale.compat135,
                         fontWeight: FontWeight.w800,
                         color: context.picposText,
                         fontFeatures: const [FontFeature.tabularFigures()])),

@@ -9,6 +9,7 @@
 // الزياراتِ ثلاثٌ وهي واحدةٌ وثلاثون.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import 'picpos_surface.dart';
 
 /// بطاقةٌ في عمودٍ — سطرُ عنوانٍ وقيمة، ثمّ سطرٌ خافت، ثمّ سطرُ وسمٍ بأيقونة.
@@ -117,7 +118,7 @@ class PicPosStatusBoard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(col.icon, size: 16, color: col.tint),
+                Icon(col.icon, size: IconScale.small, color: col.tint),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
@@ -125,7 +126,7 @@ class PicPosStatusBoard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.w800,
                       color: context.picposText,
                     ),
@@ -134,7 +135,7 @@ class PicPosStatusBoard extends StatelessWidget {
                 Text(
                   '${col.total}',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w800,
                     color: col.tint,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -156,7 +157,7 @@ class PicPosStatusBoard extends StatelessWidget {
                       child: Text(
                         emptyLabel,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: FontScale.compat115,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted,
                         ),
@@ -175,7 +176,7 @@ class PicPosStatusBoard extends StatelessWidget {
                     child: Text(
                       '+${col.total - col.cards.length}',
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w700,
                         color: context.picposBrandInk,
                       ),
@@ -211,7 +212,7 @@ class PicPosStatusBoard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     fontWeight: FontWeight.w800,
                     color: context.picposText,
                   ),
@@ -222,7 +223,7 @@ class PicPosStatusBoard extends StatelessWidget {
                 Text(
                   c.value,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w800,
                     color:
                         hasValue ? context.picposText : context.picposMuted,
@@ -240,7 +241,7 @@ class PicPosStatusBoard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w600,
                   color: context.picposMuted,
                 ),
@@ -254,7 +255,7 @@ class PicPosStatusBoard extends StatelessWidget {
                   if (c.metaIcon != null) ...[
                     Icon(
                       c.metaIcon,
-                      size: 12,
+                      size: IconScale.micro,
                       color: c.metaTint ?? context.picposMuted,
                     ),
                     const SizedBox(width: 6),
@@ -265,7 +266,7 @@ class PicPosStatusBoard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: c.metaTint ?? context.picposMuted,
                       ),

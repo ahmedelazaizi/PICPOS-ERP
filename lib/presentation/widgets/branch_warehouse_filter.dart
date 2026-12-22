@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/manufacturing_providers.dart';
 import '../../data/providers/inventory_providers.dart';
 import '../../data/providers/repository_providers.dart';
@@ -62,7 +63,7 @@ class BranchWarehouseFilterBar extends ConsumerWidget {
                 decoration:  InputDecoration(
                   labelText: tr('المنطقة'),
                   isDense: true,
-                  prefixIcon: const Icon(PhosphorIconsBold.mapPin, size: 16),
+                  prefixIcon: const Icon(PhosphorIconsBold.mapPin, size: IconScale.small),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
                 items: [
@@ -99,7 +100,7 @@ class BranchWarehouseFilterBar extends ConsumerWidget {
                 decoration:  InputDecoration(
                   labelText: tr('الفرع'),
                   isDense: true,
-                  prefixIcon: const Icon(PhosphorIconsBold.buildings, size: 16),
+                  prefixIcon: const Icon(PhosphorIconsBold.buildings, size: IconScale.small),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
                 items: [
@@ -141,7 +142,7 @@ class BranchWarehouseFilterBar extends ConsumerWidget {
                 decoration:  InputDecoration(
                   labelText: tr('المخزن'),
                   isDense: true,
-                  prefixIcon: const Icon(PhosphorIconsBold.warehouse, size: 16),
+                  prefixIcon: const Icon(PhosphorIconsBold.warehouse, size: IconScale.small),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
                 items: [

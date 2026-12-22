@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/logging/diagnostic_logger.dart';
@@ -157,7 +158,7 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
               children: [
                 const CircularProgressIndicator(),
                 const SizedBox(height: 12),
-                Text(tr('جاري التحميل...'), style: const TextStyle(fontSize: 13)),
+                Text(tr('جاري التحميل...'), style: const TextStyle(fontSize: FontScale.bodySmall)),
               ],
             ),
           ),
@@ -187,11 +188,11 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
               },
               icon: const Icon(
                 PhosphorIconsBold.clockCounterClockwise,
-                size: 18,
+                size: IconScale.action,
               ),
               label:  Text(
                 tr('المصروفات السابقة'),
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: FontScale.caption),
               ),
               style: TextButton.styleFrom(foregroundColor: AppColors.info),
             ),
@@ -518,7 +519,7 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
                 ),
                 suffixIcon: _selectedEmployeeName != null
                     ? IconButton(
-                        icon: const Icon(PhosphorIconsBold.x, size: 18),
+                        icon: const Icon(PhosphorIconsBold.x, size: IconScale.action),
                         onPressed: () {
                           controller.clear();
                           setState(() {

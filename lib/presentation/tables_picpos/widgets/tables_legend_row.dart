@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:picpos_erp/core/i18n/tr.dart';
 import '../../../core/design_system/spacing.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/table_status_style.dart';
 import '../../../domain/models/table_status.dart';
 import '../../screens/tables/widgets/table_status_info.dart';
@@ -99,11 +100,11 @@ class TablesLegendRow extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(selected ? Icons.check_circle : icon, size: 18, color: fg),
+              Icon(selected ? Icons.check_circle : icon, size: IconScale.action, color: fg),
               const SizedBox(width: 6),
               Text(label,
                   style: TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w700, color: fg)),
+                      fontSize: FontScale.body, fontWeight: FontWeight.w700, color: fg)),
               const SizedBox(width: 8),
               Container(
                 padding:
@@ -114,7 +115,7 @@ class TablesLegendRow extends StatelessWidget {
                 ),
                 child: Text('$count',
                     style: TextStyle(
-                        fontSize: 14,
+                        fontSize: FontScale.body,
                         fontWeight: FontWeight.w800,
                         color: fill)),
               ),

@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/readable_colors.dart';
@@ -46,7 +47,7 @@ class DashboardPicposScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dashFilter = ref.watch(dashboardFilterProvider);
     final sectionTitle = TextStyle(
-      fontSize: 15,
+      fontSize: FontScale.bodyLarge,
       fontWeight: FontWeight.w700,
       color: Theme.of(context).textTheme.titleLarge?.color,
       letterSpacing: -0.3,
@@ -66,12 +67,12 @@ class DashboardPicposScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(PhosphorIconsBold.calendarBlank,
-                      size: 14, color: _muted(context, page: true)),
+                      size: IconScale.compact, color: _muted(context, page: true)),
                   const SizedBox(width: 6),
                   Text(
                     _dashboardPeriodLabel(dashFilter.from, dashFilter.to),
                     style: TextStyle(
-                        fontSize: 12, color: _muted(context, page: true)),
+                        fontSize: FontScale.caption, color: _muted(context, page: true)),
                   ),
                 ],
               ),
@@ -320,14 +321,14 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(PhosphorIconsBold.calendarBlank,
-                      size: 14,
+                      size: IconScale.compact,
                       color: context.picposIsDark
                           ? readableBrand(context)
                           : AppColors.primary),
                   const SizedBox(width: 6),
                   Text(
                     '${dateFormat.format(_fromDate)} - ${dateFormat.format(_toDate)}',
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                   ),
                 ],
               ),
@@ -361,9 +362,9 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
                     key: const Key('home_branch_dropdown'),
                     value: effectiveBranch,
                     isExpanded: true,
-                    hint: Text(tr('الفرع'), style: const TextStyle(fontSize: 12)),
+                    hint: Text(tr('الفرع'), style: const TextStyle(fontSize: FontScale.caption)),
                     style:
-                        TextStyle(fontSize: 12, color: context.picposText),
+                        TextStyle(fontSize: FontScale.caption, color: context.picposText),
                     items: [
                       DropdownMenuItem<int?>(
                           value: null, child: Text(tr('كل الفروع'))),
@@ -403,7 +404,7 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
           style: TextStyle(
             color: isSelected ? Colors.white : context.picposText,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            fontSize: 12,
+            fontSize: FontScale.caption,
           ),
         ),
       ),

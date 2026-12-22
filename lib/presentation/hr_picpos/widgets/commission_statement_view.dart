@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/hr_employee_file.dart';
@@ -67,10 +68,10 @@ class _CommissionStatementViewState
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(label,
-                  style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                  style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
               Text(value,
                   style: TextStyle(
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       fontWeight: FontWeight.w800,
                       color: color ?? context.picposText,
                       fontFeatures: const [FontFeature.tabularFigures()])),

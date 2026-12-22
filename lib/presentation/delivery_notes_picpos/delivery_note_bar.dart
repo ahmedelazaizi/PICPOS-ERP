@@ -1,4 +1,4 @@
-﻿// الشريطُ السفليُّ الثابت لإذن التسليم — بنمط شريط الفاتورة المعتمد:
+// الشريطُ السفليُّ الثابت لإذن التسليم — بنمط شريط الفاتورة المعتمد:
 // إصدار (F9) **زرٌّ رئيسيٌّ واحد** للإذن الجديد · أو (تأكيد التسليم · إلغاء الإذن)
 // لإذنٍ صادرٍ لم يُسلَّم · رجوع، ومعها
 // «أصناف ضمن الإذن: n من m» وشارةُ «كل الكميات ضمن الحدود» أو «k سطر مخالف»
@@ -69,7 +69,7 @@ class _DeliveryBottomBar extends StatelessWidget {
                           violations == 0
                               ? PhosphorIconsBold.checkCircle
                               : PhosphorIconsBold.warning,
-                          size: 12,
+                          size: IconScale.micro,
                           color: badgeColor,
                         ),
                         const SizedBox(width: 4),
@@ -138,7 +138,7 @@ class _DeliveryBottomBar extends StatelessWidget {
             padding: EdgeInsets.only(top: 2),
             child: Icon(
               PhosphorIconsBold.prohibit,
-              size: 14,
+              size: IconScale.compact,
               color: AppColors.error,
             ),
           ),
@@ -211,7 +211,7 @@ class _DeliveryBottomBar extends StatelessWidget {
     }) => FilledButton.icon(
       key: key,
       onPressed: onPressed,
-      icon: Icon(icon, size: 16),
+      icon: Icon(icon, size: IconScale.small),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -230,7 +230,7 @@ class _DeliveryBottomBar extends StatelessWidget {
               child: Text(
                 'F9',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w700,
                   color: onPrimary.withValues(alpha: .8),
                 ),

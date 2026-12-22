@@ -29,6 +29,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import 'picpos_dialog.dart';
 import 'picpos_surface.dart';
@@ -167,7 +168,7 @@ class _DangerBodyState extends State<_DangerBody> {
         Text(
           widget.message,
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: FontScale.bodySmall,
             fontWeight: FontWeight.w600,
             height: 1.7,
           ),
@@ -253,7 +254,7 @@ class _ImpactList extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: FontScale.caption,
               fontWeight: FontWeight.w800,
               color: tint,
             ),
@@ -267,14 +268,14 @@ class _ImpactList extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Icon(mark, size: 12, color: tint),
+                    child: Icon(mark, size: IconScale.micro, color: tint),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       item,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         height: 1.5,
                         color: context.picposText,
                       ),
@@ -322,7 +323,7 @@ class _MetaTable extends StatelessWidget {
                     child: Text(
                       rows[i].label,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         color: context.picposMuted,
                       ),
                     ),
@@ -330,7 +331,7 @@ class _MetaTable extends StatelessWidget {
                   Text(
                     rows[i].value,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: FontScale.compat125,
                       fontWeight: FontWeight.w800,
                       color: context.picposText,
                     ),
@@ -365,13 +366,13 @@ class _TypedGate extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(PhosphorIconsBold.keyboard, size: 14, color: tone),
+            Icon(PhosphorIconsBold.keyboard, size: IconScale.compact, color: tone),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 tr('اكتب «{word}» للتأكيد', {'word': word}),
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   fontWeight: FontWeight.w700,
                   color: tone,
                 ),

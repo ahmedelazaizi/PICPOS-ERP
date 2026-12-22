@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/auth_providers.dart';
 import '../pos/logic/hold_cart_before_leaving.dart';
 import '../pos/providers/cart_controller.dart';
@@ -299,7 +300,7 @@ class _InactivityWarningBanner extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.timer_outlined, color: Colors.white, size: 20),
+              const Icon(Icons.timer_outlined, color: Colors.white, size: IconScale.medium),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
@@ -307,7 +308,7 @@ class _InactivityWarningBanner extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                    fontSize: FontScale.bodySmall,
                   ),
                 ),
               ),

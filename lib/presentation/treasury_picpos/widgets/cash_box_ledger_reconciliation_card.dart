@@ -10,6 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -33,7 +34,7 @@ class CashBoxLedgerReconciliationCard extends ConsumerWidget {
         leading: Icon(
           hasIssues ? PhosphorIconsBold.warning : PhosphorIconsBold.checkCircle,
           color: hasIssues ? AppColors.warning : AppColors.success,
-          size: 20,
+          size: IconScale.medium,
         ),
         title: Text(tr('الخزائن مقابل دفتر الأستاذ'),
             style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
@@ -42,7 +43,7 @@ class CashBoxLedgerReconciliationCard extends ConsumerWidget {
               ? tr('تعذّرت قراءة الأستاذ')
               : tr('تم فحص {p0} — {p1} فرق{p2}',
                   {'p0': rows.length, 'p1': issues, 'p2': ''}),
-          style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+          style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         children: [for (final c in rows) _row(c)],
       ),
@@ -56,12 +57,12 @@ class CashBoxLedgerReconciliationCard extends ConsumerWidget {
         : '${c.displayName} — ${c.accountCode}';
     return ListTile(
       dense: true,
-      title: Text(title, style: GoogleFonts.cairo(fontSize: 12)),
+      title: Text(title, style: GoogleFonts.cairo(fontSize: FontScale.caption)),
       subtitle: Text(
         tr('الصندوق: {p0} | الأستاذ: {p1} | فرق: {p2}',
             {'p0': f(c.safeBalance), 'p1': f(c.ledgerBalance), 'p2': f(c.difference)}),
         style: GoogleFonts.cairo(
-            fontSize: 11,
+            fontSize: FontScale.micro,
             color: _hasDifference(c) ? AppColors.error : AppColors.success),
       ),
     );

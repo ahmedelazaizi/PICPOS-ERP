@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import 'picpos_surface.dart';
 
@@ -63,7 +64,7 @@ class PicPosDocumentHeader extends StatelessWidget {
                     color: AppColors.primary.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Icon(icon, size: 20, color: AppColors.primary),
+                  child: Icon(icon, size: IconScale.medium, color: AppColors.primary),
                 ),
                 const SizedBox(width: 10),
               ],
@@ -99,7 +100,7 @@ class PicPosDocumentHeader extends StatelessWidget {
                           Text(
                             number!,
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: FontScale.bodyLarge,
                               fontWeight: FontWeight.w700,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -116,7 +117,7 @@ class PicPosDocumentHeader extends StatelessWidget {
                         child: Text(
                           note!,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: context.picposMuted,
                           ),
                         ),
@@ -183,7 +184,7 @@ class _StatusPill extends StatelessWidget {
           Text(
             status.label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w700,
               color: status.tone,
             ),

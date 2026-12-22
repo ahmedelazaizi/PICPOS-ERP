@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/design_system/type_scale.dart';
 import '../touch_keyboard_controller.dart';
 import '../touch_keyboard_key.dart';
 
@@ -49,19 +50,19 @@ class ArabicLayout extends ConsumerWidget {
                 label: '123',
                 onTap: controller.toggleNumeric,
                 flex: 2,
-                fontSize: 16,
+                fontSize: FontScale.title,
               ),
               TouchKeyboardKey(
                 label: 'EN',
                 onTap: controller.cycleAlphaLayout,
                 flex: 2,
-                fontSize: 16,
+                fontSize: FontScale.title,
               ),
               TouchKeyboardKey(
                 label: 'مسافة',
                 onTap: () => controller.pressKey(' '),
                 flex: 6,
-                fontSize: 14,
+                fontSize: FontScale.body,
               ),
               TouchKeyboardKey(
                 icon: Icons.keyboard_return,

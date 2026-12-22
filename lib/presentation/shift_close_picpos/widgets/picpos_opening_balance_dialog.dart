@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -104,7 +105,7 @@ class _PicposOpeningBalanceDialogState
                   children: [
                     const Icon(
                       PhosphorIconsBold.user,
-                      size: 16,
+                      size: IconScale.small,
                       color: AppColors.info,
                     ),
                     const SizedBox(width: 8),
@@ -152,7 +153,7 @@ class _PicposOpeningBalanceDialogState
               const SizedBox(height: 8),
                Text(
                 tr('يمكنك إدخال 0 إذا لم يكن هناك رصيد افتتاحي'),
-                style: TextStyle(fontSize: 11, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
               ),
               const SizedBox(height: 20),
               Row(

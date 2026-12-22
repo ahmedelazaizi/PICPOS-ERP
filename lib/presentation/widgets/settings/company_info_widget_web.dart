@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 
 import '../../../core/design_system/typography.dart';
@@ -168,7 +169,7 @@ class _CompanyInfoWidgetState extends ConsumerState<CompanyInfoWidget> {
         children: [
            Row(
             children: [
-              const Icon(PhosphorIconsBold.image, color: AppColors.primary, size: 18),
+              const Icon(PhosphorIconsBold.image, color: AppColors.primary, size: IconScale.action),
               const SizedBox(width: 8),
               Text(tr('شعار الشركة'), style: AppTypography.h4),
             ],
@@ -224,7 +225,7 @@ class _CompanyInfoWidgetState extends ConsumerState<CompanyInfoWidget> {
                             Text(
                               tr('اضغط لاختيار'),
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: FontScale.caption,
                                 color: context.picposMuted,
                               ),
                             ),
@@ -240,7 +241,7 @@ class _CompanyInfoWidgetState extends ConsumerState<CompanyInfoWidget> {
               onPressed: () => setState(() => _selectedLogo = null),
               icon: const Icon(
                 PhosphorIconsBold.trash,
-                size: 16,
+                size: IconScale.small,
                 color: AppColors.error,
               ),
               label:  Text(
@@ -252,7 +253,7 @@ class _CompanyInfoWidgetState extends ConsumerState<CompanyInfoWidget> {
           const SizedBox(height: 8),
            Text(
             tr('يظهر الشعار على الفواتير والإيصالات'),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
         ],
       ),

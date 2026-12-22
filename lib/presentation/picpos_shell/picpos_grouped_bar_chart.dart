@@ -13,6 +13,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import 'picpos_surface.dart';
 
 /// فئةٌ واحدة: تسميةٌ وقيمتان.
@@ -139,11 +140,11 @@ class _PicPosGroupedBarChartState extends State<PicPosGroupedBarChart> {
             ),
             const SizedBox(width: 6),
             Text(label,
-                style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
             const SizedBox(width: 8),
             Text(widget.format(v),
                 style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w800,
                     color: context.picposText)),
           ],
@@ -172,7 +173,7 @@ class _PicPosGroupedBarChartState extends State<PicPosGroupedBarChart> {
               children: [
                 Text(g.label,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w800,
                         color: context.picposText)),
                 const SizedBox(height: 4),
@@ -222,7 +223,7 @@ class _Painter extends CustomPainter {
   void _label(Canvas canvas, String s, Offset at,
       {required TextAlign align, double maxW = 120}) {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: TextStyle(fontSize: 10.5, color: text)),
+      text: TextSpan(text: s, style: TextStyle(fontSize: FontScale.compat105, color: text)),
       textDirection: TextDirection.ltr,
       textAlign: align,
       maxLines: 1,

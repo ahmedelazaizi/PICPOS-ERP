@@ -1,6 +1,7 @@
 import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 /// يُصدَّر كي تُعلن الشاشاتُ عرضَ عمودٍ بعينه دون أن تستورد الحزمةَ كلُّ
@@ -165,7 +166,7 @@ class AppDataTable extends StatelessWidget {
       style: const TextStyle(
         fontWeight: FontWeight.bold,
         color: AppColors.primaryDark,
-        fontSize: 13,
+        fontSize: FontScale.bodySmall,
       ),
       child: col.label,
     );

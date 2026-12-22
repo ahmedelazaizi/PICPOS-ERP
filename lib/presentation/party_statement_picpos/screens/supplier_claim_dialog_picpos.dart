@@ -197,7 +197,7 @@ class _SupplierClaimDialogState extends ConsumerState<_SupplierClaimDialog> {
                   }),
                   title: Text(
                     _gapLabel(widget.gaps[i]),
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: FontScale.compat125),
                   ),
                 ),
             ],

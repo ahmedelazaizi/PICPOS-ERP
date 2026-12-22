@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -37,7 +38,7 @@ class PermissionBranchSwitcher extends ConsumerWidget {
                 size: 15, color: context.picposBrandInk),
             const SizedBox(width: 6),
             Text(tr('فرع الصلاحيات'),
-                style: TextStyle(fontSize: 11.5, color: context.picposMuted)),
+                style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted)),
             const SizedBox(width: 8),
             PopupMenuButton<int>(
               key: const Key('permissionBranchMenu'),
@@ -59,8 +60,8 @@ class PermissionBranchSwitcher extends ConsumerWidget {
                 Text(selected?.name ?? '—',
                     key: const Key('permissionBranchName'),
                     style: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.w800)),
-                const Icon(Icons.arrow_drop_down, size: 18),
+                        fontSize: FontScale.compat125, fontWeight: FontWeight.w800)),
+                const Icon(Icons.arrow_drop_down, size: IconScale.action),
               ]),
             ),
           ],

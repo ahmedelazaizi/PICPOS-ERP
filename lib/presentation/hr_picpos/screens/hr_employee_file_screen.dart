@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/app_error_handler.dart';
@@ -144,7 +145,7 @@ class _HrEmployeeFileScreenState extends ConsumerState<HrEmployeeFileScreen>
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+              : const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
           label: Text(tr('حفظ')),
         ),
       ],
@@ -165,7 +166,7 @@ class _HrEmployeeFileScreenState extends ConsumerState<HrEmployeeFileScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight: FontWeight.w700,
                       color: context.picposMuted),
                 ),
@@ -192,7 +193,7 @@ class _HrEmployeeFileScreenState extends ConsumerState<HrEmployeeFileScreen>
                 ])
                   Tab(
                     key: Key('ef_tab_$key'),
-                    icon: Icon(icon, size: 18),
+                    icon: Icon(icon, size: IconScale.action),
                     text: label,
                   ),
               ],

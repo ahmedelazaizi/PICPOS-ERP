@@ -30,6 +30,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_error_handler.dart';
@@ -137,7 +138,7 @@ class _PurchaseReturnRecordsPicPosScreenState
           FilledButton.icon(
             key: const Key('return_records_new'),
             onPressed: _openForm,
-            icon: const Icon(PhosphorIconsBold.plus, size: 18),
+            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             label: Text(tr('جديد')),
           ),
         ],

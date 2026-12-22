@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/auth_providers.dart';
@@ -139,7 +140,7 @@ class _WarehouseDevicesBodyState extends ConsumerState<WarehouseDevicesBody> {
         child: FilledButton.icon(
           key: const Key('wd_pair'),
           onPressed: canPair ? _pair : null,
-          icon: const Icon(Icons.qr_code_2, size: 16),
+          icon: const Icon(Icons.qr_code_2, size: IconScale.small),
           label: Text(tr('إقران هاتف مخازن')),
         ),
       ),

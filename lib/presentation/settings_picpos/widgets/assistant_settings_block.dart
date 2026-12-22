@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/assistant_gate.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/assistant_providers.dart';
 import '../../../data/providers/auth_providers.dart' show authProvider;
@@ -128,14 +129,14 @@ class _AssistantSettingsBlockState
             child: Text(
               tr('هذا الجهاز في وضع العميل: إعدادات المساعد تُضبط من المضيف/الخادم.'),
               key: const Key('assistant_client_note'),
-              style: TextStyle(fontSize: 12, color: scheme.error),
+              style: TextStyle(fontSize: FontScale.caption, color: scheme.error),
             ),
           ),
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text(
             tr('المرحلة الأولى: إرشاد فقط — المساعد يشرح أين وكيف، ولا ينفّذ ولا يقرأ بياناتك، ولا يُغني عن مراجعة المحاسب.'),
-            style: TextStyle(fontSize: 12, color: hint),
+            style: TextStyle(fontSize: FontScale.caption, color: hint),
           ),
         ),
         if (_result != null)

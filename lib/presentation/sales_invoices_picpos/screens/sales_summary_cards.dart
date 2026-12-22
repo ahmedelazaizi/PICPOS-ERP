@@ -87,7 +87,7 @@ class _TrendBadge extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w800,
               color: color,
             ),
@@ -105,12 +105,12 @@ class _TrendBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: color),
+          Icon(icon, size: IconScale.micro, color: color),
           const SizedBox(width: 4),
           Text(
             text,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w800,
               color: color,
             ),
@@ -178,14 +178,14 @@ class _SalesKpiTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: muted,
                   ),
                 ),
               ),
               const SizedBox(width: 6),
-              Icon(icon, size: 14, color: muted.withValues(alpha: .55)),
+              Icon(icon, size: IconScale.compact, color: muted.withValues(alpha: .55)),
             ],
           ),
           const SizedBox(height: 3),
@@ -196,7 +196,7 @@ class _SalesKpiTile extends StatelessWidget {
               value,
               maxLines: 1,
               style: TextStyle(
-                fontSize: 21,
+                fontSize: FontScale.emphasisSmall,
                 fontWeight: FontWeight.w800,
                 height: 1.15,
                 letterSpacing: -.4,
@@ -217,7 +217,7 @@ class _SalesKpiTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w600,
                       color: muted,
                     ),
@@ -388,7 +388,7 @@ class _SalesHeroCard extends StatelessWidget {
           ),
           child: const Icon(
             PhosphorIconsBold.shoppingCart,
-            size: 16,
+            size: IconScale.small,
             color: Colors.white,
           ),
         ),
@@ -403,7 +403,7 @@ class _SalesHeroCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.w600,
                   color: Colors.white.withValues(alpha: .72),
                 ),
@@ -431,7 +431,7 @@ class _SalesHeroCard extends StatelessWidget {
                     Text(
                       AppConstants.currencySymbolEn,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w600,
                         color: Colors.white.withValues(alpha: .6),
                       ),
@@ -491,7 +491,7 @@ class _SalesHeroCard extends StatelessWidget {
         child: Text(
           s,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: FontScale.bodyLarge,
             fontWeight: FontWeight.w700,
             color: Colors.white.withValues(alpha: .45),
           ),
@@ -515,7 +515,7 @@ class _SalesHeroCard extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: FontScale.micro,
             fontWeight: FontWeight.w600,
             color: Colors.white.withValues(alpha: .6),
           ),
@@ -527,7 +527,7 @@ class _SalesHeroCard extends StatelessWidget {
             value,
             maxLines: 1,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: FontScale.body,
               fontWeight: weight,
               color: color,
               fontFeatures: const [ui.FontFeature.tabularFigures()],

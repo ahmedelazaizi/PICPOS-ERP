@@ -10,6 +10,7 @@
 // بنفس الشرط، لا بعَلَمٍ منفصلٍ قد ينحرف عنه.
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import 'picpos_surface.dart';
@@ -121,7 +122,7 @@ class PicPosEntityCard extends StatelessWidget {
                 : Text(
                     initials ?? '',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: FontScale.bodyLarge,
                       fontWeight: FontWeight.w800,
                       color: tint,
                     ),
@@ -138,7 +139,7 @@ class PicPosEntityCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: FontScale.bodyLarge,
                     fontWeight: FontWeight.w800,
                     height: 1.35,
                     color: context.picposText,
@@ -152,7 +153,7 @@ class PicPosEntityCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted,
                       ),
@@ -172,7 +173,7 @@ class PicPosEntityCard extends StatelessWidget {
               child: Text(
                 status!,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w800,
                   color: sTint,
                 ),
@@ -218,7 +219,7 @@ class PicPosEntityCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: context.picposMuted,
                         ),
@@ -229,7 +230,7 @@ class PicPosEntityCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: FontScale.bodyLarge,
                           fontWeight: FontWeight.w800,
                           color: stats[i].tint ?? context.picposText,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -273,7 +274,7 @@ class PicPosEntityCard extends StatelessWidget {
                       Text(
                         ch.label,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: ch.tint ?? context.picposMuted,
                         ),
@@ -291,7 +292,7 @@ class PicPosEntityCard extends StatelessWidget {
                 Text(
                   openLabel ?? tr('الملف الكامل'),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: context.picposBrandInk,
                   ),
@@ -384,7 +385,7 @@ class PicPosBlockHeader extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14.5,
+                fontSize: FontScale.compat145,
                 fontWeight: FontWeight.w800,
                 color: context.picposText,
               ),
@@ -399,7 +400,7 @@ class PicPosBlockHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.w600,
                   color: context.picposMuted,
                 ),

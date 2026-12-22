@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/brand.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -160,7 +161,7 @@ class _ClockBlockState extends State<_ClockBlock> {
           time,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 18,
+            fontSize: FontScale.section,
             fontWeight: FontWeight.bold,
             // Tabular figures stop the clock from jittering as digits change.
             fontFeatures: [FontFeature.tabularFigures()],
@@ -172,7 +173,7 @@ class _ClockBlockState extends State<_ClockBlock> {
           // وبولد زي باقي نصوص البيع السريع (طلب ١٠).
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 11,
+            fontSize: FontScale.micro,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -198,13 +199,13 @@ class _InfoChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.white),
+          Icon(icon, size: IconScale.small, color: Colors.white),
           const SizedBox(width: 6),
           Text(
             label,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -240,13 +241,13 @@ class _HeldOrdersButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(PhosphorIconsBold.pauseCircle,
-                  size: 16, color: Colors.white),
+                  size: IconScale.small, color: Colors.white),
               const SizedBox(width: 6),
               Text(
                 tr('فواتير معلقة ({count})', {'count': count}),
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -276,13 +277,13 @@ Widget _switchUserChip({
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(PhosphorIconsBold.user, size: 16, color: Colors.white),
+          const Icon(PhosphorIconsBold.user, size: IconScale.small, color: Colors.white),
           const SizedBox(width: 6),
           Text(
             label,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -290,7 +291,7 @@ Widget _switchUserChip({
           // إشارة إن الشريحة قابلة للضغط — من غيرها بتبان زي باقي شرائح
           // العرض الجامدة جنبها.
           const Icon(PhosphorIconsBold.arrowsLeftRight,
-              size: 12, color: Colors.white70),
+              size: IconScale.micro, color: Colors.white70),
         ],
       ),
     ),
@@ -314,13 +315,13 @@ Widget _closeShiftChip(VoidCallback onPressed) {
       child:  Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(PhosphorIconsBold.signOut, size: 16, color: Colors.white),
+          const Icon(PhosphorIconsBold.signOut, size: IconScale.small, color: Colors.white),
           const SizedBox(width: 6),
           Text(
             tr('إغلاق الوردية'),
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               fontWeight: FontWeight.bold,
             ),
           ),

@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/repository_providers.dart'
     show settingsRepositoryProvider;
@@ -116,7 +117,7 @@ class _CreditLimitPolicyCardState extends ConsumerState<CreditLimitPolicyCard> {
               _describe(value),
               key: Key('credit_policy_${keyPrefix}_desc'),
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: Theme.of(context).hintColor,
               ),
             ),
@@ -137,7 +138,7 @@ class _CreditLimitPolicyCardState extends ConsumerState<CreditLimitPolicyCard> {
           tr(
             'الحد الائتماني يُضبط لكل عميل/مورد (الصفر = بلا حد). هذه السياسة تحدد ما يحدث عند تجاوزه في الفواتير الآجلة.',
           ),
-          style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+          style: TextStyle(fontSize: FontScale.caption, color: Theme.of(context).hintColor),
         ),
         _row(
           tr('سياسة الحد الائتماني للعملاء'),
@@ -156,7 +157,7 @@ class _CreditLimitPolicyCardState extends ConsumerState<CreditLimitPolicyCard> {
             'ملاحظة: التجاوز في وضع «منع» يتطلب صلاحية «تجاوز الحد الائتماني» (override_credit_limit).',
           ),
           key: const Key('credit_policy_override_note'),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700),
         ),
       ],
     );

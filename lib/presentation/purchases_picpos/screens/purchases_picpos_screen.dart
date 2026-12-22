@@ -2,6 +2,7 @@ import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/data/providers/financial_figures_providers.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/widgets/app_shortcuts.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:picpos_erp/presentation/widgets/print_decision_toast.dart';
@@ -227,7 +228,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
             OutlinedButton.icon(
               key: const Key('purchases.whReceipts'),
               onPressed: () => showWhReceiptsInboxDialog(context),
-              icon: const Icon(PhosphorIconsBold.package, size: 16),
+              icon: const Icon(PhosphorIconsBold.package, size: IconScale.small),
               label: Text(tr('استلامات المخازن')),
             ),
             const SizedBox(width: 8),
@@ -238,7 +239,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
                 MaterialPageRoute(builder: (_) => const PurchaseOrdersScreen()),
               );
             },
-            icon: const Icon(PhosphorIconsBold.clipboardText, size: 16),
+            icon: const Icon(PhosphorIconsBold.clipboardText, size: IconScale.small),
             label:  Text(tr('طلبات الشراء')),
           ),
           const SizedBox(width: 8),
@@ -246,7 +247,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
             onPressed: widget.openCreateOnStart
                 ? openPicPosInvoiceForm
                 : _openNewInvoiceFromList,
-            icon: const Icon(PhosphorIconsBold.plus, size: 18),
+            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             label:  Text(tr('فاتورة جديدة')),
           ),
         ],
@@ -364,7 +365,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
         children: [
           Text(
             tr('تم تحديد {p0} فاتورة مسجلة', {'p0': state.selectedInvoices.length}),
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontScale.title),
           ),
           Row(
             children: [
@@ -378,7 +379,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
               const SizedBox(width: 16),
               ElevatedButton.icon(
                 onPressed: () => _batchPrint(state),
-                icon: const Icon(PhosphorIconsBold.printer, size: 18),
+                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.action),
                 label:  Text(tr('طباعة المحددة')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
@@ -410,7 +411,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
                       AppToast.show(context, tr('تم حذف الفواتير المحددة بنجاح'), type: ToastType.success);
                   }
                 },
-                icon: const Icon(PhosphorIconsBold.trash, size: 18),
+                icon: const Icon(PhosphorIconsBold.trash, size: IconScale.action),
                 label:  Text(tr('حذف المحددة')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.error,
@@ -479,14 +480,14 @@ class _PurchaseReturnBadge extends StatelessWidget {
           children: [
             Icon(
               full ? Icons.undo_rounded : Icons.rotate_left_rounded,
-              size: 12,
+              size: IconScale.micro,
               color: color,
             ),
             const SizedBox(width: 3),
             Text(
               full ? tr('مُرتجعة') : tr('مُرتجعة جزئياً'),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),

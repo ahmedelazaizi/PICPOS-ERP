@@ -59,7 +59,7 @@ extension _SettingsPicposAbout on _SettingsPicposScreenState {
               tr('الإصدار {p0} ({p1})', {'p0': AppConstants.appVersion, 'p1': AppConstants.appBuildNumber}),
               style: TextStyle(
                 color: context.picposMuted,
-                fontSize: 12,
+                fontSize: FontScale.caption,
               ),
             ),
             // Vendor block — values from `Brand`. A brand that declares no
@@ -127,7 +127,7 @@ extension _SettingsPicposAbout on _SettingsPicposScreenState {
               const SizedBox(height: 4),
               Text(
                 '© 2026 ${Brand.vendorName}',
-                style: TextStyle(color: context.picposMuted, fontSize: 11),
+                style: TextStyle(color: context.picposMuted, fontSize: FontScale.micro),
               ),
             ],
           ],
@@ -169,7 +169,7 @@ extension _SettingsPicposAbout on _SettingsPicposScreenState {
             isActivated
                 ? tr('لديك صلاحية الوصول لكافة مميزات النظام بدون قيود.')
                 : tr('هذه النسخة محدودة بـ 50 صنف/عميل. قم بالتفعيل لإزالة القيود.'),
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: FontScale.caption),
           ),
           trailing: isActivated
               ? null
@@ -208,7 +208,7 @@ extension _SettingsPicposAbout on _SettingsPicposScreenState {
         ),
         subtitle:  Text(
           tr('تغيير ملف النشاط، نمط التشغيل، الميزات وكلمة مرور المطوّر (محمى بكلمة مرور منفصلة).'),
-          style: const TextStyle(fontSize: 12),
+          style: const TextStyle(fontSize: FontScale.caption),
         ),
         trailing: const Icon(PhosphorIconsBold.caretLeft),
         onTap: () => Navigator.push(
@@ -244,7 +244,7 @@ extension _SettingsPicposAbout on _SettingsPicposScreenState {
         ),
         subtitle:  Text(
           tr('انسخ آخر 200 سطر من سجل التشخيص لإرساله للمدير عند حدوث مشكلة.'),
-          style: const TextStyle(fontSize: 12),
+          style: const TextStyle(fontSize: FontScale.caption),
         ),
         trailing: const Icon(PhosphorIconsBold.copy),
         onTap: () async {
@@ -318,11 +318,11 @@ extension _SettingsPicposAbout on _SettingsPicposScreenState {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.primary),
+          Icon(icon, size: IconScale.compact, color: AppColors.primary),
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
         ],
       ),

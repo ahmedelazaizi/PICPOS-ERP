@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../domain/models/picpos_treasury_view.dart';
 import '../../../core/theme/app_colors.dart';
 import 'treasury_picpos_tokens.dart';
@@ -101,7 +102,7 @@ class TreasuryMetricsPanelPicpos extends ConsumerWidget {
                         localizations.totalTreasuryBalance,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: .72),
-                          fontSize: 11.5,
+                          fontSize: FontScale.compat115,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -173,7 +174,7 @@ class TreasuryHeroAmountPicpos extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 28,
+              fontSize: FontScale.metricLarge,
               height: 1.15,
               letterSpacing: -.5,
               fontWeight: FontWeight.w800,
@@ -186,7 +187,7 @@ class TreasuryHeroAmountPicpos extends StatelessWidget {
           AppConstants.currencySymbolEn,
           style: TextStyle(
             color: Colors.white.withValues(alpha: .6),
-            fontSize: 13,
+            fontSize: FontScale.bodySmall,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -292,7 +293,7 @@ class PicPosTreasurySplitChips extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: labelColor,
                         ),
@@ -305,7 +306,7 @@ class PicPosTreasurySplitChips extends StatelessWidget {
                       Text(
                         s.percentLabel,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w800,
                           color: labelColor,
                         ),
@@ -334,7 +335,7 @@ class PicPosTreasurySplitChips extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: FontScale.title,
                     height: 1.15,
                     fontWeight: FontWeight.w800,
                     color: valueColor,

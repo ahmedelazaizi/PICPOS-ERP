@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -40,7 +41,7 @@ class EfDocumentsTab extends ConsumerWidget {
             FilledButton.icon(
               key: const Key('ef_doc_add'),
               onPressed: () => showEmployeeDocumentDialog(context, ref, id),
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label: Text(tr('إضافة مستند')),
             ),
           ],
@@ -91,7 +92,7 @@ class _DocTile extends ConsumerWidget {
         borderRadius: BorderRadius.circular(11),
       ),
       child: Row(children: [
-        Icon(PhosphorIconsBold.fileText, size: 20, color: context.picposBrandInk),
+        Icon(PhosphorIconsBold.fileText, size: IconScale.medium, color: context.picposBrandInk),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -102,7 +103,7 @@ class _DocTile extends ConsumerWidget {
                     .join(' — '),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: FontScale.compat135,
                     fontWeight: FontWeight.w800,
                     color: context.picposText),
               ),
@@ -111,7 +112,7 @@ class _DocTile extends ConsumerWidget {
                 '${tr('الانتهاء')}: ${hrDate(doc.expiryDate)}'
                 '${doc.filePath == null ? '' : '   ${doc.filePath}'}',
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted),
               ),
             ],
           ),
@@ -121,7 +122,7 @@ class _DocTile extends ConsumerWidget {
           tooltip: tr('تعديل'),
           onPressed: () =>
               showEmployeeDocumentDialog(context, ref, employeeId, doc: doc),
-          icon: const Icon(PhosphorIconsBold.pencilSimple, size: 18),
+          icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.action),
         ),
         IconButton(
           tooltip: tr('حذف'),
@@ -138,7 +139,7 @@ class _DocTile extends ConsumerWidget {
             ref.invalidate(hrExpiringDocsProvider);
           },
           icon: Icon(PhosphorIconsBold.trash,
-              size: 18, color: Theme.of(context).colorScheme.error),
+              size: IconScale.action, color: Theme.of(context).colorScheme.error),
         ),
       ]),
     );

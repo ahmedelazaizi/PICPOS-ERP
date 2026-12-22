@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../data/providers/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -72,7 +73,7 @@ class _PosOpeningBalanceDialogState extends ConsumerState<PosOpeningBalanceDialo
                 ),
                 child: Row(
                   children: [
-                    const Icon(PhosphorIconsBold.user, size: 16, color: AppColors.info),
+                    const Icon(PhosphorIconsBold.user, size: IconScale.small, color: AppColors.info),
                     const SizedBox(width: 8),
                     Text(
                       tr('الكاشير: {p0}', {'p0': widget.userName}),
@@ -87,7 +88,7 @@ class _PosOpeningBalanceDialogState extends ConsumerState<PosOpeningBalanceDialo
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(PhosphorIconsBold.info,
-                        size: 16, color: AppColors.warning),
+                        size: IconScale.small, color: AppColors.warning),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -124,7 +125,7 @@ class _PosOpeningBalanceDialogState extends ConsumerState<PosOpeningBalanceDialo
               const SizedBox(height: 8),
                Text(
                 tr('يمكنك إدخال 0 إذا لم يكن هناك رصيد افتتاحي'),
-                style: TextStyle(fontSize: 11, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
               ),
             ],
           ),

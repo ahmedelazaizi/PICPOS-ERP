@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 
 /// A compact badge that communicates the outbox sync state.
@@ -56,13 +57,13 @@ class SyncStatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: 12),
+          Icon(icon, color: Colors.white, size: IconScale.micro),
           const SizedBox(width: 4),
           Text(
             label,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.bold,
             ),
           ),

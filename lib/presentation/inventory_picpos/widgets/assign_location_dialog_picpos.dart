@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../providers/product_location_labels_provider.dart';
@@ -178,7 +179,7 @@ class _AssignLocationDialogState
                               _primary == l.id && on
                                   ? Icons.star
                                   : Icons.star_border,
-                              size: 20,
+                              size: IconScale.medium,
                               color: _primary == l.id && on
                                   ? AppColors.warning
                                   : null,

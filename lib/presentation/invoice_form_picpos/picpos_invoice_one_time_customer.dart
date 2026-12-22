@@ -96,7 +96,7 @@ class _PicPosCashCustomerFieldState extends State<_PicPosCashCustomerField> {
               ),
               alignment: Alignment.center,
               child: const Icon(PhosphorIconsBold.user,
-                  size: 18, color: Colors.white),
+                  size: IconScale.action, color: Colors.white),
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -109,7 +109,7 @@ class _PicPosCashCustomerFieldState extends State<_PicPosCashCustomerField> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w800, color: muted),
+                        fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: muted),
                   ),
                   TextField(
                     key: const Key('picpos_one_time_name'),
@@ -117,14 +117,14 @@ class _PicPosCashCustomerFieldState extends State<_PicPosCashCustomerField> {
                     maxLines: 1,
                     onChanged: (v) => s.setState(() => s._oneTimeName = v),
                     style: const TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.w800),
+                        fontSize: FontScale.compat135, fontWeight: FontWeight.w800),
                     decoration: InputDecoration(
                       isDense: true,
                       contentPadding: EdgeInsets.zero,
                       border: InputBorder.none,
                       hintText: tr('اكتب اسم العميل (اختياري)'),
                       hintStyle: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: FontScale.compat135,
                           fontWeight: FontWeight.w700,
                           color: muted),
                     ),
@@ -138,7 +138,7 @@ class _PicPosCashCustomerFieldState extends State<_PicPosCashCustomerField> {
               visualDensity: VisualDensity.compact,
               onPressed: s._useRegisteredCustomer,
               icon: Icon(PhosphorIconsBold.magnifyingGlass,
-                  size: 16, color: muted),
+                  size: IconScale.small, color: muted),
             ),
           ],
         ),
@@ -195,7 +195,7 @@ class _PicPosOneTimeCustomerBarState extends State<_PicPosOneTimeCustomerBar> {
               decoration: InputDecoration(
                 isDense: true,
                 labelText: tr('الهاتف (اختياري)'),
-                prefixIcon: const Icon(PhosphorIconsBold.phone, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.phone, size: IconScale.small),
                 border: const OutlineInputBorder(),
               ),
               onChanged: (v) => setState(() => s._oneTimePhone = v),
@@ -206,12 +206,12 @@ class _PicPosOneTimeCustomerBarState extends State<_PicPosOneTimeCustomerBar> {
               key: const Key('picpos_save_permanent_customer'),
               onPressed:
                   canSave ? () => s._saveAsPermanentCustomer(context) : null,
-              icon: const Icon(PhosphorIconsBold.userPlus, size: 16),
+              icon: const Icon(PhosphorIconsBold.userPlus, size: IconScale.small),
               label: Text(tr('حفظ كعميل دائم')),
             ),
           Text(
             tr('يُطبع الاسم على الفاتورة بدل «عميل نقدي»'),
-            style: TextStyle(fontSize: 11, color: _fMuted(context)),
+            style: TextStyle(fontSize: FontScale.micro, color: _fMuted(context)),
           ),
         ],
       ),

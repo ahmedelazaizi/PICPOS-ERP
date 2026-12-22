@@ -145,7 +145,7 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
               children: [
                 Text(
                   tr('مرتجع فاتورة: {p0}', {'p0': invoice.invoiceNumber}),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -153,7 +153,7 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
                    'p0': returnTotalLabel,
                    'p1': AppConstants.currencySymbolAr,
                  }),
-                  style: const TextStyle(fontSize: 15, color: AppColors.warning),
+                  style: const TextStyle(fontSize: FontScale.bodyLarge, color: AppColors.warning),
                 ),
                 const SizedBox(height: 20),
                  Text(tr('هل تريد طباعة فاتورة المرتجع A4؟')),
@@ -377,10 +377,10 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
                         color: Theme.of(context).colorScheme.surfaceContainerLow,
                         child:  Row(
                           children: [
-                            Expanded(flex: 3, child: Text(tr('الصنف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            Expanded(flex: 2, child: Text(tr('الكمية المرتجعة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center)),
-                            Expanded(flex: 2, child: Text(tr('سعر الوحدة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.end)),
-                            Expanded(flex: 2, child: Text(tr('الإجمالي'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.end)),
+                            Expanded(flex: 3, child: Text(tr('الصنف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                            Expanded(flex: 2, child: Text(tr('الكمية المرتجعة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption), textAlign: TextAlign.center)),
+                            Expanded(flex: 2, child: Text(tr('سعر الوحدة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption), textAlign: TextAlign.end)),
+                            Expanded(flex: 2, child: Text(tr('الإجمالي'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption), textAlign: TextAlign.end)),
                           ],
                         ),
                       ),
@@ -398,21 +398,21 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
                               dense: true,
                               title: Row(
                                 children: [
-                                  Expanded(flex: 3, child: Text(name, style: const TextStyle(fontSize: 13))),
+                                  Expanded(flex: 3, child: Text(name, style: const TextStyle(fontSize: FontScale.bodySmall))),
                                   Expanded(flex: 2, child: Text(
                                     '${qty.toStringAsFixed(AppConstants.decimalPlaces)}${unit.isNotEmpty ? ' $unit' : ''}',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(fontSize: 13),
+                                    style: const TextStyle(fontSize: FontScale.bodySmall),
                                   )),
                                   Expanded(flex: 2, child: Text(
                                     cost.toStringAsFixed(AppConstants.decimalPlaces),
                                     textAlign: TextAlign.end,
-                                    style: const TextStyle(fontSize: 13),
+                                    style: const TextStyle(fontSize: FontScale.bodySmall),
                                   )),
                                   Expanded(flex: 2, child: Text(
                                     '${total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr}',
                                     textAlign: TextAlign.end,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.bold),
                                   )),
                                 ],
                               ),
@@ -522,10 +522,10 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
                     color: Theme.of(context).colorScheme.surfaceContainerLow,
                     child:  Row(
                       children: [
-                        Expanded(flex: 3, child: Text(tr('الصنف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Expanded(flex: 2, child: Text(tr('الكمية الأصلية'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Expanded(flex: 2, child: Text(tr('كمية المرتجع'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Expanded(flex: 2, child: Text(tr('سعر الوحدة'), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        Expanded(flex: 3, child: Text(tr('الصنف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        Expanded(flex: 2, child: Text(tr('الكمية الأصلية'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        Expanded(flex: 2, child: Text(tr('كمية المرتجع'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        Expanded(flex: 2, child: Text(tr('سعر الوحدة'), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
                       ],
                     ),
                   ),
@@ -538,8 +538,8 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           child: Row(
                             children: [
-                              Expanded(flex: 3, child: Text(pi.product.name, style: const TextStyle(fontSize: 13))),
-                              Expanded(flex: 2, child: Text(pi.item.quantity.toStringAsFixed(AppConstants.decimalPlaces), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13))),
+                              Expanded(flex: 3, child: Text(pi.product.name, style: const TextStyle(fontSize: FontScale.bodySmall))),
+                              Expanded(flex: 2, child: Text(pi.item.quantity.toStringAsFixed(AppConstants.decimalPlaces), textAlign: TextAlign.center, style: const TextStyle(fontSize: FontScale.bodySmall))),
                               Expanded(
                                 flex: 2,
                                 child: TextField(
@@ -554,7 +554,7 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
                                   enabled: !saving,
                                 ),
                               ),
-                              Expanded(flex: 2, child: Text(pi.item.unitCost.toStringAsFixed(AppConstants.decimalPlaces), textAlign: TextAlign.end, style: const TextStyle(fontSize: 13))),
+                              Expanded(flex: 2, child: Text(pi.item.unitCost.toStringAsFixed(AppConstants.decimalPlaces), textAlign: TextAlign.end, style: const TextStyle(fontSize: FontScale.bodySmall))),
                             ],
                           ),
                         );
@@ -624,7 +624,7 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(PhosphorIconsBold.checkCircle, size: 18),
+                    : const Icon(PhosphorIconsBold.checkCircle, size: IconScale.action),
                 label:  Text(tr('حفظ التعديل'), style: const TextStyle(color: Colors.white)),
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning),
               ),

@@ -1,3 +1,4 @@
+import '../../core/design_system/type_scale.dart';
 import 'picpos_surface.dart';
 import 'package:flutter/material.dart';
 
@@ -53,7 +54,7 @@ class PicPosEmptyState extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: FontScale.body,
                 fontWeight: FontWeight.w600,
                 color: secondary,
               ),
@@ -63,7 +64,7 @@ class PicPosEmptyState extends StatelessWidget {
               Text(
                 hint!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: muted),
+                style: TextStyle(fontSize: FontScale.caption, color: muted),
               ),
             ],
             if (action != null) ...[

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/no_invoice_return_policy.dart';
 import '../../../domain/models/quick_sale_policy.dart';
@@ -65,7 +66,7 @@ class NoInvoiceReturnCapCard extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     color: context.picposText,
                   ),
                 ),

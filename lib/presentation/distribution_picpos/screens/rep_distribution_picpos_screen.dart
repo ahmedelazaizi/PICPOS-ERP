@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -62,22 +63,22 @@ class _RepDistributionPicPosScreenState
           tabs: [
             Tab(
               key: const Key('dm_tab_areas'),
-              icon: const Icon(PhosphorIconsBold.mapTrifold, size: 18),
+              icon: const Icon(PhosphorIconsBold.mapTrifold, size: IconScale.action),
               text: tr('المناطق'),
             ),
             Tab(
               key: const Key('dm_tab_routes'),
-              icon: const Icon(PhosphorIconsBold.path, size: 18),
+              icon: const Icon(PhosphorIconsBold.path, size: IconScale.action),
               text: tr('المسارات'),
             ),
             Tab(
               key: const Key('dm_tab_reps'),
-              icon: const Icon(PhosphorIconsBold.userCircle, size: 18),
+              icon: const Icon(PhosphorIconsBold.userCircle, size: IconScale.action),
               text: tr('المناديب'),
             ),
             Tab(
               key: const Key('dm_tab_targets'),
-              icon: const Icon(PhosphorIconsBold.target, size: 18),
+              icon: const Icon(PhosphorIconsBold.target, size: IconScale.action),
               text: tr('الأهداف والتحصيلات'),
             ),
           ],

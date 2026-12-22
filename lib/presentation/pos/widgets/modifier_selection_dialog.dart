@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -43,13 +44,13 @@ Widget buildItemNoteField({required TextEditingController controller}) {
     actionName: tr('إضافة ملاحظة على الصنف'),
     child: TextField(
       controller: controller,
-      style: const TextStyle(fontSize: 13),
+      style: const TextStyle(fontSize: FontScale.bodySmall),
       textInputAction: TextInputAction.done,
       decoration:  InputDecoration(
         isDense: true,
         prefixIcon: const Icon(
           PhosphorIconsBold.notepad,
-          size: 16,
+          size: IconScale.small,
           color: AppColors.warning,
         ),
         labelText: tr('ملاحظة على الصنف'),
@@ -292,7 +293,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                         color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(PhosphorIconsBold.forkKnife, color: Colors.white, size: 24),
+                      child: const Icon(PhosphorIconsBold.forkKnife, color: Colors.white, size: IconScale.large),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -303,7 +304,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                             widget.productName,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 18,
+                              fontSize: FontScale.section,
                               fontWeight: FontWeight.w900,
                             ),
                             maxLines: 1,
@@ -314,7 +315,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                             tr('اختر الخيارات والإضافات المطلوبة'),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 12,
+                              fontSize: FontScale.caption,
                             ),
                           ),
                         ],
@@ -393,14 +394,14 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                         child: Row(
                           children: [
                             const Icon(PhosphorIconsBold.currencyCircleDollar,
-                                size: 18, color: AppColors.primary),
+                                size: IconScale.action, color: AppColors.primary),
                             const SizedBox(width: 6),
                             Text(
                               tr('إضافات: +{p0} {p1}', {'p0': _totalExtra.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
                               style: const TextStyle(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w900,
-                                fontSize: 14,
+                                fontSize: FontScale.body,
                               ),
                             ),
                           ],
@@ -416,7 +417,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                     // Without additions
                     OutlinedButton.icon(
                       onPressed: () => Navigator.pop(context, _result(const [])),
-                      icon: const Icon(PhosphorIconsBold.minus, size: 16),
+                      icon: const Icon(PhosphorIconsBold.minus, size: IconScale.small),
                       label:  Text(tr('بدون إضافات')),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -428,7 +429,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                       onPressed: _isValid
                           ? () => Navigator.pop(context, _result(_buildResult()))
                           : null,
-                      icon: const Icon(PhosphorIconsBold.check, size: 16),
+                      icon: const Icon(PhosphorIconsBold.check, size: IconScale.small),
                       label:  Text(tr('تأكيد الاختيارات')),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -461,7 +462,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
             color: color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, size: 20, color: color),
+          child: Icon(icon, size: IconScale.medium, color: color),
         ),
         const SizedBox(width: 10),
         Column(
@@ -470,7 +471,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: FontScale.title,
                 fontWeight: FontWeight.w900,
                 color: color,
               ),
@@ -478,7 +479,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
             if (subtitle != null)
               Text(
                 subtitle,
-                style: TextStyle(fontSize: 11, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
               ),
           ],
         ),
@@ -525,7 +526,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                   ),
                   child:  Text(
                     tr('مطلوب *'),
-                    style: const TextStyle(fontSize: 11, color: AppColors.error, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -534,7 +535,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                 isSingle
                     ? tr('اختر واحد')
                     : tr('اختر {p0}-{p1}', {'p0': g.minSelect, 'p1': g.maxSelect > 0 ? g.maxSelect : '∞'}),
-                style: TextStyle(fontSize: 11, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
               ),
             ],
           ),
@@ -591,7 +592,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                           isSelected
                               ? PhosphorIconsBold.checkCircle
                               : PhosphorIconsBold.circle,
-                          size: 18,
+                          size: IconScale.action,
                           color: isSelected ? chipColor : context.picposMuted,
                         ),
                         const SizedBox(width: 8),
@@ -613,7 +614,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                             child: Text(
                               '+${item.extraPrice.toStringAsFixed(0)} ${AppConstants.currencySymbolEn}',
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 color: AppColors.success,
                                 fontWeight: FontWeight.bold,
                               ),

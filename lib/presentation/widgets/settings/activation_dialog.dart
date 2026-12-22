@@ -3,6 +3,7 @@ import 'package:picpos_erp/core/design_system/typography.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_panel_groups.dart';
 import '../../../core/constants/app_constants.dart';
@@ -128,13 +129,13 @@ class _ActivationDialogState extends ConsumerState<ActivationDialog> {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: AppTypography.mono,
-              fontSize: 18,
+              fontSize: FontScale.section,
               letterSpacing: 2.0,
               fontWeight: FontWeight.bold,
             ),
             decoration: InputDecoration(
               hintText: 'PP2-…',
-              hintStyle: TextStyle(color: muted, fontSize: 14),
+              hintStyle: TextStyle(color: muted, fontSize: FontScale.body),
               prefixIcon: const Icon(PhosphorIconsBold.keyhole),
             ),
           ),
@@ -233,13 +234,13 @@ class _ActivationDialogState extends ConsumerState<ActivationDialog> {
             children: [
                Text(
                 tr('للحصول على كود التفعيل، يرجى إرسال رقم تعريف الجهاز الموضح أدناه للمطور.'),
-                style: TextStyle(color: context.picposMuted, fontSize: 13),
+                style: TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall),
               ),
               const SizedBox(height: 20),
               // Machine ID Field
                Text(
                 tr('رقم تعريف الجهاز (Machine ID):'),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption),
               ),
               const SizedBox(height: 8),
               Container(
@@ -259,7 +260,7 @@ class _ActivationDialogState extends ConsumerState<ActivationDialog> {
                         _machineId ?? tr('جاري التحميل...'),
                         style: const TextStyle(
                           fontFamily: AppTypography.mono,
-                          fontSize: 16,
+                          fontSize: FontScale.title,
                           letterSpacing: 1.2,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
@@ -267,7 +268,7 @@ class _ActivationDialogState extends ConsumerState<ActivationDialog> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(PhosphorIconsBold.copy, size: 18),
+                      icon: const Icon(PhosphorIconsBold.copy, size: IconScale.action),
                       onPressed: _machineId == null
                           ? null
                           : () {
@@ -285,7 +286,7 @@ class _ActivationDialogState extends ConsumerState<ActivationDialog> {
               // Key Input Field
                Text(
                 tr('كود التفعيل:'),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption),
               ),
               const SizedBox(height: 8),
               TextField(
@@ -295,7 +296,7 @@ class _ActivationDialogState extends ConsumerState<ActivationDialog> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontFamily: AppTypography.mono,
-                  fontSize: 18,
+                  fontSize: FontScale.section,
                   letterSpacing: 2.0,
                   fontWeight: FontWeight.bold,
                 ),
@@ -303,7 +304,7 @@ class _ActivationDialogState extends ConsumerState<ActivationDialog> {
                   hintText: 'PP2-…',
                   hintStyle: TextStyle(
                     color: Colors.grey.shade400,
-                    fontSize: 14,
+                    fontSize: FontScale.body,
                   ),
                   border: const OutlineInputBorder(),
                   prefixIcon: const Icon(PhosphorIconsBold.keyhole),

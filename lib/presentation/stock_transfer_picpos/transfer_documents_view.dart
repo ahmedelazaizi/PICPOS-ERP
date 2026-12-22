@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/desk_transfer_provider.dart';
 import 'transfer_actions.dart';
 import 'transfer_document_dialog.dart';
@@ -119,7 +120,7 @@ class _TransferDocumentsViewState extends ConsumerState<TransferDocumentsView> {
           ),
         ),
         OutlinedButton.icon(
-          icon: const Icon(Icons.date_range, size: 18),
+          icon: const Icon(Icons.date_range, size: IconScale.action),
           label: Text(_range == null ? tr('كل التواريخ') : '${_day(_range!.start.millisecondsSinceEpoch)} → ${_day(_range!.end.millisecondsSinceEpoch)}'),
           onPressed: () async {
             final r = await showPicposDateRangePicker(

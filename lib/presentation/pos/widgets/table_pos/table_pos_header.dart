@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../providers/cart_controller.dart';
 
@@ -56,7 +57,7 @@ class TablePosHeader extends ConsumerWidget {
                       color: Colors.white.withValues(alpha: 0.08)),
                 ),
                 child: Icon(PhosphorIconsBold.arrowRight,
-                    color: Colors.white.withValues(alpha: 0.7), size: 20),
+                    color: Colors.white.withValues(alpha: 0.7), size: IconScale.medium),
               ),
             ),
           ),
@@ -97,7 +98,7 @@ class TablePosHeader extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.cairo(
-                    fontSize: 18,
+                    fontSize: FontScale.section,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
@@ -123,7 +124,7 @@ class TablePosHeader extends ConsumerWidget {
                     Text(
                       tr('تسجيل طلبات'),
                       style: GoogleFonts.cairo(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: const Color(0xFF10B981),
                         fontWeight: FontWeight.w600,
                       ),
@@ -152,11 +153,11 @@ class TablePosHeader extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(PhosphorIconsBold.shoppingCart,
-                      size: 14, color: AppColors.primary),
+                      size: IconScale.compact, color: AppColors.primary),
                   const SizedBox(width: 6),
                   Text(tr('{itemCount} أصناف', {'itemCount': itemCount}),
                       style: GoogleFonts.cairo(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           color: AppColors.primary,
                           fontWeight: FontWeight.w700)),
                 ],

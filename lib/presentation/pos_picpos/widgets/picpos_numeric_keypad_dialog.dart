@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -243,7 +244,7 @@ class _PicPosNumericKeypadDialogState
             backgroundColor: AppColors.success,
             foregroundColor: Colors.white,
           ),
-          icon: const Icon(PhosphorIconsBold.check, size: 18),
+          icon: const Icon(PhosphorIconsBold.check, size: IconScale.action),
           label:  Text(tr('تأكيد')),
         ),
       ],

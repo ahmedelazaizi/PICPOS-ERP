@@ -75,7 +75,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                 Row(
                   children: [
                     const Icon(PhosphorIconsBold.currencyCircleDollar,
-                        size: 16, color: Color(0xFF7FA6F2)),
+                        size: IconScale.small, color: Color(0xFF7FA6F2)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -83,7 +83,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: FontScale.compat115,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFFB4C0D3),
                         ),
@@ -101,7 +101,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                       child:  Text(
                         tr('مسودة'),
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w800,
                           color: AppColors.warning,
                         ),
@@ -120,7 +120,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                       Text(
                         t.net.toStringAsFixed(AppConstants.decimalPlaces),
                         style: const TextStyle(
-                          fontSize: 38,
+                          fontSize: FontScale.emphasisDisplay,
                           fontWeight: FontWeight.w800,
                           height: 1,
                           letterSpacing: -.5,
@@ -139,7 +139,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                           //    كاذبةٍ لا شيءَ يكشفها على الشاشة.
                           cur?.symbol ?? AppConstants.currencySymbolEn,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: FontScale.bodySmall,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF7FA6F2),
                           ),
@@ -164,7 +164,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: FontScale.compat115,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF9FB6DC),
                       fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -212,13 +212,13 @@ class _PicPosMoneyPanel extends StatelessWidget {
           children: [
             Text(k,
                 style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFFB4C0D3))),
             const SizedBox(width: 6),
             Text(v,
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: c,
                     fontFeatures: const [ui.FontFeature.tabularFigures()])),
@@ -258,7 +258,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                 Text(
                   state.widget.kind.payTitle,
                   style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w800),
+                      fontSize: FontScale.compat125, fontWeight: FontWeight.w800),
                 ),
               ],
             ),
@@ -288,7 +288,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: FontScale.bodyLarge,
                             fontWeight: FontWeight.w800,
                             fontFeatures: [ui.FontFeature.tabularFigures()],
                           ),
@@ -321,7 +321,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                           children: [
                             Text(tr('المتبقي'),
                                 style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: FontScale.micro,
                                     fontWeight: FontWeight.w800,
                                     color: muted)),
                             const SizedBox(height: 2),
@@ -331,7 +331,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: FontScale.bodyLarge,
                                 fontWeight: FontWeight.w800,
                                 color: unpaid
                                     ? AppColors.error
@@ -357,7 +357,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       fontWeight: FontWeight.w800,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
@@ -405,7 +405,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
         children: [
           Text(label,
               style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w800, color: muted)),
+                  fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: muted)),
           const SizedBox(height: 2),
           // DEFECT-049: a fixed field height keeps the intrinsic height equal to
           // the laid-out one on Windows (the totals/payment row is
@@ -454,7 +454,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w800, color: muted)),
+                  fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: muted)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -462,7 +462,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: FontScale.compat125,
                 fontWeight: FontWeight.w800,
                 color: hasTerms ? null : muted,
                 fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -476,14 +476,14 @@ class _PicPosMoneyPanel extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w700,
                     color: muted),
               ),
             ),
           const SizedBox(width: 6),
           // مقفولٌ صراحةً — كحقل رقم الفاتورة في شريط المستند.
-          Icon(PhosphorIconsBold.lockSimple, size: 12, color: muted),
+          Icon(PhosphorIconsBold.lockSimple, size: IconScale.micro, color: muted),
         ],
       ),
     );
@@ -510,14 +510,14 @@ class _PicPosMoneyPanel extends StatelessWidget {
           // يتجاوزانها بـ١٧ بكسل — فيضٌ يرسم شريطاً أصفرَ وأسودَ فوق البطاقة.
           Row(
             children: [
-              Icon(PhosphorIconsBold.notePencil, size: 14, color: muted),
+              Icon(PhosphorIconsBold.notePencil, size: IconScale.compact, color: muted),
               const SizedBox(width: 8),
                Flexible(
                 child: Text(tr('ملاحظات على الفاتورة'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style:
-                        const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                        const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -526,7 +526,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: muted)),
               ),
@@ -546,13 +546,13 @@ class _PicPosMoneyPanel extends StatelessWidget {
               maxLines: null,
               expands: true,
               style: const TextStyle(
-                  fontSize: 11.5, fontWeight: FontWeight.w600),
+                  fontSize: FontScale.compat115, fontWeight: FontWeight.w600),
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 6),
                 hintText: tr('اكتب ملاحظة تخص هذا المستند…'),
-                hintStyle: TextStyle(fontSize: 11.5, color: muted),
+                hintStyle: TextStyle(fontSize: FontScale.compat115, color: muted),
               ),
             ),
           ),
@@ -641,7 +641,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                   child: Text(
                     n.text,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: FontScale.compat115,
                       fontWeight: FontWeight.w600,
                       height: 1.5,
                     ),
@@ -702,10 +702,10 @@ class _PicPosMoneyPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed:
                     busy ? null : () => state._save(printAfterSave: true),
-                icon: const Icon(PhosphorIconsBold.printer, size: 16),
+                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
                 label:  Text(tr('حفظ وطباعة'),
                     style: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        fontSize: FontScale.compat125, fontWeight: FontWeight.w700)),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.primary, width: 1.5),
                   shape: RoundedRectangleBorder(
@@ -725,7 +725,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                   height: 40,
                   child: OutlinedButton.icon(
                     onPressed: busy ? null : state._saveDraft,
-                    icon: const Icon(PhosphorIconsBold.floppyDisk, size: 14),
+                    icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.compact),
                     label:  Text(
                       // ‏«عرض سعر» لا «مسودة»: الاسمُ يقول ما سيحدث فعلاً،
                       // والعرضُ يذهب إلى تبويبه. والفرعُ الآخرُ حُذف مع
@@ -733,7 +733,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                       // `PicPosInvoiceForm` يمنع عودتَه.
                       tr('حفظ كعرض سعر'),
                       style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700),
+                          fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                     ),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: theme.dividerColor),
@@ -752,13 +752,13 @@ class _PicPosMoneyPanel extends StatelessWidget {
                   height: 40,
                   child: OutlinedButton.icon(
                     onPressed: busy ? null : state._previewA4,
-                    icon: const Icon(PhosphorIconsBold.filePdf, size: 14),
+                    icon: const Icon(PhosphorIconsBold.filePdf, size: IconScale.compact),
                     label:  Text(
                       // ‏«معاينة» لا «طباعة»: لا مستندَ بعد، والورقةُ موسومةٌ
                       // «غير محفوظة» وبلا رقم — الرقمُ يُولَّد في معاملة الحفظ.
                       tr('معاينة A4'),
                       style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700),
+                          fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                     ),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: theme.dividerColor),
@@ -777,10 +777,10 @@ class _PicPosMoneyPanel extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: busy ? null : state.widget.onCancel,
                   icon: const Icon(PhosphorIconsBold.xCircle,
-                      size: 14, color: AppColors.error),
+                      size: IconScale.compact, color: AppColors.error),
                   label:  Text(tr('إلغاء'),
                       style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           fontWeight: FontWeight.w700,
                           color: AppColors.error)),
                   style: OutlinedButton.styleFrom(
@@ -822,7 +822,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
               const SizedBox(width: 8),
               Text(label,
                   style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       fontWeight: FontWeight.w800,
                       color: Colors.white)),
               const SizedBox(width: 8),
@@ -835,7 +835,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                 ),
                 child: Text(shortcut,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: Colors.white.withValues(alpha: .7))),
               ),

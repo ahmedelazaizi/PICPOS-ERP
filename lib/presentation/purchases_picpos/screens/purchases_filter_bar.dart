@@ -53,7 +53,7 @@ class _PurFilterPill<T> extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: FontScale.compat115,
               fontWeight: FontWeight.w600,
               color: muted,
             ),
@@ -66,7 +66,7 @@ class _PurFilterPill<T> extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               icon: Icon(PhosphorIconsBold.caretDown, size: 11, color: muted),
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w700,
                 color: theme.textTheme.bodyMedium?.color,
               ),
@@ -135,7 +135,7 @@ class _PurStatusChip extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: FontWeight.w700,
                   color: fg,
                 ),
@@ -145,7 +145,7 @@ class _PurStatusChip extends StatelessWidget {
                 Text(
                   '$count',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     color: fg.withValues(alpha: .6),
                     fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -244,13 +244,13 @@ class PurchasesFilterBar extends ConsumerWidget {
               child: TextField(
                 controller: searchController,
                 focusNode: searchFocusNode,
-                style: const TextStyle(fontSize: 12.5),
+                style: const TextStyle(fontSize: FontScale.compat125),
                 decoration: InputDecoration(
                   // ‏`_applyFilters` يطابق رقمَ الفاتورة **واسمَ المورد**
                   // معاً، فالتلميحُ يذكرهما — والأصلُ كان يذكر الرقمَ وحدَه
                   // فيبدو البحثُ بالاسم كأنه لا يعمل.
                   hintText: tr('بحث برقم الفاتورة أو اسم المورد...'),
-                  hintStyle: TextStyle(fontSize: 12.5, color: muted),
+                  hintStyle: TextStyle(fontSize: FontScale.compat125, color: muted),
                   prefixIcon: Icon(PhosphorIconsBold.magnifyingGlass,
                       size: 15, color: muted),
                   prefixIconConstraints:
@@ -307,7 +307,7 @@ class PurchasesFilterBar extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(PhosphorIconsBold.calendarBlank,
-                          size: 14, color: AppColors.primary),
+                          size: IconScale.compact, color: AppColors.primary),
                       const SizedBox(width: 7),
                       Text(
                         dateRange != null
@@ -315,7 +315,7 @@ class PurchasesFilterBar extends ConsumerWidget {
                                 ' — ${dateRange.end.day}/${dateRange.end.month}'
                             : tr('كل التواريخ'),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           fontWeight: FontWeight.w700,
                           color: theme.textTheme.bodyMedium?.color,
                         ),
@@ -330,7 +330,7 @@ class PurchasesFilterBar extends ConsumerWidget {
                           child: Padding(
                             padding: const EdgeInsets.all(2),
                             child: Icon(PhosphorIconsBold.x,
-                                size: 12, color: muted),
+                                size: IconScale.micro, color: muted),
                           ),
                         ),
                       ],

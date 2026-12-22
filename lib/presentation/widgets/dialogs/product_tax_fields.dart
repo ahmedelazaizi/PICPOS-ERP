@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/tax/product_tax_choice.dart';
@@ -125,18 +126,18 @@ class ProductTaxFields extends StatelessWidget {
                 enabled: rateEnabled,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
                 onChanged: (_) => controller.onRateChanged(),
                 decoration: InputDecoration(
                   labelText: tr('نسبة الضريبة %'),
-                  labelStyle: const TextStyle(fontSize: 12),
+                  labelStyle: const TextStyle(fontSize: FontScale.caption),
                   hintText: controller.customEnabled
                       ? null
                       : tr('النسبة الافتراضية للشركة'),
-                  hintStyle: const TextStyle(fontSize: 11),
+                  hintStyle: const TextStyle(fontSize: FontScale.micro),
                   errorText: controller.rateError,
                   errorMaxLines: 3,
-                  prefixIcon: const Icon(Icons.percent, size: 16),
+                  prefixIcon: const Icon(Icons.percent, size: IconScale.small),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 12,
@@ -171,7 +172,7 @@ class ProductTaxFields extends StatelessWidget {
             value: value,
             onChanged: enabled ? (v) => onChanged(v ?? false) : null,
           ),
-          Text(label, style: const TextStyle(fontSize: 13)),
+          Text(label, style: const TextStyle(fontSize: FontScale.bodySmall)),
         ],
       ),
     );

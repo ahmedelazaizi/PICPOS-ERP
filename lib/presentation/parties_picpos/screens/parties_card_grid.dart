@@ -119,7 +119,7 @@ class PartyCard extends StatelessWidget {
           child: Text(
             party.initials,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: FontScale.title,
               fontWeight: FontWeight.w800,
               color: tint,
             ),
@@ -139,7 +139,7 @@ class PartyCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w800,
                         color: theme.textTheme.bodyLarge?.color,
                       ),
@@ -156,7 +156,7 @@ class PartyCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w600,
                   color: muted,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -175,7 +175,7 @@ class PartyCard extends StatelessWidget {
           child: Text(
             party.typeLabel,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w800,
               color: tint,
             ),
@@ -200,7 +200,7 @@ class PartyCard extends StatelessWidget {
               Text(
                 tr('الرصيد'),
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w700,
                   color: muted,
                 ),
@@ -210,7 +210,7 @@ class PartyCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: FontScale.title,
                   height: 1.25,
                   fontWeight: FontWeight.w800,
                   color: balanceColor,
@@ -224,7 +224,7 @@ class PartyCard extends StatelessWidget {
         Text(
           canSeeFigures ? party.creditLimitLabel : '—',
           style: TextStyle(
-            fontSize: 11,
+            fontSize: FontScale.micro,
             fontWeight: FontWeight.w700,
             color: muted,
           ),
@@ -254,7 +254,7 @@ class PartyCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w800,
                   color: AppColors.error,
                 ),
@@ -285,7 +285,7 @@ class PartyCard extends StatelessWidget {
               label: Text(
                 tr('كشف حساب'),
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.w700,
                   color: theme.textTheme.bodyMedium?.color,
                 ),
@@ -332,9 +332,9 @@ class PartyCard extends StatelessWidget {
                 child: Row(
                   children: [
                     const Icon(PhosphorIconsBold.money,
-                        size: 16, color: AppColors.success),
+                        size: IconScale.small, color: AppColors.success),
                     const SizedBox(width: 8),
-                    Text(tr('سند مالي'), style: const TextStyle(fontSize: 12)),
+                    Text(tr('سند مالي'), style: const TextStyle(fontSize: FontScale.caption)),
                   ],
                 ),
               ),
@@ -343,9 +343,9 @@ class PartyCard extends StatelessWidget {
                 child: Row(
                   children: [
                     const Icon(PhosphorIconsBold.whatsappLogo,
-                        size: 16, color: AppColors.success),
+                        size: IconScale.small, color: AppColors.success),
                     const SizedBox(width: 8),
-                    Text(tr('إرسال واتساب'), style: const TextStyle(fontSize: 12)),
+                    Text(tr('إرسال واتساب'), style: const TextStyle(fontSize: FontScale.caption)),
                   ],
                 ),
               ),
@@ -356,9 +356,9 @@ class PartyCard extends StatelessWidget {
                 child: Row(
                   children: [
                     const Icon(PhosphorIconsBold.trash,
-                        size: 16, color: AppColors.error),
+                        size: IconScale.small, color: AppColors.error),
                     const SizedBox(width: 8),
-                    Text(tr('حذف'), style: const TextStyle(fontSize: 12)),
+                    Text(tr('حذف'), style: const TextStyle(fontSize: FontScale.caption)),
                   ],
                 ),
               ),

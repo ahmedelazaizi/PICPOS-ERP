@@ -35,7 +35,7 @@ class _TouchInputSettings extends ConsumerWidget {
             ),
             subtitle:  Text(
               tr('تظهر لوحة مفاتيح عربية / إنجليزية / رقمية على الشاشة عند لمس أي حقل إدخال في كل شاشات النظام.'),
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: FontScale.caption),
             ),
             value: isOn,
             onChanged: (v) =>
@@ -54,13 +54,13 @@ class _TouchInputSettings extends ConsumerWidget {
                 const Icon(
                   PhosphorIconsBold.info,
                   color: AppColors.info,
-                  size: 16,
+                  size: IconScale.small,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     tr('هذا الإعداد محلي على هذا الجهاز فقط ولا ينتقل للأجهزة الأخرى في المزامنة. التغيير يُفعَّل فوراً بدون إعادة تشغيل.'),
-                    style: const TextStyle(fontSize: 11, color: AppColors.info),
+                    style: const TextStyle(fontSize: FontScale.micro, color: AppColors.info),
                   ),
                 ),
               ],

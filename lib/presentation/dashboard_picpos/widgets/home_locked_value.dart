@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/readable_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -23,7 +24,7 @@ class HomeLockedValue extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(PhosphorIconsBold.lock, size: 14, color: muted),
+          Icon(PhosphorIconsBold.lock, size: IconScale.compact, color: muted),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
@@ -31,7 +32,7 @@ class HomeLockedValue extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w700, color: muted),
+                  fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700, color: muted),
             ),
           ),
         ],

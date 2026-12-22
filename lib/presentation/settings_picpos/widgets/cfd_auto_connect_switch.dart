@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/cfd_service.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -31,11 +32,11 @@ class _CfdAutoConnectSwitchState extends State<CfdAutoConnectSwitch> {
       contentPadding: EdgeInsets.zero,
       title: Text(
         tr('إعادة الاتصال بشاشة العميل تلقائياً عند التشغيل'),
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall),
       ),
       subtitle: Text(
         tr('عند التفعيل يفتح البرنامج منفذ COM أو نافذة المتصفح للشاشة المحفوظة عند كل تشغيل. معطّل افتراضياً.'),
-        style: TextStyle(fontSize: 11, color: context.picposMuted),
+        style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
       ),
       value: _cfd.autoConnectOnStartup,
       activeTrackColor: AppColors.primary,

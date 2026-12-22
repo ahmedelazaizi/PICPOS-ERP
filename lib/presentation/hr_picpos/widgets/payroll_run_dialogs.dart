@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -297,7 +298,7 @@ class _PayrollPayDialogState extends ConsumerState<PayrollPayDialog> {
         ]),
         Text(
           tr('القيد: من حـ/ الرواتب المستحقة إلى حـ/ الخزنة أو البنك.'),
-          style: TextStyle(fontSize: 12, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
         ),
       ],
     );

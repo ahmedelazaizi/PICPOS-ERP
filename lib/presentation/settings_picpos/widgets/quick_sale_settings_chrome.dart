@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/design_system/typography.dart';
 import 'package:flutter/material.dart';
@@ -161,7 +162,7 @@ class QuickSaleSettingRow extends StatelessWidget {
               color: _wash(tint),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 16, color: tint),
+            child: Icon(icon, size: IconScale.small, color: tint),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -176,7 +177,7 @@ class QuickSaleSettingRow extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w700,
                         color: context.picposText,
                       ),
@@ -190,7 +191,7 @@ class QuickSaleSettingRow extends StatelessWidget {
                   Text(
                     sub!,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: FontScale.compat115,
                       fontWeight: FontWeight.w500,
                       height: 1.65,
                       color: context.picposMuted,
@@ -226,7 +227,7 @@ class _KeyBadge extends StatelessWidget {
         child: Text(
           value,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: FontScale.micro,
             fontWeight: FontWeight.w700,
             fontFamily: AppTypography.mono,
             color: context.picposMuted,
@@ -253,7 +254,7 @@ class _PermissionBadge extends StatelessWidget {
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 11,
+          fontSize: FontScale.micro,
           fontWeight: FontWeight.w800,
           color: _violet,
         ),
@@ -305,7 +306,7 @@ class QuickSaleSectionHeader extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: FontScale.bodyLarge,
                     fontWeight: FontWeight.w800,
                     color: context.picposText,
                   ),
@@ -314,7 +315,7 @@ class QuickSaleSectionHeader extends StatelessWidget {
                 Text(
                   hint,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w600,
                     color: context.picposMuted,
                   ),
@@ -379,7 +380,7 @@ class QuickSaleGroupCard extends StatelessWidget {
                     child: Text(
                       label!,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: FontScale.compat135,
                         fontWeight: FontWeight.w800,
                         color: context.picposText,
                       ),
@@ -389,7 +390,7 @@ class QuickSaleGroupCard extends StatelessWidget {
                     Text(
                       note!,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: context.picposMuted,
                       ),
@@ -470,7 +471,7 @@ class QuickSaleNavTile extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: FontScale.compat125,
                       fontWeight: FontWeight.w800,
                       height: 1.35,
                       color: selected ? context.picposText : context.picposText,
@@ -480,7 +481,7 @@ class QuickSaleNavTile extends StatelessWidget {
                   Text(
                     tr('{p0} إعداد', {'p0': _ar(settingCount)}),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w700,
                       color: context.picposMuted,
                     ),

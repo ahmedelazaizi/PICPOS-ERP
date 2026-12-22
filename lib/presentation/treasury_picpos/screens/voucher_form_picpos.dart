@@ -58,6 +58,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/cheque_book_plan.dart';
 import '../../picpos_shell/picpos_content_card.dart';
@@ -836,7 +837,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
                   key: const Key('voucher_add_cheque'),
                   onPressed: () =>
                       setState(() => _cheques.add(VoucherChequeDraft())),
-                  icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                  icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
                   label:  Text(tr('إضافة شيك')),
                 ),
               ],
@@ -866,7 +867,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
                 title:  Text(tr('أودِعه للتحصيل فوراً')),
                 subtitle:  Text(
                   tr('يُنشأ الشيكُ برسم التحصيل ثمّ يُنقَل إلى «أودِع» بقيده'),
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(fontSize: FontScale.micro),
                 ),
               ),
           ],
@@ -923,7 +924,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
             children: [
               Text(tr('شيك {p0}', {'p0': i + 1}),
                   style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w700)),
+                      fontSize: FontScale.micro, fontWeight: FontWeight.w700)),
               const SizedBox(width: 10),
               // حالةٌ تُعرَض ولا تُحرَّر — راجع `chequeStatusLabel`.
               Container(
@@ -935,7 +936,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
                 ),
                 child: Text(widget.kind.chequeStatusLabel,
                     style: TextStyle(
-                        fontSize: 11, color: widget.kind.accent)),
+                        fontSize: FontScale.micro, color: widget.kind.accent)),
               ),
               const Spacer(),
               IconButton(
@@ -946,7 +947,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
                     ? () => setState(() => _cheques.removeAt(i).dispose())
                     : null,
                 icon: const Icon(PhosphorIconsBold.trash,
-                    size: 14, color: AppColors.error),
+                    size: IconScale.compact, color: AppColors.error),
                 constraints:
                     const BoxConstraints(minWidth: 32, minHeight: 32),
                 padding: EdgeInsets.zero,

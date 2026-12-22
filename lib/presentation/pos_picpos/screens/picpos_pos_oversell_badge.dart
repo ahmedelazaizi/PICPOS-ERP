@@ -44,7 +44,7 @@ class _OversellBadge extends ConsumerWidget {
               children: [
                 const Icon(
                   PhosphorIconsBold.warningDiamond,
-                  size: 12,
+                  size: IconScale.micro,
                   color: AppColors.warning,
                 ),
                 const SizedBox(width: 4),

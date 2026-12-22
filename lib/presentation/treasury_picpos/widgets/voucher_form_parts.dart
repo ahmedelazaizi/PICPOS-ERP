@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -62,13 +63,13 @@ class VoucherDocHeader extends StatelessWidget {
         Icon(icon, size: 22, color: accent),
         Text(title,
             style: TextStyle(
-                fontSize: 20,
+                fontSize: FontScale.metric,
                 fontWeight: FontWeight.w800,
                 color: context.picposText)),
         Text(numberText,
             key: const Key('voucher_header_number'),
             style: TextStyle(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: FontWeight.w700,
                 color: context.picposMuted)),
         _chip(context, tr('مسودة'), AppColors.warning,
@@ -91,7 +92,7 @@ class VoucherDocHeader extends StatelessWidget {
         ),
         child: Text(text,
             style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+                fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: color)),
       );
 }
 
@@ -215,7 +216,7 @@ class _AccountPickerDialogState extends State<_AccountPickerDialog> {
                                 : a.partyId != null
                                     ? PhosphorIconsBold.user
                                     : PhosphorIconsBold.fileText,
-                            size: 16,
+                            size: IconScale.small,
                           ),
                           title: Text('${a.code} · ${trData(a.name)}',
                               maxLines: 1, overflow: TextOverflow.ellipsis),

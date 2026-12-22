@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -135,7 +136,7 @@ class _WhReceiptsInboxDialogState extends ConsumerState<WhReceiptsInboxDialog> {
                 onPressed: _busyGid == null ? () => _convert(gid) : null,
                 icon: busy
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(PhosphorIconsBold.receipt, size: 16),
+                    : const Icon(PhosphorIconsBold.receipt, size: IconScale.small),
                 label: Text(tr('تحويل لفاتورة')),
               ),
             ],
@@ -143,7 +144,7 @@ class _WhReceiptsInboxDialogState extends ConsumerState<WhReceiptsInboxDialog> {
           const SizedBox(height: 4),
           Text(
             tr('المخزن {p0} · أرسله {p1}', {'p0': '${r['warehouse'] ?? ''}', 'p1': '${r['createdBy']}'}),
-            style: TextStyle(color: muted, fontSize: 12),
+            style: TextStyle(color: muted, fontSize: FontScale.caption),
           ),
           const SizedBox(height: 8),
           for (final l in lines)
@@ -160,7 +161,7 @@ class _WhReceiptsInboxDialogState extends ConsumerState<WhReceiptsInboxDialog> {
                   const SizedBox(width: 8),
                   Text(
                     l['condition'] == 'damaged' ? tr('تالف — لا يدخل المخزون') : tr('سليم'),
-                    style: TextStyle(color: l['condition'] == 'damaged' ? AppColors.error : muted, fontSize: 12),
+                    style: TextStyle(color: l['condition'] == 'damaged' ? AppColors.error : muted, fontSize: FontScale.caption),
                   ),
                 ],
               ),

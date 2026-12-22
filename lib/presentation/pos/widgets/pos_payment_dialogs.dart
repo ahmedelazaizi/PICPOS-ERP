@@ -163,7 +163,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                   children: [
                      Text(
                       tr('المطلوب'),
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
+                      style: const TextStyle(color: Colors.white, fontSize: FontScale.title),
                     ),
                     Text(
                       '${widget.totalAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
@@ -182,7 +182,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
               if (widget.initialMethod != 'multiple') ...[
                  Text(
                   tr('طريقة الدفع:'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body),
                 ),
                 const SizedBox(height: 10),
                 // No permitted method at all: say so instead of showing an
@@ -199,7 +199,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     child:  Row(
                       children: [
                         const Icon(PhosphorIconsBold.lockKey,
-                            color: AppColors.error, size: 18),
+                            color: AppColors.error, size: IconScale.action),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -247,9 +247,9 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     filled: true,
                     fillColor: AppColors.success.withValues(alpha: 0.05),
                     helperText: tr('يتم احتسابه تلقائياً عند تعديل الخانات الأخرى'),
-                    helperStyle: TextStyle(fontSize: 11, color: context.picposMuted),
+                    helperStyle: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
                   ),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
                   onChanged: (_) => _recalculate(changedField: 'cash'),
                 ),
                 const SizedBox(height: 12),
@@ -264,7 +264,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     filled: true,
                     fillColor: AppColors.info.withValues(alpha: 0.05),
                   ),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
                   autofocus: true,
                   onChanged: (_) => _recalculate(changedField: 'card'),
                 ),
@@ -280,7 +280,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     filled: true,
                     fillColor: const Color(0xFF7E57C2).withValues(alpha: 0.05),
                   ),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
                   onChanged: (_) => _recalculate(changedField: 'click'),
                 ),
                 const SizedBox(height: 16),
@@ -294,7 +294,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                        Text(tr('إجمالي المدفوع:')),
                       Text(
                         '${paidTotal.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title),
                       ),
                     ],
                   ),
@@ -314,7 +314,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                          Text(tr('الباقي للعميل (فكة):'), style: const TextStyle(fontWeight: FontWeight.bold)),
                         Text(
                           '${changeDue.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.success),
+                          style: const TextStyle(fontSize: FontScale.metric, fontWeight: FontWeight.bold, color: AppColors.success),
                         ),
                       ],
                     ),
@@ -335,7 +335,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                          Text(tr('المتبقي للدفع:'), style: const TextStyle(color: AppColors.error)),
                         Text(
                           '${remaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
-                          style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: 18),
+                          style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: FontScale.section),
                         ),
                       ],
                     ),
@@ -437,7 +437,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: isSelected ? Colors.white : color),
+          Icon(icon, size: IconScale.small, color: isSelected ? Colors.white : color),
           const SizedBox(width: 6),
           Text(label),
         ],
@@ -564,12 +564,12 @@ class _WeightInputDialogState extends State<_WeightInputDialog> {
                     children: [
                        Text(
                         tr('الوزن من الميزان'),
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: FontScale.caption),
                       ),
                       Text(
                         tr('{p0} كجم', {'p0': _liveWeight.toStringAsFixed(3)}),
                         style: const TextStyle(
-                          fontSize: 32,
+                          fontSize: FontScale.display,
                           fontWeight: FontWeight.bold,
                           color: AppColors.success,
                         ),
@@ -577,7 +577,7 @@ class _WeightInputDialogState extends State<_WeightInputDialog> {
                       Text(
                         '${(_liveWeight * widget.pricePerUnit).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: FontScale.title,
                           color: context.picposMuted,
                         ),
                       ),
@@ -588,7 +588,7 @@ class _WeightInputDialogState extends State<_WeightInputDialog> {
             ),
             const SizedBox(height: 16),
             const Divider(),
-             Text(tr('أو أدخل الوزن يدوياً:'), style: const TextStyle(fontSize: 12)),
+             Text(tr('أو أدخل الوزن يدوياً:'), style: const TextStyle(fontSize: FontScale.caption)),
             const SizedBox(height: 8),
           ],
 

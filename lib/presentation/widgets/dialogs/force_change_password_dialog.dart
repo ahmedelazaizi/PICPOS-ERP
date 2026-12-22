@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/auth/password_policy.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
@@ -135,12 +136,12 @@ class _ForceChangePasswordDialogState extends ConsumerState<ForceChangePasswordD
                   ),
                   child: Row(
                     children: [
-                      const Icon(PhosphorIconsBold.warning, color: AppColors.error, size: 20),
+                      const Icon(PhosphorIconsBold.warning, color: AppColors.error, size: IconScale.medium),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(color: AppColors.error, fontSize: 13),
+                          style: const TextStyle(color: AppColors.error, fontSize: FontScale.bodySmall),
                         ),
                       ),
                     ],

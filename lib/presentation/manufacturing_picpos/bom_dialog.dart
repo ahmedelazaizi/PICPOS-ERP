@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
@@ -139,7 +140,7 @@ class _BomEditorDialogState extends ConsumerState<BomEditorDialog> {
           TextField(controller: _pieceWeight, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('وزن القطعة بالجرام (اختياري)'))),
           if (widget.bomId != null)
             Row(key: const ValueKey('bom-auto-deplete'), children: [
-              Icon(_autoDeplete ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.circle, size: 18),
+              Icon(_autoDeplete ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.circle, size: IconScale.action),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(_autoDeplete

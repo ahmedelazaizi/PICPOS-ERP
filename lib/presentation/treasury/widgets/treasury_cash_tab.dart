@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/utils/friendly_error.dart';
 import '../../../domain/repositories/treasury_repository.dart';
 import 'treasury_safe_card.dart';
@@ -49,7 +50,7 @@ class _TreasuryCashTabState extends State<TreasuryCashTab> {
               Text(
                 AppLocalizations.of(context)!.cashSafes,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: FontScale.section,
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).textTheme.titleLarge?.color,
                 ),

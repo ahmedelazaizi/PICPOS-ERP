@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/guest_order_requests_provider.dart';
@@ -39,14 +40,14 @@ class GuestRequestsBanner extends ConsumerWidget {
             child: Row(
               children: [
                 const Icon(PhosphorIconsBold.bellRinging,
-                    color: AppColors.warning, size: 18),
+                    color: AppColors.warning, size: IconScale.action),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     tr('{p0} طلبُ ضيفٍ ينتظر الاعتماد ({p1})', {'p0': pending.length, 'p1': pending.map((r) => r.tableName).toSet().join(tr('، '))}),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 12.5,
+                      fontSize: FontScale.compat125,
                     ),
                   ),
                 ),
@@ -54,10 +55,10 @@ class GuestRequestsBanner extends ConsumerWidget {
                     style: const TextStyle(
                       color: AppColors.warning,
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                     )),
                 const Icon(PhosphorIconsBold.caretLeft,
-                    color: AppColors.warning, size: 14),
+                    color: AppColors.warning, size: IconScale.compact),
               ],
             ),
           ),
@@ -150,7 +151,7 @@ class _RequestTileState extends ConsumerState<_RequestTile> {
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                 ),
               ),
             ),
@@ -158,7 +159,7 @@ class _RequestTileState extends ConsumerState<_RequestTile> {
             Text(
               '${r.at.hour.toString().padLeft(2, '0')}:'
               '${r.at.minute.toString().padLeft(2, '0')}',
-              style: TextStyle(color: context.picposMuted, fontSize: 11),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.micro),
             ),
           ],
         ),
@@ -170,7 +171,7 @@ class _RequestTileState extends ConsumerState<_RequestTile> {
               '• ${widget.names[line.productId] ?? 'صنف #${line.productId}'}'
               ' × ${line.quantity.toStringAsFixed(line.quantity % 1 == 0 ? 0 : 2)}'
               '${line.note == null ? '' : ' — ${line.note}'}',
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: FontScale.compat125),
             ),
           ),
         const SizedBox(height: 8),

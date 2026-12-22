@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/theme/readable_colors.dart';
@@ -175,7 +176,7 @@ class _GettingStartedChecklistState
                         color: context.picposIsDark
                             ? readableBrand(context)
                             : AppColors.primary,
-                        size: 20),
+                        size: IconScale.medium),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -184,11 +185,11 @@ class _GettingStartedChecklistState
                       children: [
                          Text(tr('ابدأ مع النظام'),
                             style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.bold)),
+                                fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 2),
                         Text(tr('{doneCount} من {totalCount} مهام مكتملة', {'doneCount': doneCount, 'totalCount': totalCount}),
                             style: TextStyle(
-                                color: context.picposMuted, fontSize: 12)),
+                                color: context.picposMuted, fontSize: FontScale.caption)),
                       ],
                     ),
                   ),
@@ -208,7 +209,7 @@ class _GettingStartedChecklistState
                         Text(
                           '${(progress * 100).toInt()}%',
                           style: const TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.bold),
+                              fontSize: FontScale.micro, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -216,7 +217,7 @@ class _GettingStartedChecklistState
                   const SizedBox(width: 8),
                   IconButton(
                     onPressed: _dismiss,
-                    icon: const Icon(PhosphorIconsBold.x, size: 16),
+                    icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                     tooltip: tr('إخفاء'),
                     style: IconButton.styleFrom(
                       foregroundColor: context.picposMuted,
@@ -281,11 +282,11 @@ class _GettingStartedChecklistState
                   ? Icon(Icons.check_rounded,
                       color: readableOn(context, AppColors.success,
                           on: circleBg),
-                      size: 16)
+                      size: IconScale.small)
                   : Icon(item.icon,
                       color: readableOn(
                           context, context.picposMuted, on: circleBg),
-                      size: 14),
+                      size: IconScale.compact),
             ),
             const SizedBox(width: 12),
             // Title & subtitle
@@ -296,7 +297,7 @@ class _GettingStartedChecklistState
                   Text(
                     item.title,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.w600,
                       decoration:
                           item.isDone ? TextDecoration.lineThrough : null,
@@ -306,7 +307,7 @@ class _GettingStartedChecklistState
                   Text(
                     item.subtitle,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       color: mutedInk,
                     ),
                   ),
@@ -317,7 +318,7 @@ class _GettingStartedChecklistState
             if (!item.isDone)
               Icon(
                 PhosphorIconsBold.arrowLeft,
-                size: 14,
+                size: IconScale.compact,
                 color: readableOn(context, AppColors.primary)
                     .withValues(alpha: 0.75),
               ),

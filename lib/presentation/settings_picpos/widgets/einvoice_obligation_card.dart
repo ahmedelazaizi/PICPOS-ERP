@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/einvoice_obligation_gate.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/einvoice_obligation_provider.dart';
 import '../../../data/providers/inventory_providers.dart'
@@ -141,7 +142,7 @@ class _EInvoiceObligationCardState
                 labelText: tr('تاريخ الخطاب'),
                 hintText: 'yyyy-MM-dd',
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.calendar_today, size: 18),
+                  icon: const Icon(Icons.calendar_today, size: IconScale.action),
                   onPressed: isClient ? null : _pickDate,
                 ),
               ),
@@ -158,13 +159,13 @@ class _EInvoiceObligationCardState
           Text(
             tr('هذه الحالة تُسجَّل للتوثيق فقط، ولا تفعّل الإرسال ولا تُثبت الامتثال الضريبي. تفعيل الربط الإلكتروني خطوة منفصلة (وحدة الفوترة) وتُنفَّذ بقرار مدير النظام المخوَّل.'),
             key: const Key('einvoice_obligation_disclaimer'),
-            style: TextStyle(fontSize: 12, color: hint),
+            style: TextStyle(fontSize: FontScale.caption, color: hint),
           ),
           if (isClient)
             Text(
               tr('يُضبط هذا الحقل من الجهاز الرئيسي فقط'),
               key: const Key('einvoice_obligation_client_reason'),
-              style: TextStyle(fontSize: 12, color: hint),
+              style: TextStyle(fontSize: FontScale.caption, color: hint),
             )
           else
             Align(
@@ -180,7 +181,7 @@ class _EInvoiceObligationCardState
               _message!,
               key: const Key('einvoice_obligation_message'),
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: _error ? Theme.of(context).colorScheme.error : hint,
               ),
             ),

@@ -11,11 +11,11 @@ extension SalesInvoiceActionsExt on _SalesInvoicesPicposScreenState {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 11, color: context.picposMuted)),
+        Text(label, style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600),
         ),
       ],
     );

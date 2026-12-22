@@ -1,4 +1,4 @@
-﻿// واجهةُ إذن (سند) التسليم للمندوبين — PicPos (ص7 من الـPDF)، على دورة حياة
+// واجهةُ إذن (سند) التسليم للمندوبين — PicPos (ص7 من الـPDF)، على دورة حياة
 // schema_201_spec_v2 §2.
 //
 // ═══ ما تفعله ═══
@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/navigation/dirty_screens_registry.dart';
 import '../../core/theme/app_colors.dart';
@@ -732,7 +733,7 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: color),
+          Icon(icon, size: IconScale.small, color: color),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

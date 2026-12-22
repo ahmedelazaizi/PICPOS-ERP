@@ -18,6 +18,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../widgets/notifications/notification_bell.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -211,7 +212,7 @@ class _TabState extends State<_Tab> {
             children: [
               Icon(
                 widget.tab.icon,
-                size: 14,
+                size: IconScale.compact,
                 color: active ? AppColors.primary : idleInk,
               ),
               const SizedBox(width: 6),
@@ -221,7 +222,7 @@ class _TabState extends State<_Tab> {
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: active ? AppColors.primary : idleInk,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                   ),

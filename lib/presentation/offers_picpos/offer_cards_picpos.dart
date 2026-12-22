@@ -101,7 +101,7 @@ class OfferCardActionsMenu extends ConsumerWidget {
           value: 'edit',
           child: Row(
             children: [
-              const Icon(PhosphorIconsBold.pencil, size: 18, color: AppColors.info),
+              const Icon(PhosphorIconsBold.pencil, size: IconScale.action, color: AppColors.info),
               const SizedBox(width: 8),
               Text(tr('تعديل')),
             ],
@@ -113,7 +113,7 @@ class OfferCardActionsMenu extends ConsumerWidget {
             children: [
               Icon(
                 offerIsActive ? PhosphorIconsBold.pause : PhosphorIconsBold.play,
-                size: 18,
+                size: IconScale.action,
                 color: AppColors.warning,
               ),
               const SizedBox(width: 8),
@@ -125,7 +125,7 @@ class OfferCardActionsMenu extends ConsumerWidget {
           value: 'print_barcode',
           child: Row(
             children: [
-              const Icon(PhosphorIconsBold.barcode, size: 18, color: AppColors.primary),
+              const Icon(PhosphorIconsBold.barcode, size: IconScale.action, color: AppColors.primary),
               const SizedBox(width: 8),
               Text(tr('طباعة باركود')),
             ],
@@ -135,7 +135,7 @@ class OfferCardActionsMenu extends ConsumerWidget {
           value: 'delete',
           child: Row(
             children: [
-              const Icon(PhosphorIconsBold.trash, size: 18, color: AppColors.error),
+              const Icon(PhosphorIconsBold.trash, size: IconScale.action, color: AppColors.error),
               const SizedBox(width: 8),
               Text(tr('حذف')),
             ],
@@ -210,7 +210,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                               offer.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                                fontSize: FontScale.title,
                               ),
                             ),
                           ),
@@ -229,7 +229,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                             child: Text(
                               offerTypeLabel(offer.offerType),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 fontWeight: FontWeight.bold,
                                 color: offerTypeColor(offer.offerType),
                               ),
@@ -250,7 +250,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                         child: Text(
                           statusText,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: statusColor,
                             fontWeight: FontWeight.w500,
                           ),
@@ -297,7 +297,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 18,
+                      fontSize: FontScale.section,
                       color: AppColors.warning,
                     ),
                   ),
@@ -312,7 +312,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                 children: [
                   Icon(
                     PhosphorIconsBold.calendar,
-                    size: 14,
+                    size: IconScale.compact,
                     color: context.picposMuted,
                   ),
                   const SizedBox(width: 4),
@@ -322,7 +322,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         color: context.picposMuted,
                       ),
                     ),
@@ -347,14 +347,14 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                         children: [
                           Icon(
                             PhosphorIconsBold.package,
-                            size: 14,
+                            size: IconScale.compact,
                             color: context.picposMuted,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             tr('{p0} أصناف في العرض', {'p0': items.length}),
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: FontScale.caption,
                               color: context.picposMuted,
                             ),
                           ),
@@ -391,7 +391,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                                             product?.name ??
                                                 tr('صنف #{p0}', {'p0': item.productId}),
                                             style: const TextStyle(
-                                              fontSize: 12,
+                                              fontSize: FontScale.caption,
                                             ),
                                             overflow: TextOverflow.ellipsis,
                                           ),
@@ -399,7 +399,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                                         Text(
                                           '×${item.quantity.toStringAsFixed(0)}',
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: FontScale.micro,
                                             color: context.picposMuted,
                                           ),
                                         ),
@@ -415,7 +415,7 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                         Text(
                           tr('+{p0} أصناف أخرى', {'p0': items.length - 3}),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: context.picposMuted,
                           ),
                         ),

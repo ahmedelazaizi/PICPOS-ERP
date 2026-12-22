@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../services/lan_tls/lan_tls_manager.dart';
 import '../../../services/network_service.dart';
@@ -51,14 +52,14 @@ class _LanTransportSectionState extends State<LanTransportSection> {
         ),
         if (!legacy && _fingerprint != null) ...[
           const SizedBox(height: 4),
-          Text(tr('بصمة شهادة الخادم (SHA-256)'), style: const TextStyle(fontSize: 11)),
-          SelectableText(_fingerprint!, style: const TextStyle(fontSize: 11, fontFamily: 'monospace')),
+          Text(tr('بصمة شهادة الخادم (SHA-256)'), style: const TextStyle(fontSize: FontScale.micro)),
+          SelectableText(_fingerprint!, style: const TextStyle(fontSize: FontScale.micro, fontFamily: 'monospace')),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               key: const Key('lan_transport.copy_fingerprint'),
-              icon: const Icon(Icons.copy, size: 14),
-              label: Text(tr('نسخ البصمة'), style: const TextStyle(fontSize: 11)),
+              icon: const Icon(Icons.copy, size: IconScale.compact),
+              label: Text(tr('نسخ البصمة'), style: const TextStyle(fontSize: FontScale.micro)),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: _fingerprint!));
                 if (context.mounted) AppToast.show(context, tr('تم نسخ البصمة'));
@@ -80,7 +81,7 @@ class _LanTransportSectionState extends State<LanTransportSection> {
         ),
         if (!legacy)
           TextButton.icon(
-            icon: const Icon(Icons.autorenew, size: 16),
+            icon: const Icon(Icons.autorenew, size: IconScale.small),
             label: Text(tr('تدوير الشهادة (يتطلب إعادة إقران كل الأجهزة)')),
             onPressed: () async {
               await _ns.lanTransport.manager.rotate();

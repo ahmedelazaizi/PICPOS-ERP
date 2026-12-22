@@ -5,6 +5,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/widgets/app_shortcuts.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -203,13 +204,13 @@ class _ProductsPicposScreenState extends ConsumerState<ProductsPicposScreen> {
               ref.read(productsControllerProvider.notifier).setSearchQuery(v),
           decoration:  InputDecoration(
             hintText: tr('البحث عن صنف...'),
-            prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+            prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
           ),
         ),
         toolbar: PicPosToolbar(children: [
           OutlinedButton.icon(
             onPressed: _pickCategory,
-            icon: const Icon(PhosphorIconsBold.squaresFour, size: 18),
+            icon: const Icon(PhosphorIconsBold.squaresFour, size: IconScale.action),
             label: Text(categoryLabel),
           ),
           PermissionGuard(
@@ -218,7 +219,7 @@ class _ProductsPicposScreenState extends ConsumerState<ProductsPicposScreen> {
             actionName: tr('تصدير الأصناف'),
             child: OutlinedButton.icon(
               onPressed: _exportProducts,
-              icon: const Icon(PhosphorIconsBold.fileArrowUp, size: 18),
+              icon: const Icon(PhosphorIconsBold.fileArrowUp, size: IconScale.action),
               label:  Text(tr('تصدير')),
             ),
           ),
@@ -228,14 +229,14 @@ class _ProductsPicposScreenState extends ConsumerState<ProductsPicposScreen> {
             actionName: tr('استيراد أصناف'),
             child: OutlinedButton.icon(
               onPressed: _importProducts,
-              icon: const Icon(PhosphorIconsBold.fileArrowDown, size: 18),
+              icon: const Icon(PhosphorIconsBold.fileArrowDown, size: IconScale.action),
               label:  Text(tr('استيراد')),
             ),
           ),
           OutlinedButton.icon(
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const UnitsManagementScreen())),
-            icon: const Icon(PhosphorIconsBold.ruler, size: 18),
+            icon: const Icon(PhosphorIconsBold.ruler, size: IconScale.action),
             label:  Text(tr('وحدات القياس')),
           ),
           PermissionGuard(
@@ -244,7 +245,7 @@ class _ProductsPicposScreenState extends ConsumerState<ProductsPicposScreen> {
             actionName: tr('إضافة صنف جديد'),
             child: ElevatedButton.icon(
               onPressed: _addProduct,
-              icon: const Icon(PhosphorIconsBold.plus, size: 18),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
               label:  Text(tr('إضافة صنف')),
             ),
           ),

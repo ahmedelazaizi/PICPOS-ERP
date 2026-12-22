@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/theme/readable_colors.dart';
 
@@ -95,7 +96,7 @@ class AppKpiCard extends StatelessWidget {
               color: iconBg,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: iconFg, size: 20),
+            child: Icon(icon, color: iconFg, size: IconScale.medium),
           ),
           const SizedBox(width: 10),
           // Content
@@ -114,7 +115,7 @@ class AppKpiCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: labelColor,
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -142,7 +143,7 @@ class AppKpiCard extends StatelessWidget {
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: subtitleColor, fontSize: 11, height: 1.15),
+                    style: TextStyle(color: subtitleColor, fontSize: FontScale.micro, height: 1.15),
                   ),
                 ],
               ],
@@ -219,7 +220,7 @@ class _TrendChip extends StatelessWidget {
           const SizedBox(width: 2),
           Text(
             '${trend.abs().toStringAsFixed(1)}%',
-            style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+            style: TextStyle(color: color, fontSize: FontScale.micro, fontWeight: FontWeight.w700),
           ),
         ],
       ),

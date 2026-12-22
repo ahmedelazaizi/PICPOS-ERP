@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/mirror_branch_context_provider.dart';
@@ -108,19 +109,19 @@ class _MirrorStatusStripState extends ConsumerState<MirrorStatusStrip> {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: tone),
+            Icon(icon, size: IconScale.small, color: tone),
             const SizedBox(width: 6),
             Text(
               label,
               key: const ValueKey('mirrorLinkLabel'),
               style: TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w700, color: tone),
+                  fontSize: FontScale.caption, fontWeight: FontWeight.w700, color: tone),
             ),
             IconButton(
               key: const ValueKey('mirrorCheckNow'),
               tooltip: tr('تحقق من الاتصال الآن'),
               visualDensity: VisualDensity.compact,
-              iconSize: 16,
+              iconSize: IconScale.small,
               onPressed: _checking ? null : _checkNow,
               icon: _checking
                   ? const SizedBox(
@@ -156,7 +157,7 @@ class MirrorBranchSelector extends ConsumerWidget {
             tr('لا فروع مسندة لحسابك'),
             key: const ValueKey('mirrorNoBranches'),
             style: const TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w700,
                 color: AppColors.error),
           );
@@ -166,7 +167,7 @@ class MirrorBranchSelector extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(tr('الفرع الحالي'),
-                style: TextStyle(fontSize: 11, color: muted)),
+                style: TextStyle(fontSize: FontScale.micro, color: muted)),
             const SizedBox(width: 8),
             PopupMenuButton<int>(
               key: const ValueKey('mirrorBranchSelector'),
@@ -193,10 +194,10 @@ class MirrorBranchSelector extends ConsumerWidget {
                     current?.name ?? '—',
                     key: const ValueKey('mirrorCurrentBranchName'),
                     style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w800),
+                        fontSize: FontScale.bodySmall, fontWeight: FontWeight.w800),
                   ),
                   if (branches.length > 1)
-                    const Icon(PhosphorIconsBold.caretDown, size: 14),
+                    const Icon(PhosphorIconsBold.caretDown, size: IconScale.compact),
                 ],
               ),
             ),

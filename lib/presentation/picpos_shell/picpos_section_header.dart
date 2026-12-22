@@ -1,3 +1,4 @@
+import '../../core/design_system/type_scale.dart';
 import 'picpos_surface.dart';
 import 'package:flutter/material.dart';
 
@@ -48,7 +49,7 @@ class PicPosSectionHeader extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: FontScale.bodyLarge,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -57,7 +58,7 @@ class PicPosSectionHeader extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: context.picposMuted,
                       ),
                     ),

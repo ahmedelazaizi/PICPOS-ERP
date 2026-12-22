@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design_system/spacing.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../data/providers/financial_analytics_provider.dart';
 import '../../domain/analytics/ratio_engine.dart';
@@ -42,7 +43,7 @@ class FinancialIndicatorsBody extends StatelessWidget {
         hint: tr('المؤشرات تُحتسب من القيود المرحَّلة فقط. رحِّل قيوداً أو وسِّع الفترة الزمنية.'),
         action: OutlinedButton.icon(
           onPressed: onChangePeriod,
-          icon: const Icon(Icons.date_range, size: 18),
+          icon: const Icon(Icons.date_range, size: IconScale.action),
           label: Text(tr('تغيير الفترة')),
         ),
       );
@@ -88,12 +89,12 @@ class FinancialIndicatorsBody extends StatelessWidget {
           Row(
             key: const ValueKey('budget-unavailable-note'),
             children: [
-              Icon(Icons.info_outline, size: 14, color: context.picposMuted),
+              Icon(Icons.info_outline, size: IconScale.compact, color: context.picposMuted),
               const SizedBox(width: Spacing.xs),
               Expanded(
                 child: Text(
                   tr('الموازنة غير متاحة عند تقييد العرض على فرع بعينه لأن الموازنات على مستوى الشركة'),
-                  style: TextStyle(fontSize: 11.5, color: context.picposMuted),
+                  style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted),
                 ),
               ),
             ],

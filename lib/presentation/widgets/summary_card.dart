@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/theme/readable_colors.dart';
 
@@ -44,7 +45,7 @@ class SummaryCard extends StatelessWidget {
               color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: readableOn(context, color), size: 24),
+            child: Icon(icon, color: readableOn(context, color), size: IconScale.large),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -54,14 +55,14 @@ class SummaryCard extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: context.picposMuted,
                   ),
                 ),
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: FontScale.section,
                     fontWeight: FontWeight.bold,
                     color: readableOn(context, color),
                   ),
@@ -111,7 +112,7 @@ class SummaryCardCompact extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 18),
+          Icon(icon, color: color, size: IconScale.action),
           const SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,14 +121,14 @@ class SummaryCardCompact extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   color: color.withValues(alpha: 0.7),
                 ),
               ),
               Text(
                 value,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: FontScale.body,
                   fontWeight: FontWeight.bold,
                   color: color,
                 ),

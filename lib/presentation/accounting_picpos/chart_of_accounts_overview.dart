@@ -18,6 +18,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/models/account_facts.dart';
@@ -152,7 +153,7 @@ class AccountOverviewPanel extends StatelessWidget {
                   account.code,
                   key: const Key('coa_overview_code'),
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: FontScale.bodySmall,
                     fontWeight: FontWeight.w800,
                     color: typeColor,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -269,7 +270,7 @@ class _Badge extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.w700,
                 color: tone,
               ),
@@ -294,10 +295,10 @@ class _Breadcrumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = context.picposMuted;
-    final style = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: muted);
+    final style = TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w600, color: muted);
     // ⚠️ `chevron_right` تنعكس وحدَها في RTL (`matchTextDirection`) فتشير
     //    دائماً نحو نهاية السطر — أي نحو الابن.
-    final sep = Icon(Icons.chevron_right, size: 14, color: muted);
+    final sep = Icon(Icons.chevron_right, size: IconScale.compact, color: muted);
 
     return Wrap(
       key: const Key('coa_overview_breadcrumb'),
@@ -418,7 +419,7 @@ class _BalanceTiles extends StatelessWidget {
           Text(
             tr('تعذّر تحميل الرصيد والحركات.'),
             key: const Key('coa_insight_error'),
-            style: TextStyle(fontSize: 12, color: AppColors.statusError(context)),
+            style: TextStyle(fontSize: FontScale.caption, color: AppColors.statusError(context)),
           ),
         ],
       ],
@@ -454,7 +455,7 @@ class _BlockTitle extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: FontScale.compat145,
                     fontWeight: FontWeight.w800,
                     color: context.picposText,
                   ),
@@ -465,7 +466,7 @@ class _BlockTitle extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: FontScale.compat115,
                       fontWeight: FontWeight.w600,
                       color: context.picposMuted,
                     ),
@@ -510,7 +511,7 @@ class _MovementsBlock extends StatelessWidget {
               : tr('لا حركات مرحّلة على هذا الحساب في السنة الماليّة.'),
           key: const Key('coa_movements_empty'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: muted),
+          style: TextStyle(fontSize: FontScale.caption, color: muted),
         ),
       );
     } else {
@@ -536,7 +537,7 @@ class _MovementsBlock extends StatelessWidget {
           trailing: TextButton.icon(
             key: const Key('coa_open_ledger'),
             onPressed: onOpenLedger,
-            icon: const Icon(PhosphorIconsBold.book, size: 14),
+            icon: const Icon(PhosphorIconsBold.book, size: IconScale.compact),
             label: Text(tr('عرض في دفتر الأستاذ')),
           ),
         ),
@@ -568,12 +569,12 @@ class _MovementRow extends StatelessWidget {
     final m = movement;
     final style = _header
         ? TextStyle(
-            fontSize: 11.5,
+            fontSize: FontScale.compat115,
             fontWeight: FontWeight.w800,
             color: context.picposMuted,
           )
         : TextStyle(
-            fontSize: 12.5,
+            fontSize: FontScale.compat125,
             fontWeight: FontWeight.w700,
             color: context.picposText,
             fontFeatures: const [FontFeature.tabularFigures()],

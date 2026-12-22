@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/readable_colors.dart';
@@ -139,12 +140,12 @@ class _InfoStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
-          Icon(PhosphorIconsBold.info, size: 14, color: readableLabel(context)),
+          Icon(PhosphorIconsBold.info, size: IconScale.compact, color: readableLabel(context)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               tr('أرقام الفترة من القيود المرحّلة، وأرصدة النقدية والذمم لحظية.'),
-              style: TextStyle(fontSize: 11.5, color: readableLabel(context)),
+              style: TextStyle(fontSize: FontScale.compat115, color: readableLabel(context)),
             ),
           ),
         ],

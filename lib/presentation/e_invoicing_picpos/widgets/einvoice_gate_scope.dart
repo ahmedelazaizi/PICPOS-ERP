@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/einvoice_gate.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/e_invoicing_providers.dart'
     show eInvoiceGateProvider;
@@ -99,7 +100,7 @@ class _GateOffNotice extends StatelessWidget {
                 Text(
                   tr('يفعّلها مدير النظام من الإعدادات ‹ الفوترة الإلكترونية: التفعيل.'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: hint, fontSize: 12),
+                  style: TextStyle(color: hint, fontSize: FontScale.caption),
                 ),
               ],
             ),

@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../touch_keyboard_controller.dart';
 import '../touch_keyboard_key.dart';
 
@@ -55,7 +56,7 @@ class NumericLayout extends ConsumerWidget {
                   label: AppConstants.currencySymbolAr,
                   onTap: () =>
                       controller.pressCurrency(AppConstants.currencySymbolAr),
-                  fontSize: 16,
+                  fontSize: FontScale.title,
                 ),
               ],
             ),
@@ -79,7 +80,7 @@ class NumericLayout extends ConsumerWidget {
                 TouchKeyboardKey(
                   label: 'أ ب ج',
                   onTap: controller.toggleNumeric,
-                  fontSize: 14,
+                  fontSize: FontScale.body,
                 ),
                 digit('0'),
                 TouchKeyboardKey(

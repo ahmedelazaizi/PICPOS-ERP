@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/app_error_handler.dart';
@@ -58,15 +59,15 @@ class _HrOrganizationPicPosScreenState
           tabs: [
             Tab(
                 key: const Key('hr_org_tab_departments'),
-                icon: const Icon(PhosphorIconsBold.buildings, size: 18),
+                icon: const Icon(PhosphorIconsBold.buildings, size: IconScale.action),
                 text: tr('الأقسام')),
             Tab(
                 key: const Key('hr_org_tab_titles'),
-                icon: const Icon(PhosphorIconsBold.briefcase, size: 18),
+                icon: const Icon(PhosphorIconsBold.briefcase, size: IconScale.action),
                 text: tr('المسميات الوظيفية')),
             Tab(
                 key: const Key('hr_org_tab_chart'),
-                icon: const Icon(PhosphorIconsBold.treeStructure, size: 18),
+                icon: const Icon(PhosphorIconsBold.treeStructure, size: IconScale.action),
                 text: tr('الهيكل التنظيمي')),
           ],
         ),
@@ -130,20 +131,20 @@ class _OrgRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(children: [
-        Icon(icon, size: 18, color: context.picposBrandInk),
+        Icon(icon, size: IconScale.action, color: context.picposBrandInk),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: FontScale.compat135,
                     fontWeight: FontWeight.w800,
                     color: context.picposText)),
             if (subtitle.isNotEmpty)
               Text(subtitle,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: context.picposMuted)),
+                  style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted)),
           ]),
         ),
         if (!active) ...[
@@ -157,12 +158,12 @@ class _OrgRow extends StatelessWidget {
         IconButton(
             tooltip: tr('تعديل'),
             onPressed: onEdit,
-            icon: const Icon(PhosphorIconsBold.pencilSimple, size: 18)),
+            icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.action)),
         IconButton(
             tooltip: tr('حذف'),
             onPressed: onDelete,
             icon: Icon(PhosphorIconsBold.trash,
-                size: 18,
+                size: IconScale.action,
                 color: onDelete == null
                     ? null
                     : Theme.of(context).colorScheme.error)),
@@ -193,7 +194,7 @@ class _DepartmentsTab extends ConsumerWidget {
               onPressed: canManage
                   ? () => _departmentDialog(context, ref, departments, people)
                   : null,
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label: Text(tr('قسم جديد')),
             ),
           ],
@@ -338,7 +339,7 @@ class _TitlesTab extends ConsumerWidget {
               onPressed: canManage
                   ? () => _titleDialog(context, ref, departments)
                   : null,
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label: Text(tr('مسمى جديد')),
             ),
           ],
@@ -510,7 +511,7 @@ class _OrgNode extends StatelessWidget {
                     node.reports.isEmpty
                         ? PhosphorIconsBold.user
                         : PhosphorIconsBold.usersThree,
-                    size: 16,
+                    size: IconScale.small,
                     color: context.picposBrandInk),
                 const SizedBox(width: 8),
                 Expanded(
@@ -522,7 +523,7 @@ class _OrgNode extends StatelessWidget {
                     ].join(' · '),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w700,
                         color: context.picposText),
                   ),

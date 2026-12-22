@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import '../widgets/compact_date_picker.dart';
@@ -137,13 +138,13 @@ class AdvancedFilterBar extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (opt.icon != null) ...[
-                          Icon(opt.icon, size: 14, color: isSelected ? Colors.white : context.picposMuted),
+                          Icon(opt.icon, size: IconScale.compact, color: isSelected ? Colors.white : context.picposMuted),
                           const SizedBox(width: 4),
                         ],
                         Text(
                           opt.label,
                           style: GoogleFonts.cairo(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                           ),
                         ),
@@ -172,11 +173,11 @@ class AdvancedFilterBar extends StatelessWidget {
       onChanged: onSearchChanged,
       decoration: InputDecoration(
         hintText: searchHint,
-        hintStyle: GoogleFonts.cairo(fontSize: 12, color: context.picposMuted),
-        prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16, color: AppColors.primary),
+        hintStyle: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposMuted),
+        prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small, color: AppColors.primary),
         suffixIcon: searchQuery.isNotEmpty
             ? IconButton(
-                icon: const Icon(PhosphorIconsBold.x, size: 14),
+                icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                 onPressed: () => onSearchChanged(''),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -199,7 +200,7 @@ class AdvancedFilterBar extends StatelessWidget {
           borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
       ),
-      style: GoogleFonts.cairo(fontSize: 12),
+      style: GoogleFonts.cairo(fontSize: FontScale.caption),
     );
   }
 
@@ -226,12 +227,12 @@ class AdvancedFilterBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(PhosphorIconsBold.calendar, size: 14, color: AppColors.primary),
+            const Icon(PhosphorIconsBold.calendar, size: IconScale.compact, color: AppColors.primary),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 '${_fmt.format(dateFrom)} — ${_fmt.format(dateTo)}',
-                style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600),
+                style: GoogleFonts.cairo(fontSize: FontScale.micro, fontWeight: FontWeight.w600),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

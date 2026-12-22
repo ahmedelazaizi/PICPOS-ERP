@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/trial/trial_limits.dart';
 import '../../core/trial/trial_state.dart';
@@ -89,7 +90,7 @@ class _TrialUsageBannerState extends ConsumerState<TrialUsageBanner> {
         textAlign: TextAlign.center,
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 12,
+          fontSize: FontScale.caption,
           fontWeight: FontWeight.w600,
         ),
       ),

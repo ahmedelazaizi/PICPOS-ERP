@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/shimmer_loading.dart';
 
@@ -54,12 +55,12 @@ Widget buildOffersPicPosCreateButton({required VoidCallback onPressed}) {
     onGranted: onPressed,
     child: ElevatedButton.icon(
       onPressed: onPressed,
-      icon: const Icon(PhosphorIconsBold.plus, size: 16),
+      icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
       label:  Text(tr('إضافة عرض')),
       style: ElevatedButton.styleFrom(
         minimumSize: const Size(0, 36),
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(fontSize: FontScale.compat125, fontWeight: FontWeight.w800),
       ),
     ),
   );
@@ -191,10 +192,10 @@ class _OffersPicPosScreenState extends ConsumerState<OffersPicPosScreen>
                 isDense: true,
                 hintText: tr('بحث في العروض...'),
                 prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass,
-                    size: 16),
+                    size: IconScale.small),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(PhosphorIconsBold.x, size: 14),
+                        icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                         onPressed: () =>
                             setState(() => _searchController.clear()),
                       )
@@ -248,10 +249,10 @@ class _OffersPicPosScreenState extends ConsumerState<OffersPicPosScreen>
                     _showActiveOnly
                         ? PhosphorIconsBold.checkCircle
                         : PhosphorIconsBold.circle,
-                    size: 16,
+                    size: IconScale.small,
                   ),
                   labelStyle: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700),
+                      fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                 ),
                 // ⚠️ لا `Spacer` هنا: `PicPosToolbar` هو `Wrap` لا `Row`،
                 //    و`Spacer` ودجتُ بياناتِ أبٍ لـ`Flex` وحدَه — فيرمي
@@ -260,7 +261,7 @@ class _OffersPicPosScreenState extends ConsumerState<OffersPicPosScreen>
                 Text(
                   tr('المعروض: {p0} من {p1}', {'p0': offers.length, 'p1': all.length}),
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted,
                   ),

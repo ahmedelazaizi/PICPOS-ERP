@@ -1,4 +1,5 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import '../../core/design_system/type_scale.dart';
 import 'stranded_outbox_banner.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
@@ -103,19 +104,19 @@ class _SyncManagementDialogState extends ConsumerState<SyncManagementDialog> {
                  TabBar(
                   tabs: [
                     Tab(
-                      icon: const Icon(PhosphorIconsBold.cloudArrowUp, size: 14),
+                      icon: const Icon(PhosphorIconsBold.cloudArrowUp, size: IconScale.compact),
                       text: tr('الصادر'),
                     ),
                     Tab(
-                      icon: const Icon(PhosphorIconsBold.warning, size: 14),
+                      icon: const Icon(PhosphorIconsBold.warning, size: IconScale.compact),
                       text: tr('التعارضات'),
                     ),
                     Tab(
-                      icon: const Icon(PhosphorIconsBold.cloudArrowDown, size: 14),
+                      icon: const Icon(PhosphorIconsBold.cloudArrowDown, size: IconScale.compact),
                       text: tr('مزامنة واردة'),
                     ),
                   ],
-                  labelStyle: const TextStyle(fontSize: 12),
+                  labelStyle: const TextStyle(fontSize: FontScale.caption),
                 ),
                 const SizedBox(height: 4),
                 // Tab views
@@ -156,11 +157,11 @@ class _SyncManagementDialogState extends ConsumerState<SyncManagementDialog> {
   Widget _buildStat(String label, String value, Color color) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        Text(label, style: const TextStyle(fontSize: FontScale.caption, color: Colors.grey)),
         Text(
           value,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: FontScale.section,
             fontWeight: FontWeight.bold,
             color: color,
           ),
@@ -250,7 +251,7 @@ class _OutboxTab extends ConsumerWidget {
                           backgroundColor: AppColors.error,
                           foregroundColor: Colors.white,
                         ),
-                        icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 16),
+                        icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.small),
                         label:  Text(tr('إعادة محاولة الكل')),
                         onPressed: () async {
                           final count = await syncRepo.retryAllDeadLetterItems();
@@ -301,7 +302,7 @@ class _OutboxTab extends ConsumerWidget {
         child: Icon(
           _mapTableIcon(item.targetTable),
           color: statusColor,
-          size: 20,
+          size: IconScale.medium,
         ),
       ),
       title: Row(
@@ -321,7 +322,7 @@ class _OutboxTab extends ConsumerWidget {
               ),
               child: Text(
                 category,
-                style: TextStyle(fontSize: 11, color: readableOn(context, statusColor), fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: FontScale.micro, color: readableOn(context, statusColor), fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(width: 4),
@@ -336,7 +337,7 @@ class _OutboxTab extends ConsumerWidget {
               ),
               child:  Text(
                 tr('فشل نهائي'),
-                style: const TextStyle(fontSize: 11, color: AppColors.error, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error, fontWeight: FontWeight.bold),
               ),
             ),
         ],
@@ -352,7 +353,7 @@ class _OutboxTab extends ConsumerWidget {
               tr('خطأ: {p0}', {'p0': item.lastError!.replaceAll('DEAD_LETTER: ', '')}),
               style: TextStyle(
                 color: isDeadLetter ? AppColors.error : AppColors.warning,
-                fontSize: 11,
+                fontSize: FontScale.micro,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -498,12 +499,12 @@ class _ConflictsTab extends StatelessWidget {
                 child: Icon(
                   PhosphorIconsBold.warning,
                   color: color,
-                  size: 18,
+                  size: IconScale.action,
                 ),
               ),
               title: Text(
                 '${c.conflictTable} #${c.recordId}',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: FontScale.bodySmall),
               ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,13 +514,13 @@ class _ConflictsTab extends StatelessWidget {
                     style: TextStyle(
                       color: color,
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                     ),
                   ),
                   if (c.reason != null)
                     Text(
                       c.reason!,
-                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      style: const TextStyle(fontSize: FontScale.micro, color: Colors.grey),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -527,7 +528,7 @@ class _ConflictsTab extends StatelessWidget {
               ),
               trailing: Text(
                 _formatDate(c.detectedAt),
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: const TextStyle(fontSize: FontScale.micro, color: Colors.grey),
               ),
             );
           },
@@ -603,13 +604,13 @@ class _DeltaPullTabState extends State<_DeltaPullTab> {
                       ? PhosphorIconsBold.cloudCheck
                       : PhosphorIconsBold.cloudSlash,
                   color: wm != null ? AppColors.success : Colors.grey,
-                  size: 18,
+                  size: IconScale.action,
                 ),
-                title: Text(entry.key, style: const TextStyle(fontSize: 13)),
+                title: Text(entry.key, style: const TextStyle(fontSize: FontScale.bodySmall)),
                 trailing: Text(
                   wm != null ? _formatDate(wm) : tr('لم تتم بعد'),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: wm != null ? AppColors.success : Colors.grey,
                   ),
                 ),

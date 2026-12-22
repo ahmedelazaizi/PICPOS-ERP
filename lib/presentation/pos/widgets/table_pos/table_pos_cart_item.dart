@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../domain/entities/cart_item_entity.dart';
 import '../../../../core/constants/app_constants.dart';
 
@@ -42,14 +43,14 @@ class TablePosCartItem extends StatelessWidget {
                   children: [
                     Text(item.productName,
                         style: GoogleFonts.cairo(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             color: Colors.white.withValues(alpha: 0.85),
                             fontWeight: FontWeight.w600),
                         overflow: TextOverflow.ellipsis),
                     Text(
                         '${item.effectivePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                         style: GoogleFonts.cairo(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: Colors.white.withValues(alpha: 0.3))),
                   ],
                 ),
@@ -91,7 +92,7 @@ class TablePosCartItem extends StatelessWidget {
                         item.quantity.toStringAsFixed(
                             item.isSoldByWeight ? 2 : 0),
                         style: GoogleFonts.cairo(
-                            fontSize: 13,
+                            fontSize: FontScale.bodySmall,
                             fontWeight: FontWeight.w800,
                             color: Colors.white),
                       ),
@@ -120,7 +121,7 @@ class TablePosCartItem extends StatelessWidget {
                   item.totalBeforeTax
                       .toStringAsFixed(AppConstants.decimalPlaces),
                   style: GoogleFonts.cairo(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight: FontWeight.w700,
                       color: Colors.white.withValues(alpha: 0.7)),
                   textAlign: TextAlign.end,
@@ -141,7 +142,7 @@ class TablePosCartItem extends StatelessWidget {
                       item.note != null && item.note!.isNotEmpty
                           ? PhosphorIconsFill.notepad
                           : PhosphorIconsBold.notepad,
-                      size: 16,
+                      size: IconScale.small,
                       color: item.note != null && item.note!.isNotEmpty
                           ? const Color(0xFFF59E0B)
                           : Colors.white.withValues(alpha: 0.2),
@@ -164,7 +165,7 @@ class TablePosCartItem extends StatelessWidget {
                   Expanded(
                     child: Text(item.note!,
                         style: GoogleFonts.cairo(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: const Color(0xFFF59E0B)
                                 .withValues(alpha: 0.8),
                             fontStyle: FontStyle.italic),
@@ -189,7 +190,7 @@ class TablePosCartItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         child: Padding(
           padding: const EdgeInsets.all(6),
-          child: Icon(icon, size: 14, color: color),
+          child: Icon(icon, size: IconScale.compact, color: color),
         ),
       ),
     );

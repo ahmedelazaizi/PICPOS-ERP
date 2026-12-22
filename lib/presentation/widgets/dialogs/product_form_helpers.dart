@@ -8,6 +8,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/tax/tax_rate_policy.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
@@ -63,12 +64,12 @@ class ProductFormHelpers {
   ) {
     return Row(
       children: [
-        Icon(icon, size: 14, color: color),
+        Icon(icon, size: IconScale.compact, color: color),
         const SizedBox(width: 4),
         Text(
           title,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: FontScale.caption,
             fontWeight: FontWeight.bold,
             color: color,
           ),
@@ -94,12 +95,12 @@ class ProductFormHelpers {
         controller: controller,
         enabled: enabled,
         keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-        style: const TextStyle(fontSize: 13),
+        style: const TextStyle(fontSize: FontScale.bodySmall),
         onChanged: onChanged,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(fontSize: 12),
-          prefixIcon: icon != null ? Icon(icon, size: 16) : null,
+          labelStyle: const TextStyle(fontSize: FontScale.caption),
+          prefixIcon: icon != null ? Icon(icon, size: IconScale.small) : null,
           errorText: errorText ?? (nonNegativePrice
               ? validateNonNegativePrice(controller.text)
               : null),
@@ -153,11 +154,11 @@ class ProductFormHelpers {
           orElse: () => 0,
         ),
         isDense: true,
-        style: const TextStyle(fontSize: 13),
+        style: const TextStyle(fontSize: FontScale.bodySmall),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(fontSize: 12),
-          prefixIcon: icon != null ? Icon(icon, size: 16) : null,
+          labelStyle: const TextStyle(fontSize: FontScale.caption),
+          prefixIcon: icon != null ? Icon(icon, size: IconScale.small) : null,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -167,7 +168,7 @@ class ProductFormHelpers {
           for (final r in ladder)
             DropdownMenuItem<double>(
               value: r,
-              child: Text(labelFor(r), style: const TextStyle(fontSize: 13)),
+              child: Text(labelFor(r), style: const TextStyle(fontSize: FontScale.bodySmall)),
             ),
         ],
         onChanged: enabled
@@ -194,11 +195,11 @@ class ProductFormHelpers {
       child: TextField(
         controller: controller,
         keyboardType: TextInputType.number,
-        style: const TextStyle(fontSize: 12),
+        style: const TextStyle(fontSize: FontScale.caption),
         onChanged: onChanged,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(fontSize: 11),
+          labelStyle: const TextStyle(fontSize: FontScale.micro),
           errorText: nonNegativePrice
               ? validateNonNegativePrice(controller.text)
               : null,

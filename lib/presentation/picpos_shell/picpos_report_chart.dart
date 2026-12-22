@@ -17,6 +17,7 @@
 // فأيُّ `FractionallySizedBox` داخله ينهار (درسُ `bodyFill`).
 import 'package:flutter/material.dart';
 
+import '../../core/design_system/type_scale.dart';
 import 'picpos_surface.dart';
 
 /// عمودٌ واحدٌ في الرسم — بياناتٌ خالصة.
@@ -93,7 +94,7 @@ class PicPosReportChart extends StatelessWidget {
                     child: Text(
                       emptyHint,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         fontWeight: FontWeight.w700,
                         color: context.picposMuted,
                       ),
@@ -138,7 +139,7 @@ class PicPosReportChart extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: FontScale.compat145,
                     fontWeight: FontWeight.w800,
                     color: context.picposText,
                   ),
@@ -150,7 +151,7 @@ class PicPosReportChart extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: FontScale.compat115,
                       fontWeight: FontWeight.w600,
                       color: context.picposMuted,
                     ),
@@ -184,7 +185,7 @@ class PicPosReportChart extends StatelessWidget {
                         Text(
                           s.label,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: FontScale.compat115,
                             fontWeight: FontWeight.w700,
                             color: context.picposText,
                           ),
@@ -268,7 +269,7 @@ class _Bar extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           softWrap: false,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: FontScale.micro,
             fontWeight: FontWeight.w800,
             color: context.picposText,
             fontFeatures: const [FontFeature.tabularFigures()],
@@ -305,7 +306,7 @@ class _Bar extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           softWrap: false,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: FontScale.micro,
             fontWeight: FontWeight.w700,
             color: context.picposMuted,
           ),

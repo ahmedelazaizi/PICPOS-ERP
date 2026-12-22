@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/inventory_repository.dart';
@@ -43,7 +44,7 @@ class _ExpiredProductsReportState extends ConsumerState<ExpiredProductsReportPic
          IconButton(onPressed: () => ref.invalidate(expiredProductsAlertProvider), icon: const Icon(PhosphorIconsBold.arrowClockwise), tooltip: tr('تحديث')),
        ],
       subHeader: PicPosFilterStrip(children: [
-        SizedBox(width: 240, height: 40, child: TextField(decoration: InputDecoration(hintText: tr('بحث بالاسم أو رقم الدفعة'), prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16), filled: true, fillColor: Theme.of(context).colorScheme.surface, border: const OutlineInputBorder()), onChanged: (value) => setState(() => _query = value.trim().toLowerCase()))),
+        SizedBox(width: 240, height: 40, child: TextField(decoration: InputDecoration(hintText: tr('بحث بالاسم أو رقم الدفعة'), prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small), filled: true, fillColor: Theme.of(context).colorScheme.surface, border: const OutlineInputBorder()), onChanged: (value) => setState(() => _query = value.trim().toLowerCase()))),
         _choice(context, tr('كل المستودعات'), warehouses.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), _warehouseId, (value) => setState(() => _warehouseId = value)),
          _choice(context, tr('كل التصنيفات'), categories.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(), _categoryId, (value) => setState(() => _categoryId = value)),
          PicPosFilterPill(icon: PhosphorIconsBold.calendarBlank, label: tr('الأقدم أولاً')),

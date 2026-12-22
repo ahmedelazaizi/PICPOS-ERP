@@ -39,7 +39,7 @@ extension _PosSettingsWidgetDesign on _PosSettingsWidgetState {
                   child: Text(
                     tr('أقسام الحوار'),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.4,
                       color: context.picposMuted,
@@ -153,7 +153,7 @@ extension _PosSettingsWidgetDesign on _PosSettingsWidgetState {
           label,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: 14,
+            fontSize: FontScale.body,
             color: tint,
           ),
         ),
@@ -175,7 +175,7 @@ extension _PosSettingsWidgetDesign on _PosSettingsWidgetState {
           Text(
             label,
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: FontScale.compat135,
               fontWeight: FontWeight.w800,
               color: context.picposText,
             ),
@@ -285,7 +285,7 @@ extension _PosSettingsWidgetDesign on _PosSettingsWidgetState {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   color: context.picposText,
                 ),
               ),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -145,7 +146,7 @@ class _LeaveBalancesViewState extends ConsumerState<LeaveBalancesView> {
                                 padding:
                                     const EdgeInsetsDirectional.only(start: 4),
                                 child: Icon(PhosphorIconsBold.lock,
-                                    size: 12, color: context.picposMuted),
+                                    size: IconScale.micro, color: context.picposMuted),
                               ),
                           ]),
                           HrCellText(hrDays(b.accruedDays), number: true),

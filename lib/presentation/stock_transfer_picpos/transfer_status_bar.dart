@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -65,7 +66,7 @@ class TransferStatusBar extends StatelessWidget {
                             : Colors.grey.shade300,
                     child: Icon(
                       dead && i == 0 ? Icons.close : (i <= step ? Icons.check : Icons.circle),
-                      size: 14,
+                      size: IconScale.compact,
                       color: i <= step ? Colors.white : Colors.grey.shade500,
                     ),
                   ),
@@ -76,7 +77,7 @@ class TransferStatusBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight: i == step ? FontWeight.bold : FontWeight.normal,
                       color: dead && i == 0 ? AppColors.error : null,
                     ),

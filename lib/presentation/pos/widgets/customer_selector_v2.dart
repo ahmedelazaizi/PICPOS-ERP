@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
@@ -30,7 +31,7 @@ Widget buildPosCustomerAddIconButton({required VoidCallback onPressed}) {
     onGranted: onPressed,
     child: Builder(
       builder: (context) => IconButton(
-        icon: const Icon(PhosphorIconsBold.userPlus, size: 20),
+        icon: const Icon(PhosphorIconsBold.userPlus, size: IconScale.medium),
         onPressed: onPressed,
         // الداكن: حبر الهوية المقروء؛ الفاتح `AppColors.primary` كما كان.
         color: context.picposIsDark
@@ -195,7 +196,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
                       c.isFavorite
                           ? PhosphorIconsBold.star
                           : PhosphorIconsBold.user,
-                      size: 20,
+                      size: IconScale.medium,
                       color: c.isFavorite
                           ? AppColors.warning
                           : AppColors.primary,
@@ -235,7 +236,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
                       padding: EdgeInsetsDirectional.only(start: 4),
                       child: Icon(
                         PhosphorIconsBold.star,
-                        size: 14,
+                        size: IconScale.compact,
                         color: AppColors.warning,
                       ),
                     ),
@@ -243,7 +244,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
               ),
               subtitle: Text(
                 c.phone ?? tr('بدون هاتف'),
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: FontScale.caption),
               ),
               trailing: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -254,13 +255,13 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
                     style: TextStyle(
                       color: hasDebt ? AppColors.error : AppColors.success,
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                     ),
                   ),
                   if (hasDebt)
                      Text(
                       tr('رصيد مستحق'),
-                      style: const TextStyle(fontSize: 11, color: AppColors.error),
+                      style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error),
                     ),
                 ],
               ),
@@ -332,7 +333,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
           children: [
             Icon(
               PhosphorIconsBold.user,
-              size: 20,
+              size: IconScale.medium,
               color: isSelected
                   ? (context.picposIsDark
                       ? PicPosText.brandOf(context)
@@ -375,7 +376,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
             ),
             if (isSelected)
               IconButton(
-                icon: const Icon(PhosphorIconsBold.x, size: 16),
+                icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                 onPressed: () {
                   final cart = ref.read(cartControllerProvider.notifier);
                   cart.setCustomer(null, null);

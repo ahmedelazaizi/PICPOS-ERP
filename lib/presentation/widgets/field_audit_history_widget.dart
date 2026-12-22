@@ -3,6 +3,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/repository_providers.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -48,7 +49,7 @@ class FieldAuditHistoryWidget extends ConsumerWidget {
             ),
              Row(
               children: [
-                const Icon(PhosphorIconsBold.listMagnifyingGlass, size: 18, color: AppColors.primary),
+                const Icon(PhosphorIconsBold.listMagnifyingGlass, size: IconScale.action, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Text(
                   tr('تفاصيل التغييرات على الحقول:'),
@@ -81,11 +82,11 @@ class FieldAuditHistoryWidget extends ConsumerWidget {
                         children: [
                           Text(
                             change.fieldName ?? change.fieldKey,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall),
                           ),
                           Text(
                             _formatDate(change.createdAt),
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600),
                           ),
                         ],
                       ),
@@ -102,7 +103,7 @@ class FieldAuditHistoryWidget extends ConsumerWidget {
                           ),
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 8.0),
-                            child: Icon(Icons.arrow_forward, size: 14, color: Colors.grey),
+                            child: Icon(Icons.arrow_forward, size: IconScale.compact, color: Colors.grey),
                           ),
                           Expanded(
                             child: _ValueBox(
@@ -118,7 +119,7 @@ class FieldAuditHistoryWidget extends ConsumerWidget {
                         const SizedBox(height: 8),
                         Text(
                           tr('السبب: {p0}', {'p0': change.changeReason}),
-                          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey.shade700),
+                          style: TextStyle(fontSize: FontScale.caption, fontStyle: FontStyle.italic, color: Colors.grey.shade700),
                         ),
                       ],
                     ],
@@ -161,10 +162,10 @@ class _ValueBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 11, color: textColor.withValues(alpha: 0.7))),
+          Text(label, style: TextStyle(fontSize: FontScale.micro, color: textColor.withValues(alpha: 0.7))),
           Text(
             value,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textColor),
+            style: TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w500, color: textColor),
             overflow: TextOverflow.ellipsis,
             maxLines: 2,
           ),

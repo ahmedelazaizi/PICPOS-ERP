@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'picpos_pos_text.dart';
@@ -42,7 +43,7 @@ class PicPosReturnModeBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(PhosphorIconsBold.arrowUUpLeft, size: 16, color: ink),
+          Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.small, color: ink),
           const SizedBox(width: 8),
           Text(tr('وضع المرتجع'), style: PicPosText.v(context, 13, color: ink)),
           const SizedBox(width: 8),
@@ -57,7 +58,7 @@ class PicPosReturnModeBanner extends StatelessWidget {
             TextButton.icon(
               key: const ValueKey('picpos_return_cancel_button'),
               onPressed: onCancel,
-              icon: const Icon(PhosphorIconsBold.x, size: 14),
+              icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
               label: Text(tr('إلغاء المرتجع'),
                   style: PicPosText.v(context, 12, color: ink)),
               style: TextButton.styleFrom(

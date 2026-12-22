@@ -286,7 +286,7 @@ class _CustomizeColumnsButton extends StatelessWidget {
               Text(
                 tr('تخصيص الأعمدة'),
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   fontWeight: FontWeight.w700,
                   color: context.picposText,
                 ),
@@ -377,7 +377,7 @@ class _StatementActionBar extends ConsumerWidget {
               const Spacer(),
               OutlinedButton.icon(
                 onPressed: () => unawaited(onExport()),
-                icon: const Icon(PhosphorIconsBold.downloadSimple, size: 16),
+                icon: const Icon(PhosphorIconsBold.downloadSimple, size: IconScale.small),
                 label: Text(tr('تصدير')),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.success,
@@ -386,7 +386,7 @@ class _StatementActionBar extends ConsumerWidget {
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => unawaited(onPrint()),
-                icon: const Icon(PhosphorIconsBold.printer, size: 16),
+                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
                 label: Text(tr('طباعة الكشف')),
               ),
               const SizedBox(width: 8),
@@ -399,7 +399,7 @@ class _StatementActionBar extends ConsumerWidget {
                     : () => ref
                           .read(screenNavigationProvider.notifier)
                           .open(target.screenId.navigationIndex),
-                icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: 16),
+                icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: IconScale.small),
                 label: Text(tr('عرض المستند')),
               ),
             ],

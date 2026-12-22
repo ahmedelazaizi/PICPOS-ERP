@@ -44,6 +44,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -217,7 +218,7 @@ class _ChequeBooksPicposScreenState
                 child: Text(
                   tr('لا خزنةَ بنكيّةً نشطةً لها حسابٌ مرتبطٌ في دليل الحسابات — والدفتر يُفتَح على حسابٍ بنكيّ. اربط الخزنةَ من شاشة الخزينة أوّلاً.'),
                   key: const Key('cheque_book_no_bank_notice'),
-                  style: const TextStyle(fontSize: 12, color: _err),
+                  style: const TextStyle(fontSize: FontScale.caption, color: _err),
                 ),
               ),
             Expanded(
@@ -533,13 +534,13 @@ class _ChequeBookPanelState extends State<ChequeBookPanel> {
                 child: Text(
                   isNew ? tr('دفتر جديد') : tr('تعديل الدفتر'),
                   style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w800),
+                      fontSize: FontScale.bodyLarge, fontWeight: FontWeight.w800),
                 ),
               ),
               IconButton(
                 tooltip: tr('إغلاق'),
                 onPressed: widget.onClose,
-                icon: const Icon(PhosphorIconsBold.x, size: 16),
+                icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
               ),
             ],
           ),
@@ -613,7 +614,7 @@ class _ChequeBookPanelState extends State<ChequeBookPanel> {
             isNew
                 ? tr('اترك «التالي» فارغاً ليبدأ من أوّل الدفتر — أو اكتبه إن كانت أوراقٌ منه قد صُرفت قبل تسجيله.')
                 : tr('المتبقّي {p0} شيكاً.', {'p0': _ar(left)}),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
           const SizedBox(height: 10),
           TextField(
@@ -630,7 +631,7 @@ class _ChequeBookPanelState extends State<ChequeBookPanel> {
             const SizedBox(height: 8),
             Text(reason,
                 key: const Key('cheque_book_block_reason'),
-                style: const TextStyle(fontSize: 11.5, color: _err)),
+                style: const TextStyle(fontSize: FontScale.compat115, color: _err)),
           ],
           const SizedBox(height: 12),
           Row(
@@ -680,7 +681,7 @@ class _ChequeBookPanelState extends State<ChequeBookPanel> {
             const SizedBox(height: 4),
              Text(
               tr('ولا حذفَ: الشيكات المصروفة منه تشير إليه، وحذفُه يُيتّمها.'),
-              style: TextStyle(fontSize: 11, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
             ),
           ],
         ],

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../data/providers/finance_dashboard_providers.dart';
 import '../../data/providers/manufacturing_providers.dart'
@@ -138,7 +139,7 @@ class FinanceFilterBar extends ConsumerWidget {
                 value: value,
                 icon: Icon(Icons.expand_more, color: context.picposMuted),
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   fontWeight: FontWeight.w700,
                   color: context.picposText,
                 ),

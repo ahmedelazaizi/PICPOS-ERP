@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,7 +77,7 @@ class NotificationBell extends ConsumerWidget {
                     count > 99 ? '99+' : count.toString(),
                     style: monoTextStyle(
                       color: Colors.white,
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

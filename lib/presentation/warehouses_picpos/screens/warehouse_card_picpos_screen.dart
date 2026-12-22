@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/stock_read_scope_provider.dart';
@@ -107,7 +108,7 @@ class _Card extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: muted, fontSize: 12)),
+          Text(label, style: TextStyle(color: muted, fontSize: FontScale.caption)),
           const SizedBox(height: 2),
           Text(
             (value == null || value.isEmpty) ? '—' : value,
@@ -169,7 +170,7 @@ class _Card extends ConsumerWidget {
                           addOrEditWarehouse(context, ref, existing: w),
                       icon: const Icon(
                         PhosphorIconsBold.pencilSimple,
-                        size: 16,
+                        size: IconScale.small,
                       ),
                       label: Text(tr('تعديل')),
                     ),
@@ -180,7 +181,7 @@ class _Card extends ConsumerWidget {
                         w.isActive
                             ? PhosphorIconsBold.prohibit
                             : PhosphorIconsBold.checkCircle,
-                        size: 16,
+                        size: IconScale.small,
                       ),
                       label: Text(w.isActive ? tr('تعطيل') : tr('تفعيل')),
                     ),
@@ -263,7 +264,7 @@ class _Card extends ConsumerWidget {
                     if (manage)
                       OutlinedButton.icon(
                         onPressed: () => addLocation(context, ref, warehouseId),
-                        icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                        icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                         label: Text(tr('إضافة موقع')),
                       ),
                   ],

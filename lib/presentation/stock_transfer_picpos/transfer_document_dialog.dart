@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/desk_transfer_provider.dart';
 import '../../services/inventory/desk_transfer_gateway.dart';
 import '../screens/inventory/providers/stock_transfer_controller.dart';
@@ -142,7 +143,7 @@ class _ReceiveDialogState extends ConsumerState<_ReceiveDialog> {
                 ]),
               ),
             Text(tr('ما لم يُستلم يبقى قيد الطريق حتى تُسوّى الكمية الناقصة.'),
-                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                style: const TextStyle(fontSize: FontScale.caption, color: Colors.grey)),
           ]),
         ),
       ),
@@ -218,7 +219,7 @@ class TransferDocumentDialog extends ConsumerWidget {
       actions: [
         for (final a in actions)
           FilledButton.icon(
-            icon: Icon(a.icon, size: 18),
+            icon: Icon(a.icon, size: IconScale.action),
             label: Text(a.label),
             onPressed: () async {
               final nav = Navigator.of(context);

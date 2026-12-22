@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -56,7 +57,7 @@ class StockLocationLabelView extends StatelessWidget {
         tr('بدون موقع'),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, color: context.picposMuted),
+        style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
       );
     }
     final child = Row(
@@ -66,7 +67,7 @@ class StockLocationLabelView extends StatelessWidget {
             primary.code,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600),
           ),
         ),
         if (label.extraCount > 0) ...[
@@ -79,7 +80,7 @@ class StockLocationLabelView extends StatelessWidget {
             ),
             child: Text(
               '+${label.extraCount}',
-              style: const TextStyle(fontSize: 11, color: AppColors.info),
+              style: const TextStyle(fontSize: FontScale.micro, color: AppColors.info),
             ),
           ),
         ],
@@ -103,7 +104,7 @@ class StockLocationActionPicpos extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return IconButton(
-      icon: const Icon(PhosphorIconsRegular.mapPin, size: 18),
+      icon: const Icon(PhosphorIconsRegular.mapPin, size: IconScale.action),
       tooltip: tr('تحديد الموقع'),
       color: AppColors.success,
       padding: const EdgeInsets.all(6),

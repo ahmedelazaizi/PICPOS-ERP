@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -129,7 +130,7 @@ class OfflineLoginModeTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             tr('في وضع المراقبة يدخل المستخدم دون اتصال ويُسجَّل ما كان سيُرفض. في وضع الإلزام لا يدخل دون اتصال إلا من سلّم الرئيسي بيانات دخوله لهذا الجهاز، خلال مدة السماح (الافتراضي 7 أيام).'),
-            style: TextStyle(color: context.picposMuted, fontSize: 12.5),
+            style: TextStyle(color: context.picposMuted, fontSize: FontScale.compat125),
           ),
           const SizedBox(height: 10),
           FirstRunCallout(
@@ -148,14 +149,14 @@ class OfflineLoginModeTile extends StatelessWidget {
             OutlinedButton.icon(
               key: const Key('offline_login_back_to_shadow'),
               onPressed: allowed ? () => onChange(OfflineLoginMode.shadow) : null,
-              icon: const Icon(Icons.undo, size: 18),
+              icon: const Icon(Icons.undo, size: IconScale.action),
               label: Text(tr('الرجوع إلى المراقبة')),
             )
           else
             FilledButton.icon(
               key: const Key('offline_login_enable_enforce'),
               onPressed: allowed ? () => _enable(context) : null,
-              icon: const Icon(Icons.verified_user_outlined, size: 18),
+              icon: const Icon(Icons.verified_user_outlined, size: IconScale.action),
               label: Text(tr('تفعيل الإلزام')),
             ),
           if (!allowed)
@@ -164,7 +165,7 @@ class OfflineLoginModeTile extends StatelessWidget {
               child: Text(
                 tr('تتطلب صلاحية تعديل الإعدادات.'),
                 key: const Key('offline_login_denied'),
-                style: TextStyle(color: context.picposMuted, fontSize: 12),
+                style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
               ),
             ),
         ],

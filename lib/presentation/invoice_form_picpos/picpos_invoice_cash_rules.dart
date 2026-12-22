@@ -199,7 +199,7 @@ class _PicPosPaymentMethods extends StatelessWidget {
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight:
                           selected ? FontWeight.w800 : FontWeight.w600,
                       color: fg,

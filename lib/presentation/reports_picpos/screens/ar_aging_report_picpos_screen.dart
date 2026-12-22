@@ -29,6 +29,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/report_providers.dart';
 import '../../providers/screen_prefill.dart';
@@ -224,7 +225,7 @@ class _ArAgingReportPicposScreenState
           Text(
             tr('لا توجد ذمم متأخرة لـ{label}', {'label': label}),
             style: TextStyle(
-              fontSize: 16,
+              fontSize: FontScale.title,
               fontWeight: FontWeight.w600,
               color: context.picposText,
             ),
@@ -250,12 +251,12 @@ class _ArAgingReportPicposScreenState
 
     final headerStyle = TextStyle(
       fontWeight: FontWeight.bold,
-      fontSize: 12,
+      fontSize: FontScale.caption,
       color: context.picposMuted,
     );
     final totalStyle = TextStyle(
       fontWeight: FontWeight.bold,
-      fontSize: 12,
+      fontSize: FontScale.caption,
       color: context.picposText,
     );
 
@@ -354,13 +355,13 @@ class _ArAgingReportPicposScreenState
           children: [
             Text(label,
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: color,
                     fontWeight: FontWeight.w800)),
             const SizedBox(height: 3),
             Text(_fmt(value),
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: FontScale.body,
                   color: color,
                   fontWeight: FontWeight.w800,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -392,7 +393,7 @@ class _ArAgingReportPicposScreenState
           style: style ??
               TextStyle(
                 fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: color ?? context.picposText,
               ),
           overflow: TextOverflow.ellipsis,

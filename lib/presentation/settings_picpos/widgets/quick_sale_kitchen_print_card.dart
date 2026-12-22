@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/industry_tables_policy.dart';
 import '../../../core/config/quick_sale_kitchen_print_policy.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/audit_providers.dart'
@@ -106,7 +107,7 @@ class _QuickSaleKitchenPrintCardState
           ),
           Text(
             tr('تُطبع على طابعة المطبخ المحدَّدة لتصنيف الصنف، مرة واحدة لكل بيعة، دون تكرار الإيصال.'),
-            style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+            style: TextStyle(fontSize: FontScale.caption, color: Theme.of(context).hintColor),
           ),
         ],
       ],

@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/design_system/spacing.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/table_status_palette.dart';
 import '../../../domain/models/table_status.dart';
 import '../../picpos_shell/picpos_stat_tile.dart';
@@ -62,7 +63,7 @@ class TablesStatusRail extends StatelessWidget {
               Expanded(
                 child: Text(
                   tr('تمييز الحالة'),
-                  style: TextStyle(fontSize: 11, color: context.picposMuted),
+                  style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
                 ),
               ),
               if (selected != null)
@@ -76,7 +77,7 @@ class TablesStatusRail extends StatelessWidget {
                   ),
                   child: Text(
                     tr('إلغاء التمييز'),
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: FontScale.micro),
                   ),
                 ),
             ],

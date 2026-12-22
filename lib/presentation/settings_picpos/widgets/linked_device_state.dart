@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -19,7 +20,7 @@ class LinkedDeviceRevokedBadge extends StatelessWidget {
         child: Text(
           tr('ملغى'),
           style: const TextStyle(
-            fontSize: 11.5,
+            fontSize: FontScale.compat115,
             fontWeight: FontWeight.w800,
             color: AppColors.error,
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../data/providers/providers.dart';
 import 'screens/user_branch_permissions_screen.dart';
@@ -15,7 +16,7 @@ PopupMenuEntry<String>? userBranchPermissionsMenuItem(WidgetRef ref) {
   return PopupMenuItem<String>(
     key: const Key('user-branch-permissions-item'),
     value: kUserBranchPermissionsMenuValue,
-    child: Text(tr('الفروع والصلاحيات'), style: const TextStyle(fontSize: 12)),
+    child: Text(tr('الفروع والصلاحيات'), style: const TextStyle(fontSize: FontScale.caption)),
   );
 }
 

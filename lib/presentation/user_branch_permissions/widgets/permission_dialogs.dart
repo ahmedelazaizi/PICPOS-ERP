@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/user_branch_permissions.dart';
@@ -176,7 +177,7 @@ class _EffectiveDialogState extends State<_EffectiveDialog> {
                 onChanged: (v) => setState(() => _q = v),
                 decoration: InputDecoration(
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(Icons.search, size: IconScale.action),
                   hintText: tr('بحث في الأكواد'),
                   border:
                       OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -220,21 +221,21 @@ class _EffectiveRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       child: Row(children: [
         Icon(entry.granted ? Icons.check_circle : Icons.block_rounded,
-            size: 16, color: color),
+            size: IconScale.small, color: color),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name ?? entry.code,
                 style:
-                    const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    const TextStyle(fontSize: FontScale.compat125, fontWeight: FontWeight.w700)),
             Text(entry.code,
                 textDirection: TextDirection.ltr,
-                style: TextStyle(fontSize: 10.5, color: context.picposMuted)),
+                style: TextStyle(fontSize: FontScale.compat105, color: context.picposMuted)),
           ]),
         ),
         Text(effectiveSourceLabel(entry),
             style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                fontSize: FontScale.micro, fontWeight: FontWeight.w700, color: color)),
       ]),
     );
   }
@@ -393,13 +394,13 @@ class _CopyReportView extends StatelessWidget {
             'p1': '${report.unchanged.length}',
             'p2': '${report.failed.length}',
           }),
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: FontScale.bodySmall),
         ),
         for (final e in report.failed.entries)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text('${e.key}: ${e.value}',
-                style: const TextStyle(fontSize: 11.5, color: AppColors.error)),
+                style: const TextStyle(fontSize: FontScale.compat115, color: AppColors.error)),
           ),
       ],
     );

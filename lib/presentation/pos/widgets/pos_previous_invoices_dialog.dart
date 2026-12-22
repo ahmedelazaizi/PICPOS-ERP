@@ -1,4 +1,5 @@
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../pos_picpos/widgets/picpos_pos_text.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
@@ -99,7 +100,7 @@ class _PosPreviousInvoicesDialogState
             const Spacer(),
             Text(
               tr('اليوم'),
-              style: TextStyle(fontSize: 12, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
             ),
           ],
         ),
@@ -117,7 +118,7 @@ class _PosPreviousInvoicesDialogState
                         hintText: tr('بحث برقم الفاتورة'),
                         prefixIcon: const Icon(
                           PhosphorIconsBold.magnifyingGlass,
-                          size: 18,
+                          size: IconScale.action,
                         ),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
@@ -139,7 +140,7 @@ class _PosPreviousInvoicesDialogState
                         hintText: tr('بحث برقم الطلب'),
                         prefixIcon: const Icon(
                           PhosphorIconsBold.hash,
-                          size: 18,
+                          size: IconScale.action,
                         ),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
@@ -321,7 +322,7 @@ class _PosPreviousInvoicesDialogState
           invoice.orderNumber != null
               ? '#${invoice.orderNumber}'
               : '#${invoice.id}',
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold),
         ),
       ),
       title: Row(
@@ -346,7 +347,7 @@ class _PosPreviousInvoicesDialogState
               child: Text(
                 tr('طلب {p0}', {'p0': invoice.orderNumber}),
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   color: PicPosText.readableOn(context, AppColors.info),
                   fontWeight: FontWeight.bold,
                 ),
@@ -357,7 +358,7 @@ class _PosPreviousInvoicesDialogState
       ),
       subtitle: Text(
         '${userMap[invoice.userId] ?? ''} | ${invoice.createdAt.hour}:${invoice.createdAt.minute.toString().padLeft(2, '0')} - ${invoice.paymentMethod}',
-        style: const TextStyle(fontSize: 12),
+        style: const TextStyle(fontSize: FontScale.caption),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -373,7 +374,7 @@ class _PosPreviousInvoicesDialogState
           IconButton(
             icon: Icon(
               PhosphorIconsBold.eye,
-              size: 20,
+              size: IconScale.medium,
               color: PicPosText.readableOn(context, AppColors.info),
             ),
             onPressed: () => _showInvoiceDetails(context, invoice),
@@ -383,7 +384,7 @@ class _PosPreviousInvoicesDialogState
           IconButton(
             icon: Icon(
               PhosphorIconsBold.pencilSimple,
-              size: 20,
+              size: IconScale.medium,
               color: PicPosText.readableOn(context, AppColors.warning),
             ),
             onPressed: () {
@@ -396,7 +397,7 @@ class _PosPreviousInvoicesDialogState
           IconButton(
             icon: Icon(
               PhosphorIconsBold.cookingPot,
-              size: 20,
+              size: IconScale.medium,
               color: PicPosText.readableOn(context, AppColors.info),
             ),
             onPressed: () => widget.onPrintKitchen(invoice.id),
@@ -409,7 +410,7 @@ class _PosPreviousInvoicesDialogState
               key: ValueKey('previous_invoice_return_${invoice.id}'),
               icon: Icon(
                 PhosphorIconsBold.arrowUUpLeft,
-                size: 20,
+                size: IconScale.medium,
                 color: PicPosText.readableOn(context, AppColors.error),
               ),
               onPressed: () => onReturn(invoice),
@@ -417,7 +418,7 @@ class _PosPreviousInvoicesDialogState
             ),
           if (showReprint)
           IconButton(
-            icon: const Icon(PhosphorIconsBold.printer, size: 20),
+            icon: const Icon(PhosphorIconsBold.printer, size: IconScale.medium),
             onPressed: () => widget.onReprint(invoice.id),
             tooltip: tr('إعادة طباعة'),
           ),
@@ -458,7 +459,7 @@ class _PosPreviousInvoicesDialogState
       child: Row(
         children: [
           Icon(PhosphorIconsBold.receipt,
-              size: 16, color: context.picposMuted),
+              size: IconScale.small, color: context.picposMuted),
           const SizedBox(width: 6),
           Text(
             tr('عدد الفواتير: {p0}', {'p0': invoices.length}),
@@ -468,7 +469,7 @@ class _PosPreviousInvoicesDialogState
             const SizedBox(width: 8),
              Text(
               tr('(حسب البحث)'),
-              style: TextStyle(fontSize: 11, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
             ),
           ],
           const Spacer(),
@@ -484,7 +485,7 @@ class _PosPreviousInvoicesDialogState
               fontWeight: FontWeight.bold,
               color: PicPosText.readableOn(context, AppColors.success,
                   on: context.picposField),
-              fontSize: 16,
+              fontSize: FontScale.title,
             ),
           ),
         ],
@@ -499,7 +500,7 @@ class _PosPreviousInvoicesDialogState
         children: [
           Icon(
             PhosphorIconsBold.receiptX,
-            size: 64,
+            size: IconScale.illustrationLarge,
             color: context.picposMuted,
           ),
           const SizedBox(height: 16),
@@ -546,7 +547,7 @@ class _PosPreviousInvoicesDialogState
             if (ref.read(showInvoiceReprintButtonProvider).value ?? true)
             ElevatedButton.icon(
               onPressed: () => widget.onReprint(invoice.id),
-              icon: const Icon(PhosphorIconsBold.printer, size: 18),
+              icon: const Icon(PhosphorIconsBold.printer, size: IconScale.action),
               label:  Text(tr('إعادة الطباعة')),
             ),
           ],

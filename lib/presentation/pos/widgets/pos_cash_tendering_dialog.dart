@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/number_utils.dart';
@@ -106,7 +107,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                 color: AppColors.success.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(PhosphorIconsBold.money, color: AppColors.success, size: 24),
+              child: const Icon(PhosphorIconsBold.money, color: AppColors.success, size: IconScale.large),
             ),
             const SizedBox(width: 12),
              Text(tr('الدفع نقدي')),
@@ -131,13 +132,13 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                   children: [
                      Text(
                       tr('المبلغ المطلوب:'),
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodyLarge),
                     ),
                     Text(
                       '${widget.totalAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
-                        fontSize: 20,
+                        fontSize: FontScale.metric,
                         color: AppColors.primary,
                       ),
                     ),
@@ -202,7 +203,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                                   ? PhosphorIconsBold.arrowUDownLeft
                                   : PhosphorIconsBold.warning,
                               color: _isValid ? AppColors.success : AppColors.error,
-                              size: 20,
+                              size: IconScale.medium,
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -230,7 +231,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                       Text(
                         tr('أعط العميل {p0} {p1} فكة', {'p0': _change.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           color: context.picposMuted,
                           fontStyle: FontStyle.italic,
                         ),
@@ -266,7 +267,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
             onPressed: (_isValid && !_isSubmitting) ? _confirm : null,
             icon: _isSubmitting
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : const Icon(PhosphorIconsBold.checkCircle, size: 18),
+                : const Icon(PhosphorIconsBold.checkCircle, size: IconScale.action),
             label:  Text(tr('تأكيد الدفع')),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.success,

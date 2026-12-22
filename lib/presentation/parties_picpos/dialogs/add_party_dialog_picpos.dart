@@ -43,6 +43,7 @@ import '../../../core/constants/app_constants.dart';
 //
 // ويصل عبر `providers.dart` وحدَه (يعيد تصديرَ `inventory_providers`)،
 // فاستيرادُه صراحةً يُنتج `unnecessary_import` ويكسر خطَّ الأساس ٦ info.
+import '../../../core/design_system/type_scale.dart';
 import '../../../data/providers/providers.dart';
 import 'party_name_warning.dart';
 import '../system_party_badge.dart' show systemPartyRolesProvider;
@@ -401,22 +402,22 @@ Future<int?> _showPartyDialogPicpos(
                   ButtonSegment(
                     value: 'customer',
                     label: Text(tr('عميل')),
-                    icon: const Icon(PhosphorIconsBold.user, size: 16),
+                    icon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
                   ),
                   ButtonSegment(
                     value: 'supplier',
                     label: Text(tr('مورد')),
-                    icon: const Icon(PhosphorIconsBold.truck, size: 16),
+                    icon: const Icon(PhosphorIconsBold.truck, size: IconScale.small),
                   ),
                   ButtonSegment(
                     value: 'delivery',
                     label: Text(tr('توصيل')),
-                    icon: const Icon(PhosphorIconsBold.moped, size: 16),
+                    icon: const Icon(PhosphorIconsBold.moped, size: IconScale.small),
                   ),
                   ButtonSegment(
                     value: 'both',
                     label: Text(tr('عميل مورد')),
-                    icon: const Icon(PhosphorIconsBold.usersThree, size: 16),
+                    icon: const Icon(PhosphorIconsBold.usersThree, size: IconScale.small),
                   ),
                 ],
                 selected: {selectedType},
@@ -605,7 +606,7 @@ Future<int?> _showPartyDialogPicpos(
                         Text(
                           tr('اتركها فارغة لإتاحة الطرف لكل الفروع'),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: picposDialogMuted(context),
                           ),
                         ),
@@ -618,7 +619,7 @@ Future<int?> _showPartyDialogPicpos(
                             return FilterChip(
                                 label: Text(
                                   b.name,
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(fontSize: FontScale.caption),
                                 ),
                               selected: sel,
                               onSelected: (v) => setDialogState(() {
@@ -663,7 +664,7 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         text,
         style: TextStyle(
-          fontSize: 12.5,
+          fontSize: FontScale.compat125,
           fontWeight: FontWeight.w800,
           color: context.picposSecondary,
         ),

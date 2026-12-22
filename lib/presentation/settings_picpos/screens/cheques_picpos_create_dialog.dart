@@ -26,6 +26,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 // ⚠️ **لا `data/database` مباشرةً.** حارسُ `presentation_db_import_guard`
 //    يمنع كلَّ ملفِّ عرضٍ **جديد** من ذلك (‏D4-001 / Constitution §IV)،
@@ -161,10 +162,10 @@ class _CreatePaperPicposDialogState extends State<_CreatePaperPicposDialog> {
             issue
                 ? PhosphorIconsBold.calendarBlank
                 : PhosphorIconsBold.calendarCheck,
-            size: 16,
+            size: IconScale.small,
           ),
         ),
-        child: Text(_fmt.format(value), style: const TextStyle(fontSize: 13)),
+        child: Text(_fmt.format(value), style: const TextStyle(fontSize: FontScale.bodySmall)),
       ),
     );
   }
@@ -244,7 +245,7 @@ class _CreatePaperPicposDialogState extends State<_CreatePaperPicposDialog> {
                 labelText: tr('رقم الورقة *'),
                 border: const OutlineInputBorder(),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.hash, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.hash, size: IconScale.small),
               ),
             ),
             TextField(
@@ -256,7 +257,7 @@ class _CreatePaperPicposDialogState extends State<_CreatePaperPicposDialog> {
                 border: const OutlineInputBorder(),
                 isDense: true,
                 prefixIcon:
-                    const Icon(PhosphorIconsBold.currencyCircleDollar, size: 16),
+                    const Icon(PhosphorIconsBold.currencyCircleDollar, size: IconScale.small),
               ),
             ),
           ],
@@ -268,7 +269,7 @@ class _CreatePaperPicposDialogState extends State<_CreatePaperPicposDialog> {
             labelText: '$partyLabel *',
             border: const OutlineInputBorder(),
             isDense: true,
-            prefixIcon: const Icon(PhosphorIconsBold.user, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
           ),
           items: [
             for (final p in widget.parties)
@@ -297,7 +298,7 @@ class _CreatePaperPicposDialogState extends State<_CreatePaperPicposDialog> {
                     labelText: tr('البنك المسحوب عليه'),
                     border: const OutlineInputBorder(),
                     isDense: true,
-                    prefixIcon: const Icon(PhosphorIconsBold.bank, size: 16),
+                    prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.small),
                   ),
                 )
               else
@@ -308,7 +309,7 @@ class _CreatePaperPicposDialogState extends State<_CreatePaperPicposDialog> {
                     labelText: tr('البنك المسحوب منه *'),
                     border: const OutlineInputBorder(),
                     isDense: true,
-                    prefixIcon: const Icon(PhosphorIconsBold.bank, size: 16),
+                    prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.small),
                   ),
                   items: [
                     for (final s in widget.bankSafes)
@@ -322,7 +323,7 @@ class _CreatePaperPicposDialogState extends State<_CreatePaperPicposDialog> {
                   labelText: tr('رقم الحساب'),
                   border: const OutlineInputBorder(),
                   isDense: true,
-                  prefixIcon: const Icon(PhosphorIconsBold.creditCard, size: 16),
+                  prefixIcon: const Icon(PhosphorIconsBold.creditCard, size: IconScale.small),
                 ),
               ),
             ],
@@ -366,6 +367,6 @@ class _CreatePaperPicposDialogState extends State<_CreatePaperPicposDialog> {
 
   Widget _sectionLabel(String text) => Text(
         text,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontSize: FontScale.compat125, fontWeight: FontWeight.w800),
       );
 }

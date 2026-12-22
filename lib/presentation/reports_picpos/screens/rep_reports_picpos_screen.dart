@@ -16,6 +16,7 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -294,7 +295,7 @@ class _RepReportsPicposScreenState
                     _reload();
                   }
                 },
-                icon: const Icon(PhosphorIconsBold.calendar, size: 16),
+                icon: const Icon(PhosphorIconsBold.calendar, size: IconScale.small),
                 label: Text('${_d(_range.start)} — ${_d(_range.end)}'),
               ),
             if (needsRep)
@@ -349,7 +350,7 @@ class _RepReportsPicposScreenState
                     toDate: needsPeriod ? _range.end : null,
                   ),
                   icon: const Icon(PhosphorIconsBold.fileXls,
-                      size: 16, color: AppColors.success),
+                      size: IconScale.small, color: AppColors.success),
                   label: Text(tr('تصدير Excel'),
                       style: const TextStyle(color: AppColors.success)),
                 ),

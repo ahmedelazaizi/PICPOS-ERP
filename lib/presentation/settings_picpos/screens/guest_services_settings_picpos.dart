@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/feature_settings_providers.dart';
@@ -133,7 +134,7 @@ class _PublicBaseUrlRowState extends ConsumerState<_PublicBaseUrlRow> {
           Row(
             children: [
               const Icon(PhosphorIconsBold.globe,
-                  size: 16, color: AppColors.warning),
+                  size: IconScale.small, color: AppColors.warning),
               const SizedBox(width: 8),
               Expanded(
                 child: Focus(
@@ -141,7 +142,7 @@ class _PublicBaseUrlRowState extends ConsumerState<_PublicBaseUrlRow> {
                   child: TextField(
                     controller: _ctrl,
                     textDirection: TextDirection.ltr,
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: FontScale.compat125),
                     decoration: InputDecoration(
                       isDense: true,
                       labelText: tr('نشرُ الخادم على دومين (اختياريّ)'),
@@ -168,7 +169,7 @@ class _PublicBaseUrlRowState extends ConsumerState<_PublicBaseUrlRow> {
                 ? tr('اتركه فارغاً ليعمل الرمزُ على شبكة المحلّ وحدَها.')
                 : tr('منشورٌ على دومين — ويُطلَب من الضيف رقمُ الطاولة (٤ خانات) قبل طلب الحساب أو إضافة الأصناف، يقوله له النادل.'),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               color: widget.current == null
                   ? context.picposMuted
                   : AppColors.warning,
@@ -230,7 +231,7 @@ class _WhatsAppSettingsCardState extends ConsumerState<WhatsAppSettingsCard> {
               Row(
                 children: [
                   const Icon(PhosphorIconsBold.whatsappLogo,
-                      size: 16, color: AppColors.success),
+                      size: IconScale.small, color: AppColors.success),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 120,
@@ -242,7 +243,7 @@ class _WhatsAppSettingsCardState extends ConsumerState<WhatsAppSettingsCard> {
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(4),
                       ],
-                      style: const TextStyle(fontSize: 12.5),
+                      style: const TextStyle(fontSize: FontScale.compat125),
                       decoration: InputDecoration(
                         isDense: true,
                         labelText: tr('رمز الدولة'),
@@ -264,7 +265,7 @@ class _WhatsAppSettingsCardState extends ConsumerState<WhatsAppSettingsCard> {
               // سوق، وافتراضُ دولةٍ يُشوِّه أرقامَ السوق الآخر كلَّها بصمت.
                Text(
                 tr('يُضاف إلى الأرقام المحلّيّة قبل فتح واتساب. بدونه لا يُبنى رابطٌ أصلاً — لأنّ رابطاً برقمٍ ناقصٍ يفتح «الرقم غير صالح» فيُظنّ أنّ العميل ليس على واتساب.'),
-                style: TextStyle(fontSize: 11, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
               ),
             ],
           ),

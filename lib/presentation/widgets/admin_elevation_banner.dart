@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/mutation_guard_provider.dart';
 import '../../services/websocket_sync_client.dart';
 import 'connection_reason_line.dart';
@@ -90,7 +91,7 @@ class _AdminElevationBannerState extends ConsumerState<AdminElevationBanner> {
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(PhosphorIconsBold.arrowsClockwise, size: 16),
+                  : const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.small),
               label: Text(
                 _retrying ? tr('جارى المحاولة…') : tr('إعادة المحاولة الآن'),
                 textDirection: TextDirection.rtl,

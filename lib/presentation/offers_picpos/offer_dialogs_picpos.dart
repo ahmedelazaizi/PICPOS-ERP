@@ -226,11 +226,11 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                   },
                             icon: const Icon(
                               PhosphorIconsBold.printer,
-                              size: 16,
+                              size: IconScale.small,
                             ),
                             label:  Text(
                               tr('طباعة'),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.warning,
@@ -400,7 +400,7 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                 children: [
                                   Icon(
                                     PhosphorIconsBold.calendarBlank,
-                                    size: 18,
+                                    size: IconScale.action,
                                     color: context.picposMuted,
                                   ),
                                   const SizedBox(width: 8),
@@ -448,7 +448,7 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                 children: [
                                   Icon(
                                     PhosphorIconsBold.calendarCheck,
-                                    size: 18,
+                                    size: IconScale.action,
                                     color: context.picposMuted,
                                   ),
                                   const SizedBox(width: 8),
@@ -471,7 +471,7 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                       children: [
                         const Icon(
                           PhosphorIconsBold.package,
-                          size: 18,
+                          size: IconScale.action,
                           color: AppColors.primary,
                         ),
                         const SizedBox(width: 8),
@@ -487,7 +487,7 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                             selectedItems,
                             setDialogState,
                           ),
-                          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                           label:  Text(tr('إضافة صنف')),
                         ),
                       ],
@@ -522,13 +522,13 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                   contentPadding: EdgeInsets.zero,
                                   leading: const Icon(
                                     PhosphorIconsBold.package,
-                                    size: 18,
+                                    size: IconScale.action,
                                   ),
                                   title: Text(item['productName'] ?? ''),
                                   subtitle: Text(
                                     tr('الرصيد: {p0}', {'p0': (item['currentStock'] as double).toStringAsFixed(0)}),
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: FontScale.micro,
                                       color: context.picposMuted,
                                     ),
                                   ),
@@ -538,7 +538,7 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                       IconButton(
                                         icon: const Icon(
                                           PhosphorIconsBold.minus,
-                                          size: 16,
+                                          size: IconScale.small,
                                         ),
                                         onPressed: item['quantity'] > 1
                                             ? () => setDialogState(
@@ -571,7 +571,7 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                       IconButton(
                                         icon: const Icon(
                                           PhosphorIconsBold.plus,
-                                          size: 16,
+                                          size: IconScale.small,
                                         ),
                                         onPressed: () => setDialogState(
                                           () => item['quantity'] =
@@ -581,7 +581,7 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                       IconButton(
                                         icon: const Icon(
                                           PhosphorIconsBold.x,
-                                          size: 16,
+                                          size: IconScale.small,
                                           color: AppColors.error,
                                         ),
                                         onPressed: () => setDialogState(
@@ -611,14 +611,14 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                 tr('الفروع التي يطبق فيها العرض'),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                                  fontSize: FontScale.bodySmall,
                                 ),
                               ),
                               const SizedBox(height: 2),
                                Text(
                                 tr('اتركها فارغة لتطبيق العرض على كل الفروع'),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   color: context.picposMuted,
                                 ),
                               ),
@@ -631,7 +631,7 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                   return FilterChip(
                                     label: Text(
                                       b.name,
-                                      style: const TextStyle(fontSize: 12),
+                                      style: const TextStyle(fontSize: FontScale.caption),
                                     ),
                                     selected: sel,
                                     onSelected: (v) => setDialogState(() {

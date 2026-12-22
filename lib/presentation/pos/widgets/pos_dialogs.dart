@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../data/providers/providers.dart';
@@ -204,14 +205,14 @@ class PosDialogs {
               Text(
                 tr('رقم الفاتورة: {invoiceNumber}', {'invoiceNumber': invoiceNumber}),
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: FontScale.section,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 tr('الإجمالي: {p0} {p1}', {'p0': total.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: FontScale.title),
               ),
               if (isDelivery)
                 Padding(
@@ -227,13 +228,13 @@ class PosDialogs {
                       children: [
                         const Icon(
                           PhosphorIconsBold.moped,
-                          size: 16,
+                          size: IconScale.small,
                           color: AppColors.info,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           tr('طلب توصيل - يرجى طباعة نسختين'),
-                          style: const TextStyle(fontSize: 12, color: AppColors.info),
+                          style: const TextStyle(fontSize: FontScale.caption, color: AppColors.info),
                         ),
                       ],
                     ),

@@ -89,9 +89,9 @@ class _ServerPermsToggleTileState
       title:  Text(tr('فحص الصلاحيات على السيرفر')),
       subtitle:  Text(
         tr('مُفعّل دائماً — اضغط لفحص الأدوار التي ينقصها منح'),
-        style: const TextStyle(fontSize: 12),
+        style: const TextStyle(fontSize: FontScale.caption),
       ),
-      trailing: const Icon(PhosphorIconsBold.caretLeft, size: 18),
+      trailing: const Icon(PhosphorIconsBold.caretLeft, size: IconScale.action),
       onTap: _openDialog,
     );
   }

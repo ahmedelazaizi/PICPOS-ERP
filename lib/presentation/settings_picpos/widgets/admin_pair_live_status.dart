@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -97,7 +98,7 @@ class _AdminPairLiveStatusState extends State<AdminPairLiveStatus> {
       children: [
         Icon(
           trusted ? Icons.check_circle : Icons.hourglass_top,
-          size: 18,
+          size: IconScale.action,
           color: trusted ? AppColors.success : AppColors.warning,
         ),
         const SizedBox(width: 8),

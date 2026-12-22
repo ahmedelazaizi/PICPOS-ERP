@@ -23,7 +23,7 @@ Widget buildSalesReturnDeleteButtonGuarded({
     actionName: tr('إلغاء مرتجع مبيعات'),
     onGranted: onCancel,
     child: IconButton(
-      icon: const Icon(PhosphorIconsBold.x, color: AppColors.error, size: 18),
+      icon: const Icon(PhosphorIconsBold.x, color: AppColors.error, size: IconScale.action),
       tooltip: tr('إلغاء المرتجع'),
       onPressed: onCancel,
     ),
@@ -292,7 +292,7 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
                 Text(
                   tr('مرتجع فاتورة: {invoiceNumber}', {'invoiceNumber': invoiceNumber}),
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: FontScale.section,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -305,7 +305,7 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
                      'p1': AppConstants.currencySymbolAr,
                    }),
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: FontScale.title,
                     color: AppColors.warning,
                   ),
                 ),
@@ -484,12 +484,12 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
                 ),
                 child:  Row(
                   children: [
-                    const Icon(Icons.info_outline, color: Colors.orange, size: 18),
+                    const Icon(Icons.info_outline, color: Colors.orange, size: IconScale.action),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         tr('سيتم إرجاع المبلغ للكاش وخصم الأصناف مرة أخرى من المخزون'),
-                        style: const TextStyle(fontSize: 12, color: Colors.orange),
+                        style: const TextStyle(fontSize: FontScale.caption, color: Colors.orange),
                       ),
                     ),
                   ],

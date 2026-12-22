@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/models/picpos_invoice_draft.dart';
 import 'picpos_party_credit_line.dart';
@@ -135,7 +136,7 @@ class _PicPosPartySearchFieldState extends State<PicPosPartySearchField> {
               child: Text(
                 party?.initials ?? '؟',
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
                 ),
@@ -155,7 +156,7 @@ class _PicPosPartySearchFieldState extends State<PicPosPartySearchField> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             fontWeight: FontWeight.w800,
                             color: widget.muted,
                           ),
@@ -222,7 +223,7 @@ class _PicPosPartySearchFieldState extends State<PicPosPartySearchField> {
           maxLines: 1,
           onSubmitted: (_) => onSubmit(),
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: FontScale.compat135,
             fontWeight: FontWeight.w800,
             color: textColor,
           ),
@@ -232,7 +233,7 @@ class _PicPosPartySearchFieldState extends State<PicPosPartySearchField> {
             border: InputBorder.none,
             hintText: widget.hint,
             hintStyle: const TextStyle(
-              fontSize: 13.5,
+              fontSize: FontScale.compat135,
               fontWeight: FontWeight.w800,
               color: AppColors.error,
             ),
@@ -272,7 +273,7 @@ class _PicPosPartySearchFieldState extends State<PicPosPartySearchField> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: FontScale.bodySmall,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

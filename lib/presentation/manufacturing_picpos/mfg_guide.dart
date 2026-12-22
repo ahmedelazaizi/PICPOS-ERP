@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -97,7 +98,7 @@ class ManufacturingGuideBar extends StatelessWidget {
       color: scheme.surfaceContainerLow,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(PhosphorIconsBold.signpost, size: 18, color: scheme.primary),
+          Icon(PhosphorIconsBold.signpost, size: IconScale.action, color: scheme.primary),
           const SizedBox(width: 6),
           Text(tr('دليل التشغيل'), style: const TextStyle(fontWeight: FontWeight.w800)),
           if (orderNumber != null) ...[
@@ -119,7 +120,7 @@ class ManufacturingGuideBar extends StatelessWidget {
                           ? (current == MfgGuideStep.close ? _StepState.done : _StepState.current)
                           : _StepState.pending,
             ),
-            if (s != MfgGuideStep.close) Icon(PhosphorIconsBold.caretLeft, size: 14, color: scheme.onSurfaceVariant),
+            if (s != MfgGuideStep.close) Icon(PhosphorIconsBold.caretLeft, size: IconScale.compact, color: scheme.onSurfaceVariant),
           ],
         ]),
         const SizedBox(height: 6),
@@ -163,7 +164,7 @@ class _StepChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(state == _StepState.done ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.circle, size: 14, color: color),
+        Icon(state == _StepState.done ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.circle, size: IconScale.compact, color: color),
         const SizedBox(width: 4),
         Text('$index. $label', style: TextStyle(color: color, fontWeight: state == _StepState.current ? FontWeight.w800 : FontWeight.w500)),
       ]),

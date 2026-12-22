@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/loyalty_providers.dart';
 import '../../../data/providers/providers.dart';
@@ -52,7 +53,7 @@ class PicPosPointsSegment extends ConsumerWidget {
             Row(
               children: [
                 Icon(PhosphorIconsBold.star,
-                    size: 12, color: PicPosText.labelOf(context)),
+                    size: IconScale.micro, color: PicPosText.labelOf(context)),
                 const SizedBox(width: 4),
                 Text(tr('نقاط الولاء'), style: PicPosText.l(context, 10)),
               ],

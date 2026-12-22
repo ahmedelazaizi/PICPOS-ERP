@@ -125,7 +125,7 @@ extension _CycleCountTasksTab on _CycleCountPicposScreenState {
                         style: theme.textTheme.bodySmall),
                   ])
                 : isCounted
-                    ? const Icon(Icons.check_circle, color: Colors.green, size: 20)
+                    ? const Icon(Icons.check_circle, color: Colors.green, size: IconScale.medium)
                     : const SizedBox(),
           ),
         ]),
@@ -152,9 +152,9 @@ extension _CycleCountTasksTab on _CycleCountPicposScreenState {
   }
 
   Icon _taskStatusIcon(String s) => switch (s) {
-    'completed' => const Icon(Icons.check_circle, color: Colors.green, size: 20),
-    'in_progress' => const Icon(Icons.hourglass_top, color: Colors.blue, size: 20),
-    'cancelled' => const Icon(Icons.cancel, color: AppColors.error, size: 20),
-    _ => const Icon(Icons.schedule, color: Colors.amber, size: 20),
+    'completed' => const Icon(Icons.check_circle, color: Colors.green, size: IconScale.medium),
+    'in_progress' => const Icon(Icons.hourglass_top, color: Colors.blue, size: IconScale.medium),
+    'cancelled' => const Icon(Icons.cancel, color: AppColors.error, size: IconScale.medium),
+    _ => const Icon(Icons.schedule, color: Colors.amber, size: IconScale.medium),
   };
 }
