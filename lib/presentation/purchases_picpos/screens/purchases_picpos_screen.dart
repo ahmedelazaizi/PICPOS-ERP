@@ -36,9 +36,11 @@ import '../../screens/purchase_orders_screen.dart';
 import '../../../data/services/excel_service.dart';
 import '../../widgets/common/common.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
+import '../../shell/child_screen_navigation_scope.dart';
 // تصميمُ 2026-08-21 — شاشةُ «فاتورة جديدة» المشتركة بين النمطَين.
 import '../../invoice_form_picpos/picpos_invoice_form.dart';
 import '../../invoice_form_picpos/picpos_invoice_scope.dart';
+import '../../invoice_form_picpos/kept_route_page.dart';
 import '../../../domain/models/picpos_invoice_draft.dart';
 import '../../../domain/models/purchase_doc.dart';
 import '../../../domain/models/purchase_line_discount.dart';
@@ -98,7 +100,11 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
             .read(purchaseInvoicesControllerProvider.notifier)
             .updateSearchQuery(_searchController.text);
       }
-      if (widget.openCreateOnStart && mounted) openPicPosInvoiceForm();
+      if (widget.openCreateOnStart && mounted) {
+        // TABS-2: أيُّ خروجٍ من النموذج يُنهي هذه الفرعيّة.
+        final done = ChildScreenNavigationScope.maybeOf(context)?.onFinished;
+        openPicPosInvoiceForm().whenComplete(() => done?.call());
+      }
     });
   }
 

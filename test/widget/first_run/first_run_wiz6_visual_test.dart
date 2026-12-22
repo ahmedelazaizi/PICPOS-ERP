@@ -296,8 +296,11 @@ void main() {
       await tapKey(tester, 'first_run_pg_provision');
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byKey(const Key('first_run_pg_error')), findsOneWidget);
-      expect(find.textContaining('password authentication failed'),
+      // TABS-2: يُعرَض مفهوماً لا بنصِّ المكتبة، ومرّةً واحدةً كما كان.
+      expect(find.textContaining('اسم المستخدم أو كلمة المرور غير صحيحة.'),
           findsOneWidget);
+      expect(find.textContaining('password authentication failed'),
+          findsNothing);
       await h.teardown(tester);
     });
 

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/i18n/tr.dart';
+import '../../../../core/logging/diagnostic_logger.dart';
 import '../../../../domain/models/first_run/first_run_draft.dart';
 import '../../../../domain/models/first_run/first_run_invalidation.dart' as inv;
 import '../../../../services/setup/server_provisioning_service.dart';
@@ -14,6 +15,7 @@ import '../first_run_controller.dart';
 import '../first_run_ops.dart';
 import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_field.dart';
+import '../widgets/first_run_pg_error.dart';
 
 class StepStoragePg extends ConsumerStatefulWidget {
   const StepStoragePg({super.key});
@@ -24,6 +26,18 @@ class StepStoragePg extends ConsumerStatefulWidget {
 
 class _StepStoragePgState extends ConsumerState<StepStoragePg> {
   bool _visible = false;
+  final _logged = <String>{};
+
+  /// للعرض وحده؛ والنصُّ الخامُ يُكتَب في سجلّ التشخيص مرّةً لكلّ رسالة.
+  String _readable(String raw) {
+    if (_logged.add(raw)) DiagnosticLogger.log('FIRST-RUN-PG', raw);
+    return firstRunPgErrorText(raw);
+  }
+
+  String _testMessage(String message) {
+    final prefix = tr('❌ فشل الاتصال: {err}', {'err': ''});
+    return prefix + _readable(message.replaceFirst(prefix, ''));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +161,7 @@ class _StepStoragePgState extends ConsumerState<StepStoragePg> {
         if (ops.pgMessage != null) ...[
           const SizedBox(height: 8),
           Text(
-            ops.pgMessage!,
+            ops.pgMessageOk ? ops.pgMessage! : _testMessage(ops.pgMessage!),
             key: const Key('first_run_pg_message'),
             style: TextStyle(
               fontWeight: FontWeight.w700,
@@ -167,7 +181,7 @@ class _StepStoragePgState extends ConsumerState<StepStoragePg> {
             // التفصيلُ ظاهرٌ في صفّ المرحلة الفاشلة أعلاه فلا يُكرَّر.
             body: ops.provisionRows.any((r) => r.detail == ops.provisionError)
                 ? null
-                : ops.provisionError,
+                : _readable(ops.provisionError!),
             tone: FirstRunTone.danger,
             icon: Icons.error_outline,
           ),
@@ -183,6 +197,9 @@ class _StepStoragePgState extends ConsumerState<StepStoragePg> {
       ProvisionStatus.ok => (Icons.check_circle, firstRunToneColor(FirstRunTone.success)),
       ProvisionStatus.failed => (Icons.cancel, firstRunToneColor(FirstRunTone.danger)),
     };
+    final detail = r.status == ProvisionStatus.failed && r.detail != null
+        ? _readable(r.detail!)
+        : r.detail;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -191,7 +208,7 @@ class _StepStoragePgState extends ConsumerState<StepStoragePg> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              r.detail == null ? r.label : '${r.label} — ${r.detail}',
+              detail == null ? r.label : '${r.label} — $detail',
               style: TextStyle(color: context.picposText, fontSize: 13),
             ),
           ),

@@ -255,12 +255,12 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
           isSales: false, validCostCenterIds: const []);
       if (!mounted) return;
 
-    showGeneralDialog(
+await showGeneralDialog(
       context: context,
       useRootNavigator: false,
       barrierDismissible: false,
       barrierLabel: 'PicPos Purchase Invoice',
-      pageBuilder: (dialogContext, anim1, anim2) => Scaffold(
+      pageBuilder: kept((dialogContext, _, _) => Scaffold(
         body: PicPosInvoiceForm(
           touchMode: ref.read(touchModeProvider),
           dirtyRegistry: ref.read(dirtyScreensRegistryProvider),
@@ -403,7 +403,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
           // النداءَ كان يمرّر `warehouseId: null`، لا على ما اختاره
           // المستخدمُ في النموذج.
         ),
-      ),
+      )),
       );
     } catch (e) {
       // لا يبقى مسارٌ يفشل بلا أن يقول — راجع تعليقَ رأسِ الدالّة.

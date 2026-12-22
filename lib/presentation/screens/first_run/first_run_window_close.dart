@@ -9,10 +9,17 @@ import 'package:window_manager/window_manager.dart';
 import '../../../core/i18n/tr.dart';
 import 'first_run_controller.dart';
 import 'first_run_providers.dart';
+import 'first_run_restart.dart';
 
 class FirstRunWindowClose extends ConsumerStatefulWidget {
   const FirstRunWindowClose({super.key, required this.child});
   final Widget child;
+
+  /// «إعادة التشغيل الآن»: مسارُ الإغلاق نفسُه (حفظٌ · غطاءٌ · أخطاء) منتهياً
+  /// بنسخةٍ جديدةٍ من البرنامج.
+  static void restart(BuildContext context) => unawaited(context
+      .findAncestorStateOfType<_FirstRunWindowCloseState>()
+      ?._requestClose(restart: true));
 
   @override
   ConsumerState<FirstRunWindowClose> createState() =>
@@ -24,6 +31,7 @@ class _FirstRunWindowCloseState extends ConsumerState<FirstRunWindowClose>
   bool _requested = false;
   bool _saving = false;
   bool _shutdownStarted = false;
+  bool _relaunchFailed = false;
   String? _shutdownError;
   bool get _desktop =>
       !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
@@ -82,7 +90,9 @@ class _FirstRunWindowCloseState extends ConsumerState<FirstRunWindowClose>
     }
   }
 
-  Future<void> _requestClose() async {
+  Future<void> _requestClose({bool restart = false}) async {
+    // القاعدةُ أُغلقت نظيفةً ولم تُقلع النسخةُ الجديدة: الإغلاقُ آمن.
+    if (_relaunchFailed) return ref.read(firstRunQuitProvider)();
     if (_requested || _shutdownStarted) return;
     _requested = true;
     try {
@@ -91,16 +101,22 @@ class _FirstRunWindowCloseState extends ConsumerState<FirstRunWindowClose>
       // Setup spans multiple transactions: drain the whole operation first.
       await _waitForSetup();
       await ref.read(firstRunDraftStoreProvider).flushForExit();
-      final exit = ref.read(firstRunExitProvider);
+      final exit = ref.read(
+          restart ? firstRunRestartProvider : firstRunExitProvider);
       _shutdownStarted = true;
       await exit();
     } catch (error, stack) {
       debugPrint('[FirstRunClose] $error\n$stack');
       if (_shutdownStarted) {
         // The database may already be closed: never resume editable setup.
-        _shutdownError = tr(
-          'تعذّر الإغلاق النظيف. اترك البرنامج مفتوحاً وتواصل مع الدعم.',
-        );
+        _relaunchFailed = error is FirstRunRelaunchFailed;
+        _shutdownError = _relaunchFailed
+            ? tr(
+                'اكتمل الإعداد وحُفظ، لكن تعذّر تشغيل البرنامج من جديد. أغلقه ثم افتحه.',
+              )
+            : tr(
+                'تعذّر الإغلاق النظيف. اترك البرنامج مفتوحاً وتواصل مع الدعم.',
+              );
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -140,6 +156,14 @@ class _FirstRunWindowCloseState extends ConsumerState<FirstRunWindowClose>
                     _shutdownError ??
                         tr('جارٍ حفظ البيانات… لا تُغلق البرنامج حتى ينتهي.'),
                   ),
+                  if (_relaunchFailed) ...[
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      key: const Key('first_run_quit'),
+                      onPressed: () => unawaited(_requestClose()),
+                      child: Text(tr('إغلاق البرنامج')),
+                    ),
+                  ],
                 ],
               ),
             ),

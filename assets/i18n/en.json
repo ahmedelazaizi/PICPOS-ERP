@@ -13084,5 +13084,14 @@
   "المنشأة والفروع": "Business and branches",
   "المسؤول وكلمة المطوّر": "Administrator and developer password",
   "مستخدمو الفروع والأوفلاين": "Branch users and offline",
-  "رمز مقترح: {p0}": "Suggested code: {p0}"
+  "رمز مقترح: {p0}": "Suggested code: {p0}",
+  "رقم المنفذ غير صالح. المنفذ رقم بين 1 و65535 (المعتاد 5432).": "Invalid port number. The port is a number between 1 and 65535 (usually 5432).",
+  "قاعدة البيانات غير موجودة على الخادم. أنشئها أو صحّح اسمها.": "The database does not exist on the server. Create it or correct its name.",
+  "الخادم يرفض اتصال هذا الجهاز أو المستخدم. راجع إعدادات الدخول في PostgreSQL.": "The server rejects connections from this device or user. Check the PostgreSQL access settings.",
+  "مستخدم PostgreSQL لا يملك الصلاحيات الكافية على القاعدة.": "The PostgreSQL user does not have enough privileges on the database.",
+  "تعذّر العثور على المضيف. تحقّق من اسمه أو عنوانه.": "Host not found. Check its name or address.",
+  "تعذّر الاتصال المشفّر (SSL) بالخادم.": "Could not establish an encrypted (SSL) connection to the server.",
+  "تعذّر الوصول إلى الخادم. تحقّق من المضيف والمنفذ وأن خدمة PostgreSQL تعمل.": "Could not reach the server. Check the host and port, and that the PostgreSQL service is running.",
+  "تعذّر الاتصال بقاعدة PostgreSQL. تحقّق من البيانات وحاول مرة أخرى.": "Could not connect to the PostgreSQL database. Check the details and try again.",
+  "اكتمل الإعداد وحُفظ، لكن تعذّر تشغيل البرنامج من جديد. أغلقه ثم افتحه.": "Setup is complete and saved, but the program could not be restarted. Close it and open it again."
 }

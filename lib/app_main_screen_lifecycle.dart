@@ -91,7 +91,11 @@ extension _MainScreenLifecycle on _MainScreenState {
     _lastAllowedIndicesApplied = List.of(allowedIndices);
 
     if (isAllowed && mounted && !_userHasNavigatedManually) {
-      setState(() => _tabs = _tabs.open(targetScreenIndex));
+      // TABS-2: وشاشةُ بدءٍ فرعيّةٌ (96/97) تُسجَّل بقائمتها كأيّ فتحٍ لها.
+      final parent = _listChildParentFor(targetScreenIndex);
+      setState(() => _tabs = parent == null
+          ? _tabs.open(targetScreenIndex)
+          : _tabs.openChild(parent, targetScreenIndex));
       await DiagnosticLogger.log(
         'NAV',
         '✓ active tab set to screen index=$targetScreenIndex',
