@@ -9,6 +9,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 
 import '../../../core/config/developer_session.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../products/providers/categories_controller.dart';
@@ -109,12 +110,12 @@ class _DeveloperCategoriesSectionState
           children: [
             Text(
               tr('مجموعات التصنيفات'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Text(
               tr('حذف ناعم: يُسمح فقط للتصنيف الفارغ غير الافتراضي وغير المقفل.'),
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: FontScale.caption, color: AppColors.textMuted),
             ),
             const SizedBox(height: 12),
             if (_loading)

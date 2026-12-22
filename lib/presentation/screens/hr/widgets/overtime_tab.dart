@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
@@ -45,7 +46,7 @@ class OvertimeTab extends ConsumerWidget {
               Text(
                 tr('العمل الإضافي: {p0}', {'p0': DateFormat('MMMM yyyy', 'ar').format(state.selectedMonth)}),
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: FontScale.section,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -55,7 +56,7 @@ class OvertimeTab extends ConsumerWidget {
               ElevatedButton.icon(
                 onPressed: () =>
                     _showAddOvertimeDialog(context, ref, notifier, hrRepo),
-                icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
                 label:  Text(tr('تسجيل إضافي')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -288,7 +289,7 @@ class _OvertimeEmployeeExpansionTile extends StatelessWidget {
               child: Icon(
                 PhosphorIconsBold.timer,
                 color: totalHours > 0 ? Colors.orange : Colors.grey,
-                size: 20,
+                size: IconScale.medium,
               ),
             ),
             title: Text(
@@ -303,7 +304,7 @@ class _OvertimeEmployeeExpansionTile extends StatelessWidget {
                 color: totalHours > 0
                     ? Colors.orange[700]
                     : context.picposMuted,
-                fontSize: 12,
+                fontSize: FontScale.caption,
               ),
             ),
             children: records.isEmpty
@@ -322,7 +323,7 @@ class _OvertimeEmployeeExpansionTile extends StatelessWidget {
                           dense: true,
                           leading: const Icon(
                             PhosphorIconsBold.clockAfternoon,
-                            size: 18,
+                            size: IconScale.action,
                           ),
                           title: Text(
                             tr('{p0} ساعة × {p1}x = {p2} {p3}', {'p0': r.hours.toStringAsFixed(1), 'p1': r.rate, 'p2': r.amount.toStringAsFixed(AppConstants.decimalPlaces), 'p3': AppConstants.currencySymbolEn}),
@@ -358,7 +359,7 @@ class _MonthSelector extends StatelessWidget {
         );
         if (picked != null) notifier.selectMonth(picked);
       },
-      icon: const Icon(PhosphorIconsBold.calendar, size: 18),
+      icon: const Icon(PhosphorIconsBold.calendar, size: IconScale.action),
       label:  Text(tr('تغيير الشهر')),
     );
   }

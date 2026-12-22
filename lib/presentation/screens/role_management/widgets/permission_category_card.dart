@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 class PermissionCategoryCard extends StatelessWidget {
@@ -84,7 +85,7 @@ class PermissionCategoryCard extends StatelessWidget {
                       categoryName,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                        fontSize: FontScale.bodyLarge,
                         color: categoryColor,
                       ),
                     ),
@@ -103,7 +104,7 @@ class PermissionCategoryCard extends StatelessWidget {
                     child: Text(
                       '$selectedCount / $totalCount',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         fontWeight: FontWeight.bold,
                         color: selectedCount == totalCount && totalCount > 0
                             ? AppColors.success
@@ -122,7 +123,7 @@ class PermissionCategoryCard extends StatelessWidget {
                   ),
                   Icon(
                     isExpanded ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown,
-                    size: 18,
+                    size: IconScale.action,
                     color: context.picposMuted,
                   ),
                 ],
@@ -155,20 +156,20 @@ class PermissionCategoryCard extends StatelessWidget {
                     title: Text(
                       entry.value,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: FontScale.body,
                         color: isChecked ? null : context.picposMuted,
                       ),
                     ),
                     subtitle: Text(
                       entry.key,
-                      style: TextStyle(fontSize: 11, color: context.picposMuted),
+                      style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
                     ),
                     dense: true,
                     controlAffinity: ListTileControlAffinity.trailing,
                     secondary: Icon(
                       isChecked ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.circle,
                       color: isChecked ? AppColors.success : context.picposMuted,
-                      size: 18,
+                      size: IconScale.action,
                     ),
                   );
                 }).toList(),

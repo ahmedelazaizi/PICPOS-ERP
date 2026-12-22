@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import 'widgets/dialogs/region_edit_dialog.dart';
@@ -39,7 +40,7 @@ class RegionManagementScreen extends ConsumerWidget {
                   children: [
                     Icon(
                       PhosphorIconsBold.mapPin,
-                      size: 64,
+                      size: IconScale.illustrationLarge,
                       color: context.picposMuted,
                     ),
                     const SizedBox(height: 16),
@@ -109,7 +110,7 @@ class _RegionCard extends ConsumerWidget {
           child: const Icon(
             PhosphorIconsBold.mapPin,
             color: AppColors.primary,
-            size: 20,
+            size: IconScale.medium,
           ),
         ),
         title: Text(
@@ -123,14 +124,14 @@ class _RegionCard extends ConsumerWidget {
               Text(
                 region.address!,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   color: context.picposSecondary,
                 ),
               ),
             Text(
               tr('{branchCount} فرع', {'branchCount': branchCount}),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: context.picposMuted,
               ),
             ),
@@ -140,7 +141,7 @@ class _RegionCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: const Icon(PhosphorIconsBold.pencil, size: 18),
+              icon: const Icon(PhosphorIconsBold.pencil, size: IconScale.action),
               color: AppColors.primary,
               tooltip: tr('تعديل'),
               onPressed: () => showDialog(
@@ -149,7 +150,7 @@ class _RegionCard extends ConsumerWidget {
               ),
             ),
             IconButton(
-              icon: const Icon(PhosphorIconsBold.trash, size: 18),
+              icon: const Icon(PhosphorIconsBold.trash, size: IconScale.action),
               color: AppColors.error,
               tooltip: tr('تعطيل'),
               onPressed: () => _confirmDeactivate(context, ref),
@@ -174,14 +175,14 @@ class _RegionCard extends ConsumerWidget {
                       (b) => ListTile(
                         leading: const Icon(
                           PhosphorIconsBold.storefront,
-                          size: 18,
+                          size: IconScale.action,
                           color: AppColors.info,
                         ),
                         title: Text(b.name),
                         subtitle: b.address != null
                             ? Text(
                                 b.address!,
-                                style: const TextStyle(fontSize: 11),
+                                style: const TextStyle(fontSize: FontScale.micro),
                               )
                             : null,
                         dense: true,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/table_status_palette.dart';
 import '../../../../core/theme/table_status_style.dart';
 import '../../../../data/providers/providers.dart';
@@ -75,7 +76,7 @@ class TableCard extends ConsumerWidget {
       color: fg,
     );
     final smallStyle = GoogleFonts.cairo(
-      fontSize: 12,
+      fontSize: FontScale.caption,
       fontWeight: FontWeight.w700,
       color: fg,
     );
@@ -137,7 +138,7 @@ class TableCard extends ConsumerWidget {
                     child: Icon(
                       PhosphorIconsFill.checkCircle,
                       key: selectedMarkKey(table.id),
-                      size: 20,
+                      size: IconScale.medium,
                       color: style.border,
                     ),
                   ),
@@ -183,7 +184,7 @@ class TableCard extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(statusInfo.icon, size: 14, color: fg),
+              Icon(statusInfo.icon, size: IconScale.compact, color: fg),
               const SizedBox(width: 4),
               Text(statusInfo.label, style: smallStyle),
             ],
@@ -233,7 +234,7 @@ class TableCard extends ConsumerWidget {
                         order.total.toStringAsFixed(AppConstants.decimalPlaces),
                         key: Key('table_card_total_${table.id}'),
                         style: GoogleFonts.cairo(
-                          fontSize: 15,
+                          fontSize: FontScale.bodyLarge,
                           fontWeight: FontWeight.w800,
                           color: fg,
                         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/database/database.dart';
 import '../../../domain/repositories/accounting_repository.dart';
@@ -89,7 +90,7 @@ class CoaTreeNode extends StatelessWidget {
                           duration: const Duration(milliseconds: 200),
                           child: Icon(
                             PhosphorIconsBold.caretLeft,
-                            size: 14,
+                            size: IconScale.compact,
                             color: typeInfo.color.withValues(alpha: 0.7),
                           ),
                         )
@@ -97,7 +98,7 @@ class CoaTreeNode extends StatelessWidget {
                           depth > 0
                               ? PhosphorIconsBold.arrowBendDownRight
                               : PhosphorIconsBold.minus,
-                          size: 12,
+                          size: IconScale.micro,
                           color: context.picposMuted.withValues(alpha: 0.4),
                         ),
                 ),
@@ -113,7 +114,7 @@ class CoaTreeNode extends StatelessWidget {
                   child: Text(
                     account.code,
                     style: monoTextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: hasChildren ? FontWeight.w700 : FontWeight.w500,
                       color: typeInfo.color,
                     ),
@@ -127,13 +128,13 @@ class CoaTreeNode extends StatelessWidget {
                       if (hasChildren)
                         Padding(
                           padding: const EdgeInsetsDirectional.only(end: 4),
-                          child: Icon(PhosphorIconsBold.folder, size: 14, color: typeInfo.color.withValues(alpha: 0.6)),
+                          child: Icon(PhosphorIconsBold.folder, size: IconScale.compact, color: typeInfo.color.withValues(alpha: 0.6)),
                         ),
                       Expanded(
                         child: Text(
                           trData(account.name),
                           style: GoogleFonts.cairo(
-                            fontSize: 13,
+                            fontSize: FontScale.bodySmall,
                             fontWeight: hasChildren ? FontWeight.w700 : FontWeight.w500,
                           ),
                         ),
@@ -160,7 +161,7 @@ class CoaTreeNode extends StatelessWidget {
                           ),
                           child: Text(
                             '${children.length}',
-                            style: GoogleFonts.cairo(fontSize: 11, color: typeInfo.color, fontWeight: FontWeight.w700),
+                            style: GoogleFonts.cairo(fontSize: FontScale.micro, color: typeInfo.color, fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -174,7 +175,7 @@ class CoaTreeNode extends StatelessWidget {
                   return Text(
                     formatAccountAmount(displayBalance),
                     style: GoogleFonts.cairo(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight: FontWeight.w700,
                       color: displayBalance.abs() < 0.01
                           ? context.picposMuted
@@ -188,7 +189,7 @@ class CoaTreeNode extends StatelessWidget {
                 // Actions
                 PopupMenuButton<String>(
                   icon: Icon(PhosphorIconsBold.dotsThreeVertical,
-                      size: 14, color: context.picposMuted),
+                      size: IconScale.compact, color: context.picposMuted),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                   onSelected: (action) => onAction(account, action),
@@ -197,7 +198,7 @@ class CoaTreeNode extends StatelessWidget {
                       value: 'sub',
                       child: Row(
                         children: [
-                          Icon(PhosphorIconsBold.plus, size: 16, color: typeInfo.color),
+                          Icon(PhosphorIconsBold.plus, size: IconScale.small, color: typeInfo.color),
                           const SizedBox(width: 8),
                            Text(tr('إضافة حساب فرعي')),
                         ],
@@ -207,7 +208,7 @@ class CoaTreeNode extends StatelessWidget {
                       value: 'ledger',
                       child: Row(
                         children: [
-                          const Icon(PhosphorIconsBold.book, size: 16, color: AppColors.primary),
+                          const Icon(PhosphorIconsBold.book, size: IconScale.small, color: AppColors.primary),
                           const SizedBox(width: 8),
                           Text(tr('دفتر الأستاذ')),
                         ],
@@ -217,7 +218,7 @@ class CoaTreeNode extends StatelessWidget {
                       value: 'edit',
                       child: Row(
                         children: [
-                          const Icon(PhosphorIconsBold.pencilSimple, size: 16, color: AppColors.warning),
+                          const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.small, color: AppColors.warning),
                           const SizedBox(width: 8),
                           Text(tr('تعديل')),
                         ],
@@ -228,7 +229,7 @@ class CoaTreeNode extends StatelessWidget {
                         value: 'delete',
                         child: Row(
                           children: [
-                            const Icon(PhosphorIconsBold.trash, size: 16, color: AppColors.error),
+                            const Icon(PhosphorIconsBold.trash, size: IconScale.small, color: AppColors.error),
                             const SizedBox(width: 8),
                             Text(tr('حذف'), style: const TextStyle(color: AppColors.error)),
                           ],
@@ -242,7 +243,7 @@ class CoaTreeNode extends StatelessWidget {
                             account.isHiddenFromEntries
                                 ? PhosphorIconsBold.eye
                                 : PhosphorIconsBold.eyeSlash,
-                            size: 16,
+                            size: IconScale.small,
                             color: AppColors.warning,
                           ),
                           const SizedBox(width: 8),
@@ -284,7 +285,7 @@ class CoaTreeNode extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(text,
-        style: GoogleFonts.cairo(fontSize: 11, color: color, fontWeight: FontWeight.w700),
+        style: GoogleFonts.cairo(fontSize: FontScale.micro, color: color, fontWeight: FontWeight.w700),
       ),
     );
   }

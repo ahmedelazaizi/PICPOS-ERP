@@ -32,6 +32,7 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -302,7 +303,7 @@ class _TablesReportScreenState extends ConsumerState<TablesReportScreen> {
                           Text(
                             tr('أداء الطاولات'),
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: FontScale.section,
                               fontWeight: FontWeight.bold,
                               color:
                                   Theme.of(context).textTheme.titleLarge?.color,
@@ -329,7 +330,7 @@ class _TablesReportScreenState extends ConsumerState<TablesReportScreen> {
           decoration:  InputDecoration(
             labelText: tr('القسم'),
             isDense: true,
-            prefixIcon: const Icon(PhosphorIconsBold.squaresFour, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.squaresFour, size: IconScale.small),
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           ),
@@ -365,7 +366,7 @@ class _TablesReportScreenState extends ConsumerState<TablesReportScreen> {
         decoration:  InputDecoration(
           labelText: tr('الطاولة'),
           isDense: true,
-          prefixIcon: const Icon(PhosphorIconsBold.table, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.table, size: IconScale.small),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
         items: [
@@ -391,7 +392,7 @@ class _TablesReportScreenState extends ConsumerState<TablesReportScreen> {
           decoration:  InputDecoration(
             labelText: tr('الكاشير / النادل'),
             isDense: true,
-            prefixIcon: const Icon(PhosphorIconsBold.user, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           ),
@@ -427,7 +428,7 @@ class _TablesReportScreenState extends ConsumerState<TablesReportScreen> {
             const Padding(
               padding: EdgeInsets.only(top: 1),
               child: Icon(PhosphorIconsBold.info,
-                  size: 14, color: AppColors.info),
+                  size: IconScale.compact, color: AppColors.info),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -437,12 +438,12 @@ class _TablesReportScreenState extends ConsumerState<TablesReportScreen> {
                 children: [
                   Text(
                     tr('المدى الزمنيّ يقع على وقت فتح الجلسة لا إغلاقها — جلسةٌ فُتحت 23:30 وأُغلقت 01:00 يقع إيرادُها في يوم الفتح، فقد يختلف عن تقرير المبيعات.'),
-                    style: const TextStyle(fontSize: 11, color: AppColors.info),
+                    style: const TextStyle(fontSize: FontScale.micro, color: AppColors.info),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     tr('الطلبات التي لم تصدر لها فاتورةٌ بعد (المفتوحة) تظهر تحت كل نطاق فروع — فرعُ الطلب يُعرَف من فاتورته. فعددُ الطلبات والضيوف قد يشمل فروعاً خارج نطاقك.'),
-                    style: const TextStyle(fontSize: 11, color: AppColors.info),
+                    style: const TextStyle(fontSize: FontScale.micro, color: AppColors.info),
                   ),
                 ],
               ),

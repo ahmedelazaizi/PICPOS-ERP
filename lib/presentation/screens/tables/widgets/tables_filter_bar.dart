@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../providers/tables_state_provider.dart';
 import 'table_status_info.dart';
 
@@ -86,14 +87,14 @@ class TablesFilterBar extends ConsumerWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(info.icon,
-                                size: 12,
+                                size: IconScale.micro,
                                 color: isSelected
                                     ? info.color
                                     : Colors.white.withValues(alpha: 0.3)),
                             const SizedBox(width: 5),
                             Text(info.label,
                                 style: GoogleFonts.cairo(
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   fontWeight: FontWeight.w600,
                                   color: isSelected
                                       ? info.color
@@ -136,7 +137,7 @@ class TablesFilterBar extends ConsumerWidget {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
           ),
-          child: Icon(icon, size: 14, color: Colors.white.withValues(alpha: 0.5)),
+          child: Icon(icon, size: IconScale.compact, color: Colors.white.withValues(alpha: 0.5)),
         ),
       ),
     );

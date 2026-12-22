@@ -18,6 +18,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/database/database.dart';
 import '../../../../services/role_grant_preflight_service.dart';
@@ -112,7 +113,7 @@ class _ServerPermsToggleDialogState extends State<ServerPermsToggleDialog> {
               const SizedBox(height: 16),
                Text(
                 tr('فحص جاهزية الأدوار'),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodyLarge),
               ),
               const SizedBox(height: 8),
               if (_loading)
@@ -163,7 +164,7 @@ class _ServerPermsToggleDialogState extends State<ServerPermsToggleDialog> {
           Expanded(
             child: Text(
               tr('فحصُ الصلاحيات على السيرفر **مُفعَّلٌ دائماً** — السيرفر يرفض أي عملية يقوم بها مستخدم لا يملك صلاحيتها (مثلاً: كاشير يحاول حذف فاتورة بدون صلاحية sales_delete). الفحصُ أدناه يكشف الأدوارَ التي ينقصها منحٌ فيُرفَض عملُها في الميدان — شغّله بعد أي تعديل على الأدوار.'),
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: FontScale.bodySmall),
             ),
           ),
         ],
@@ -248,7 +249,7 @@ class _ServerPermsToggleDialogState extends State<ServerPermsToggleDialog> {
                   padding: const EdgeInsetsDirectional.only(start: 12),
                   child: Text(
                     e.value.join(tr('، ')),
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    style: const TextStyle(fontSize: FontScale.caption, color: Colors.grey),
                   ),
                 ),
               ],
@@ -258,7 +259,7 @@ class _ServerPermsToggleDialogState extends State<ServerPermsToggleDialog> {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _saving ? null : _grantDefaults,
-          icon: const Icon(PhosphorIconsBold.shieldPlus, size: 18),
+          icon: const Icon(PhosphorIconsBold.shieldPlus, size: IconScale.action),
           label:  Text(tr('امنح الصلاحيات الناقصة تلقائياً (الأدوار المعروفة)')),
         ),
       ],
@@ -277,7 +278,7 @@ class _ServerPermsToggleDialogState extends State<ServerPermsToggleDialog> {
         children: [
            Row(
             children: [
-              const Icon(PhosphorIconsBold.info, color: AppColors.info, size: 18),
+              const Icon(PhosphorIconsBold.info, color: AppColors.info, size: IconScale.action),
               const SizedBox(width: 6),
               Text(
                 tr('أدوار مخصّصة (يلزم منحها الصلاحيات يدوياً)'),
@@ -293,7 +294,7 @@ class _ServerPermsToggleDialogState extends State<ServerPermsToggleDialog> {
             padding: const EdgeInsetsDirectional.only(start: 24),
             child: Text(
               customRoles.join(tr('، ')),
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: FontScale.caption),
             ),
           ),
           const SizedBox(height: 6),
@@ -301,7 +302,7 @@ class _ServerPermsToggleDialogState extends State<ServerPermsToggleDialog> {
             padding: const EdgeInsetsDirectional.only(start: 24),
             child: Text(
               tr('هذه الأدوار خارج المصفوفة الافتراضية. تأكد من منحها الصلاحيات المناسبة من شاشة "إدارة صلاحيات الأدوار" قبل التفعيل، وإلا سيواجه مستخدموها أخطاء 403.'),
-              style: const TextStyle(fontSize: 11, color: Colors.grey),
+              style: const TextStyle(fontSize: FontScale.micro, color: Colors.grey),
             ),
           ),
         ],

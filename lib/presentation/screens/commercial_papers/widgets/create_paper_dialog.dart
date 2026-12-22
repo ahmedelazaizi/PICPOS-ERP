@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
@@ -77,7 +78,7 @@ class _CreatePaperDialogState extends State<CreatePaperDialog> {
                 controller: _numberCtrl,
                 decoration: InputDecoration(
                   labelText: tr('رقم الشيك *'),
-                  prefixIcon: const Icon(PhosphorIconsBold.hash, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.hash, size: IconScale.action),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   isDense: true,
                 ),
@@ -88,7 +89,7 @@ class _CreatePaperDialogState extends State<CreatePaperDialog> {
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   labelText: tr('المبلغ *'),
-                  prefixIcon: const Icon(PhosphorIconsBold.currencyCircleDollar, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.currencyCircleDollar, size: IconScale.action),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   isDense: true,
                 ),
@@ -116,7 +117,7 @@ class _CreatePaperDialogState extends State<CreatePaperDialog> {
                         decoration: InputDecoration(
                           labelText: partyLabel,
                           hintText: tr('ابحث بالاسم أو الهاتف...'),
-                          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                           isDense: true,
                         ),
@@ -133,7 +134,7 @@ class _CreatePaperDialogState extends State<CreatePaperDialog> {
                   onChanged: (v) => _selectedBankName = v,
                   decoration: InputDecoration(
                     labelText: tr('اسم البنك المسحوب عليه'),
-                    prefixIcon: const Icon(PhosphorIconsBold.bank, size: 18),
+                    prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.action),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     isDense: true,
                   ),
@@ -146,7 +147,7 @@ class _CreatePaperDialogState extends State<CreatePaperDialog> {
                     return DropdownButtonFormField<int>(
                       decoration: InputDecoration(
                         labelText: tr('البنك المسحوب منه *'),
-                        prefixIcon: const Icon(PhosphorIconsBold.bank, size: 18),
+                        prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.action),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                         isDense: true,
                       ),
@@ -166,7 +167,7 @@ class _CreatePaperDialogState extends State<CreatePaperDialog> {
                 controller: _accountNumberCtrl,
                 decoration: InputDecoration(
                   labelText: tr('رقم الحساب البنكي'),
-                  prefixIcon: const Icon(PhosphorIconsBold.creditCard, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.creditCard, size: IconScale.action),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   isDense: true,
                 ),
@@ -191,7 +192,7 @@ class _CreatePaperDialogState extends State<CreatePaperDialog> {
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                           isDense: true,
                         ),
-                        child: Text(_dateFormat.format(_issueDate), style: const TextStyle(fontSize: 12)),
+                        child: Text(_dateFormat.format(_issueDate), style: const TextStyle(fontSize: FontScale.caption)),
                       ),
                     ),
                   ),
@@ -213,7 +214,7 @@ class _CreatePaperDialogState extends State<CreatePaperDialog> {
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                           isDense: true,
                         ),
-                        child: Text(_dateFormat.format(_dueDate), style: const TextStyle(fontSize: 12)),
+                        child: Text(_dateFormat.format(_dueDate), style: const TextStyle(fontSize: FontScale.caption)),
                       ),
                     ),
                   ),

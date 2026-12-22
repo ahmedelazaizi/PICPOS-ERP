@@ -27,6 +27,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/constants/app_constants.dart' hide InvoiceStatus;
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/logging/diagnostic_logger.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/financial_utils.dart';
@@ -445,7 +446,7 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.bold,
-              fontSize: 20,
+              fontSize: FontScale.metric,
             ),
           ),
         ),
@@ -517,7 +518,7 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
                   hintText: tr('ابحث عن العميل (اتركه فارغاً للنقدي)...'),
                   suffixIcon: _selectedCustomerName != null
                       ? IconButton(
-                          icon: const Icon(PhosphorIconsBold.x, size: 16),
+                          icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                           onPressed: () {
                             controller.clear();
                             setState(() {
@@ -562,14 +563,14 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
         initialValue: _selectedWarehouseId,
         decoration:  InputDecoration(
           labelText: tr('المخزن'),
-          prefixIcon: const Icon(PhosphorIconsBold.warehouse, size: 20),
+          prefixIcon: const Icon(PhosphorIconsBold.warehouse, size: IconScale.medium),
           border: const OutlineInputBorder(),
           isDense: true,
         ),
         items: widget.warehouses
             .map((w) => DropdownMenuItem<int>(
                   value: w.id,
-                  child: Text(trData(w.name), style: const TextStyle(fontSize: 13)),
+                  child: Text(trData(w.name), style: const TextStyle(fontSize: FontScale.bodySmall)),
                 ))
             .toList(),
         onChanged: (val) => setState(() {
@@ -591,7 +592,7 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
         value: _selectedCostCenterId,
         decoration:  InputDecoration(
           labelText: tr('مركز التكلفة'),
-          prefixIcon: const Icon(PhosphorIconsBold.buildings, size: 20),
+          prefixIcon: const Icon(PhosphorIconsBold.buildings, size: IconScale.medium),
           border: const OutlineInputBorder(),
           isDense: true,
         ),
@@ -623,7 +624,7 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
                 const Spacer(),
                 OutlinedButton.icon(
                   onPressed: _handleAddNewProduct,
-                  icon: const Icon(PhosphorIconsBold.plusCircle, size: 16),
+                  icon: const Icon(PhosphorIconsBold.plusCircle, size: IconScale.small),
                   label:  Text(tr('إضافة صنف جديد')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.success,
@@ -765,7 +766,7 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
                     style: const TextStyle(
                       color: AppColors.info,
                       fontWeight: FontWeight.bold,
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                     ),
                   ),
                   const Icon(PhosphorIconsBold.caretDown, size: 10, color: AppColors.info),
@@ -833,7 +834,7 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
         DataCell(Text(lineTotal.toStringAsFixed(AppConstants.decimalPlaces))),
         DataCell(
           IconButton(
-            icon: const Icon(PhosphorIconsBold.trash, color: AppColors.error, size: 18),
+            icon: const Icon(PhosphorIconsBold.trash, color: AppColors.error, size: IconScale.action),
             onPressed: () {
               setState(() => _invoiceItems.removeAt(index));
               _recalculate();
@@ -914,13 +915,13 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
               children: [
                  Text(
                   tr('الإجمالي:'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.section),
                 ),
                 Text(
                   _total.toStringAsFixed(AppConstants.decimalPlaces),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                    fontSize: FontScale.section,
                     color: AppColors.primary,
                   ),
                 ),

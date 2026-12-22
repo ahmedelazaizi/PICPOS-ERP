@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/data/database/database.dart';
@@ -40,13 +41,13 @@ class InventoryReportTableSource extends DataTableSource {
         DataCell(
           Text(
             categoryNames[product.categoryId] ?? tr('غير مصنف'),
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: FontScale.caption),
           ),
         ),
         DataCell(
           Text(
             unitNames[product.id] ?? tr('قطعة'),
-            style: TextStyle(fontSize: 12, color: secondaryTextColor),
+            style: TextStyle(fontSize: FontScale.caption, color: secondaryTextColor),
           ),
         ),
         DataCell(

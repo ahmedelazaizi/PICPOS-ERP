@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../data/providers/providers.dart';
@@ -331,7 +332,7 @@ class _PurchaseReturnsReportScreenState extends ConsumerState<PurchaseReturnsRep
                                                       color: AppColors.error.withValues(alpha: 0.1),
                                                       borderRadius: BorderRadius.circular(4),
                                                     ),
-                                                    child:  Text(tr('مرتجع'), style: const TextStyle(color: AppColors.error, fontSize: 12)),
+                                                    child:  Text(tr('مرتجع'), style: const TextStyle(color: AppColors.error, fontSize: FontScale.caption)),
                                                   ),
                                                 ),
                                               ],

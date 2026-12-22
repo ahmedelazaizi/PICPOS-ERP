@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'dart:ui' as ui;
@@ -141,7 +142,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 onChanged: (v) => setState(() => _searchQuery = v),
                 decoration:  InputDecoration(
                   hintText: tr('ابحث عن سؤال...'),
-                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
@@ -187,12 +188,12 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(section.icon, color: AppColors.primary, size: 20),
+                Icon(section.icon, color: AppColors.primary, size: IconScale.medium),
                 const SizedBox(width: 10),
                 Text(
                   section.title,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: FontScale.title,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
                   ),
@@ -221,7 +222,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           isExpanded
                               ? PhosphorIconsBold.caretDown
                               : PhosphorIconsBold.caretLeft,
-                          size: 14,
+                          size: IconScale.compact,
                           color: AppColors.primary,
                         ),
                         const SizedBox(width: 10),
@@ -229,7 +230,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           child: Text(
                             item.question,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: FontScale.bodySmall,
                               fontWeight: isExpanded
                                   ? FontWeight.w600
                                   : FontWeight.w500,
@@ -252,7 +253,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     child: Text(
                       item.answer,
                       style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: FontScale.compat125,
                           height: 1.6,
                           color: context.picposSecondary),
                     ),

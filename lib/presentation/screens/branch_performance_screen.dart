@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 import '../../data/providers/providers.dart';
@@ -154,7 +155,7 @@ class _BranchPerformanceScreenState
                   if (Navigator.canPop(context)) ...[
                     IconButton(
                       tooltip: tr('رجوع'),
-                      icon: const Icon(PhosphorIconsBold.caretRight, size: 20),
+                      icon: const Icon(PhosphorIconsBold.caretRight, size: IconScale.medium),
                       onPressed: () => Navigator.pop(context),
                     ),
                     const SizedBox(width: 4),
@@ -174,10 +175,10 @@ class _BranchPerformanceScreenState
                     children: [
                       Text(tr('مقارنة أداء الفروع'),
                           style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.bold)),
+                              fontSize: FontScale.section, fontWeight: FontWeight.bold)),
                       Text(tr('تحليل ومقارنة الأداء عبر جميع الفروع'),
                           style:
-                              TextStyle(color: context.picposMuted, fontSize: 13)),
+                              TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall)),
                     ],
                   ),
                   const Spacer(),
@@ -186,12 +187,12 @@ class _BranchPerformanceScreenState
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     onPressed: _pickDateRange,
-                    icon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+                    icon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
                     label: Text(
                       _period == 'custom'
                           ? '${dateFmt.format(_from)} → ${dateFmt.format(_to)}'
                           : tr('فترة مخصصة'),
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: FontScale.caption),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
@@ -205,7 +206,7 @@ class _BranchPerformanceScreenState
                   const SizedBox(width: 8),
                   IconButton(
                     onPressed: _loadData,
-                    icon: const Icon(PhosphorIconsBold.arrowClockwise, size: 18),
+                    icon: const Icon(PhosphorIconsBold.arrowClockwise, size: IconScale.action),
                     tooltip: tr('تحديث'),
                   ),
                 ],
@@ -258,7 +259,7 @@ class _BranchPerformanceScreenState
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(PhosphorIconsBold.buildings,
-                                  size: 48,
+                                  size: IconScale.illustration,
                                   color: Colors.grey.withValues(alpha: 0.3)),
                               const SizedBox(height: 12),
                                Text(tr('لا توجد فروع'),
@@ -290,7 +291,7 @@ class _BranchPerformanceScreenState
       return Padding(
         padding: const EdgeInsetsDirectional.only(end: 4),
         child: ChoiceChip(
-          label: Text(e.value, style: const TextStyle(fontSize: 12)),
+          label: Text(e.value, style: const TextStyle(fontSize: FontScale.caption)),
           selected: isActive,
           selectedColor: AppColors.primary.withValues(alpha: 0.15),
           labelStyle: TextStyle(
@@ -342,14 +343,14 @@ class _BranchPerformanceScreenState
                 children: [
                   Text(title,
                       style: TextStyle(
-                          color: context.picposMuted, fontSize: 12)),
+                          color: context.picposMuted, fontSize: FontScale.caption)),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(value,
                         style: TextStyle(
-                            fontSize: 18,
+                            fontSize: FontScale.section,
                             fontWeight: FontWeight.bold,
                             color: color)),
                   ),
@@ -385,15 +386,15 @@ class _BranchPerformanceScreenState
             child: Row(
               children: [
                 const Icon(PhosphorIconsBold.trophy,
-                    color: AppColors.primary, size: 18),
+                    color: AppColors.primary, size: IconScale.action),
                 const SizedBox(width: 8),
                  Text(tr('ترتيب الفروع حسب المبيعات'),
                     style:
-                        const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body)),
                 const Spacer(),
                 Text(tr('{p0} فرع', {'p0': _branchData.length}),
                     style: TextStyle(
-                        color: context.picposMuted, fontSize: 13)),
+                        color: context.picposMuted, fontSize: FontScale.bodySmall)),
               ],
             ),
           ),
@@ -404,13 +405,13 @@ class _BranchPerformanceScreenState
             color: Theme.of(context).cardColor,
             child:  Row(
               children: [
-                SizedBox(width: 40, child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: 12))),
-                Expanded(flex: 3, child: Text(tr('الفرع'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: 12))),
-                Expanded(flex: 2, child: Text(tr('المبيعات'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: 12), textAlign: TextAlign.center)),
-                Expanded(flex: 1, child: Text(tr('الفواتير'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: 12), textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text(tr('متوسط الفاتورة'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: 12), textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text(tr('قيمة المخزون'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: 12), textAlign: TextAlign.center)),
-                Expanded(flex: 1, child: Text(tr('الحصة %'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: 12), textAlign: TextAlign.center)),
+                SizedBox(width: 40, child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: FontScale.caption))),
+                Expanded(flex: 3, child: Text(tr('الفرع'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: FontScale.caption))),
+                Expanded(flex: 2, child: Text(tr('المبيعات'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: FontScale.caption), textAlign: TextAlign.center)),
+                Expanded(flex: 1, child: Text(tr('الفواتير'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: FontScale.caption), textAlign: TextAlign.center)),
+                Expanded(flex: 2, child: Text(tr('متوسط الفاتورة'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: FontScale.caption), textAlign: TextAlign.center)),
+                Expanded(flex: 2, child: Text(tr('قيمة المخزون'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: FontScale.caption), textAlign: TextAlign.center)),
+                Expanded(flex: 1, child: Text(tr('الحصة %'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: FontScale.caption), textAlign: TextAlign.center)),
               ],
             ),
           ),
@@ -459,7 +460,7 @@ class _BranchPerformanceScreenState
                               child: Text(b.name,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w600, fontSize: 13)),
+                                      fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall)),
                             ),
                             if (isBest) ...[
                               const SizedBox(width: 6),
@@ -474,7 +475,7 @@ class _BranchPerformanceScreenState
                                 child:  Text(tr('الأفضل'),
                                     style: const TextStyle(
                                         color: AppColors.success,
-                                        fontSize: 11,
+                                        fontSize: FontScale.micro,
                                         fontWeight: FontWeight.bold)),
                               ),
                             ],
@@ -487,7 +488,7 @@ class _BranchPerformanceScreenState
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                              fontSize: FontScale.bodySmall,
                               color: isBest ? AppColors.success : null,
                             )),
                       ),
@@ -495,19 +496,19 @@ class _BranchPerformanceScreenState
                         flex: 1,
                         child: Text(fmtInt.format(b.invoiceCount),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13)),
+                            style: const TextStyle(fontSize: FontScale.bodySmall)),
                       ),
                       Expanded(
                         flex: 2,
                         child: Text(fmt.format(b.avgInvoice),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13)),
+                            style: const TextStyle(fontSize: FontScale.bodySmall)),
                       ),
                       Expanded(
                         flex: 2,
                         child: Text(fmt.format(b.inventoryValue),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13)),
+                            style: const TextStyle(fontSize: FontScale.bodySmall)),
                       ),
                       Expanded(
                         flex: 1,
@@ -547,7 +548,7 @@ class _BranchPerformanceScreenState
       decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
       child: Text('$rank',
           style:
-              TextStyle(color: fg, fontWeight: FontWeight.bold, fontSize: 12)),
+              TextStyle(color: fg, fontWeight: FontWeight.bold, fontSize: FontScale.caption)),
     );
   }
 
@@ -557,7 +558,7 @@ class _BranchPerformanceScreenState
       children: [
         Text('${percent.toStringAsFixed(1)}%',
             style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.bold,
                 color: context.picposMuted)),
         const SizedBox(height: 4),

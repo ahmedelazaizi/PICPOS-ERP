@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/design_system/typography.dart';
 import 'dart:convert';
@@ -140,7 +141,7 @@ class _PosTerminalsBodyState extends ConsumerState<PosTerminalsBody> {
             child: Text(
               tr('لا توجد نقطة بيع تطابق «{p0}»', {'p0': widget.searchQuery.trim()}),
               style: TextStyle(
-                  fontSize: 14, color: context.picposMuted),
+                  fontSize: FontScale.body, color: context.picposMuted),
             ),
           );
         }
@@ -163,7 +164,7 @@ class _PosTerminalsBodyState extends ConsumerState<PosTerminalsBody> {
           const SizedBox(height: 16),
           Text(
             tr('لا توجد نقاط بيع مسجَّلة'),
-            style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+            style: TextStyle(fontSize: FontScale.section, color: Colors.grey[600]),
           ),
           const SizedBox(height: 8),
           Padding(
@@ -171,7 +172,7 @@ class _PosTerminalsBodyState extends ConsumerState<PosTerminalsBody> {
             child: Text(
               tr('تُسجَّل نقاط البيع تلقائياً أول مرة يفتح فيها كل جهاز جلسة بيع. لو لم تظهر بعد ساعة من التشغيل، تأكد من اتصال العميل بالسيرفر.'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+              style: TextStyle(fontSize: FontScale.bodySmall, color: Colors.grey[500]),
             ),
           ),
         ],
@@ -205,12 +206,12 @@ class _PosTerminalsBodyState extends ConsumerState<PosTerminalsBody> {
                       Text(
                         t.name,
                         style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                            fontSize: FontScale.title, fontWeight: FontWeight.bold),
                       ),
                       Text(
                         tr('الفرع: {branchName}', {'branchName': branchName}),
                         style: TextStyle(
-                            fontSize: 12, color: context.picposMuted),
+                            fontSize: FontScale.caption, color: context.picposMuted),
                       ),
                     ],
                   ),
@@ -225,19 +226,19 @@ class _PosTerminalsBodyState extends ConsumerState<PosTerminalsBody> {
             Row(
               children: [
                 Icon(PhosphorIconsBold.fingerprint,
-                    size: 14, color: context.picposMuted),
+                    size: IconScale.compact, color: context.picposMuted),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     'device_id: ${t.deviceId}',
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: context.picposMuted,
                         fontFamily: AppTypography.mono),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(PhosphorIconsBold.copy, size: 16),
+                  icon: const Icon(PhosphorIconsBold.copy, size: IconScale.small),
                   tooltip: tr('نسخ device_id'),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: t.deviceId));
@@ -247,7 +248,7 @@ class _PosTerminalsBodyState extends ConsumerState<PosTerminalsBody> {
                   },
                 ),
                 IconButton(
-                  icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
+                  icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.small),
                   tooltip: tr('تعديل الاسم'),
                   onPressed: () => _renameDialog(t),
                 ),
@@ -257,12 +258,12 @@ class _PosTerminalsBodyState extends ConsumerState<PosTerminalsBody> {
             Row(
               children: [
                 const Icon(PhosphorIconsBold.warning,
-                    size: 14, color: AppColors.warning),
+                    size: IconScale.compact, color: AppColors.warning),
                 const SizedBox(width: 6),
                  Expanded(
                   child: Text(
                     tr('سياسة نقص الخامات لهذه الماكينة:'),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                   ),
                 ),
                 DropdownButton<StockShortagePolicy?>(

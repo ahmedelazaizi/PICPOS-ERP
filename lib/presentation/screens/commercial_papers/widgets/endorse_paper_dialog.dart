@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -32,7 +33,7 @@ class _EndorsePaperDialogState extends State<EndorsePaperDialog> {
         children: [
           Text(
             tr('تظهير الشيك رقم {p0} بمبلغ {p1}', {'p0': widget.paperNumber, 'p1': widget.amount.toStringAsFixed(2)}),
-            style: GoogleFonts.cairo(fontSize: 13),
+            style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
           ),
           const SizedBox(height: 16),
           FutureBuilder<List<db.Party>>(
@@ -54,7 +55,7 @@ class _EndorsePaperDialogState extends State<EndorsePaperDialog> {
                     decoration: InputDecoration(
                       labelText: tr('تظهير إلى (عميل/مورد)'),
                       hintText: tr('ابحث بالاسم أو الهاتف...'),
-                      prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                      prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                       isDense: true,
                     ),

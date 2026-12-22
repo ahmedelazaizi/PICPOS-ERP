@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../services/api/api_handler_base.dart';
@@ -119,12 +120,12 @@ class _WarehouseAccessDialogState extends AppFormDialogState<bool, WarehouseAcce
           ),
           child:  Row(
             children: [
-              const Icon(PhosphorIconsBold.info, size: 16, color: Colors.amber),
+              const Icon(PhosphorIconsBold.info, size: IconScale.small, color: Colors.amber),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   tr('عدم تحديد أي مخزن = وصول لجميع المخازن تلقائياً.'),
-                  style: const TextStyle(fontSize: 12, color: Colors.amber),
+                  style: const TextStyle(fontSize: FontScale.caption, color: Colors.amber),
                 ),
               ),
             ],
@@ -137,7 +138,7 @@ class _WarehouseAccessDialogState extends AppFormDialogState<bool, WarehouseAcce
               secondary: Icon(
                 wh.isDefault ? PhosphorIconsBold.star : PhosphorIconsLight.warehouse,
                 color: wh.isDefault ? AppColors.warning : context.picposMuted,
-                size: 20,
+                size: IconScale.medium,
               ),
               value: selected.contains(wh.id),
               onChanged: (val) {

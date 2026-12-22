@@ -12,6 +12,7 @@ import '../../../../core/widgets/shimmer_loading.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/enums/requisition_status.dart';
 import 'dart:ui' as ui;
+import '../../../core/design_system/type_scale.dart';
 import 'providers/stock_requisitions_controller.dart';
 import 'stock_requisition_create_screen.dart';
 
@@ -154,14 +155,14 @@ class _StockRequisitionsScreenState extends ConsumerState<StockRequisitionsScree
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               IconButton(
-                                                icon: const Icon(PhosphorIconsBold.eye, size: 18),
+                                                icon: const Icon(PhosphorIconsBold.eye, size: IconScale.action),
                                                 color: AppColors.info,
                                                 tooltip: tr('عرض التفاصيل'),
                                                 onPressed: () => _showRequisitionDetails(req),
                                               ),
                                               if (req.status == RequisitionStatus.pending) ...[
                                                 IconButton(
-                                                  icon: const Icon(PhosphorIconsBold.checkCircle, size: 18),
+                                                  icon: const Icon(PhosphorIconsBold.checkCircle, size: IconScale.action),
                                                   color: AppColors.success,
                                                   tooltip: tr('اعتماد وصرف'),
                                                   onPressed: state.processingIds.contains(req.id)
@@ -174,7 +175,7 @@ class _StockRequisitionsScreenState extends ConsumerState<StockRequisitionsScree
                                                         },
                                                 ),
                                                 IconButton(
-                                                  icon: const Icon(PhosphorIconsBold.xCircle, size: 18),
+                                                  icon: const Icon(PhosphorIconsBold.xCircle, size: IconScale.action),
                                                   color: AppColors.error,
                                                   tooltip: tr('رفض'),
                                                   onPressed: state.processingIds.contains(req.id)
@@ -320,7 +321,7 @@ class _StockRequisitionsScreenState extends ConsumerState<StockRequisitionsScree
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold),
+        style: TextStyle(color: color, fontSize: FontScale.caption, fontWeight: FontWeight.bold),
       ),
     );
   }

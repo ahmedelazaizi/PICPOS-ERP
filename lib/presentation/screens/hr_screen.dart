@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../core/design_system/type_scale.dart';
 import 'hr/widgets/hr_widgets.dart';
 
 class HRScreen extends ConsumerStatefulWidget {
@@ -68,9 +69,9 @@ class _HRScreenState extends ConsumerState<HRScreen>
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: tr('بحث في الموظفين (اسم، قسم)...'),
-                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                 suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                    ? IconButton(icon: const Icon(Icons.clear, size: IconScale.action), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
                     : null,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

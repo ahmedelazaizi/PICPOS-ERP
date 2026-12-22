@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/table_status_palette.dart';
 import 'widgets/table_status_info.dart';
@@ -388,7 +389,7 @@ class _FloorPlanDesignerState extends ConsumerState<FloorPlanDesigner> {
               underline: const SizedBox(),
               isDense: true,
               style: GoogleFonts.cairo(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
               items: const [
@@ -434,12 +435,12 @@ class _FloorPlanDesignerState extends ConsumerState<FloorPlanDesigner> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: tint),
+                Icon(icon, size: IconScale.small, color: tint),
                 const SizedBox(width: 4),
                 Text(
                   label,
                   style: GoogleFonts.cairo(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: tint,
                     fontWeight: FontWeight.w600,
                   ),
@@ -542,7 +543,7 @@ class _FloorPlanDesignerState extends ConsumerState<FloorPlanDesigner> {
                   Text(
                     '${table.capacity}',
                     style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       color: color.withValues(alpha: 0.6),
                       fontWeight: FontWeight.w600,
                     ),
@@ -565,7 +566,7 @@ class _FloorPlanDesignerState extends ConsumerState<FloorPlanDesigner> {
                     Text(
                       statusInfo.label,
                       style: GoogleFonts.cairo(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: color,
                         fontWeight: FontWeight.w700,
                       ),
@@ -579,7 +580,7 @@ class _FloorPlanDesignerState extends ConsumerState<FloorPlanDesigner> {
                   padding: const EdgeInsets.only(top: 2),
                   child: Icon(
                     PhosphorIconsBold.arrowsOutCardinal,
-                    size: 12,
+                    size: IconScale.micro,
                     // كلُّ إخوتِه في البطاقة (الاسمُ والسعةُ وشارةُ الحالة)
                     // يرسمون بلون الحالة، وهذا وحدَه كان أبيضَ مثبَّتاً —
                     // وخلفيّةُ البطاقة تدرُّجٌ شفّافٌ من لون الحالة فوق

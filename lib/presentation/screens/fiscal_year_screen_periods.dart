@@ -12,16 +12,16 @@ extension _FiscalYearScreenPeriods on _FiscalYearScreenState {
         children: [
           Icon(
             period.isClosed ? PhosphorIconsBold.lockSimple : PhosphorIconsBold.calendarBlank,
-            size: 16,
+            size: IconScale.small,
             color: period.isClosed ? AppColors.error : AppColors.success,
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(period.name, style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600)),
+            child: Text(period.name, style: GoogleFonts.cairo(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600)),
           ),
           Text(
             '${_dateFormat.format(period.startDate)} — ${_dateFormat.format(period.endDate)}',
-            style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+            style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
           ),
           const SizedBox(width: 12),
           _buildStatusBadge(period.isClosed, false),
@@ -31,7 +31,7 @@ extension _FiscalYearScreenPeriods on _FiscalYearScreenState {
                 (ref.watch(currentUserPermissionsProvider).asData?.value ?? const <String>[])
                     .contains(FiscalPermissionCodes.fiscalPeriodClose))
               IconButton(
-                icon: const Icon(PhosphorIconsBold.lockSimple, size: 14),
+                icon: const Icon(PhosphorIconsBold.lockSimple, size: IconScale.compact),
                 tooltip: tr('إقفال الفترة'),
                 onPressed: _savingPeriodIds.contains(period.id) ? null : () async {
                   setState(() => _savingPeriodIds.add(period.id));
@@ -55,7 +55,7 @@ extension _FiscalYearScreenPeriods on _FiscalYearScreenState {
               )
             else if (period.isClosed)
               IconButton(
-                icon: const Icon(PhosphorIconsBold.lockSimpleOpen, size: 14),
+                icon: const Icon(PhosphorIconsBold.lockSimpleOpen, size: IconScale.compact),
                 tooltip: tr('إعادة فتح الفترة'),
                 onPressed: _savingPeriodIds.contains(period.id) ? null : () async {
                   // فحص صريح بلا أي استثناء للمدير — `modify_closed_period`

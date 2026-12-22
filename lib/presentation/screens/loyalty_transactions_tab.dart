@@ -33,7 +33,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
               const SizedBox(width: 8),
                Text(
                 tr('سجل حركات النقاط'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
               // Filter chips
@@ -51,7 +51,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
                 style: const ButtonStyle(
                   visualDensity: VisualDensity.compact,
                   textStyle: WidgetStatePropertyAll(
-                    TextStyle(fontSize: 12),
+                    TextStyle(fontSize: FontScale.caption),
                   ),
                 ),
               ),
@@ -105,7 +105,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
                               builder: (ctx, snap) => Text(
                                 snap.data?.name ?? '',
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: FontScale.caption,
                                   color: Colors.grey,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -123,7 +123,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
                         '${pts > 0 ? "+" : ""}$pts',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontSize: FontScale.title,
                           color: pts > 0 ? Colors.green : AppColors.error,
                         ),
                       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
 import '../../../../data/providers/providers.dart';
@@ -30,7 +31,7 @@ class AttendanceTab extends ConsumerWidget {
               const SizedBox(width: 8),
                Text(
                 tr('حضور وانصراف اليوم'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
               _ManualAttendanceButton(ref: ref),
@@ -109,26 +110,26 @@ class _AttendanceCard extends StatelessWidget {
             if (att.checkIn != null) ...[
               const Icon(
                 PhosphorIconsBold.signIn,
-                size: 14,
+                size: IconScale.compact,
                 color: Colors.green,
               ),
               const SizedBox(width: 4),
               Text(
                 timeFormat.format(att.checkIn!),
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: FontScale.caption),
               ),
             ],
             if (att.checkOut != null) ...[
               const SizedBox(width: 16),
               const Icon(
                 PhosphorIconsBold.signOut,
-                size: 14,
+                size: IconScale.compact,
                 color: Colors.orange,
               ),
               const SizedBox(width: 4),
               Text(
                 timeFormat.format(att.checkOut!),
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: FontScale.caption),
               ),
             ],
           ],
@@ -140,10 +141,10 @@ class _AttendanceCard extends StatelessWidget {
                   backgroundColor: Colors.orange,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
-                child:  Text(tr('تسجيل خروج'), style: const TextStyle(fontSize: 12)),
+                child:  Text(tr('تسجيل خروج'), style: const TextStyle(fontSize: FontScale.caption)),
               )
             :  Chip(
-                label: Text(tr('مكتمل'), style: const TextStyle(fontSize: 11)),
+                label: Text(tr('مكتمل'), style: const TextStyle(fontSize: FontScale.micro)),
                 backgroundColor: Colors.grey,
               ),
       ),
@@ -159,7 +160,7 @@ class _ManualAttendanceButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
       onPressed: () => _showManualAttendance(context),
-      icon: const Icon(PhosphorIconsBold.handPointing, size: 18),
+      icon: const Icon(PhosphorIconsBold.handPointing, size: IconScale.action),
       label:  Text(tr('تسجيل يدوي')),
       style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
     );
@@ -193,7 +194,7 @@ class _ManualAttendanceButton extends StatelessWidget {
                       ),
                     ),
                     TextButton.icon(
-                      icon: const Icon(PhosphorIconsBold.calendar, size: 16),
+                      icon: const Icon(PhosphorIconsBold.calendar, size: IconScale.small),
                       label:  Text(tr('تغيير')),
                       onPressed: () async {
                         final picked = await showDatePicker(
@@ -226,7 +227,7 @@ class _ManualAttendanceButton extends StatelessWidget {
                               e.salaryType == 'monthly'
                                   ? tr('شهري — الغياب المسجّل يُخصم')
                                   : tr('يومي — يُدفع بما عمل'),
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(fontSize: FontScale.micro),
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,

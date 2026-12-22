@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
@@ -121,7 +122,7 @@ class PurchaseInvoiceItemsTable extends ConsumerWidget {
                               fontWeight: FontWeight.bold
                             ),
                           ),
-                          const Icon(PhosphorIconsBold.caretDown, size: 12, color: AppColors.info),
+                          const Icon(PhosphorIconsBold.caretDown, size: IconScale.micro, color: AppColors.info),
                         ],
                       ),
                     ),
@@ -254,7 +255,7 @@ class PurchaseInvoiceItemsTable extends ConsumerWidget {
                     : const SizedBox.shrink()),
                 DataCell(
                   IconButton(
-                    icon: const Icon(PhosphorIconsBold.trash, color: AppColors.error, size: 18),
+                    icon: const Icon(PhosphorIconsBold.trash, color: AppColors.error, size: IconScale.action),
                     onPressed: () => onItemRemoved(index),
                   ),
                 ),

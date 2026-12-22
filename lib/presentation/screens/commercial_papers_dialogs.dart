@@ -323,7 +323,7 @@ extension CommercialPapersDialogs on _CommercialPapersScreenState {
             child: Text(
               label,
               style: GoogleFonts.cairo(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: Colors.grey.shade600,
               ),
             ),
@@ -332,7 +332,7 @@ extension CommercialPapersDialogs on _CommercialPapersScreenState {
             child: Text(
               value,
               style: GoogleFonts.cairo(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -368,22 +368,22 @@ extension CommercialPapersDialogs on _CommercialPapersScreenState {
                       dense: true,
                       leading: Icon(
                         PhosphorIconsBold.arrowRight,
-                        size: 16,
+                        size: IconScale.small,
                         color: getStatusInfo(h.toStatus).color,
                       ),
                       title: Text(
                         '${getStatusInfo(h.fromStatus).label} → ${getStatusInfo(h.toStatus).label}',
-                        style: GoogleFonts.cairo(fontSize: 12),
+                        style: GoogleFonts.cairo(fontSize: FontScale.caption),
                       ),
                       subtitle: Text(
                         _dateFormat.format(h.changedAt),
-                        style: GoogleFonts.cairo(fontSize: 11),
+                        style: GoogleFonts.cairo(fontSize: FontScale.micro),
                       ),
                       trailing: h.notes != null
                           ? Tooltip(
                               message: h.notes!,
                               child: const Icon(PhosphorIconsBold.noteBlank,
-                                  size: 14),
+                                  size: IconScale.compact),
                             )
                           : null,
                     );
@@ -440,7 +440,7 @@ extension CommercialPapersDialogs on _CommercialPapersScreenState {
       children: [
         Text(title,
             style: GoogleFonts.cairo(
-                fontSize: 14,
+                fontSize: FontScale.body,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary)),
         const SizedBox(height: 4),
@@ -451,12 +451,12 @@ extension CommercialPapersDialogs on _CommercialPapersScreenState {
                 children: [
                   Text(
                     getStatusInfo(e.key).label,
-                    style: GoogleFonts.cairo(fontSize: 12),
+                    style: GoogleFonts.cairo(fontSize: FontScale.caption),
                   ),
                   Text(
                     (e.value as num?)?.toStringAsFixed(AppConstants.decimalPlaces) ?? '0.00',
                     style: monoTextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

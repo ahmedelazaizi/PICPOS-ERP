@@ -40,11 +40,11 @@ class _ExpensesTab extends ConsumerWidget {
               child: Row(
                 children: [
                   const Icon(PhosphorIconsBold.calendarBlank,
-                      size: 18, color: AppColors.primary),
+                      size: IconScale.action, color: AppColors.primary),
                   const SizedBox(width: 8),
                   Text(
                     tr('من {p0} إلى {p1}', {'p0': _formatDate(dateRange.start), 'p1': _formatDate(dateRange.end)}),
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: FontScale.bodySmall),
                   ),
                   const Spacer(),
                   TextButton(
@@ -97,12 +97,12 @@ class _ExpensesTab extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(PhosphorIconsBold.receipt,
-                              size: 64,
+                              size: IconScale.illustrationLarge,
                               color: context.picposMuted.withValues(alpha: 0.3)),
                           const SizedBox(height: 16),
                            Text(tr('لا توجد مصروفات في هذه الفترة'),
                               style: TextStyle(
-                                  color: context.picposMuted, fontSize: 16)),
+                                  color: context.picposMuted, fontSize: FontScale.title)),
                         ],
                       ),
                     );
@@ -137,7 +137,7 @@ class _ExpensesTab extends ConsumerWidget {
                               children: [
                                  Text(tr('إجمالي المصروفات'),
                                     style: const TextStyle(
-                                        color: Colors.white70, fontSize: 12)),
+                                        color: Colors.white70, fontSize: FontScale.caption)),
                                 Text(
                                   '${total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                                   style: const TextStyle(
@@ -150,7 +150,7 @@ class _ExpensesTab extends ConsumerWidget {
                             const Spacer(),
                             Text(tr('{p0} سجل', {'p0': expenses.length}),
                                 style: const TextStyle(
-                                    color: Colors.white70, fontSize: 13)),
+                                    color: Colors.white70, fontSize: FontScale.bodySmall)),
                           ],
                         ),
                       ),
@@ -190,7 +190,7 @@ class _ExpensesTab extends ConsumerWidget {
                                     ),
                                     child: const Icon(
                                         PhosphorIconsBold.coins,
-                                        size: 18,
+                                        size: IconScale.action,
                                         color: Colors.orange),
                                   ),
                                   const SizedBox(width: 12),
@@ -202,11 +202,11 @@ class _ExpensesTab extends ConsumerWidget {
                                         Text(catName,
                                             style: const TextStyle(
                                                 fontWeight: FontWeight.w600,
-                                                fontSize: 13)),
+                                                fontSize: FontScale.bodySmall)),
                                         if (notes.isNotEmpty)
                                           Text(notes,
                                               style: TextStyle(
-                                                  fontSize: 11,
+                                                  fontSize: FontScale.micro,
                                                   color:
                                                       context.picposMuted)),
                                       ],
@@ -220,12 +220,12 @@ class _ExpensesTab extends ConsumerWidget {
                                         '${amount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                                         style: const TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 14,
+                                            fontSize: FontScale.body,
                                             color: Colors.orange),
                                       ),
                                       Text(catType,
                                           style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: FontScale.micro,
                                               color: context.picposMuted)),
                                     ],
                                   ),
@@ -235,7 +235,7 @@ class _ExpensesTab extends ConsumerWidget {
                                       if (id != null) _confirmDelete(context, ref, id);
                                     },
                                     icon: const Icon(PhosphorIconsBold.trash,
-                                        size: 16, color: AppColors.error),
+                                        size: IconScale.small, color: AppColors.error),
                                   ),
                                 ],
                               ),

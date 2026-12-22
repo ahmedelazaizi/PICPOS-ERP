@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../data/database/database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/permissions/permission_codes.dart';
@@ -47,7 +48,7 @@ Widget _tablesActionButtonChip(IconData icon, String label, VoidCallback onTap,
               const SizedBox(width: 6),
               Text(label,
                   style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       color: highlight
                           ? AppColors.primary
                           : Colors.white.withValues(alpha: 0.7),
@@ -145,7 +146,7 @@ class TablesTopBar extends ConsumerWidget {
             children: [
               Text(tr('إدارة الطاولات'),
                   style: GoogleFonts.cairo(
-                      fontSize: 18,
+                      fontSize: FontScale.section,
                       fontWeight: FontWeight.w800,
                       color: Colors.white)),
               Row(
@@ -167,7 +168,7 @@ class TablesTopBar extends ConsumerWidget {
                   const SizedBox(width: 4),
                   Text(tr('نشط'),
                       style: GoogleFonts.cairo(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           color: const Color(0xFF10B981),
                           fontWeight: FontWeight.w600)),
                 ],
@@ -254,11 +255,11 @@ class TablesTopBar extends ConsumerWidget {
           const SizedBox(width: 6),
           Text(value,
               style: GoogleFonts.cairo(
-                  fontSize: 14, fontWeight: FontWeight.w800, color: color)),
+                  fontSize: FontScale.body, fontWeight: FontWeight.w800, color: color)),
           const SizedBox(width: 4),
           Text(label,
               style: GoogleFonts.cairo(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   color: color.withValues(alpha: 0.7),
                   fontWeight: FontWeight.w600)),
         ],

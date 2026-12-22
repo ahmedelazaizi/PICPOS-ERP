@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../services/api/api_handler_base.dart';
 import '../../../../services/client_write_interceptor.dart';
@@ -118,12 +119,12 @@ class _BranchAccessDialogState extends AppFormDialogState<bool, BranchAccessDial
           ),
           child:  Row(
             children: [
-              const Icon(PhosphorIconsBold.info, size: 16, color: Colors.amber),
+              const Icon(PhosphorIconsBold.info, size: IconScale.small, color: Colors.amber),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   tr('المسؤولين (Admins) لديهم وصول كامل لجميع الفروع تلقائياً.'),
-                  style: const TextStyle(fontSize: 12, color: Colors.amber),
+                  style: const TextStyle(fontSize: FontScale.caption, color: Colors.amber),
                 ),
               ),
             ],

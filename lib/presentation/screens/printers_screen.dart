@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design_system/type_scale.dart';
 import '../picpos_shell/picpos_body_handle.dart';
 import '../picpos_shell/picpos_dialog.dart';
 import '../picpos_shell/picpos_panel_groups.dart';
@@ -120,7 +121,7 @@ class _PrintersBodyState extends ConsumerState<PrintersBody> {
           return Center(
             child: Text(
               'لا توجد طابعةٌ تطابق «${widget.searchQuery.trim()}»',
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+              style: TextStyle(fontSize: FontScale.body, color: Colors.grey[600]),
             ),
           );
         }
@@ -143,12 +144,12 @@ class _PrintersBodyState extends ConsumerState<PrintersBody> {
           const SizedBox(height: 16),
           Text(
             'لا توجد طابعات',
-            style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+            style: TextStyle(fontSize: FontScale.section, color: Colors.grey[600]),
           ),
           const SizedBox(height: 8),
           Text(
             'أضف طابعات لتوزيع أوامر الشغل على أقسام مختلفة',
-            style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+            style: TextStyle(fontSize: FontScale.body, color: Colors.grey[500]),
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
@@ -234,7 +235,7 @@ class _PrintersBodyState extends ConsumerState<PrintersBody> {
                   child: Text(
                     printer.isActive ? 'نشط' : 'معطل',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       color: printer.isActive ? Colors.green : Colors.grey,
                       fontWeight: FontWeight.w500,
                     ),

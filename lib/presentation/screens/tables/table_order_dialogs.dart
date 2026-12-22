@@ -123,7 +123,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                           '$guestCount',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 18,
+                            fontSize: FontScale.section,
                           ),
                         ),
                       ),
@@ -172,7 +172,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                                     ? IconButton(
                                         icon: const Icon(
                                           PhosphorIconsBold.x,
-                                          size: 16,
+                                          size: IconScale.small,
                                         ),
                                         onPressed: () {
                                           controller.clear();
@@ -201,13 +201,13 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                           const Icon(
                             PhosphorIconsBold.warning,
                             color: AppColors.warning,
-                            size: 20,
+                            size: IconScale.medium,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               tr('لا يوجد موظفين. أضف موظفين من شاشة الموارد البشرية.'),
-                              style: const TextStyle(fontSize: 13),
+                              style: const TextStyle(fontSize: FontScale.bodySmall),
                             ),
                           ),
                         ],

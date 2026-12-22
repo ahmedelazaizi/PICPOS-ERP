@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/permissions/permission_codes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/uuid_v7.dart';
@@ -321,7 +322,7 @@ class _AddUserDialogState extends AppFormDialogState<bool, AddUserDialog> {
                             role.isSystemRole
                                 ? PhosphorIconsFill.shieldStar
                                 : PhosphorIconsLight.shield,
-                            size: 14,
+                            size: IconScale.compact,
                             color: role.isSystemRole ? AppColors.primary : Colors.grey,
                           ),
                           const SizedBox(width: 6),
@@ -339,7 +340,7 @@ class _AddUserDialogState extends AppFormDialogState<bool, AddUserDialog> {
             Tooltip(
               message: tr('إضافة دور جديد'),
               child: IconButton.outlined(
-                icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
                 style: IconButton.styleFrom(
                   side: BorderSide(color: AppColors.primary.withOpacity(0.5)),
                   foregroundColor: AppColors.primary,
@@ -364,12 +365,12 @@ class _AddUserDialogState extends AppFormDialogState<bool, AddUserDialog> {
           padding: const EdgeInsetsDirectional.only(start: 12),
           child: Text(
             tr('لإنشاء دور جديد بصلاحيات مخصصة اضغط +'),
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600),
           ),
         ),
         if (branches.isNotEmpty) ...[
           const SizedBox(height: 16),
-           Text(tr('الفرع'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+           Text(tr('الفرع'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body)),
           const SizedBox(height: 8),
           // ⚠️ «كل الفروع» لا يكتب إسناداً، والفراغُ يعني «الكلَّ» للأدوار
           // المميَّزة وحدَها. فيُقال ذلك **قبل** الحفظ لا بعده: الحارسُ في
@@ -383,7 +384,7 @@ class _AddUserDialogState extends AppFormDialogState<bool, AddUserDialog> {
                 :  Text(
                     tr('غيرُ متاحٍ لهذا الدور — بلا إسنادِ فرعٍ لن يرى المستخدمُ أيَّ فاتورةٍ ولو أصدرها بنفسه.'),
                     style:
-                        const TextStyle(fontSize: 11, color: AppColors.warning),
+                        const TextStyle(fontSize: FontScale.micro, color: AppColors.warning),
                   ),
             value: true,
             groupValue: _allBranches,
@@ -455,7 +456,7 @@ class _AddUserDialogState extends AppFormDialogState<bool, AddUserDialog> {
             const SizedBox(width: 8),
             Text(
               strengthLabel,
-              style: TextStyle(fontSize: 11, color: strengthColor, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: FontScale.micro, color: strengthColor, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -465,10 +466,10 @@ class _AddUserDialogState extends AppFormDialogState<bool, AddUserDialog> {
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Row(
                   children: [
-                    const Icon(Icons.close, size: 14, color: AppColors.error),
+                    const Icon(Icons.close, size: IconScale.compact, color: AppColors.error),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(e, style: const TextStyle(fontSize: 11, color: AppColors.error)),
+                      child: Text(e, style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error)),
                     ),
                   ],
                 ),

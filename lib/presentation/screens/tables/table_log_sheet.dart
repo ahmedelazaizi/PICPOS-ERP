@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -78,13 +79,13 @@ class _TableLogSheetState extends ConsumerState<TableLogSheet> {
                       tr('سجل {p0}', {'p0': widget.tableName}),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: FontScale.title,
                       ),
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(PhosphorIconsBold.x, size: 20),
+                    icon: const Icon(PhosphorIconsBold.x, size: IconScale.medium),
                   ),
                 ],
               ),
@@ -172,12 +173,12 @@ class _TableLogRow extends StatelessWidget {
             width: 44,
             child: Column(
               children: [
-                Icon(_iconForAction(action), size: 18, color: color),
+                Icon(_iconForAction(action), size: IconScale.action, color: color),
                 const SizedBox(height: 4),
                 Text(
                   time,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted,
                   ),
@@ -194,7 +195,7 @@ class _TableLogRow extends StatelessWidget {
                   description,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                    fontSize: FontScale.bodySmall,
                   ),
                 ),
                 if (oldValue != null || newValue != null) ...[
@@ -202,7 +203,7 @@ class _TableLogRow extends StatelessWidget {
                   Text(
                     '${oldValue ?? "—"} ← ${newValue ?? "—"}',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       color: context.picposMuted,
                     ),
                   ),
@@ -212,14 +213,14 @@ class _TableLogRow extends StatelessWidget {
                   children: [
                     Icon(
                       PhosphorIconsBold.user,
-                      size: 12,
+                      size: IconScale.micro,
                       color: context.picposMuted,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       userName,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: context.picposMuted,
                         fontWeight: FontWeight.w500,
                       ),
@@ -236,7 +237,7 @@ class _TableLogRow extends StatelessWidget {
               '${AppConstants.currencySymbolEn}',
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: AppColors.success,
               ),
             ),

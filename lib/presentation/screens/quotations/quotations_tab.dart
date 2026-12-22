@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../core/widgets/app_state_view.dart';
@@ -155,14 +156,14 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
                       tr('الإجمالي'),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                        fontSize: FontScale.section,
                       ),
                     ),
                     Text(
                       NumberUtils.formatCurrency(loaded.total),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                        fontSize: FontScale.section,
                         color: AppColors.primary,
                       ),
                     ),
@@ -362,7 +363,7 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
               if (state.dateRange != null) ...[
                 const SizedBox(width: 4),
                 IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 16),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                   tooltip: tr('إلغاء فلتر التاريخ'),
                   onPressed: () => controller.updateDateRange(null),
                 ),
@@ -466,7 +467,7 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
                               child: Text(
                                 isConverted ? tr('محول') : tr('مسودة'),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   fontWeight: FontWeight.bold,
                                   color: isConverted
                                       ? AppColors.success
@@ -484,18 +485,18 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
                               children: [
                                 Icon(
                                   PhosphorIconsBold.user,
-                                  size: 14,
+                                  size: IconScale.compact,
                                   color: context.picposMuted,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   quotation.customerName ?? tr('عميل نقدي'),
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(fontSize: FontScale.caption),
                                 ),
                                 const SizedBox(width: 16),
                                 Icon(
                                   PhosphorIconsBold.calendar,
-                                  size: 14,
+                                  size: IconScale.compact,
                                   color: context.picposMuted,
                                 ),
                                 const SizedBox(width: 4),
@@ -503,7 +504,7 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
                                   DateFormat(
                                     'yyyy-MM-dd HH:mm',
                                   ).format(quotation.quotationDate),
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(fontSize: FontScale.caption),
                                 ),
                               ],
                             ),
@@ -517,7 +518,7 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
                               NumberUtils.formatCurrency(quotation.total),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                                fontSize: FontScale.title,
                                 color: AppColors.primary,
                               ),
                             ),

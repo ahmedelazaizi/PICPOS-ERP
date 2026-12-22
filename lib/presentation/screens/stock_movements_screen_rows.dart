@@ -24,14 +24,14 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
                 Text(
                   _dateFormat.format(m.createdAt),
                   style: GoogleFonts.cairo(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   _timeFormat.format(m.createdAt),
                   style: GoogleFonts.cairo(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: context.picposMuted,
                   ),
                 ),
@@ -50,13 +50,13 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(typeInfo.icon, size: 12, color: typeInfo.color),
+                  Icon(typeInfo.icon, size: IconScale.micro, color: typeInfo.color),
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(
                       typeInfo.label,
                       style: GoogleFonts.cairo(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: typeInfo.color,
                         fontWeight: FontWeight.w700,
                       ),
@@ -72,7 +72,7 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
             flex: 2,
             child: Text(
               m.productName ?? '#${m.productId}',
-              style: GoogleFonts.cairo(fontSize: 12),
+              style: GoogleFonts.cairo(fontSize: FontScale.caption),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -82,7 +82,7 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
             child: Text(
               m.warehouseName ?? '#${m.warehouseId}',
               style: GoogleFonts.cairo(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: context.picposSecondary,
               ),
               textAlign: TextAlign.center,
@@ -95,7 +95,7 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
             child: Text(
               '${isPositive ? '+' : ''}${m.quantity.toStringAsFixed(1)}',
               style: GoogleFonts.cairo(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w700,
                 color: isPositive ? AppColors.success : AppColors.error,
               ),
@@ -108,7 +108,7 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
             child: Text(
               m.unitCost.toStringAsFixed(AppConstants.decimalPlaces),
               style: GoogleFonts.cairo(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: context.picposSecondary,
               ),
               textAlign: TextAlign.center,
@@ -120,7 +120,7 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
             child: Text(
               m.balanceAfter.toStringAsFixed(1),
               style: GoogleFonts.cairo(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w600,
               ),
               textAlign: TextAlign.center,
@@ -136,7 +136,7 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
                   Text(
                     _translateReference(m.referenceType!, m.referenceId),
                     style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       color: AppColors.info,
                       fontWeight: FontWeight.w600,
                     ),
@@ -145,7 +145,7 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
                   Text(
                     m.notes!,
                     style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       color: context.picposMuted,
                     ),
                     overflow: TextOverflow.ellipsis,

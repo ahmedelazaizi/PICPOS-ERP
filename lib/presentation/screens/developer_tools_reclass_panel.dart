@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/auth_providers.dart'
@@ -171,13 +172,13 @@ class _InventoryReclassDevPanelState
             Row(
               children: [
                 const Icon(PhosphorIconsBold.arrowsLeftRight,
-                    color: AppColors.primary, size: 20),
+                    color: AppColors.primary, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(
                   reclassPanelTitle(),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: FontScale.body,
                     color: AppColors.primary,
                   ),
                 ),
@@ -187,7 +188,7 @@ class _InventoryReclassDevPanelState
             Text(
               tr('ينقل رصيد كل حساب مخزون ليساوي قيمة أصناف نوعه بالتكلفة المتوسطة الحالية، بقيد واحد متزن بتاريخ اليوم، دون مساس بالقيود السابقة أو الفترات المقفلة. المعاينة للقراءة فقط.'),
               style: TextStyle(
-                  fontSize: 12, height: 1.6, color: context.picposMuted),
+                  fontSize: FontScale.caption, height: 1.6, color: context.picposMuted),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -203,7 +204,7 @@ class _InventoryReclassDevPanelState
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                      : const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                   label: Text(tr('معاينة')),
                 ),
                 if (canConfirm)
@@ -212,7 +213,7 @@ class _InventoryReclassDevPanelState
                     onPressed: (_loadingPreview || _posting) ? null : _confirm,
                     style: FilledButton.styleFrom(
                         backgroundColor: AppColors.error),
-                    icon: const Icon(PhosphorIconsBold.checkCircle, size: 16),
+                    icon: const Icon(PhosphorIconsBold.checkCircle, size: IconScale.small),
                     label: Text(tr('تأكيد النقل')),
                   ),
               ],
@@ -276,11 +277,11 @@ class _Notice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: color),
+          Icon(icon, size: IconScale.small, color: color),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,
-                style: TextStyle(fontSize: 12, height: 1.5, color: color)),
+                style: TextStyle(fontSize: FontScale.caption, height: 1.5, color: color)),
           ),
         ],
       ),
@@ -295,7 +296,7 @@ Widget _num(String s, {bool bold = false, Color? color}) => Directionality(
         s,
         textAlign: TextAlign.end,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: FontScale.caption,
           fontWeight: bold ? FontWeight.bold : FontWeight.normal,
           color: color,
         ),
@@ -309,7 +310,7 @@ class _PreviewBody extends StatelessWidget {
   Widget _head(String t) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Text(t,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+            style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold)),
       );
 
   Widget _cell(Widget w) => Padding(
@@ -365,7 +366,7 @@ class _PreviewBody extends StatelessWidget {
                 for (final r in p.rows)
                   TableRow(children: [
                     _cell(Text('${r.code} — ${r.name}',
-                        style: const TextStyle(fontSize: 12))),
+                        style: const TextStyle(fontSize: FontScale.caption))),
                     _cell(_num(_n(r.glBalance))),
                     _cell(_num(_n(r.expectedValue))),
                     _cell(_num(_n(r.movement), bold: true)),
@@ -377,7 +378,7 @@ class _PreviewBody extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           tr('القيد المقترح بتاريخ {d}', {'d': _day(p.date)}),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 4),
         for (final r in lines)
@@ -389,12 +390,12 @@ class _PreviewBody extends StatelessWidget {
                   width: 56,
                   child: Text(
                     r.movement > 0 ? tr('مدين') : tr('دائن'),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                   ),
                 ),
                 Expanded(
                   child: Text('${r.code} — ${r.name}',
-                      style: const TextStyle(fontSize: 12)),
+                      style: const TextStyle(fontSize: FontScale.caption)),
                 ),
                 _num(_n(r.movement.abs())),
               ],
@@ -406,12 +407,12 @@ class _PreviewBody extends StatelessWidget {
             Expanded(
               child: Text(tr('المجموع'),
                   style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.bold)),
+                      fontSize: FontScale.caption, fontWeight: FontWeight.bold)),
             ),
-            Text('${tr('مدين')}: ', style: const TextStyle(fontSize: 12)),
+            Text('${tr('مدين')}: ', style: const TextStyle(fontSize: FontScale.caption)),
             _num(_n(p.totalDebit), bold: true),
             const SizedBox(width: 16),
-            Text('${tr('دائن')}: ', style: const TextStyle(fontSize: 12)),
+            Text('${tr('دائن')}: ', style: const TextStyle(fontSize: FontScale.caption)),
             _num(_n(p.totalCredit), bold: true),
           ],
         ),
@@ -420,7 +421,7 @@ class _PreviewBody extends StatelessWidget {
           Text(
             tr('انجراف لا يعالجه النقل (يبقى ظاهراً في الحساب العام): {v}',
                 {'v': _n(p.residualDrift)}),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
         ],
       ],
@@ -465,7 +466,7 @@ class _ReclassConfirmDialogState extends State<_ReclassConfirmDialog> {
             Text(
               tr('سيُرحَّل قيد واحد بتاريخ اليوم ولا يُحذف بعده إلا بقيد عكسي. اكتب «{word}» واذكر السبب ليُسجَّل في سجل النشاط.',
                   {'word': word}),
-              style: const TextStyle(fontSize: 12, height: 1.6),
+              style: const TextStyle(fontSize: FontScale.caption, height: 1.6),
             ),
             const SizedBox(height: 12),
             TextField(

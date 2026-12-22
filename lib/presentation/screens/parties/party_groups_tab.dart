@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -156,18 +157,18 @@ class PartyGroupsTab extends ConsumerWidget {
                         ButtonSegment(
                           value: 'customer',
                           label: Text(tr('عملاء')),
-                          icon: const Icon(PhosphorIconsBold.user, size: 16),
+                          icon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
                         ),
                         ButtonSegment(
                           value: 'supplier',
                           label: Text(tr('موردين')),
-                          icon: const Icon(PhosphorIconsBold.truck, size: 16),
+                          icon: const Icon(PhosphorIconsBold.truck, size: IconScale.small),
                         ),
                         ButtonSegment(
                           value: 'both',
                           label: Text(tr('الاثنين')),
                           icon:
-                              const Icon(PhosphorIconsBold.usersThree, size: 16),
+                              const Icon(PhosphorIconsBold.usersThree, size: IconScale.small),
                         ),
                       ],
                       selected: {type},
@@ -199,14 +200,14 @@ class PartyGroupsTab extends ConsumerWidget {
                       tr('الافتراضيات التجارية (للاستخدام اليدوى)'),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                       ),
                     ),
                     const SizedBox(height: 4),
                      Text(
                       tr('هذه الحقول مرجعية فقط — تُطبَّق يدوياً عبر العمليات المجمعة ولا تُفرض تلقائياً على كل فاتورة.'),
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         color: context.picposMuted,
                       ),
                     ),
@@ -508,7 +509,7 @@ class PartyGroupsTab extends ConsumerWidget {
                           trailing: IconButton(
                             icon: const Icon(
                               PhosphorIconsBold.x,
-                              size: 16,
+                              size: IconScale.small,
                               color: AppColors.error,
                             ),
                             tooltip: tr('إزالة من المجموعة'),
@@ -558,14 +559,14 @@ class _EmptyState extends StatelessWidget {
         children: [
           Icon(
             PhosphorIconsBold.usersThree,
-            size: 64,
+            size: IconScale.illustrationLarge,
             color: context.picposMuted,
           ),
           const SizedBox(height: 12),
            Text(
             tr('لا توجد مجموعات بعد'),
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: FontScale.title,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -576,7 +577,7 @@ class _EmptyState extends StatelessWidget {
               tr('المجموعات تُمكّنك من تقسيم العملاء والموردين لفئات (جملة، VIP، تجزئة، ...) ثم تطبيق خصومات أو تسويات مالية مجمّعة عليهم دفعة واحدة.'),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 color: context.picposMuted,
               ),
             ),
@@ -672,7 +673,7 @@ class _GroupCard extends StatelessWidget {
                                 group.name,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  fontSize: FontScale.title,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -691,7 +692,7 @@ class _GroupCard extends StatelessWidget {
                                 child:  Text(
                                   tr('معطّلة'),
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: FontScale.micro,
                                     color: AppColors.warning,
                                   ),
                                 ),
@@ -711,7 +712,7 @@ class _GroupCard extends StatelessWidget {
                               child: Text(
                                 _typeLabel,
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   color: _typeColor,
                                 ),
                               ),
@@ -719,14 +720,14 @@ class _GroupCard extends StatelessWidget {
                             const SizedBox(width: 8),
                             Icon(
                               PhosphorIconsBold.user,
-                              size: 12,
+                              size: IconScale.micro,
                               color: context.picposMuted,
                             ),
                             const SizedBox(width: 2),
                             Text(
                               tr('{memberCount} عضو', {'memberCount': memberCount}),
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: FontScale.caption,
                                 color: context.picposMuted,
                               ),
                             ),
@@ -807,7 +808,7 @@ class _GroupCard extends StatelessWidget {
                 Text(
                   group.description!,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: context.picposMuted,
                   ),
                 ),
@@ -868,7 +869,7 @@ class _MiniChip extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               color: context.picposMuted,
             ),
           ),

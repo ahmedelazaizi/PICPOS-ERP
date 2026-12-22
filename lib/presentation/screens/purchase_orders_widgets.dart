@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart' show Party, Warehouse;
@@ -25,9 +26,9 @@ class PoSupplierRow extends StatelessWidget {
         builder: (context, snap) {
           final name = snap.hasError ? '#$supplierId' : (snap.data?.name ?? '#$supplierId');
           return Row(children: [
-            const Icon(PhosphorIconsBold.storefront, size: 14, color: AppColors.info),
+            const Icon(PhosphorIconsBold.storefront, size: IconScale.compact, color: AppColors.info),
             const SizedBox(width: 6),
-            Text(name, style: GoogleFonts.cairo(fontSize: 12, color: context.picposSecondary)),
+            Text(name, style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposSecondary)),
           ]);
         },
       );
@@ -41,11 +42,11 @@ class PoDraftHint extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Row(children: [
-          const Icon(PhosphorIconsBold.warningCircle, size: 14, color: Color(0xFFB45309)),
+          const Icon(PhosphorIconsBold.warningCircle, size: IconScale.compact, color: Color(0xFFB45309)),
           const SizedBox(width: 6),
           Expanded(
             child: Text(tr('لن يظهر هذا الأمر في تطبيق المستودع حتى يُرسل'),
-                key: const Key('po.draftHint'), style: GoogleFonts.cairo(fontSize: 11, color: const Color(0xFFB45309), fontWeight: FontWeight.w600)),
+                key: const Key('po.draftHint'), style: GoogleFonts.cairo(fontSize: FontScale.micro, color: const Color(0xFFB45309), fontWeight: FontWeight.w600)),
           ),
         ]),
       );
@@ -65,8 +66,8 @@ class PoSendButton extends StatelessWidget {
           backgroundColor: const Color(0xFF2563EB),
           visualDensity: VisualDensity.compact,
         ),
-        icon: const Icon(PhosphorIconsBold.paperPlaneTilt, size: 16),
-        label: Text(tr('إرسال'), style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w700)),
+        icon: const Icon(PhosphorIconsBold.paperPlaneTilt, size: IconScale.small),
+        label: Text(tr('إرسال'), style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -98,6 +99,6 @@ class PoWarehouseBranchHint extends StatelessWidget {
         padding: const EdgeInsets.only(top: 4),
         child: Text(text,
             key: const Key('po.warehouseBranch'),
-            style: GoogleFonts.cairo(fontSize: 11, color: warn ? const Color(0xFFB45309) : AppColors.info, fontWeight: FontWeight.w600)),
+            style: GoogleFonts.cairo(fontSize: FontScale.micro, color: warn ? const Color(0xFFB45309) : AppColors.info, fontWeight: FontWeight.w600)),
       );
 }

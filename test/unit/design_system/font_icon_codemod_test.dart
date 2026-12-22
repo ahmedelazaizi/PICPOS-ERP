@@ -180,8 +180,10 @@ void main() {
       expect(root, contains('type_scale.dart'));
     });
 
-    test('excludes frozen, PDF, preview, template and generated paths', () {
-      expect(isExcludedPath('lib/presentation/screens/a.dart'), isTrue);
+    test('excludes first run, PDF, preview, template and generated paths', () {
+      expect(isExcludedPath('lib/presentation/screens/a.dart'), isFalse);
+      expect(isExcludedPath('lib/presentation/screens/first_run/a.dart'),
+          isTrue);
       expect(isExcludedPath('lib/presentation/hr_picpos/payslip_pdf.dart'),
           isTrue);
       expect(isExcludedPath('lib/presentation/x/quick_sale_display_preview.dart'),

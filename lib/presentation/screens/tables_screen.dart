@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/logging/diagnostic_logger.dart';
@@ -213,11 +214,11 @@ class _TablesScreenState extends ConsumerState<TablesScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(PhosphorIconsBold.mapPin, size: 48, color: Colors.white.withValues(alpha: 0.15)),
+          Icon(PhosphorIconsBold.mapPin, size: IconScale.illustration, color: Colors.white.withValues(alpha: 0.15)),
           const SizedBox(height: 16),
           Text(
             tr('لا توجد أقسام'),
-            style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white.withValues(alpha: 0.3)),
+            style: GoogleFonts.cairo(fontSize: FontScale.section, fontWeight: FontWeight.bold, color: Colors.white.withValues(alpha: 0.3)),
           ),
           const SizedBox(height: 8),
           ElevatedButton.icon(
@@ -264,7 +265,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen>
                             onGranted: () =>
                                 _showEditSectionDialog(context, repo, section),
                             child: IconButton(
-                              icon: const Icon(PhosphorIconsBold.pencil, size: 18, color: AppColors.primary),
+                              icon: const Icon(PhosphorIconsBold.pencil, size: IconScale.action, color: AppColors.primary),
                               onPressed: () => _showEditSectionDialog(context, repo, section),
                             ),
                           ),
@@ -275,7 +276,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen>
                             onGranted: () =>
                                 _confirmDeleteSection(context, repo, section),
                             child: IconButton(
-                              icon: const Icon(PhosphorIconsBold.trash, size: 18, color: AppColors.error),
+                              icon: const Icon(PhosphorIconsBold.trash, size: IconScale.action, color: AppColors.error),
                               onPressed: () => _confirmDeleteSection(context, repo, section),
                             ),
                           ),

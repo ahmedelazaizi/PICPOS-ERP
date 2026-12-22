@@ -17,12 +17,12 @@ class _MetaField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -92,7 +92,7 @@ class _StatusPill extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: FontScale.micro,
           fontWeight: FontWeight.bold,
           color: color,
         ),

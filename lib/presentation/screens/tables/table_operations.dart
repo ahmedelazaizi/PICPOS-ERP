@@ -281,7 +281,7 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
                               Navigator.pop(ctx);
                               _showEditTableDialog(context, restaurantRepo, table);
                             },
-                            icon: const Icon(PhosphorIconsBold.pencil, size: 16),
+                            icon: const Icon(PhosphorIconsBold.pencil, size: IconScale.small),
                             label:  Text(tr('تعديل')),
                           ),
                         ),
@@ -300,7 +300,7 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
                               Navigator.pop(ctx);
                               _confirmDeleteTable(restaurantRepo, table);
                             },
-                            icon: const Icon(PhosphorIconsBold.trash, size: 16, color: AppColors.error),
+                            icon: const Icon(PhosphorIconsBold.trash, size: IconScale.small, color: AppColors.error),
                             label:  Text(tr('حذف'), style: const TextStyle(color: AppColors.error)),
                           ),
                         ),

@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/security_service.dart';
@@ -146,7 +147,7 @@ class _AuditDashboardScreenState
                                 const SizedBox(width: 8),
                                  Text(tr('فحص سلسلة التجزئة (Hash Chain)'),
                                     style: const TextStyle(
-                                        fontSize: 18,
+                                        fontSize: FontScale.section,
                                         fontWeight: FontWeight.bold)),
                                 const Spacer(),
                                 ElevatedButton.icon(
@@ -157,7 +158,7 @@ class _AuditDashboardScreenState
                                           height: 16,
                                           child: CircularProgressIndicator(
                                               strokeWidth: 2))
-                                      : const Icon(PhosphorIconsBold.play, size: 16),
+                                      : const Icon(PhosphorIconsBold.play, size: IconScale.small),
                                   label: Text(_isVerifying
                                       ? tr('جارٍ الفحص...')
                                       : tr('فحص سلامة السلسلة')),
@@ -200,7 +201,7 @@ class _AuditDashboardScreenState
                                 const SizedBox(width: 8),
                                 Text(tr('صحة النظام'),
                                     style: const TextStyle(
-                                        fontSize: 18,
+                                        fontSize: FontScale.section,
                                         fontWeight: FontWeight.bold)),
                               ],
                             ),
@@ -282,12 +283,12 @@ class _AuditDashboardScreenState
             const SizedBox(height: 8),
             Text(value,
                 style: TextStyle(
-                    fontSize: 28,
+                    fontSize: FontScale.metricLarge,
                     fontWeight: FontWeight.bold,
                     color: color)),
             const SizedBox(height: 4),
             Text(title,
-                style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                style: TextStyle(color: Colors.grey[600], fontSize: FontScale.caption)),
           ],
         ),
       ),
@@ -329,7 +330,7 @@ class _AuditDashboardScreenState
                     ? tr('✅ السلسلة سليمة — لا يوجد أي تلاعب')
                     : tr('❌ تم اكتشاف كسر في السلسلة!'),
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: FontScale.title,
                   fontWeight: FontWeight.bold,
                   color: isValid ? Colors.green[700] : AppColors.errorDark,
                 ),
@@ -365,7 +366,7 @@ class _AuditDashboardScreenState
                 ? PhosphorIconsBold.checkCircle
                 : PhosphorIconsBold.xCircle,
             color: isActive ? Colors.green : AppColors.error,
-            size: 20,
+            size: IconScale.medium,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -375,7 +376,7 @@ class _AuditDashboardScreenState
                 Text(title,
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text(description,
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                    style: TextStyle(fontSize: FontScale.caption, color: Colors.grey[600])),
               ],
             ),
           ),

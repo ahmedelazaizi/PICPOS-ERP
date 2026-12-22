@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/providers/providers.dart';
@@ -62,7 +63,7 @@ Widget buildAssetsDepreciationButton({required VoidCallback onPressed}) {
     onGranted: onPressed,
     child: ElevatedButton.icon(
       onPressed: onPressed,
-      icon: const Icon(PhosphorIconsBold.play, size: 18),
+      icon: const Icon(PhosphorIconsBold.play, size: IconScale.action),
       label: Text(tr('تنفيذ الإهلاك الشهري'),
           style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
       style: ElevatedButton.styleFrom(
@@ -126,9 +127,9 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
             tabs:  [
-              Tab(icon: const Icon(PhosphorIconsBold.buildings, size: 18), text: tr('الأصول')),
-              Tab(icon: const Icon(PhosphorIconsBold.folders, size: 18), text: tr('الفئات')),
-              Tab(icon: const Icon(PhosphorIconsBold.trendDown, size: 18), text: tr('الإهلاك')),
+              Tab(icon: const Icon(PhosphorIconsBold.buildings, size: IconScale.action), text: tr('الأصول')),
+              Tab(icon: const Icon(PhosphorIconsBold.folders, size: IconScale.action), text: tr('الفئات')),
+              Tab(icon: const Icon(PhosphorIconsBold.trendDown, size: IconScale.action), text: tr('الإهلاك')),
             ],
           ),
           actions: [
@@ -147,9 +148,9 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: tr('بحث عن أصل (اسم، رمز)...'),
-                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                   suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                      ? IconButton(icon: const Icon(Icons.clear, size: IconScale.action), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
                       : null,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -217,11 +218,11 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(PhosphorIconsBold.buildings,
-                    size: 64, color: Colors.grey.withValues(alpha: 0.4)),
+                    size: IconScale.illustrationLarge, color: Colors.grey.withValues(alpha: 0.4)),
                 const SizedBox(height: 16),
                 Text(tr('لا توجد أصول ثابتة'),
                     style: GoogleFonts.cairo(
-                        fontSize: 16,
+                        fontSize: FontScale.title,
                         fontWeight: FontWeight.w600,
                         color: Colors.grey)),
               ],
@@ -269,7 +270,7 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                     child: Text(
                       asset.code,
                       style: monoTextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
@@ -280,7 +281,7 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                     child: Text(
                       asset.name,
                       style: GoogleFonts.cairo(
-                        fontSize: 14,
+                        fontSize: FontScale.body,
                         fontWeight: FontWeight.w700,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -296,7 +297,7 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                     child: Text(
                       statusInfo.label,
                       style: GoogleFonts.cairo(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: statusInfo.color,
                       ),
@@ -346,31 +347,31 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
               Row(
                 children: [
                   Icon(PhosphorIconsBold.calendarBlank,
-                      size: 12, color: Colors.grey.shade600),
+                      size: IconScale.micro, color: Colors.grey.shade600),
                   const SizedBox(width: 4),
                   Text(
                     tr('شراء: {p0}', {'p0': _dateFormat.format(asset.purchaseDate)}),
                     style: GoogleFonts.cairo(
-                        fontSize: 11, color: Colors.grey.shade600),
+                        fontSize: FontScale.micro, color: Colors.grey.shade600),
                   ),
                   const SizedBox(width: 12),
                   Icon(PhosphorIconsBold.clock,
-                      size: 12, color: Colors.grey.shade600),
+                      size: IconScale.micro, color: Colors.grey.shade600),
                   const SizedBox(width: 4),
                   Text(
                     tr('{p0} سنة', {'p0': asset.usefulLifeYears}),
                     style: GoogleFonts.cairo(
-                        fontSize: 11, color: Colors.grey.shade600),
+                        fontSize: FontScale.micro, color: Colors.grey.shade600),
                   ),
                   if (asset.location != null) ...[
                     const SizedBox(width: 12),
                     Icon(PhosphorIconsBold.mapPin,
-                        size: 12, color: Colors.grey.shade600),
+                        size: IconScale.micro, color: Colors.grey.shade600),
                     const SizedBox(width: 4),
                     Text(
                       asset.location!,
                       style: GoogleFonts.cairo(
-                          fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: FontScale.micro, color: Colors.grey.shade600),
                     ),
                   ],
                 ],
@@ -388,10 +389,10 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                           showEditAssetDialog(repo, accountingRepo, asset),
                       child: ActionChip(
                         avatar: const Icon(PhosphorIconsBold.pencilSimple,
-                            size: 14, color: Colors.indigo),
+                            size: IconScale.compact, color: Colors.indigo),
                         label: Text(tr('تعديل'),
                             style: GoogleFonts.cairo(
-                                fontSize: 11, color: Colors.indigo)),
+                                fontSize: FontScale.micro, color: Colors.indigo)),
                         backgroundColor: Colors.indigo.withValues(alpha: 0.08),
                         side: BorderSide(
                             color: Colors.indigo.withValues(alpha: 0.2)),
@@ -413,10 +414,10 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                       onGranted: () => showRevalueDialog(repo, asset),
                       child: ActionChip(
                         avatar: const Icon(PhosphorIconsBold.trendUp,
-                            size: 14, color: Colors.teal),
+                            size: IconScale.compact, color: Colors.teal),
                         label: Text(tr('إعادة تقييم'),
                             style: GoogleFonts.cairo(
-                                fontSize: 11, color: Colors.teal)),
+                                fontSize: FontScale.micro, color: Colors.teal)),
                         backgroundColor: Colors.teal.withValues(alpha: 0.08),
                         side: BorderSide(
                             color: Colors.teal.withValues(alpha: 0.2)),
@@ -428,10 +429,10 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                     const SizedBox(width: 6),
                     ActionChip(
                       avatar: const Icon(PhosphorIconsBold.clockCounterClockwise,
-                          size: 14, color: Colors.blue),
+                          size: IconScale.compact, color: Colors.blue),
                       label: Text(tr('سجل الإهلاك'),
                           style: GoogleFonts.cairo(
-                              fontSize: 11, color: Colors.blue)),
+                              fontSize: FontScale.micro, color: Colors.blue)),
                       backgroundColor: Colors.blue.withValues(alpha: 0.08),
                       side: BorderSide(
                           color: Colors.blue.withValues(alpha: 0.2)),
@@ -449,10 +450,10 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                       onGranted: () => showDisposeDialog(repo, asset),
                       child: ActionChip(
                         avatar: const Icon(PhosphorIconsBold.trash,
-                            size: 14, color: AppColors.error),
+                            size: IconScale.compact, color: AppColors.error),
                         label: Text(tr('استبعاد'),
                             style: GoogleFonts.cairo(
-                                fontSize: 11, color: AppColors.error)),
+                                fontSize: FontScale.micro, color: AppColors.error)),
                         backgroundColor: AppColors.error.withValues(alpha: 0.08),
                         side: BorderSide(
                             color: AppColors.error.withValues(alpha: 0.2)),
@@ -483,10 +484,10 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
           children: [
             Text(label,
                 style: GoogleFonts.cairo(
-                    fontSize: 11, color: Colors.grey.shade600)),
+                    fontSize: FontScale.micro, color: Colors.grey.shade600)),
             Text(value,
                 style: monoTextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w700,
                     color: color)),
           ],
@@ -514,11 +515,11 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(PhosphorIconsBold.folders,
-                    size: 64, color: Colors.grey.withValues(alpha: 0.4)),
+                    size: IconScale.illustrationLarge, color: Colors.grey.withValues(alpha: 0.4)),
                 const SizedBox(height: 16),
                 Text(tr('لا توجد فئات'),
                     style: GoogleFonts.cairo(
-                        fontSize: 16,
+                        fontSize: FontScale.title,
                         fontWeight: FontWeight.w600,
                         color: Colors.grey)),
               ],
@@ -539,13 +540,13 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                 leading: CircleAvatar(
                   backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                   child: const Icon(PhosphorIconsBold.folder,
-                      color: AppColors.primary, size: 18),
+                      color: AppColors.primary, size: IconScale.action),
                 ),
                 title: Text(cat.name,
                     style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
                 subtitle: Text(
                   tr('العمر الافتراضي: {p0} | {p1}', {'p0': cat.defaultUsefulLife > 0 ? tr('{p0} سنة', {'p0': cat.defaultUsefulLife}) : tr('غير محدد'), 'p1': getDepreciationMethodLabel(cat.defaultDepreciationMethod)}),
-                  style: GoogleFonts.cairo(fontSize: 11, color: Colors.grey),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, color: Colors.grey),
                 ),
                 trailing: PermissionGuard(
                   permission: PermissionCodes.assetsManage,
@@ -554,7 +555,7 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                   onGranted: () =>
                       showEditCategoryDialog(repo, accountingRepo, cat),
                   child: IconButton(
-                    icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
+                    icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.small),
                     onPressed: () =>
                         showEditCategoryDialog(repo, accountingRepo, cat),
                   ),
@@ -617,20 +618,20 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                           backgroundColor: Colors.orange.withValues(alpha: 0.12),
                           radius: 16,
                           child: const Icon(PhosphorIconsBold.trendDown,
-                              size: 14, color: Colors.orange),
+                              size: IconScale.compact, color: Colors.orange),
                         ),
                         title: Text(assetName,
                             style: GoogleFonts.cairo(
-                                fontSize: 12, fontWeight: FontWeight.w600)),
+                                fontSize: FontScale.caption, fontWeight: FontWeight.w600)),
                         subtitle: Text(
                           tr('{p0} | ق.د: {p1}', {'p0': _dateFormat.format(entry.periodDate), 'p1': _currencyFormat.format(entry.bookValue)}),
                           style: GoogleFonts.cairo(
-                              fontSize: 11, color: Colors.grey),
+                              fontSize: FontScale.micro, color: Colors.grey),
                         ),
                         trailing: Text(
                           '-${_currencyFormat.format(entry.depreciationAmount)}',
                           style: monoTextStyle(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             fontWeight: FontWeight.w700,
                             color: AppColors.error,
                           ),

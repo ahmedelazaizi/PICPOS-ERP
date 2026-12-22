@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
@@ -433,7 +434,7 @@ class HRDialogs {
                           if (t.description != null)
                             Text(
                               t.description!,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                             ),
                         ],
                       ),
@@ -441,7 +442,7 @@ class HRDialogs {
                         icon: const Icon(
                           PhosphorIconsBold.trash,
                           color: AppColors.error,
-                          size: 20,
+                          size: IconScale.medium,
                         ),
                         onPressed: () async {
                           final confirm = await showDialog<bool>(

@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../data/database/sync_interceptor.dart';
@@ -102,7 +103,7 @@ class _AddRoleDialogState extends AppFormDialogState<bool, AddRoleDialog> {
         decoration:  InputDecoration(
           labelText: tr('اسم الدور'),
           hintText: tr('مثلاً: مدير صالة، محاسب ثان'),
-          prefixIcon: const Icon(PhosphorIconsLight.identificationCard, size: 20),
+          prefixIcon: const Icon(PhosphorIconsLight.identificationCard, size: IconScale.medium),
         ),
       );
 
@@ -112,7 +113,7 @@ class _AddRoleDialogState extends AppFormDialogState<bool, AddRoleDialog> {
         decoration:  InputDecoration(
           labelText: tr('الوصف'),
           hintText: tr('وصفٌ مختصرٌ لمهامّ الدور'),
-          prefixIcon: const Icon(PhosphorIconsLight.textAlignRight, size: 20),
+          prefixIcon: const Icon(PhosphorIconsLight.textAlignRight, size: IconScale.medium),
         ),
       );
 

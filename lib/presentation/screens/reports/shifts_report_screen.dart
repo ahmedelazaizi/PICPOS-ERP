@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
@@ -224,7 +225,7 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
                     decoration:  InputDecoration(
                       labelText: tr('المستخدم / الكاشير'),
                       isDense: true,
-                      prefixIcon: const Icon(PhosphorIconsBold.user, size: 16),
+                      prefixIcon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 8,
@@ -311,13 +312,13 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
                 child:  Row(
                   children: [
                     const Icon(PhosphorIconsBold.warning,
-                        size: 16, color: AppColors.warning),
+                        size: IconScale.small, color: AppColors.warning),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         tr('معروضٌ أحدثُ {kShiftsReportPageLimit} ورديةٍ فقط — هناك ورديّاتٌ أقدمُ خارج هذه الصفحة. ضيّق المدى الزمنيّ أو الفرعَ أو المستخدمَ لرؤيتها.', {'kShiftsReportPageLimit': kShiftsReportPageLimit}),
                         style: const TextStyle(
-                            fontSize: 12, color: AppColors.warning),
+                            fontSize: FontScale.caption, color: AppColors.warning),
                       ),
                     ),
                   ],
@@ -338,7 +339,7 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
                            Text(
                             tr('سجل الورديات'),
                             style: const TextStyle(
-                              fontSize: 18,
+                              fontSize: FontScale.section,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -474,7 +475,7 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
                                                   ? AppColors.success
                                                   : AppColors.warning,
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 12,
+                                              fontSize: FontScale.caption,
                                             ),
                                           ),
                                         ),
@@ -509,7 +510,7 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
               children: [
                 Text(
                   tr('الكاشير: {p0}', {'p0': shift.userName}),
-                  style: const TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: FontScale.title),
                 ),
                 const SizedBox(height: 8),
                 Text(tr('البداية: {p0}', {'p0': _dateFormat.format(shift.startTime)})),
@@ -609,14 +610,14 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
             padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 4),
             child: Text(
               tr('الإغلاق حسب المستخدم'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold),
             ),
           ),
            Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
             child: Text(
               tr('العجز والزيادة منفصلان — الصافي وحده يخفي خطأين يتقاصّان.'),
-              style: TextStyle(fontSize: 12, color: context.picposSecondary),
+              style: TextStyle(fontSize: FontScale.caption, color: context.picposSecondary),
             ),
           ),
           SizedBox(

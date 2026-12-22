@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../services/client_write_interceptor.dart';
 import '../../../../services/login_rate_limiter.dart';
@@ -110,7 +111,7 @@ class _SetPinDialogState extends AppFormDialogState<bool, SetPinDialog> {
         _pinField(),
          Text(
           tr('تنبيه: يُستخدم رمز PIN لتسجيل الدخول السريع في البيع السريع (POS).'),
-          style: const TextStyle(fontSize: 12, color: Colors.grey),
+          style: const TextStyle(fontSize: FontScale.caption, color: Colors.grey),
           textAlign: TextAlign.center,
         ),
       ],

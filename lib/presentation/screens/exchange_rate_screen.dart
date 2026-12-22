@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import '../../core/permissions/permission_codes.dart';
@@ -57,16 +58,16 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
               color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(PhosphorIconsBold.currencyCircleDollar, color: Colors.white, size: 24),
+            child: const Icon(PhosphorIconsBold.currencyCircleDollar, color: Colors.white, size: IconScale.large),
           ),
           const SizedBox(width: 14),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(tr('أسعار الصرف'),
-                  style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                  style: GoogleFonts.cairo(fontSize: FontScale.metric, fontWeight: FontWeight.w800, color: Colors.white)),
               Text(tr('IAS 21 — العملات الأجنبية وأسعار التحويل'),
-                  style: GoogleFonts.cairo(fontSize: 11, color: Colors.white.withValues(alpha: 0.7))),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, color: Colors.white.withValues(alpha: 0.7))),
             ],
           ),
           const Spacer(),
@@ -75,7 +76,7 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
             fallback: const SizedBox.shrink(),
             child: ElevatedButton.icon(
               onPressed: () => _showRevaluationDialog(context),
-             icon: const Icon(PhosphorIconsBold.calculator, size: 18),
+             icon: const Icon(PhosphorIconsBold.calculator, size: IconScale.action),
              label: Text(tr('إعادة تقييم نهاية الفترة'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white)),
            ),
@@ -83,7 +84,7 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
            const SizedBox(width: 10),
            ElevatedButton.icon(
              onPressed: () => _showAddCurrencyDialog(context, repo),
-            icon: const Icon(PhosphorIconsBold.plus, size: 18),
+            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             label: Text(tr('عملة جديدة'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
@@ -167,9 +168,9 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(PhosphorIconsBold.currencyCircleDollar, size: 64, color: context.picposMuted),
+                Icon(PhosphorIconsBold.currencyCircleDollar, size: IconScale.illustrationLarge, color: context.picposMuted),
                 const SizedBox(height: 16),
-                Text(tr('لا توجد عملات'), style: GoogleFonts.cairo(fontSize: 16, color: context.picposMuted)),
+                Text(tr('لا توجد عملات'), style: GoogleFonts.cairo(fontSize: FontScale.title, color: context.picposMuted)),
               ],
             ),
           );
@@ -207,7 +208,7 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(currency.symbol,
-                  style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                  style: GoogleFonts.cairo(fontSize: FontScale.metric, fontWeight: FontWeight.w800, color: AppColors.primary)),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -216,7 +217,7 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
                 children: [
                   Row(
                     children: [
-                      Text(currency.name, style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700)),
+                      Text(currency.name, style: GoogleFonts.cairo(fontSize: FontScale.body, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -225,7 +226,7 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(currency.code,
-                            style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600)),
+                            style: GoogleFonts.cairo(fontSize: FontScale.micro, fontWeight: FontWeight.w600)),
                       ),
                       if (isDefault) ...[
                         const SizedBox(width: 6),
@@ -236,18 +237,18 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(tr('أساسية'),
-                              style: GoogleFonts.cairo(fontSize: 11, color: AppColors.success, fontWeight: FontWeight.w700)),
+                              style: GoogleFonts.cairo(fontSize: FontScale.micro, color: AppColors.success, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ],
                   ),
                   Text(tr('سعر الصرف: {p0}', {'p0': currency.exchangeRate}),
-                      style: GoogleFonts.cairo(fontSize: 12, color: context.picposMuted)),
+                      style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposMuted)),
                 ],
               ),
             ),
             IconButton(
-              icon: const Icon(PhosphorIconsBold.pencilSimple, size: 18),
+              icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.action),
               tooltip: tr('تحديث سعر الصرف'),
               onPressed: () => _showUpdateRateDialog(context, currency, repo),
             ),
@@ -272,7 +273,7 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
           return AlertDialog(
             title: Row(
               children: [
-                const Icon(PhosphorIconsBold.currencyCircleDollar, color: AppColors.primary, size: 20),
+                const Icon(PhosphorIconsBold.currencyCircleDollar, color: AppColors.primary, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('عملة جديدة'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
               ],
