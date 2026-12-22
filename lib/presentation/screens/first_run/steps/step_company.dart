@@ -8,6 +8,7 @@ import '../../../../core/i18n/tr.dart';
 import '../../../../domain/models/first_run/first_run_packs.dart';
 import '../../../../domain/models/first_run/first_run_path.dart';
 import '../../../picpos_shell/picpos_surface.dart';
+import '../first_run_branch_code_hint.dart';
 import '../first_run_controller.dart';
 import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_choice_card.dart';
@@ -36,14 +37,35 @@ const _packIcons = {
   FirstRunPack.full: Icons.apps_outlined,
 };
 
+/// الشركةُ صفحتان (عرضٌ فقط): 0 «المنشأة والباقة» (والمقرّ: + الفروع التابعة)،
+/// 1 «العملة والضريبة» (StepCompanyFinance). كلُّ الحقول والمفاتيح كما هي.
 class StepCompany extends ConsumerWidget {
-  const StepCompany({super.key});
+  const StepCompany({super.key, this.page = 0});
+
+  /// فهرسُ الصفحة الفرعيّة (0 أو 1).
+  final int page;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final d = ref.watch(firstRunControllerProvider.select((s) => s.draft));
     final ctl = ref.read(firstRunControllerProvider.notifier);
     Widget gap() => const SizedBox(height: 12);
+    final footnote = Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        tr('يمكن تعديل هذا لاحقًا من الإعدادات › معلومات الشركة.'),
+        style: TextStyle(fontSize: 12, color: context.picposMuted),
+      ),
+    );
+    if (page >= 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [const StepCompanyFinance(), footnote],
+      );
+    }
+    final suggested = d.branchCode.trim().isEmpty
+        ? suggestBranchCode(d.branchName)
+        : '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -157,6 +179,16 @@ class StepCompany extends ConsumerWidget {
             ),
           ),
         ]),
+        // اقتراح مرئي فقط: لا يُرسَل للمنطق ولا يغيّر branchCode.
+        if (suggested.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Text(
+              tr('رمز مقترح: {p0}', {'p0': suggested}),
+              key: const Key('first_run_branch_code_suggestion'),
+              style: TextStyle(fontSize: 12, color: context.picposMuted),
+            ),
+          ),
         gap(),
         FirstRunField(
           key: const Key('first_run_warehouse_name'),
@@ -164,14 +196,11 @@ class StepCompany extends ConsumerWidget {
           value: d.warehouseName,
           onChanged: (v) => ctl.update((x) => x.copyWith(warehouseName: v)),
         ),
-        const SizedBox(height: 20),
-        const StepCompanyFinance(),
-        if (d.path == FirstRunPath.hq) const HqBranchesSection(),
-        const SizedBox(height: 12),
-        Text(
-          tr('يمكن تعديل هذا لاحقًا من الإعدادات › معلومات الشركة.'),
-          style: TextStyle(fontSize: 12, color: context.picposMuted),
-        ),
+        if (d.path == FirstRunPath.hq) ...[
+          const SizedBox(height: 20),
+          const HqBranchesSection(),
+        ],
+        footnote,
       ],
     );
   }

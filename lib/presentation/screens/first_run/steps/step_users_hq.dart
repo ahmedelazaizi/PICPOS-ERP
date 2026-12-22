@@ -10,13 +10,21 @@ import '../../../../domain/models/first_run/first_run_draft.dart';
 import '../../../../domain/models/first_run/first_run_validation.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_controller.dart';
+import '../first_run_issue_fields.dart';
 import '../first_run_providers.dart';
 import '../widgets/first_run_callout.dart';
+import '../widgets/first_run_choice_card.dart';
 import '../widgets/first_run_field.dart';
+import '../widgets/first_run_inline_error.dart';
 import 'step_users_local.dart';
 
+/// المستخدمون في المقرّ صفحتان (عرضٌ فقط): 0 «المسؤول وكلمة المطوّر»
+/// (`StepUsersLocal`)، 1 «مستخدمو الفروع والأوفلاين».
 class StepUsersHq extends ConsumerWidget {
-  const StepUsersHq({super.key});
+  const StepUsersHq({super.key, this.page = 0});
+
+  /// فهرسُ الصفحة الفرعيّة (0 أو 1).
+  final int page;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,11 +50,11 @@ class StepUsersHq extends ConsumerWidget {
           (b.code.trim().toUpperCase(), '${b.code.trim()} — ${b.name.trim()}'),
     ];
 
+    if (page < 1) return const StepUsersLocal();
+    final offlineError = firstRunInlineErrorFor(context, 'first_run_offline_days');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const StepUsersLocal(),
-        const SizedBox(height: 22),
         Text(
           tr('مستخدمو الفروع — إعداد أولي'),
           style: TextStyle(
@@ -101,20 +109,35 @@ class StepUsersHq extends ConsumerWidget {
             color: context.picposText,
           ),
         ),
-        const SizedBox(height: 6),
-        DropdownButton<int>(
+        const SizedBox(height: 8),
+        // مدّةُ الأوفلاين بطاقاتٌ بدل القائمة المنسدلة؛ المفتاحُ على الغلاف.
+        Column(
           key: const Key('first_run_offline_days'),
-          value: kFirstRunOfflineDays.contains(d.offlineDays) ? d.offlineDays : null,
-          items: [
-            for (final n in kFirstRunOfflineDays)
-              DropdownMenuItem(
-                value: n,
-                child: Text(tr('{p0} يوم بعد آخر تحقق ناجح', {'p0': n})),
-              ),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LayoutBuilder(builder: (context, c) {
+              final w = c.maxWidth >= 640 ? (c.maxWidth - 20) / 3 : c.maxWidth;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final n in kFirstRunOfflineDays)
+                    SizedBox(
+                      width: w,
+                      child: FirstRunChoiceCard(
+                        key: Key('first_run_offline_days_$n'),
+                        icon: Icons.schedule_outlined,
+                        title: tr('{p0} يوم بعد آخر تحقق ناجح', {'p0': n}),
+                        subtitle: '',
+                        selected: d.offlineDays == n,
+                        onTap: () => ctl.update((x) => x.copyWith(offlineDays: n)),
+                      ),
+                    ),
+                ],
+              );
+            }),
+            if (offlineError != null) FirstRunInlineError(message: offlineError),
           ],
-          onChanged: (v) {
-            if (v != null) ctl.update((x) => x.copyWith(offlineDays: v));
-          },
         ),
         const SizedBox(height: 10),
         FirstRunCallout(
@@ -270,8 +293,15 @@ class _Select<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // خطأُ الإطار لهذا المفتاح (`FirstRunFieldErrorScope`): إطارٌ أحمرُ وسطرُ رسالة.
+    final error = FirstRunFieldErrorScope.messageFor(context, key);
     return InputDecorator(
-      decoration: InputDecoration(labelText: label, isDense: true),
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        errorText: (error ?? '').isEmpty ? null : error,
+        errorMaxLines: 3,
+      ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           isExpanded: true,

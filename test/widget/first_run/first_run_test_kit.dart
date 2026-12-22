@@ -570,7 +570,8 @@ Future<void> scrollFullyIntoView(WidgetTester tester, Finder target) async {
 Future<void> tapKey(WidgetTester tester, String key) async {
   final f = find.byKey(Key(key));
   await scrollFullyIntoView(tester, f);
-  if (key == 'first_run_hq_user_add') {
+  if (key == 'first_run_hq_user_add' &&
+      tester.getRect(f).bottom > scrollViewportRect(tester, f).bottom - 8) {
     // Its center can still coincide with the lower clip edge after
     // ensureVisible; one more user-like drag clears that edge before tapping.
     await tester.drag(_owningScrollable(f), const Offset(0, -160));
@@ -628,6 +629,7 @@ Future<void> fillStandaloneUntilReview(
   await tapKey(tester, 'first_run_next'); // mode → company
   await tapKey(tester, 'first_run_pack_$pack');
   await enterKey(tester, 'first_run_company_name', company);
+  await tapKey(tester, 'first_run_next'); // company: page 1 (العملة والضريبة)
   await tapKey(tester, 'first_run_currency_$currency');
   await tapKey(tester, 'first_run_next'); // company → storage
   await tapKey(tester, 'first_run_next'); // storage → users

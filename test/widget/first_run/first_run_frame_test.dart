@@ -50,8 +50,13 @@ void main() {
         expect(find.text('قراراتك حتى الآن'), findsOneWidget);
         expect(find.byKey(const Key('first_run_autosave_note')), findsOneWidget);
         expect(find.textContaining('بدون كلمات المرور'), findsWidgets);
-        // لا صفحاتٍ فرعيّة الآن: القائمةُ الفرعيّةُ فارغة.
-        expect(find.byKey(const Key('first_run_step_1_sub_0')), findsNothing);
+        // الشركةُ (مستقل/مقرّ) صفحتان في الشريط؛ والفرعُ بلا صفحاتٍ فرعيّةٍ للشركة.
+        expect(find.byKey(const Key('first_run_step_1_sub_0')),
+            path == FirstRunPath.branch ? findsNothing : findsOneWidget);
+        expect(find.byKey(const Key('first_run_step_1_sub_1')),
+            path == FirstRunPath.branch ? findsNothing : findsOneWidget);
+        expect(find.byKey(const Key('first_run_step_3_sub_1')),
+            path == FirstRunPath.hq ? findsOneWidget : findsNothing);
         await h.teardown(tester);
       });
     }
@@ -65,6 +70,8 @@ void main() {
       expect(find.descendant(of: card, matching: find.text('لم تختر بعد')),
           findsOneWidget);
       await tapKey(tester, 'first_run_next');
+      await enterKey(tester, 'first_run_company_name', 'شركة');
+      await tapKey(tester, 'first_run_next'); // العملة والضريبة
       await tapKey(tester, 'first_run_currency_EGP');
       expect(find.descendant(of: card, matching: find.text('EGP')),
           findsOneWidget);
@@ -153,6 +160,7 @@ void main() {
       await h.pump(tester);
       await tapKey(tester, 'first_run_next');
       await enterKey(tester, 'first_run_company_name', 'شركة');
+      await tapKey(tester, 'first_run_next'); // العملة والضريبة
       await tapKey(tester, 'first_run_currency_JOD');
       await tapKey(tester, 'first_run_next'); // storage
       await tapKey(tester, 'first_run_next'); // users
