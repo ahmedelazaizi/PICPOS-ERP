@@ -106,6 +106,7 @@ extension ManufacturingV180Dao on AppDatabase {
       'UPDATE products SET sale_price = ?, updated_at = ? WHERE id = ?',
       [price, DateTime.now().millisecondsSinceEpoch ~/ 1000, bom.data['finished_product_id']],
     );
+    markTablesUpdated({products});
   }
 
   Future<double> calculateBomOutputWeight(int bomId) async {

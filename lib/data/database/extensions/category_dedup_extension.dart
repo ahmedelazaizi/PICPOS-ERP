@@ -84,6 +84,7 @@ extension CategoryDedupExtension on AppDatabase {
             'UPDATE products SET category_id = ? WHERE category_id = ?',
             [Variable.withInt(survivor).value, Variable.withInt(dup).value],
           );
+          markTablesUpdated({products});
 
           // category_branches: a (categoryId,branchId) row may already exist
           // for the survivor. Insert any missing links first, then drop the

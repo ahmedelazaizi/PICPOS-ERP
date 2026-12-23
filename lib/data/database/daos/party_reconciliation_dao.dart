@@ -47,29 +47,16 @@ extension PartyReconciliationDao on AppDatabase {
     // old text failed on PostgreSQL). Integer division also closes the
     // 30 < age < 31 gap the fractional julianday difference left between buckets.
     final asOf = dateVar(asOfDate);
-    final boolFalse = sqlBool(false);
     final boolTrue = sqlBool(true);
 
     final a = customersOnly ? 'si' : 'pi';
     final age = '(? - COALESCE($a.due_date, $a.invoice_date)) / 86400';
-    final open = customersOnly
-        ? '($a.total - $a.paid - COALESCE($a.rounding_adjustment, 0))'
-        : '($a.total - $a.paid)';
-    final remaining = 'CASE WHEN $open > 0 THEN $open ELSE 0 END';
-    // Returned/cancelled/voided documents are not debt (RPT-002 b/c); a sales
-    // return document (sale_type = 'return') is never a receivable.
-    final join = customersOnly
-        ? '''sales_invoices si ON si.customer_id = p.id
-          AND si.status NOT IN ('returned', 'cancelled', 'voided')
-          AND si.is_deleted = $boolFalse
-          AND (si.sale_type IS NULL OR si.sale_type != 'return')
-          AND si.paid + COALESCE(si.rounding_adjustment, 0) < si.total
-          AND si.invoice_date <= ?'''
-        : '''purchase_invoices pi ON pi.supplier_id = p.id
-          AND pi.status NOT IN ('returned', 'cancelled', 'voided')
-          AND pi.is_deleted = $boolFalse
-          AND pi.paid < pi.total
-          AND pi.invoice_date <= ?''';
+    // What counts as debt (RPT-002 b/c) and how much: [OpenInvoiceBalance].
+    final remaining = '$a.open_remaining';
+    final join = '''(${openInvoicesSql(supplier: !customersOnly)}) $a
+          ON $a.${customersOnly ? 'customer_id' : 'supplier_id'} = p.id
+          AND $a.open_remaining > 0
+          AND $a.invoice_date <= ?''';
     final rows = await customSelect('''
         SELECT
           p.id,
@@ -90,7 +77,10 @@ extension PartyReconciliationDao on AppDatabase {
         ORDER BY p.balance DESC
       ''', variables: [
       asOf, asOf, asOf, asOf, asOf,
-    ], readsFrom: {parties, customersOnly ? salesInvoices : purchaseInvoices}).get();
+    ], readsFrom: {
+      parties,
+      ...openInvoicesReads(supplier: !customersOnly),
+    }).get();
 
     return rows.map((r) => ArAgingRow(
       partyId:      r.data['id'] as int,
@@ -133,7 +123,6 @@ extension PartyReconciliationDao on AppDatabase {
     final a = receivables ? 'si' : 'pi';
     final cc = await AccountingReportsDao(this)._buildCostCenterFilter(costCenterId, tableAlias: a, entryAlias: a);
     final boolTrue = sqlBool(true);
-    final boolFalse = sqlBool(false);
 
     var scopeFilter = '';
     final scopeVars = <Variable>[];
@@ -156,21 +145,12 @@ extension PartyReconciliationDao on AppDatabase {
     final scoped = branchId != null || regionId != null || allowedBranchIds != null || costCenterId != null;
 
     // Epoch-seconds arithmetic works on both SQLite and PostgreSQL.
-    final remaining = receivables
-        ? 'si.total - si.paid - COALESCE(si.rounding_adjustment, 0)'
-        : 'pi.total - pi.paid';
+    final remaining = '$a.open_remaining';
     final age = '(? - COALESCE($a.due_date, $a.invoice_date)) / 86400';
-    // الفاتورةُ المرتجعة/الملغاة/المحذوفة ناعماً ليست ديناً (راجع B2/صيغةَ party_dao).
-    final join = receivables
-        ? '''sales_invoices si ON si.customer_id = p.id
-        AND si.status NOT IN ('returned', 'cancelled')
-        AND si.is_deleted = $boolFalse
-        AND (si.sale_type IS NULL OR si.sale_type != 'return')
-        AND si.total > si.paid + COALESCE(si.rounding_adjustment, 0)'''
-        : '''purchase_invoices pi ON pi.supplier_id = p.id
-        AND pi.status NOT IN ('returned', 'cancelled', 'voided')
-        AND pi.is_deleted = $boolFalse
-        AND pi.total > pi.paid''';
+    // ما يُعدّ ديناً وبكم: التعريفُ الواحد [OpenInvoiceBalance].
+    final join = '''(${openInvoicesSql(supplier: !receivables)}) $a
+        ON $a.${receivables ? 'customer_id' : 'supplier_id'} = p.id
+        AND $a.open_remaining > 0''';
     final results = await customSelect(
       '''
       SELECT p.id, p.name, p.balance,
@@ -191,7 +171,7 @@ extension PartyReconciliationDao on AppDatabase {
         ...scopeVars,
         dateVar(asOfDate),
       ],
-      readsFrom: {parties, receivables ? salesInvoices : purchaseInvoices},
+      readsFrom: {parties, ...openInvoicesReads(supplier: !receivables)},
     ).get();
 
     final rows = <Map<String, dynamic>>[];

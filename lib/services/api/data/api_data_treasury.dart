@@ -341,6 +341,7 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
           'UPDATE safes SET balance = balance + ? WHERE id = ?',
           [balanceChange, resolvedSafeId],
         );
+        db.markTablesUpdated({db.safes});
         final updated = await (db.select(db.safes)
               ..where((s) => s.id.equals(resolvedSafeId))
               ..limit(1))
@@ -468,6 +469,7 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
           'UPDATE safes SET balance = balance - ? WHERE id = ?',
           [amount, fromSafeId],
         );
+        db.markTablesUpdated({db.safes});
         final fromUpdated = await (db.select(db.safes)
               ..where((s) => s.id.equals(fromSafeId))
               ..limit(1))
@@ -491,6 +493,7 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
           'UPDATE safes SET balance = balance + ? WHERE id = ?',
           [amount, toSafeId],
         );
+        db.markTablesUpdated({db.safes});
         final toUpdated = await (db.select(db.safes)
               ..where((s) => s.id.equals(toSafeId))
               ..limit(1))

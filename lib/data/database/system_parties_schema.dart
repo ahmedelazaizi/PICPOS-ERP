@@ -207,6 +207,33 @@ extension CashLinkWalkIn on AppDatabase {
         ),
       ];
 
+  /// AR-1: a cancelled return gives the debt back — the mirror of its
+  /// `sales_return_balance` memo, shown debit. The refund's own reversal never
+  /// moved the customer's balance, so it shows nothing. `null` ⇒ [t] is not a
+  /// return reversal.
+  List<PartyStatementEntry>? returnReversalEntries(
+    SafeTransactionData t, {
+    required bool isCustomer,
+  }) {
+    if (t.category == 'sales_return_reverse') return const [];
+    if (!isCustomer || t.category != 'sales_return_balance_reverse') {
+      return null;
+    }
+    return [
+      PartyStatementEntry(
+        date: t.createdAt,
+        description: t.description ?? 'إلغاء مرتجع مبيعات',
+        invoiceNumber: t.voucherNumber,
+        entryType: t.transactionType, // 'memo'
+        debit: t.amount,
+        credit: 0.0,
+        balance: 0.0,
+        referenceId: t.id,
+        referenceType: 'safe_transaction',
+      ),
+    ];
+  }
+
   /// [partyId] هو «عميل نقدي» **والربطُ مشغَّل**؟ للمستهلكين الذين يعاملونه
   /// «بلا عميل» (الفوترة الإلكترونية، واتساب…). مطفأً ⇒ `false` دائماً.
   Future<bool> isCashLinkWalkInParty(int? partyId) async {

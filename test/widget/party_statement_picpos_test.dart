@@ -38,6 +38,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/repositories/parties_repository.dart';
 import 'package:picpos_erp/presentation/party_statement_picpos/screens/party_statement_picpos_screen.dart';
@@ -637,6 +638,49 @@ void main() {
   // القاعدةُ ثابتةٌ منذ البداية: **زرٌّ يظهر ولا يفعل أسوأُ من زرٍّ غائب.**
   // وقد بُني «تحصيل» و«سداد» على حوارَي الخزينة القائمَين، فعاد العمودُ إلى
   // «أعمار الدين» و«المستحق والاستحقاق». وبقي غائباً حيث الفعلُ لم يُبنَ.
+  // AR-1 / D7: شرائحُ العمر مفاتيحُها ثابتةٌ لا مترجمة. كانت الخريطةُ تُبنى
+  // بالاسم المترجَم وتُقرأ بالعربيّ، فيسقط التبويبُ بالإنجليزيّة.
+  testWidgets('أعمار الدين تُفتح بالإنجليزية بفواتير من كل الشرائح', (
+    tester,
+  ) async {
+    I18nCatalog.setCatalog(const {
+      'أعمار الدين': 'Debt Aging',
+      'لم يحن': 'Not Yet Due',
+      'فوق ٦٠': 'Over 60',
+      '{p0} يوماً': '{p0} days',
+      'تعذّر حسابُ هذه التبويبة': 'Could not calculate this tab',
+    });
+    I18nCatalog.setLocale(const Locale('en'));
+    addTearDown(() {
+      I18nCatalog.setLocale(const Locale('ar', 'EG'));
+      I18nCatalog.setCatalog(const {});
+    });
+    await open2(
+      tester,
+      const Size(1500, 900),
+      asSupplier: false,
+      repo: _FakePartiesRepo(
+        parties: [customer],
+        entries: entries,
+        open: [
+          _open('INV-A', 100, 0, -5),
+          _open('INV-B', 200, 0, 10),
+          _open('INV-C', 300, 0, 45),
+          _open('INV-D', 400, 0, 75),
+        ],
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Debt Aging').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Could not calculate this tab'), findsNothing);
+    expect(find.text('Over 60 days'), findsOneWidget);
+    for (final number in ['INV-A', 'INV-B', 'INV-C', 'INV-D']) {
+      expect(find.text(number), findsOneWidget);
+    }
+    await teardownTree(tester);
+  });
+
   testWidgets('زرُّ التحصيل حاضرٌ في «أعمار الدين» وموصولٌ بفعل', (
     tester,
   ) async {

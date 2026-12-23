@@ -136,7 +136,11 @@ class SafeTransactionSyncStrategy extends SyncStrategy {
       // safeTxnRows=0 → the supplier's payments were missing from the statement.
       final resolvedPartyId =
           await resolveLocalPartyId(incomingPartyId, label: 'SafeTxn partyId');
-      const returnRefTypes = {'purchase_return', 'sales_return'};
+      const returnRefTypes = {
+        'purchase_return',
+        'sales_return',
+        'sales_return_reverse',
+      };
       final hasIncomingGlobalId =
           incomingGlobalId != null && incomingGlobalId.isNotEmpty;
       if (incomingRefType != null &&
@@ -254,6 +258,8 @@ class SafeTransactionSyncStrategy extends SyncStrategy {
         // 'closing' transactions are audit records only — they do NOT affect the balance.
         // The actual balance change is handled by 'withdrawal' (from _closeShiftSafes).
         if (txn.transactionType == 'closing') continue;
+        // A memo adjusts a party's balance; no cash moved.
+        if (txn.transactionType == 'memo') continue;
 
         if (txn.transactionType == 'receipt') {
           balance += txn.amount;

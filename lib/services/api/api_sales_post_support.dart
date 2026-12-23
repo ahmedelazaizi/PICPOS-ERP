@@ -3,6 +3,29 @@ part of 'api_sales_handler.dart';
 /// [ApiSalesHandler.postSale] internals split out of api_sales_handler.dart
 /// (file-size ratchet). Bodies moved verbatim; same library via `part`.
 extension _ApiSalesPostSupport on ApiSalesHandler {
+  /// The collection is above what is still open (AR-1).
+  ///
+  /// DEFECT-031: a REPLAY of a collection that was already applied (the
+  /// answer was lost, or the outbox re-sends it) must answer success
+  /// like `addSalesPayment` does — the invoice is by now fully paid, so
+  /// this bound would wrongly refuse it as «exceeds remaining» (a
+  /// 422 that dead-letters a payment the server DID record).
+  Future<bool> _collectionExceedsOpen(
+    int invoiceId,
+    double amount,
+    String? paymentGlobalId,
+  ) async {
+    final alreadyApplied = paymentGlobalId != null &&
+        paymentGlobalId.isNotEmpty &&
+        await (db.select(db.safeTransactions)
+                  ..where((t) => t.globalId.equals(paymentGlobalId))
+                  ..limit(1))
+                .getSingleOrNull() !=
+            null;
+    return !alreadyApplied &&
+        await db.exceedsOpenRemaining(invoiceId, amount, supplier: false);
+  }
+
   /// H7: طلبان متزامنان بالـ`globalId` نفسه يمرّان معاً من فحص التكرار (قبل المعاملة)؛ الخاسر
   /// يصطدم بالفهرس الفريد (SQLite 2067 / PG 23505) رغم أن الفاتورة محفوظة. نُرجع نجاحاً
   /// `duplicate: true` كالإعادة المتأخرة بدل 500 كاذب. `null` = ليس هذه الحالة.

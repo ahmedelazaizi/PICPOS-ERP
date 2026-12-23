@@ -19,6 +19,16 @@ extension _PurchaseReturnCap on PurchasesRepositoryImpl {
     }
   }
 
+  /// AR-1: refused in the repository as well, so a client never queues a
+  /// payment the server will reject.
+  Future<void> _assertPaymentWithinOpen(int invoiceId, double amount) async {
+    if (await _db.exceedsOpenRemaining(invoiceId, amount, supplier: true)) {
+      throw StateError(
+        'PAYMENT_EXCEEDS_REMAINING: مبلغ السداد يتجاوز المتبقي على الفاتورة.',
+      );
+    }
+  }
+
   Future<void> _lockPurchaseInvoiceRow(int invoiceId) async {
     final lockClause = _db.isPostgres ? ' FOR UPDATE' : '';
     await _db

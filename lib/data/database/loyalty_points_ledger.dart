@@ -162,7 +162,8 @@ extension LoyaltyPointsLedger on AppDatabase {
   // 1-ب — تحريرُ المعلّق عند السداد الكامل
   // ═══════════════════════════════════════════════════════════════════════
 
-  /// يحرّر نقاطَ فاتورةٍ معلّقةً متى سُدّدت كاملاً (المسدَّد + فرق التقريب ≥ الإجمالي).
+  /// يحرّر نقاطَ فاتورةٍ معلّقةً متى سُدّدت كاملاً: المتبقي المفتوح عليها صفر
+  /// بعد المرتجع وفرق التقريب ([OpenInvoiceBalance]).
   /// idempotent بمعرّف `loy-rel-<gid>`؛ لا يُحرّر ملغاةً/مرتجعةً كاملاً. يعيد
   /// عددَ النقاط المحرَّرة.
   Future<int> releasePendingLoyaltyIfSettled(int invoiceId) async {
@@ -172,8 +173,14 @@ extension LoyaltyPointsLedger on AppDatabase {
         // قراءةٌ خام: getSalesInvoiceById يتحقّق من توقيع الفاتورة وهي لم تُعَد توقيعها بعد
         // (الخطّافُ يقع بين كتابة paid وإعادة التوقيع).
         final inv = await (select(salesInvoices)..where((i) => i.id.equals(invoiceId))).getSingleOrNull();
-        if (inv == null || inv.status == 'voided' || inv.status == 'cancelled') return 0;
-        if (inv.paid + inv.roundingAdjustment < inv.total - 0.005) return 0;
+        if (inv == null ||
+            inv.isDeleted ||
+            const {'voided', 'cancelled', 'returned'}.contains(inv.status)) {
+          return 0;
+        }
+        if (await getInvoiceOpenRemaining(invoiceId, supplier: false) > 0) {
+          return 0;
+        }
         final rows = await (select(loyaltyTransactions)
               ..where((t) =>
                   t.saleId.equals(invoiceId) &

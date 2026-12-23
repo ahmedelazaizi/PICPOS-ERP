@@ -3,6 +3,10 @@ part of '../database.dart';
 /// Keeps the DEFAULT bin as a projection of the warehouse and lot ledgers.
 /// Called inside the posting transaction, never posts its own stock or GL.
 extension BinStockLedger on AppDatabase {
+  /// `location_stock` is a raw table, so `updates:` cannot name it.
+  void _locationStockChanged() =>
+      notifyUpdates({const TableUpdate('location_stock')});
+
   /// Consume one lot across active bins in bin-code order, then location id.
   /// Unlocated stock uses the null-batch row; shortages abort the posting.
   ///
@@ -35,6 +39,7 @@ extension BinStockLedger on AppDatabase {
         variables: [Variable<double>(taken), Variable<int>(_dmNow()),
           Variable<int>(_dmNow()), Variable<int>((row.data['id'] as num).toInt())],
       );
+      _locationStockChanged();
       remaining -= taken;
     }
     if (remaining > 0.000001) {
@@ -109,6 +114,7 @@ extension BinStockLedger on AppDatabase {
           Variable<int>((row.data['id'] as num).toInt()),
         ],
       );
+      _locationStockChanged();
     }
     for (final entry in batchQuantities.entries) {
       if (entry.value == 0) continue;
@@ -122,6 +128,7 @@ extension BinStockLedger on AppDatabase {
             ? (balance.data['reserved_quantity'] as num).toDouble() : 0.0,
         'updated_at': now,
       });
+      _locationStockChanged();
     }
   }
 
@@ -176,6 +183,7 @@ extension BinStockLedger on AppDatabase {
         variables: [Variable<double>(quantity), Variable<int>(now),
           Variable<int>(now), Variable<int>((source.data['id'] as num).toInt())],
       );
+      _locationStockChanged();
       if (target == null) {
         await _dmInsert('location_stock', {
           'product_id': productId, 'warehouse_id': warehouseId,
@@ -191,6 +199,7 @@ extension BinStockLedger on AppDatabase {
             Variable<int>(now), Variable<int>((target.data['id'] as num).toInt())],
         );
       }
+      _locationStockChanged();
       final balance = await customSelect(
         'SELECT quantity FROM inventory_balances WHERE product_id = ? '
         'AND warehouse_id = ?',
@@ -209,6 +218,7 @@ extension BinStockLedger on AppDatabase {
           'UPDATE stock_movements SET location_id = ?, batch_id = ? WHERE id = ?',
           variables: [Variable<int>(locationId), Variable<int>(batchId),
             Variable<int>(movementId)],
+          updates: {stockMovements},
         );
       }
     });

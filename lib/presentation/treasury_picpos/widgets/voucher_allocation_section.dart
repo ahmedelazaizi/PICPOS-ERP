@@ -97,7 +97,8 @@ class VoucherAllocationSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(invoice.number, style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700)),
-            if (showTotal) Text(tr('الإجمالي: {p0}', {'p0': invoice.total.toStringAsFixed(AppConstants.decimalPlaces)})),
+            // `total` هنا صافٍ بعد المرتجع والتقريب (`OpenInvoiceRow`)، لا إجماليُّ الفاتورة.
+            if (showTotal) Text('${tr('صافي المستحق')}: ${invoice.total.toStringAsFixed(AppConstants.decimalPlaces)}'),
             Text(tr('{p0} · الباقي {p1}', {'p0': DateFormat('dd-MM-yyyy').format(invoice.date), 'p1': money.format(remaining)}),
                 style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
           ],

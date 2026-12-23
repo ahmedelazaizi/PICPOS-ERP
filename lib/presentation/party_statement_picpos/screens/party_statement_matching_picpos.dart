@@ -147,7 +147,7 @@ mixin _StatementMatchingMixin on _StatementTabsMixin {
             title: '${p.paymentNumber} ← ${target.row.invoiceNumber}',
             subtitle: tr('استحقاق {p0} · {p1}', {
               'p0': df.format(target.row.dueDate),
-              'p1': target.row.bucket,
+              'p1': _bucketLabel(target.row.bucket),
             }),
             value: _money(take),
             meta: take >= target.left - 0.01

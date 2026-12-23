@@ -24,9 +24,11 @@ extension PartyBalancesDao on AppDatabase {
 
         // CRITICAL: Atomic balance update using SQL-level arithmetic
         // to prevent Lost Update race condition between concurrent transactions.
-        await customStatement(
+        // `updates:` lets open party lists re-read the balance (AR-1).
+        await customUpdate(
           'UPDATE parties SET balance = balance + ? WHERE id = ?',
-          [amount, partyId],
+          variables: [Variable<double>(amount), Variable<int>(partyId)],
+          updates: {parties},
         );
 
         User? actor;

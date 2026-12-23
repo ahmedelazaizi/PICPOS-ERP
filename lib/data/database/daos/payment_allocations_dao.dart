@@ -35,6 +35,9 @@ part of '../database.dart';
 // نفسَ الرقم بدل أن تمحو ما دُفع عند البيع.
 
 /// فاتورةٌ مفتوحةٌ يجوز توزيعُ المبلغ عليها.
+///
+/// ⚠️ `total` هنا **صافي** المستحقّ على الفاتورة بعد المرتجع وفرق التقريب،
+/// فيبقى `total - paid` هو «المتبقي المفتوح» عند كلّ قارئ.
 typedef OpenInvoiceRow = ({
   String invoiceType,
   int id,
@@ -51,6 +54,208 @@ typedef VoucherAllocationInput = ({
   int invoiceId,
   double amount,
 });
+
+/// AR-1 — **التعريفُ الواحدُ لـ«المتبقي المفتوح» على فاتورة**:
+///
+///     max(0, total − paid − returned − rounding)
+///
+/// والمحذوفُ والملغى والمرتجَعُ كاملاً ومستندُ المرتجع نفسُه ليست ديناً. يقرؤه
+/// توزيعُ السندات وسقفُ السداد وحالةُ الفاتورة بعده وتحريرُ نقاط الولاء وأعمارُ
+/// الكشف وتقريرا التقادم وتفاصيلُ فاتورة الشراء؛ ونسخةٌ ثانيةٌ من الصيغة تُعيد
+/// اختلافَ الأرقام بين الشاشات.
+extension OpenInvoiceBalance on AppDatabase {
+  /// استعلامٌ فرعيٌّ بلا متغيّرات: كلُّ أعمدة الفاتورة + `open_remaining`.
+  ///
+  /// المرتجعُ **شاملُ الضريبة** كما أنقص رصيدَ الطرف: صفوفُ `safe_transactions`
+  /// المرجعيّة ناقصاً صفوفَ عكسها (`*_return_reverse`)، ومعها في البيع
+  /// مستنداتُ المرتجع المرتبطة بالأصل. عكسُ مرتجع البيع الملغى يكتبه
+  /// [recordCancelledSalesReturns].
+  String openInvoicesSql({required bool supplier}) {
+    final returns = supplier
+        ? '''
+          SELECT reference_id AS invoice_id,
+                 SUM(CASE WHEN reference_type = 'purchase_return'
+                          THEN amount ELSE -amount END) AS amount
+          FROM safe_transactions
+          WHERE reference_type IN ('purchase_return', 'purchase_return_reverse')
+            AND deleted_at IS NULL
+          GROUP BY reference_id'''
+        : '''
+          SELECT invoice_id, SUM(amount) AS amount FROM (
+            SELECT reference_id AS invoice_id,
+                   CASE WHEN reference_type = 'sales_return'
+                        THEN amount ELSE -amount END AS amount
+            FROM safe_transactions
+            WHERE reference_type IN ('sales_return', 'sales_return_reverse')
+              AND deleted_at IS NULL
+            UNION ALL
+            SELECT link.orig_id AS invoice_id, link.doc_total AS amount
+            FROM ($_salesReturnDocLinkSql) link
+          ) parts GROUP BY invoice_id''';
+    final rounding =
+        supplier ? '' : ' - COALESCE(i.rounding_adjustment, 0)';
+    final raw = '(i.total - i.paid - COALESCE(r.amount, 0)$rounding)';
+    final saleOnly = supplier
+        ? ''
+        : " AND (i.sale_type IS NULL OR i.sale_type != 'return')";
+    // العتبةُ نصفُ وحدةٍ صغرى: غبارُ الفاصلة العائمة ليس ديناً.
+    return '''
+      SELECT i.*, CASE WHEN $raw > ${FinancialUtils.halfMinorUnit}
+                       THEN $raw ELSE 0 END AS open_remaining
+      FROM ${supplier ? 'purchase_invoices' : 'sales_invoices'} i
+      LEFT JOIN ($returns) r ON r.invoice_id = i.id
+      WHERE i.is_deleted = ${sqlBool(false)}
+        AND i.status NOT IN ('returned', 'cancelled', 'voided')$saleOnly''';
+  }
+
+  /// الجداولُ التي يقرؤها [openInvoicesSql].
+  Set<ResultSetImplementation> openInvoicesReads({required bool supplier}) =>
+      {if (supplier) purchaseInvoices else salesInvoices, safeTransactions};
+
+  /// المتبقي المفتوح على فاتورةٍ واحدة؛ صفرٌ للملغاة والمرتجعة والمحذوفة.
+  Future<double> getInvoiceOpenRemaining(
+    int invoiceId, {
+    required bool supplier,
+  }) async {
+    final row = await customSelect(
+      'SELECT o.open_remaining FROM (${openInvoicesSql(supplier: supplier)}) o '
+      'WHERE o.id = ?',
+      variables: [Variable<int>(invoiceId)],
+      readsFrom: openInvoicesReads(supplier: supplier),
+    ).getSingleOrNull();
+    return FinancialUtils.round(
+        asNumOrNull(row?.data['open_remaining'])?.toDouble() ?? 0);
+  }
+
+  /// هل يتجاوز [amount] المتبقي المفتوح؟ السقفُ الواحدُ لكلّ مسارات السداد؛
+  /// والمقارنةُ بالوحدات الصغرى.
+  Future<bool> exceedsOpenRemaining(
+    int invoiceId,
+    double amount, {
+    required bool supplier,
+  }) async =>
+      FinancialUtils.toMinorUnits(amount) >
+      FinancialUtils.toMinorUnits(
+          await getInvoiceOpenRemaining(invoiceId, supplier: supplier));
+
+  /// القاعدةُ الواحدةُ لحالة الفاتورة بعد السداد — تُنادى **بعد** كتابة `paid`.
+  ///
+  /// ⚠️ حالةُ المرتجع والإلغاء تبقى: هي الأثرُ الذي تقرؤه شاشاتُ المرتجع
+  /// والإلغاء، والسدادُ يُعرَض من المتبقي لا منها.
+  Future<void> refreshInvoicePaymentStatus(
+    int invoiceId, {
+    required bool supplier,
+  }) async {
+    final table = supplier ? 'purchase_invoices' : 'sales_invoices';
+    final row = await customSelect(
+      'SELECT status, paid FROM $table '
+      'WHERE id = ? AND is_deleted = ${sqlBool(false)}',
+      variables: [Variable<int>(invoiceId)],
+    ).getSingleOrNull();
+    if (row == null ||
+        const {'partial_return', 'returned', 'voided', 'cancelled'}
+            .contains(row.data['status'])) {
+      return;
+    }
+    final open = await getInvoiceOpenRemaining(invoiceId, supplier: supplier);
+    final paid = asNumOrNull(row.data['paid'])?.toDouble() ?? 0;
+    await customUpdate(
+      'UPDATE $table SET status = ? WHERE id = ?',
+      variables: [
+        Variable<String>(
+            open <= 0 ? 'paid' : (paid > 0 ? 'partial' : 'pending')),
+        Variable<int>(invoiceId),
+      ],
+      updates: {if (supplier) purchaseInvoices else salesInvoices},
+    );
+  }
+
+  /// يكتب لكلّ صفِّ مرتجعِ بيعٍ أُلغي على [invoiceId] صفّاً معاكساً، على نمط
+  /// `purchase_return_reverse`. يعيد عددَ ما كُتب.
+  ///
+  /// الإلغاءُ لا يحذف صفوفَ المرتجع، والدليلُ عليه قيدُ `return_cancel`: معرّفُه
+  /// مشتقٌّ من سند المرتجع بعينه، فمرتجعٌ لاحقٌ على الفاتورة نفسِها لا يُعكَس.
+  /// والقيودُ الأقدمُ من ذلك المعرّف تُطابَق بالوقت: الإلغاءُ يشمل كلَّ ما سبقه.
+  ///
+  /// لا يحرّك مالاً (`memo`)، ومعرّفُ الصفّ حتميٌّ فالإعادةُ لا تكرّره.
+  Future<int> recordCancelledSalesReturns(int invoiceId) async {
+    final invoice = await (select(salesInvoices)
+          ..where((i) => i.id.equals(invoiceId)))
+        .getSingleOrNull();
+    if (invoice == null) return 0;
+    final entries = await (select(journalEntries)
+          ..where((e) =>
+              e.referenceType.isIn(const ['sales_return', 'return_cancel']) &
+              e.referenceId.equals(invoiceId) &
+              e.isDeleted.equals(false))
+          ..orderBy([(e) => OrderingTerm.asc(e.id)]))
+        .get();
+    final byGid = {for (final e in entries) e.globalId: e};
+    final cancels =
+        entries.where((e) => e.referenceType == 'return_cancel').toList();
+    if (cancels.isEmpty) return 0;
+
+    final rows = await (select(safeTransactions)
+          ..where((t) =>
+              t.referenceType
+                  .isIn(const ['sales_return', 'sales_return_reverse']) &
+              t.referenceId.equals(invoiceId) &
+              t.deletedAt.isNull()))
+        .get();
+    final written = {for (final t in rows) t.globalId};
+    var count = 0;
+    for (final t in rows.where((t) => t.referenceType == 'sales_return')) {
+      final gid =
+          'sret-rev-${invoice.globalId ?? 'invid$invoiceId'}-${t.id}';
+      if (written.contains(gid)) continue;
+      final posted = JournalEntryGid.compute(
+        sourceType: JournalEntryGid.sourceSalesReturn,
+        sourceGid: _salesReturnSourceGid(invoice, t.voucherNumber),
+        verb: 'post',
+      );
+      final cancel = byGid.containsKey(posted)
+          ? byGid['$posted-rev']
+          : cancels
+              .where((e) => !e.createdAt.isBefore(t.createdAt))
+              .firstOrNull;
+      if (cancel == null) continue;
+      await into(safeTransactions).insert(SafeTransactionsCompanion.insert(
+        voucherNumber: 'CAN-${t.voucherNumber}',
+        safeId: t.safeId,
+        transactionType: 'memo',
+        category: '${t.category}_reverse',
+        amount: t.amount,
+        balanceAfter: (await getSafeById(t.safeId))?.balance ?? 0,
+        referenceType: const Value('sales_return_reverse'),
+        referenceId: Value(invoiceId),
+        partyId: Value(t.partyId ?? invoice.customerId),
+        description: Value('إلغاء مرتجع فاتورة ${invoice.invoiceNumber}'),
+        userId: Value(t.userId),
+        createdAt: Value(cancel.createdAt),
+        globalId: Value(gid),
+      ));
+      count++;
+    }
+    return count;
+  }
+
+  /// يعالج الإلغاءاتِ التي سجّلتها نسخٌ أقدم قبل [recordCancelledSalesReturns].
+  /// يعمل عند كلّ إقلاعٍ للمضيف والمستقلّ، والتشغيلُ الثاني لا يكتب شيئاً.
+  Future<int> backfillCancelledSalesReturns() => transaction(() async {
+        final ids = await customSelect(
+          'SELECT DISTINCT t.reference_id AS id FROM safe_transactions t '
+          "JOIN journal_entries e ON e.reference_type = 'return_cancel' "
+          'AND e.reference_id = t.reference_id '
+          "WHERE t.reference_type = 'sales_return' AND t.deleted_at IS NULL",
+        ).get();
+        var count = 0;
+        for (final r in ids) {
+          count += await recordCancelledSalesReturns(
+              (r.data['id'] as num).toInt());
+        }
+        return count;
+      });
+}
 
 extension PaymentAllocationsDao on AppDatabase {
   /// يسجّل دفعةً واحدةً وتوزيعَها على فواتيرها.
@@ -148,7 +353,8 @@ extension PaymentAllocationsDao on AppDatabase {
     });
   }
 
-  /// الفواتيرُ المفتوحةُ لطرفٍ — ما بقي منه شيءٌ غيرُ مسدَّد.
+  /// الفواتيرُ المفتوحةُ لطرفٍ — ما بقي منه شيءٌ غيرُ مسدَّد
+  /// ([OpenInvoiceBalance.openInvoicesSql]).
   ///
   /// ⚠️ **والمرتجعاتُ تُستثنى**: صفُّ المرتجع يعيش في `sales_invoices`
   /// بـ`sale_type = 'return'` (‏مواصفة ١١٣)، وإجماليُّه **سالبٌ بالمعنى**.
@@ -157,24 +363,16 @@ extension PaymentAllocationsDao on AppDatabase {
     required int partyId,
     required bool forSupplier,
   }) async {
-    final rows = forSupplier
-        ? await customSelect(
-            'SELECT id, invoice_number, invoice_date, total, paid '
-            'FROM purchase_invoices '
-            'WHERE supplier_id = ? AND paid < total '
-            'ORDER BY invoice_date ASC',
-            variables: [Variable<int>(partyId)],
-            readsFrom: {purchaseInvoices},
-          ).get()
-        : await customSelect(
-            'SELECT id, invoice_number, invoice_date, total, paid '
-            'FROM sales_invoices '
-            "WHERE customer_id = ? AND paid < total AND is_deleted = 0 "
-            "AND sale_type <> 'return' "
-            'ORDER BY invoice_date ASC',
-            variables: [Variable<int>(partyId)],
-            readsFrom: {salesInvoices},
-          ).get();
+    final rows = await customSelect(
+      'SELECT o.id, o.invoice_number, o.invoice_date, o.paid, '
+      'o.open_remaining '
+      'FROM (${openInvoicesSql(supplier: forSupplier)}) o '
+      'WHERE o.${forSupplier ? 'supplier_id' : 'customer_id'} = ? '
+      'AND o.open_remaining > 0 '
+      'ORDER BY o.invoice_date ASC',
+      variables: [Variable<int>(partyId)],
+      readsFrom: openInvoicesReads(supplier: forSupplier),
+    ).get();
 
     return [
       for (final r in rows)
@@ -184,7 +382,8 @@ extension PaymentAllocationsDao on AppDatabase {
           number: r.data['invoice_number'] as String,
           date: DateTime.fromMillisecondsSinceEpoch(
               (r.data['invoice_date'] as int) * 1000),
-          total: (r.data['total'] as num).toDouble(),
+          total: FinancialUtils.round((r.data['paid'] as num).toDouble() +
+              (r.data['open_remaining'] as num).toDouble()),
           paid: (r.data['paid'] as num).toDouble(),
         ),
     ];
@@ -205,7 +404,14 @@ extension PaymentAllocationsDao on AppDatabase {
   /// والكتابةُ المباشرةُ هنا لا تعتمد على ترتيبٍ إطلاقاً: ترفع `paid` بقدر
   /// التخصيص وتترك `paid_unallocated` كما هو.
   Future<void> _advanceInvoicePaid(VoucherAllocationInput a) async {
-    if (a.invoiceType == 'sales') {
+    final supplier = a.invoiceType == 'purchase';
+    final open = await getInvoiceOpenRemaining(a.invoiceId, supplier: supplier);
+    // 🔴 **ولا يتجاوز المتبقي المفتوح**: فاتورةٌ «مدفوعةٌ أكثرَ من قيمتها»
+    //    تُنتج رصيداً دائناً في تقريرٍ وتُقرأ خطأَ إدخالٍ في آخر — والفائضُ
+    //    سندُ دفعةٍ مقدَّمةٍ لا تخصيصُ فاتورة. والملغاةُ والمرتجعةُ متبقّيها صفر.
+    final exceeds = open <= 0 ||
+        FinancialUtils.toMinorUnits(a.amount) > FinancialUtils.toMinorUnits(open);
+    if (!supplier) {
       final inv = await (select(salesInvoices)
             ..where((i) => i.id.equals(a.invoiceId)))
           .getSingleOrNull();
@@ -213,25 +419,15 @@ extension PaymentAllocationsDao on AppDatabase {
         throw StateError('لا فاتورةَ مبيعاتٍ بالرقم #${a.invoiceId}.');
       }
       final newPaid = inv.paid + a.amount;
-      // 🔴 **ولا يتجاوز إجماليَّ الفاتورة**: فاتورةٌ «مدفوعةٌ أكثرَ من
-      //    قيمتها» تُنتج رصيداً دائناً للعميل في تقريرٍ وتُقرأ خطأَ إدخالٍ
-      //    في آخر — والفائضُ سندُ دفعةٍ مقدَّمةٍ لا تخصيصُ فاتورة.
-      if (FinancialUtils.toMinorUnits(newPaid) >
-          FinancialUtils.toMinorUnits(inv.total)) {
+      if (exceeds) {
         throw StateError(
           'التخصيصُ يتجاوز باقيَ الفاتورة ${inv.invoiceNumber} '
-          '(الباقي ${(inv.total - inv.paid).toStringAsFixed(2)}).',
+          '(الباقي ${open.toStringAsFixed(2)}).',
         );
       }
-      final status = FinancialUtils.toMinorUnits(newPaid) >=
-              FinancialUtils.toMinorUnits(inv.total)
-          ? 'paid'
-          : 'partial';
       await (update(salesInvoices)..where((i) => i.id.equals(a.invoiceId)))
-          .write(SalesInvoicesCompanion(
-        paid: Value(newPaid),
-        status: Value(status),
-      ));
+          .write(SalesInvoicesCompanion(paid: Value(newPaid)));
+      await refreshInvoicePaymentStatus(a.invoiceId, supplier: false);
       // الولاء 1-ب: سند قبضٍ يسدّد الفاتورةَ كاملةً يحرّر نقاطَها المعلّقة.
       await releasePendingLoyaltyIfSettled(a.invoiceId);
     } else {
@@ -242,22 +438,15 @@ extension PaymentAllocationsDao on AppDatabase {
         throw StateError('لا فاتورةَ مشترياتٍ بالرقم #${a.invoiceId}.');
       }
       final newPaid = inv.paid + a.amount;
-      if (FinancialUtils.toMinorUnits(newPaid) >
-          FinancialUtils.toMinorUnits(inv.total)) {
+      if (exceeds) {
         throw StateError(
           'التخصيصُ يتجاوز باقيَ فاتورة المشتريات #${inv.id} '
-          '(الباقي ${(inv.total - inv.paid).toStringAsFixed(2)}).',
+          '(الباقي ${open.toStringAsFixed(2)}).',
         );
       }
-      final status = FinancialUtils.toMinorUnits(newPaid) >=
-              FinancialUtils.toMinorUnits(inv.total)
-          ? 'paid'
-          : 'partial';
       await (update(purchaseInvoices)..where((i) => i.id.equals(a.invoiceId)))
-          .write(PurchaseInvoicesCompanion(
-        paid: Value(newPaid),
-        status: Value(status),
-      ));
+          .write(PurchaseInvoicesCompanion(paid: Value(newPaid)));
+      await refreshInvoicePaymentStatus(a.invoiceId, supplier: true);
     }
   }
 }

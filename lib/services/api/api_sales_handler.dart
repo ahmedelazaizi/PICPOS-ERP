@@ -1527,19 +1527,8 @@ class ApiSalesHandler extends ApiHandlerBase {
             );
           }
           final invoice = lookup;
-          // DEFECT-031: a REPLAY of a collection that was already applied (the
-          // answer was lost, or the outbox re-sends it) must answer success
-          // like `addSalesPayment` does — the invoice is by now fully paid, so
-          // the bound below would wrongly refuse it as «exceeds remaining» (a
-          // 422 that dead-letters a payment the server DID record).
-          final alreadyApplied = paymentGlobalId != null &&
-              paymentGlobalId.isNotEmpty &&
-              await (db.select(db.safeTransactions)
-                        ..where((t) => t.globalId.equals(paymentGlobalId))
-                        ..limit(1))
-                      .getSingleOrNull() !=
-                  null;
-          if (!alreadyApplied && amount > invoice.total - invoice.paid) {
+          if (await _collectionExceedsOpen(
+              invoice.id, amount, paymentGlobalId)) {
             return salesPaymentRejection('PAYMENT_EXCEEDS_REMAINING');
           }
 

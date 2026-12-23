@@ -646,6 +646,19 @@ void main() async {
       debugPrint('[STARTUP] ⚠️ mergeDuplicateReturnMemos failed: $e');
     }
 
+    // AR-1: sales returns cancelled by an older version still reduced what the
+    // invoice owes. Host/standalone only; clients receive the rows by sync.
+    if (!ns.isClient && !ns.isMirror) {
+      try {
+        final fixed = await sharedDb.backfillCancelledSalesReturns();
+        if (fixed > 0) {
+          debugPrint('[STARTUP] ✅ Reversed $fixed cancelled sales-return row(s)');
+        }
+      } catch (e) {
+        debugPrint('[STARTUP] ⚠️ backfillCancelledSalesReturns failed: $e');
+      }
+    }
+
     // Feature 014 / Issue 2 — collapse duplicate fiscal-year rows that
     // piled up on mirror / client devices. Same idempotent pattern as
     // the branch / return-memo passes above.

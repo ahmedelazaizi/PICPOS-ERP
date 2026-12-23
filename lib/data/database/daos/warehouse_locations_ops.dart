@@ -614,6 +614,7 @@ extension WarehouseLocationsOps on AppDatabase {
         variables: [Variable<double>(taken), Variable<int>(now), Variable<int>(now),
           Variable<int>((row.data['id'] as num).toInt())],
       );
+      _locationStockChanged();
       rest -= taken;
     }
     if (rest > 0.000001) throw StateError('رصيد الموقع لا يكفي للصرف.');
@@ -627,6 +628,7 @@ extension WarehouseLocationsOps on AppDatabase {
     await customUpdate(
       'UPDATE stock_movements SET location_id = ? WHERE global_id = ?',
       variables: [Variable<int>(locationId), Variable<String>(eventGid)],
+      updates: {stockMovements},
     );
   }
 
@@ -645,6 +647,7 @@ extension WarehouseLocationsOps on AppDatabase {
         'location_id': locationId, 'batch_id': batchId,
         'quantity': quantity, 'updated_at': now,
       });
+      _locationStockChanged();
       return;
     }
     await customUpdate(
@@ -653,5 +656,6 @@ extension WarehouseLocationsOps on AppDatabase {
       variables: [Variable<double>(quantity), Variable<int>(now), Variable<int>(now),
         Variable<int>((existing.data['id'] as num).toInt())],
     );
+    _locationStockChanged();
   }
 }

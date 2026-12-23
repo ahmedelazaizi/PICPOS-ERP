@@ -779,6 +779,7 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
         'UPDATE safes SET name = ?, bank_name = ?, account_number = ?, cost_center_id = ?, branch_id = ?, linked_account_id = ? WHERE id = ?',
         [name, bankName, accountNumber, costCenterId, branchId, linkedAccountId, safeId],
       );
+      db.markTablesUpdated({db.safes});
 
       if (current != null) {
         final oldName = current.read<String?>('name');
@@ -788,6 +789,7 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
             'UPDATE accounts SET name = ? WHERE id = ?',
             [name, linkedAcc],
           );
+          db.markTablesUpdated({db.accounts});
         }
       }
     });

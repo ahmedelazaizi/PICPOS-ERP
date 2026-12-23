@@ -185,6 +185,7 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
       'UPDATE safes SET is_default = $trueVal, is_active = $trueVal WHERE id = ?',
       [safeId],
     );
+    markTablesUpdated({safes});
   }
 
   /// Toggle safe active/inactive. PostgreSQL-compatible.
@@ -195,6 +196,7 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
       'UPDATE safes SET is_active = $boolVal WHERE id = ?',
       [safeId],
     );
+    markTablesUpdated({safes});
   }
 
   /// Delete a non-default safe. PostgreSQL-compatible.

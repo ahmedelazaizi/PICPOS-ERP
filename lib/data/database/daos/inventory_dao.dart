@@ -335,6 +335,7 @@ extension InventoryDao on AppDatabase {
             'UPDATE stock_movements SET batch_id = ? WHERE global_id = ?',
             variables: [Variable<int>(deductions.single['batchId'] as int),
               Variable<String>(eventGid)],
+            updates: {stockMovements},
           );
         }
       } else if (isReturnAddition) {
@@ -362,6 +363,7 @@ extension InventoryDao on AppDatabase {
           'UPDATE stock_movements SET location_id = ? WHERE global_id = ?',
           variables: [Variable<int>((defaultBin.data['id'] as num).toInt()),
             Variable<String>(eventGid)],
+          updates: {stockMovements},
         );
       }
 
@@ -1460,7 +1462,7 @@ extension InventoryDao on AppDatabase {
         AND (deleted_at IS NULL OR deleted_at = 0)
     ''';
     try {
-      await customStatement(sql);
+      await customUpdate(sql, updates: {products});
       debugPrint('[INVENTORY] fixProductStockDrift: product stock cache refreshed');
     } catch (e) {
       debugPrint('[INVENTORY] fixProductStockDrift error: $e');

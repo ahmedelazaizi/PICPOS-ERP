@@ -362,6 +362,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     final isClientMode = SyncInterceptor.isClientMode;
     final invoice = await _db.getPurchaseInvoiceById(invoiceId);
     if (invoice == null) throw Exception('Invoice not found');
+    await _assertPaymentWithinOpen(invoiceId, amount);
 
     // R9 — a payment is ADDITIVE (unlike a void's idempotent terminal state),
     // so mint a FRESH per-event globalId (NOT derived from the invoice, which

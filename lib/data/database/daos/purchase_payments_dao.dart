@@ -215,18 +215,20 @@ extension PurchasePaymentsDao on AppDatabase {
                foreignAmount != null
            ? foreignAmount * invoice.exchangeRate!
            : amount;
-       final newPaid = invoice.paid + settledAtBooking;
-      final newRemaining = invoice.total - newPaid;
-      final newStatus = newRemaining <= 0 ? 'paid' : 'partial';
+      if (await exceedsOpenRemaining(invoiceId, settledAtBooking,
+          supplier: true)) {
+        throw StateError(
+          'PAYMENT_EXCEEDS_REMAINING: مبلغ السداد يتجاوز المتبقي على الفاتورة.',
+        );
+      }
+      final newPaid = invoice.paid + settledAtBooking;
 
       await (update(
         purchaseInvoices,
       )..where((i) => i.id.equals(invoiceId))).write(
-        PurchaseInvoicesCompanion(
-          paid: Value(newPaid),
-          status: Value(newStatus),
-        ),
+        PurchaseInvoicesCompanion(paid: Value(newPaid)),
       );
+      await refreshInvoicePaymentStatus(invoiceId, supplier: true);
       await resignPurchaseInvoice(invoiceId);
        final safeTxn = await _recordPurchasePayment(
         invoiceId, amount, paymentMethod, invoice.costCenterId,
@@ -283,19 +285,12 @@ extension PurchasePaymentsDao on AppDatabase {
     // 0. Soft/Hard Period Closing Gating
     await accountingDao.validateFinancialPeriod(invoice.invoiceDate, operation: 'تعديل سداد مشتريات');
 
-    final newRemaining = invoice.total - newPaid;
-    final newStatus = newRemaining <= 0
-        ? 'paid'
-        : (newPaid > 0 ? 'partial' : 'pending');
-
     await (update(
       purchaseInvoices,
     )..where((i) => i.id.equals(invoiceId))).write(
-      PurchaseInvoicesCompanion(
-         paid: Value(newPaid),
-         status: Value(newStatus),
-       ),
+      PurchaseInvoicesCompanion(paid: Value(newPaid)),
     );
+    await refreshInvoicePaymentStatus(invoiceId, supplier: true);
     await resignPurchaseInvoice(invoiceId);
   }
 
