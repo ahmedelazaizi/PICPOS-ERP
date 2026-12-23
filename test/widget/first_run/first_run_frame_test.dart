@@ -1,7 +1,7 @@
 // إطار المعالج (WIZ-2 / T2): شريطٌ جانبيّ بالخطوات و«قراراتك حتى الآن»، «التالي»
 // مفعَّلٌ دائماً ويُبقي الخطوةَ ويُظهر الخطأَ عند الحقل المسؤول مع النصّ العامّ
 // في `first_run_error`، وعمودُ الملاحظات بجانب النموذج ≥ 1440 ويُطوى دونه،
-// وسطرُ التفعيل في صفحة النجاح.
+// وسطرُ التفعيل في صفحة النجاح فقط.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
@@ -42,6 +42,15 @@ void main() {
         useLocale(english: false);
         final h = FirstRunHarness();
         await h.pump(tester);
+        expect(find.byKey(const Key('first_run_license_note')), findsNothing);
+        expect(find.text('يمكن التفعيل لاحقًا من الإعدادات › حول'), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('first_run_notes')),
+            matching: find.textContaining('التفعيل'),
+          ),
+          findsNothing,
+        );
         await tapKey(tester, 'first_run_path_${path.name}');
         expect(_railSteps(), stepsFor(path).length);
         // المستقلّ والمقرّ والفرع: ستُّ خطواتٍ في الكود الحالي.

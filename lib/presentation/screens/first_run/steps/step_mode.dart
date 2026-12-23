@@ -1,7 +1,7 @@
 // الخطوة ١ — طريقة التشغيل: اللغة + ثلاثُ بطاقات + «خيارات متقدمة» (المرآة).
 //
-// التفعيلُ ليس من الإعداد الأول: سطرُ معلومةٍ للقراءة فقط يوجّه إلى
-// الإعدادات › حول (قرار المالك 2026-10-23).
+// سطرُ التفعيل «يمكن التفعيل لاحقًا من الإعدادات › حول» (العنوان ووصفه)
+// يظهر في صفحة النجاح فقط، بقرار مالك النظام.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -85,13 +85,6 @@ class StepMode extends ConsumerWidget {
             tone: FirstRunTone.warning,
             icon: Icons.warning_amber_rounded,
           ),
-        const SizedBox(height: 10),
-        FirstRunCallout(
-          key: const Key('first_run_license_note'),
-          title: tr('يمكن التفعيل لاحقًا من الإعدادات › حول'),
-          body: tr('تعمل النسخة بوضع التجربة قبل التفعيل، ولا يلزم التفعيل لإكمال هذا الإعداد.'),
-          icon: Icons.verified_outlined,
-        ),
       ],
     );
   }
