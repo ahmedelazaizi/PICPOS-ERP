@@ -1,4 +1,4 @@
-# Frozen map of the legacy permission codes (279). Format:
+# Frozen map of the legacy permission codes (280). Format:
 # legacyCode|registryKey|confidence|category|inMasterList
 # Regenerate with tool/gen_perm_registry.dart ONLY with an explicit decision; a diff here means the map changed.
 pos_access|UNMAPPED.1|none|pos|true
@@ -280,3 +280,4 @@ goods_receipt_mobile|UNMAPPED.261|none|warehouse_mobile|true
 stock_count_submit|UNMAPPED.262|none|warehouse_mobile|true
 stock_adjust_approve|UNMAPPED.263|none|warehouse_mobile|true
 mirror_console|UNMAPPED.264|none|warehouse_mobile|true
+pos_customer_receipt|UNMAPPED.265|none|pos|true

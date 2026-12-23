@@ -23,6 +23,8 @@ import '../../../data/providers/providers.dart';
 import '../../../services/generators/generators.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/cheque_receipt_service.dart';
+import '../../../services/pos_customer_receipt_rules.dart'
+    show PosReceiptUnconfirmed;
 import '../../../data/providers/cheque_receipt_provider.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../core/utils/uuid_v7.dart';
@@ -34,11 +36,15 @@ import '../../widgets/permission_guard.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
 import 'receipt_dialog_allocations.dart';
+import 'receipt_dialog_pos_mode.dart';
+import 'receipt_dialog_print.dart';
 import '../../../services/voucher_allocation_save.dart';
 
 class ReceiptVoucherDialogPicpos extends ConsumerStatefulWidget {
   final Party? initialParty;
-  const ReceiptVoucherDialogPicpos({super.key, this.initialParty});
+  /// غير `null` حين يُفتح من البيع السريع.
+  final ReceiptPosMode? pos;
+  const ReceiptVoucherDialogPicpos({super.key, this.initialParty, this.pos});
 
   @override
   ConsumerState<ReceiptVoucherDialogPicpos> createState() =>
@@ -47,6 +53,8 @@ class ReceiptVoucherDialogPicpos extends ConsumerStatefulWidget {
 
 class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialogPicpos> {
   final _allocations = ReceiptDialogAllocations();
+  final _posGlobalId = UuidV7.generate();
+  bool _posUnconfirmed = false;
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
   final searchController = TextEditingController();
@@ -104,6 +112,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
         orElse: () => safes.whereType<SafeData>().first,
       );
     }
+
+    if (widget.pos != null) selectedSafe = widget.pos!.drawer;
 
     // Initialize with provided party
     if (widget.initialParty != null) {
@@ -171,6 +181,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             .where(
               (p) =>
                   (p.isCustomer || p.isDeliveryCompany == true) &&
+                  (widget.pos?.acceptsParty(p) ?? true) &&
                   (p.name.toLowerCase().contains(lowerQuery) ||
                       p.name.contains(query) ||
                       (p.phone?.contains(query) ?? false)),
@@ -232,7 +243,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       onCancel: () => Navigator.pop(context),
       cancelLabel: localizations.cancel,
       secondaryActions: [
-        PicPosDialogAction(
+        // POS-5: ورقةٌ بلا سندٍ محفوظ لا تُسلَّم من البيع السريع.
+        if (widget.pos == null) PicPosDialogAction(
           label: tr('طباعة A4'),
           icon: PhosphorIconsBold.printer,
           onPressed: () => _printA4Preview(),
@@ -251,12 +263,14 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             _saveVoucher(context, ref, localizations, printMode: 'none'),
       ),
       body: [
-            AbsorbPointer(absorbing: _isSaving, child: Column(
+            // بعد إرسالٍ لم يُعرف مصيرُه تُقفَل الحقول: الإعادةُ للسند نفسِه.
+            ExcludeFocus(excluding: _posUnconfirmed, child: AbsorbPointer(
+              absorbing: _isSaving || _posUnconfirmed, child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Category selection
-                DropdownButtonFormField<String>(
+                if (widget.pos == null) DropdownButtonFormField<String>(
                   initialValue: category,
                   decoration: InputDecoration(
                     labelText: localizations.voucherType,
@@ -315,8 +329,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                       icon: PhosphorIconsFill.bank,
                       color: AppColors.primary,
                     ),
-                    const SizedBox(width: 8),
-                    _buildPaymentMethodButton(
+                    if (widget.pos == null) const SizedBox(width: 8),
+                    if (widget.pos == null) _buildPaymentMethodButton(
                       id: 'check',
                       label: tr('شيك'),
                       icon: PhosphorIconsFill.newspaper,
@@ -425,7 +439,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                 ],
 
                 // COA Account selector (for all payment methods)
-                FutureBuilder<List<Account>>(
+                if (widget.pos == null) FutureBuilder<List<Account>>(
                   future: ref.read(accountingRepositoryProvider).getAllAccounts().then((all) {
                     final parentIds = all.where((a) => a.parentId != null).map((a) => a.parentId!).toSet();
                     return all.where((a) => !parentIds.contains(a.id) && !a.isHiddenFromEntries).toList();
@@ -641,7 +655,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                 ],
 
                 // Discount (Settlement Discount)
-                if (category == 'customer_payment' || category == 'other') ...[
+                if (widget.pos == null &&
+                    (category == 'customer_payment' || category == 'other')) ...[
                   TextField(
                     controller: discountController,
                     decoration:  InputDecoration(
@@ -728,6 +743,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<int>(
+                        key: widget.pos == null ? null : ValueKey(paymentMethod),
                         initialValue: selectedSafe?.id,
                         isExpanded: true,
                         // Phase 5B.6 (Issue 7) — surface that the safe is
@@ -737,7 +753,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                           labelText: '${localizations.safe} *',
                           helperText: tr('مطلوب'),
                         ),
-                        items: safes.whereType<SafeData>().map((s) {
+                        items: _safeChoices(safes).map((s) {
                           return DropdownMenuItem<int>(
                             value: s.id,
                             child: Row(
@@ -759,14 +775,14 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                         onChanged: (v) {
                           if (v == null) return;
                           setState(() {
-                            selectedSafe = safes
-                                .whereType<SafeData>()
+                            selectedSafe = _safeChoices(safes)
                                 .firstWhere((s) => s.id == v);
                           });
                         },
                       ),
                     ),
-                    if (_costCenters.isNotEmpty) ...[
+                    // البيع السريع: المركزُ من الوردية ودرجِها.
+                    if (widget.pos == null && _costCenters.isNotEmpty) ...[
                       const SizedBox(width: 12),
                       Expanded(
                         child: DropdownButtonFormField<int?>(
@@ -799,9 +815,14 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                   ],
                 ),
               ],
-            )),
+            ))),
       ],
     );
+  }
+
+  List<SafeData> _safeChoices(List<dynamic> safes) {
+    final all = safes.whereType<SafeData>().toList();
+    return widget.pos?.safesFor(paymentMethod, all) ?? all;
   }
 
   Widget _buildPaymentMethodButton({
@@ -813,7 +834,14 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
     final isSelected = paymentMethod == id;
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => paymentMethod = id),
+        onTap: () => setState(() {
+          paymentMethod = id;
+          final pos = widget.pos;
+          if (pos != null) {
+            selectedSafe = pos.defaultSafe(id,
+                [...?ref.read(scopedSafesProvider).value?.whereType<SafeData>()]);
+          }
+        }),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
@@ -913,40 +941,10 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
     // looks like a bank account; otherwise we accept any default safe so
     // the voucher can still post.
     if (selectedSafe == null && paymentMethod == 'check' && selectedAccount != null) {
-      final db = ref.read(databaseProvider);
-      Safe? autoSafe;
-      final code = selectedAccount!.code;
-      // The seed COA puts bank under 1113 and click under 1121 style codes.
-      // Anything starting with the bank code prefix → resolve a bank-type safe.
-      if (code.startsWith('1113') || code.startsWith('111-')) {
-        autoSafe = await db.getDefaultSafeByType('bank');
-      }
-      autoSafe ??= await db.getDefaultSafeByType('cash');
-      if (autoSafe != null) {
-        // Convert Drift's Safe row → domain SafeData (matches the type the
-        // rest of the dialog uses for `selectedSafe`).
-        final resolvedSafe = SafeData(
-          id: autoSafe.id,
-          name: autoSafe.name,
-          safeType: autoSafe.safeType,
-          balance: autoSafe.balance,
-          isDefault: autoSafe.isDefault,
-          isActive: autoSafe.isActive,
-          bankName: autoSafe.bankName,
-          accountNumber: autoSafe.accountNumber,
-          costCenterId: autoSafe.costCenterId,
-          branchId: autoSafe.branchId,
-          linkedAccountId: autoSafe.linkedAccountId,
-        );
-        setState(() => selectedSafe = resolvedSafe);
-        debugPrint(
-          '[RECEIPT-VOUCHER] auto-resolved safeId=${resolvedSafe.id} '
-          '(type=${resolvedSafe.safeType}) for cheque with explicit account '
-          'code=${selectedAccount!.code}',
-        );
-      }
+      final resolved = await chequeDefaultSafe(
+          ref.read(databaseProvider), selectedAccount!);
+      if (resolved != null) setState(() => selectedSafe = resolved);
     }
-
         if (!context.mounted) return;
 
     if (selectedSafe == null) {
@@ -959,7 +957,9 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
     // DAO's create method silently posts to whichever cost centre the
     // accounting fallback picks (often "GEN"), which the user reported
     // as "the entry went to the wrong cost center".
-    if (_costCenters.isNotEmpty && selectedCostCenterId == null) {
+    if (widget.pos == null &&
+        _costCenters.isNotEmpty &&
+        selectedCostCenterId == null) {
       AppToast.show(context, tr('الرجاء اختيار مركز التكلفة'));
       return;
     }
@@ -1021,6 +1021,10 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
     // وتُعرَض كما هي.
 
     try {
+      final posScope = await widget.pos?.verify(ref.read(databaseProvider),
+          partyId: selectedParty?.id, safeId: selectedSafe!.id,
+          category: category, amount: netAmount, discount: totalDiscount,
+          linkedAccountId: selectedAccount?.id);
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
       final voucherNumber =
           'REC${DateTime.now().year}${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
@@ -1060,7 +1064,9 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       // server-bound copy so SafeTransactionSyncStrategy can dedup on
       // pull. Without this each side minted its own UUID and the
       // cashier saw the same voucher twice after sync.
-      final sharedGlobalId = UuidV7.generate();
+      // POS-1: سندُ البيع السريع معرّفُه ثابتٌ طوال عمر الحوار.
+      final sharedGlobalId =
+          widget.pos == null ? UuidV7.generate() : _posGlobalId;
 
       // ── Client mode: route to server first ──
       // Issue 3 (Feature 020): thread the operator's CoA account pick all
@@ -1124,6 +1130,13 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
           ),
         );
         if (!clientMode) voucherRowId = chequeResult.voucherId;
+      } else if (widget.pos != null) {
+        voucherRowId = await widget.pos!.save(
+          ref.read(databaseProvider), treasuryRepo,
+          scope: posScope!, amount: netAmount, partyId: selectedParty!.id,
+          safeId: selectedSafe!.id, description: description,
+          globalId: sharedGlobalId,
+        );
       } else {
         final intercepted = await ClientWriteInterceptor.createReceipt(
           amount: netAmount,
@@ -1177,57 +1190,28 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
         unawaited(openDrawerAfterCashVoucher(ref, context));
       }
 
-      if (printMode != 'none') {
-        final settingsRepo = ref.read(settingsRepositoryProvider);
-        final companyName = await settingsRepo.getSetting('company_name');
-        final companyPhone = await settingsRepo.getSetting('company_phone');
-        final companyAddress = await settingsRepo.getSetting('company_address');
-        final companyTaxId = await settingsRepo.getSetting('company_tax_id');
-
-        if (printMode == 'thermal') {
-          await ThermalVoucherGenerator.printVoucher(
-            voucherNumber: voucherNumber,
-            voucherType: 'receipt',
-            date: DateTime.now(),
-            amount: grossAmount,
-            companyName: companyName,
-            companyPhone: companyPhone,
-            companyAddress: companyAddress,
-            partyName: selectedParty?.name,
-            partyPhone: selectedParty?.phone,
-            description: description,
-            safeName: selectedSafe?.name,
-            employeeName: user?.displayName,
-          );
-        } else if (printMode == 'a4') {
-          await VouchersPdfGenerator.printVoucher(
-            voucherNumber: voucherNumber,
-            voucherType: 'receipt',
-            date: DateTime.now(),
-            amount: grossAmount,
-            discount: totalDiscount,
-            partyName: selectedParty?.name,
-            description: description,
-            safeName: selectedSafe?.name,
-            employeeName: user?.displayName,
-            paperNumber: paymentMethod == 'check' ? paperNumberController.text : null,
-            paperBankName: paymentMethod == 'check' ? paperBankController.text : null,
-            paperDueDate: paymentMethod == 'check' ? paperDueDate : null,
-            companyName: companyName,
-            companyPhone: companyPhone,
-            companyAddress: companyAddress,
-            companyTaxId: companyTaxId,
-            companyNameEn: await settingsRepo.getSetting('company_name_en'),
-            companyCrNumber: await settingsRepo.getSetting('company_cr_number'),
-          );
-        }
-      }
-
+      await printSavedReceipt(
+        ref,
+        printMode: printMode,
+        voucherNumber: voucherNumber,
+        amount: grossAmount,
+        discount: totalDiscount,
+        party: selectedParty,
+        description: description,
+        safeName: selectedSafe?.name,
+        employeeName: user?.displayName,
+        paperNumber: paymentMethod == 'check' ? paperNumberController.text : null,
+        paperBankName: paymentMethod == 'check' ? paperBankController.text : null,
+        paperDueDate: paymentMethod == 'check' ? paperDueDate : null,
+      );
       if (context.mounted) {
         Navigator.pop(context);
         AppToast.show(context, tr('تم حفظ سند القبض بنجاح'));
       }
     } catch (e) {
+      if (e is PosReceiptUnconfirmed && mounted) {
+        setState(() => _posUnconfirmed = true);
+      }
       if (context.mounted) {
         // الخطأُ الحقيقيّ + الحوارُ يبقى مفتوحاً بإدخاله (لا `pop` ولا «نجاح»).
         AppToast.show(

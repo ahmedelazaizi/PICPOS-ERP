@@ -567,4 +567,6 @@ abstract final class Perm {
   static const String stockAdjustApprove = 'stock_adjust_approve';
 
   static const String mirrorConsole = 'mirror_console';
+
+  static const String posCustomerReceipt = 'pos_customer_receipt';
 }

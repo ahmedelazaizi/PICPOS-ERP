@@ -13096,5 +13096,20 @@
   "تعذّر الاتصال المشفّر (SSL) بالخادم.": "Could not establish an encrypted (SSL) connection to the server.",
   "تعذّر الوصول إلى الخادم. تحقّق من المضيف والمنفذ وأن خدمة PostgreSQL تعمل.": "Could not reach the server. Check the host and port, and that the PostgreSQL service is running.",
   "تعذّر الاتصال بقاعدة PostgreSQL. تحقّق من البيانات وحاول مرة أخرى.": "Could not connect to the PostgreSQL database. Check the details and try again.",
-  "اكتمل الإعداد وحُفظ، لكن تعذّر تشغيل البرنامج من جديد. أغلقه ثم افتحه.": "Setup is complete and saved, but the program could not be restarted. Close it and open it again."
+  "اكتمل الإعداد وحُفظ، لكن تعذّر تشغيل البرنامج من جديد. أغلقه ثم افتحه.": "Setup is complete and saved, but the program could not be restarted. Close it and open it again.",
+  "اضغط للكتابة": "Tap to type",
+  "سند قبض من البيع السريع": "Receipt from quick sale",
+  "سند البيع السريع تحصيل من عميل فقط، بلا خصم ولا شيك ولا حساب مخصص": "A quick-sale receipt only collects from a customer, with no discount, cheque or custom account",
+  "اختر عميلاً مسجَّلاً": "Choose a registered customer",
+  "افتح وردية قبل تسجيل سند القبض": "Open a shift before recording a receipt",
+  "النقد يُقبض في درج ورديّتك فقط": "Cash goes into your shift drawer only",
+  "سند قبض عميل": "Customer receipt",
+  "سند قبض من عميل من البيع السريع": "Receive a customer payment from quick sale",
+  "سند قبض من عميل في البيع السريع": "Quick-sale customer receipt",
+  "كمية الصنف على البطاقة حسب التصنيف": "Item quantity on the card by category",
+  "ما يراه الكاشير من أرصدة": "Which stock figures the cashier sees",
+  "أطفئ التصنيف لإخفاء الكمية عن بطاقات أصنافه. الصنف بلا تصنيف تظهر كميته دائماً.": "Turn a category off to hide quantities on its item cards. Items without a category always show their quantity.",
+  "لا توجد تصنيفات": "No categories",
+  "الحساب المختار يتبع فرعاً آخر": "The selected account belongs to another branch",
+  "تعذّر الاتصال بالجهاز الرئيسي — قد يكون السند سُجِّل وقد لا يكون. أبقِ النافذة مفتوحة وأعد «حفظ» بعد عودة الاتصال (لن يتكرّر)، وإن أغلقتها فراجع كشف العميل أولاً.": "Could not reach the main device — the receipt may or may not have been recorded. Keep this window open and press Save again once the connection is back (it will not be duplicated); if you close it, check the customer statement first."
 }

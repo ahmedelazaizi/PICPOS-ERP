@@ -66,6 +66,7 @@ extension SalesHeldOrdersDao on AppDatabase {
     required bool discountIsPercent,
     int? customerId,
     String? customerName,
+    String? note,
     required List<Map<String, dynamic>> items,
   }) async {
     return transaction(() async {
@@ -77,6 +78,7 @@ extension SalesHeldOrdersDao on AppDatabase {
           discountIsPercent: Value(discountIsPercent),
           customerId: Value(customerId),
           customerName: Value(customerName),
+          note: Value(note),
           createdAt: Value(DateTime.now()),
           // UUID-First Phase 1 Slice 3: stable identity across installs.
           globalId: Value(UuidV7.generate()),

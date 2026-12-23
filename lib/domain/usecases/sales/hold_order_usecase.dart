@@ -6,6 +6,9 @@ import '../../../core/logging/app_logger.dart';
 import '../../../data/providers/providers.dart';
 import '../../entities/cart_item_entity.dart';
 import '../../../presentation/pos/widgets/modifier_selection_dialog.dart';
+import 'held_order_customer.dart';
+
+export 'held_order_customer.dart';
 
 /// Request payload for holding an order
 class HoldOrderRequest {
@@ -18,6 +21,7 @@ class HoldOrderRequest {
   final double? discountAmount;
   final int? customerId;
   final String? customerName;
+  final HeldOneTimeCustomer oneTime;
 
   HoldOrderRequest({
     required this.items,
@@ -26,6 +30,7 @@ class HoldOrderRequest {
     this.discountAmount,
     this.customerId,
     this.customerName,
+    this.oneTime = const HeldOneTimeCustomer(),
   });
 }
 
@@ -34,6 +39,7 @@ class RetrieveHeldOrderResponse {
   final List<CartItemEntity> items;
   final int? customerId;
   final String? customerName;
+  final HeldOneTimeCustomer oneTime;
   final double discountPercent;
 
   /// غير `null` حين كان الخصمُ المعلَّق مبلغاً ثابتاً.
@@ -45,6 +51,7 @@ class RetrieveHeldOrderResponse {
     this.discountAmount,
     this.customerId,
     this.customerName,
+    this.oneTime = const HeldOneTimeCustomer(),
   });
 }
 
@@ -83,7 +90,9 @@ class HoldOrderUseCase {
         discount: request.discountAmount ?? request.discountPercent,
         discountIsPercent: request.discountAmount == null,
         customerId: request.customerId,
-        customerName: request.customerName,
+        // الاسم الحرّ يميّز الطلب في قائمة المعلّقات وعلى ورقته.
+        customerName: request.oneTime.name ?? request.customerName,
+        note: request.oneTime.encode(request.customerName),
         items: items,
       );
 
@@ -170,6 +179,8 @@ class HoldOrderUseCase {
 
         // Delete the held order after retrieval
         await db.deleteHeldOrder(id);
+        final held =
+            HeldOneTimeCustomer.decode(order.note, order.customerName);
 
         return RetrieveHeldOrderResponse(
           // B3: «معفى» comes from the product's current flag, not the hold.
@@ -178,7 +189,8 @@ class HoldOrderUseCase {
             await db.getTaxExemptProductIds(cartItems.map((i) => i.productId)),
           ),
           customerId: order.customerId,
-          customerName: order.customerName,
+          customerName: held.selectedName,
+          oneTime: held.oneTime,
           discountPercent: order.discountIsPercent ? order.discount : 0,
           discountAmount: order.discountIsPercent ? null : order.discount,
         );

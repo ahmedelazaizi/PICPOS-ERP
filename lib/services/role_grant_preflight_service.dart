@@ -24,6 +24,7 @@ import 'package:drift/drift.dart';
 import '../core/permissions/role_grant_matrix.dart';
 import '../data/database/database.dart';
 import 'picpos_bookings_retirement_task.dart';
+import 'pos_customer_receipt_grant.dart';
 import 'zero_cost_policy_default_migration_task.dart';
 import 'warehouse_roles_seeder.dart';
 
@@ -183,6 +184,12 @@ class RoleGrantPreflightService {
       await ZeroCostPolicyDefaultMigrationTask(db).run();
     } catch (_) {
       // غيرُ قاتلة: العلَمُ لا يُختم فتُعاد في الإقلاع التالي.
+    }
+    // POS-1: منحة رمز سند القبض السريع وحده، مرة واحدة (لا عبر المصفوفة).
+    try {
+      await grantPosCustomerReceiptOnce(db);
+    } catch (_) {
+      // غير قاتلة: العلَم لا يُختم فتُعاد في الإقلاع التالي.
     }
     final fingerprint = computeRoleGrantMatrixFingerprint();
     if (await db.getSettingValue(kRoleGrantMatrixFingerprint) == fingerprint) {

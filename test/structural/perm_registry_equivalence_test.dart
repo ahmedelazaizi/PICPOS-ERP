@@ -72,7 +72,7 @@ void main() {
       expect(e!.dartName, m.group(1), reason: m.group(2));
       expect(e.ownerClass, 'PermissionCodes');
     }
-    expect(checked, 270);
+    expect(checked, 271);
   });
 
   test('registry constant names point at real constants (reverse)', () {
@@ -90,8 +90,8 @@ void main() {
     }
   });
 
-  test('the 279-code universe is exactly 270 constants + 9 outside', () {
-    expect(PermissionRegistry.all.length, 279);
+  test('the 280-code universe is exactly 271 constants + 9 outside', () {
+    expect(PermissionRegistry.all.length, 280);
     final outside =
         PermissionRegistry.all.where((e) => e.ownerClass != 'PermissionCodes');
     expect(outside.length, 9);

@@ -10,14 +10,97 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/i18n/tr.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import 'picpos_pos_text.dart';
 
 /// معرّفُ «عميل نقدي» النظاميّ — `null` حين لا يوجد (عميلٌ قبل أوّل سحب).
 final posCashCustomerIdProvider = FutureProvider.autoDispose<int?>(
     (ref) => ref.watch(databaseProvider).systemPartyId(kSystemRoleCashCustomer));
+
+/// الاسم الحرّ يخصّ «عميل نقدي» أو البيع بلا عميل فقط.
+bool picPosTakesOneTimeName(CartState cart, int? cashId) =>
+    cart.selectedCustomerId == null || cart.selectedCustomerId == cashId;
+
+/// يفتح حوار «اسم العميل» ويكتب النتيجة في السلّة (بلا إنشاء حساب).
+Future<void> editPicPosOneTimeCustomer(
+    BuildContext context, WidgetRef ref) async {
+  final cart = ref.read(cartControllerProvider);
+  final result = await showDialog<({String name, String phone})>(
+    context: context,
+    builder: (_) => _OneTimeCustomerDialog(
+        name: cart.adhocCustomerName ?? '',
+        phone: cart.adhocCustomerPhone ?? ''),
+  );
+  if (result == null || !context.mounted) return;
+  String? clean(String v) => v.trim().isEmpty ? null : v.trim();
+  ref.read(cartControllerProvider.notifier).setAdhocCustomer(
+        name: clean(result.name),
+        phone: clean(result.phone),
+        note: cart.adhocCustomerNote,
+      );
+}
+
+/// خانة «اسم العميل» الظاهرة في ترويسة السلّة.
+class PicPosOneTimeCustomerField extends ConsumerWidget {
+  const PicPosOneTimeCustomerField({super.key, this.onEdited});
+
+  /// بعد إغلاق الحوار (لإعادة التركيز على قارئ الباركود).
+  final VoidCallback? onEdited;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final typed = ref
+        .watch(cartControllerProvider.select((c) => c.adhocCustomerName))
+        ?.trim();
+    final hasName = typed != null && typed.isNotEmpty;
+    return InkWell(
+      key: const Key('picpos_one_time_customer_field'),
+      borderRadius: BorderRadius.circular(6),
+      onTap: () async {
+        await editPicPosOneTimeCustomer(context, ref);
+        onEdited?.call();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.primary),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(PhosphorIconsBold.pencilSimple,
+                    size: IconScale.micro, color: AppColors.primary),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(tr('اسم العميل'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PicPosText.l(context, FontScale.micro)),
+                ),
+              ],
+            ),
+            Text(
+              hasName ? typed : tr('اضغط للكتابة'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: PicPosText.v(context, FontScale.caption,
+                  color: hasName ? AppColors.primary : context.picposMuted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// زرُّ «اسم لمرّةٍ واحدة» بجوار سطر العميل — يظهر للعميل النقديّ وللبيع
 /// بلا عميل فقط.
@@ -28,9 +111,7 @@ class PicPosOneTimeCustomerButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartControllerProvider);
     final cashId = ref.watch(posCashCustomerIdProvider).value;
-    final eligible =
-        cart.selectedCustomerId == null || cart.selectedCustomerId == cashId;
-    if (!eligible) return const SizedBox.shrink();
+    if (!picPosTakesOneTimeName(cart, cashId)) return const SizedBox.shrink();
     final typed = cart.adhocCustomerName;
     final hasName = typed != null && typed.trim().isNotEmpty;
     return IconButton(
@@ -42,20 +123,7 @@ class PicPosOneTimeCustomerButton extends ConsumerWidget {
         size: 15,
         color: hasName ? AppColors.primary : context.picposMuted,
       ),
-      onPressed: () async {
-        final result = await showDialog<({String name, String phone})>(
-          context: context,
-          builder: (_) => _OneTimeCustomerDialog(
-              name: typed ?? '', phone: cart.adhocCustomerPhone ?? ''),
-        );
-        if (result == null) return;
-        String? clean(String v) => v.trim().isEmpty ? null : v.trim();
-        ref.read(cartControllerProvider.notifier).setAdhocCustomer(
-              name: clean(result.name),
-              phone: clean(result.phone),
-              note: cart.adhocCustomerNote,
-            );
-      },
+      onPressed: () => editPicPosOneTimeCustomer(context, ref),
     );
   }
 }

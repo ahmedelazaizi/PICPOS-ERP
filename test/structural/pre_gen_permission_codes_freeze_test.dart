@@ -147,6 +147,8 @@ const _frozen = <String>[
   'goods_receipt_mobile|warehouse_mobile',
   'stock_count_submit|warehouse_mobile',
   'stock_adjust_approve|warehouse_mobile', 'mirror_console|warehouse_mobile',
+  // POS-1: added on purpose (customer request; schema-202 is generated).
+  'pos_customer_receipt|pos',
 ];
 
 const _freezeHint = 'Permission codes are FROZEN for the schema-202 generation '
@@ -158,15 +160,15 @@ void main() {
     for (final row in PermissionCodes.masterList) row['code']!: row['category']!,
   };
 
-  test('frozen list itself: 279 unique codes', () {
-    expect(_frozen.length, 279);
+  test('frozen list itself: 280 unique codes', () {
+    expect(_frozen.length, 280);
     final codes = _frozen.map((e) => e.split('|').first).toList();
-    expect(codes.toSet().length, 279, reason: 'duplicate in the frozen list');
+    expect(codes.toSet().length, 280, reason: 'duplicate in the frozen list');
   });
 
-  test('masterList has exactly 279 unique codes', () {
-    expect(PermissionCodes.masterList.length, 279, reason: _freezeHint);
-    expect(master.length, 279, reason: 'duplicate code in masterList');
+  test('masterList has exactly 280 unique codes', () {
+    expect(PermissionCodes.masterList.length, 280, reason: _freezeHint);
+    expect(master.length, 280, reason: 'duplicate code in masterList');
   });
 
   test('no code added to masterList', () {
@@ -193,7 +195,7 @@ void main() {
     expect(changed, isEmpty, reason: _freezeHint);
   });
 
-  test('PermissionCodes source: 273 String constants (270 codes + 3 markers)',
+  test('PermissionCodes source: 274 String constants (271 codes + 3 markers)',
       () {
     final text = File('lib/core/permissions/permission_codes.dart')
         .readAsStringSync()
@@ -201,6 +203,6 @@ void main() {
     final n = RegExp(r"static const String (\w+)\s*=\s*'([^']*)'\s*;")
         .allMatches(text)
         .length;
-    expect(n, 273, reason: _freezeHint);
+    expect(n, 274, reason: _freezeHint);
   });
 }

@@ -12,6 +12,7 @@ import '../../pos/providers/cart_controller.dart';
 import '../providers/picpos_last_invoice_provider.dart';
 import 'picpos_pos_text.dart';
 import 'picpos_points_segment.dart';
+import 'picpos_one_time_customer.dart';
 
 /// Invoice header: date · last invoice no. · customer · customer balance ·
 /// warehouse.
@@ -21,10 +22,14 @@ class PicPosInvoiceHeader extends ConsumerWidget {
   /// يفتح ديالوج «الفاتورة السابقة» — الترويسة مدخل تالت له، جنب الزر و F3.
   final VoidCallback onShowLastInvoice;
 
+  /// بعد تعديل «اسم العميل» (لإعادة التركيز على قارئ الباركود).
+  final VoidCallback? onOneTimeNameEdited;
+
   const PicPosInvoiceHeader({
     super.key,
     required this.onPickCustomer,
     required this.onShowLastInvoice,
+    this.onOneTimeNameEdited,
   });
 
   @override
@@ -36,6 +41,11 @@ class PicPosInvoiceHeader extends ConsumerWidget {
         ref.watch(showLastInvoiceButtonProvider).value ?? true;
     final canPickCustomer =
         ref.watch(showAddCustomerInPOSProvider).value ?? true;
+    // على «عميل نقدي» لا رصيد يُعرض: مكان الرصيد لخانة «اسم العميل» الظاهرة.
+    final takesName = canPickCustomer &&
+        (ref.watch(showAdhocCustomerInPOSProvider).value ?? true) &&
+        picPosTakesOneTimeName(
+            cart, ref.watch(posCashCustomerIdProvider).value);
     final now = DateTime.now();
     final dateText =
         '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
@@ -66,7 +76,9 @@ class PicPosInvoiceHeader extends ConsumerWidget {
           const _Divider(),
           Expanded(
             flex: 2,
-            child: _BalanceField(customerId: cart.selectedCustomerId),
+            child: takesName
+                ? PicPosOneTimeCustomerField(onEdited: onOneTimeNameEdited)
+                : _BalanceField(customerId: cart.selectedCustomerId),
           ),
           // ignore: prefer_const_constructors
           PicPosPointsSegment(),
