@@ -729,6 +729,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: selectedSafe?.id,
+                        isExpanded: true,
                         // Phase 5B.6 (Issue 7) — surface that the safe is
                         // mandatory now that the DAO no longer falls back
                         // to a default safe on client mode (5B.5).
@@ -750,7 +751,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                                   size: 18,
                                 ),
                                 const SizedBox(width: 8),
-                                Text(trData(s.name)),
+                                Flexible(child: Text(trData(s.name), overflow: TextOverflow.ellipsis)),
                               ],
                             ),
                           );
@@ -770,6 +771,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                       Expanded(
                         child: DropdownButtonFormField<int?>(
                           initialValue: selectedCostCenterId,
+                          isExpanded: true,
                           // Phase 5B.6 (Issue 7) — make cost center
                           // mandatory so the entry can't silently route
                           // to whichever centre the GL defaulting logic
@@ -786,7 +788,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                           items: _costCenters
                               .map((cc) => DropdownMenuItem<int?>(
                                     value: cc.id,
-                                    child: Text(trData(cc.name)),
+                                    child: Text(trData(cc.name), overflow: TextOverflow.ellipsis),
                                   ))
                               .toList(),
                           onChanged: (v) =>

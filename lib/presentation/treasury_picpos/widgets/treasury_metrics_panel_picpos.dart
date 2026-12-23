@@ -93,7 +93,7 @@ class TreasuryMetricsPanelPicpos extends ConsumerWidget {
                 // الشرائحَ إلى آخر الصفّ — ويُغني عن `Spacer` الذي كان
                 // **ينازعها العرضَ** فيُجبرها على الالتفاف سطرَين.
                 Expanded(
-                  flex: 5,
+                  flex: 2,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -120,12 +120,12 @@ class TreasuryMetricsPanelPicpos extends ConsumerWidget {
                 // أنتج «أبيضَ على فاتح» في لقطة المالك. والتصميمُ يضعها في
                 // آخر الصفّ (`margin-inline-start:auto`) لا تحت الرقم.
                 //
-                // ونسبةٌ ثابتةٌ من الصفّ (٤ مقابل ٥) لا عرضٌ طبيعيّ: بها تبقى
+                // ونسبةٌ ثابتةٌ من الصفّ (٣ مقابل ٢) لا عرضٌ طبيعيّ: بها تبقى
                 // الشرائحُ **متناسبةً مع مساحة البطاقة** على أيّ عرضِ نافذة،
                 // وتقسم ما تأخذه بالتساوي فلا تلتفّ ولا تفيض.
                 if (split != null)
                   Expanded(
-                    flex: 4,
+                    flex: 3,
                     child: PicPosTreasurySplitChips(split: split!),
                   ),
               ],
@@ -162,16 +162,18 @@ class TreasuryHeroAmountPicpos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = amount;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Flexible(
-          child: Text(
+    // المبلغُ لا يُقصّ أبداً: يُصغَّر الصفُّ كلُّه حين يضيق العمود.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
             a == null ? '...' : NumberFormat('#,##0.00', 'ar').format(a),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
               fontSize: FontScale.metricLarge,
@@ -181,17 +183,17 @@ class TreasuryHeroAmountPicpos extends StatelessWidget {
               fontFeatures: [ui.FontFeature.tabularFigures()],
             ),
           ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          AppConstants.currencySymbolEn,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: .6),
-            fontSize: FontScale.bodySmall,
-            fontWeight: FontWeight.w600,
+          const SizedBox(width: 6),
+          Text(
+            AppConstants.currencySymbolEn,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: .6),
+              fontSize: FontScale.bodySmall,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -248,7 +250,8 @@ class PicPosTreasurySplitChips extends StatelessWidget {
     //
     // والعلاجُ **ليس تصغيرَها**: `Row` بأبناءٍ مرنين (`Flexible`) يبقيها في
     // سطرٍ واحدٍ دائماً، وتتقلّص بالتساوي عند الضيق بدل أن تلتفّ. والنصُّ
-    // داخلَها يقصُّ نفسَه (`ellipsis`) فلا فيضان — وهو ما يحفظه اختبارُ
+    // داخلَها يقصُّ اسمَه (`ellipsis`) ويصغّر مبلغَه (`FittedBox`) بلا قصٍّ
+    // فلا فيضان — وهو ما يحفظه اختبارُ
     // العرضِ الضيّق في `picpos_treasury_metrics_test`.
     return Row(
       children: [
@@ -260,7 +263,7 @@ class PicPosTreasurySplitChips extends StatelessWidget {
           Expanded(
             child: Container(
             margin: const EdgeInsetsDirectional.only(start: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
             decoration: BoxDecoration(
               color: chipBg,
               borderRadius: BorderRadius.circular(11),
@@ -315,7 +318,10 @@ class PicPosTreasurySplitChips extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 5),
-                Text(
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
                   // ⚠️ **نفسُ تنسيق بقيّة الشاشة، لا `valueLabel`.**
                   //
                   // `PicPosTreasurySlice.valueLabel` يستعمل
@@ -333,7 +339,6 @@ class PicPosTreasurySplitChips extends StatelessWidget {
                   // فهو قرارٌ يُعرَض لا تعديلٌ يُدسّ في إصلاح بطاقة.
                   NumberFormat('#,##0.00', 'ar').format(s.value),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: FontScale.title,
                     height: 1.15,
@@ -341,6 +346,7 @@ class PicPosTreasurySplitChips extends StatelessWidget {
                     color: valueColor,
                     fontFeatures: const [ui.FontFeature.tabularFigures()],
                   ),
+                ),
                 ),
               ],
             ),
