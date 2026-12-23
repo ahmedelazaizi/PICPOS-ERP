@@ -13096,5 +13096,6 @@
   "تعذّر الاتصال المشفّر (SSL) بالخادم.": "Could not establish an encrypted (SSL) connection to the server.",
   "تعذّر الوصول إلى الخادم. تحقّق من المضيف والمنفذ وأن خدمة PostgreSQL تعمل.": "Could not reach the server. Check the host and port, and that the PostgreSQL service is running.",
   "تعذّر الاتصال بقاعدة PostgreSQL. تحقّق من البيانات وحاول مرة أخرى.": "Could not connect to the PostgreSQL database. Check the details and try again.",
-  "اكتمل الإعداد وحُفظ، لكن تعذّر تشغيل البرنامج من جديد. أغلقه ثم افتحه.": "Setup is complete and saved, but the program could not be restarted. Close it and open it again."
+  "اكتمل الإعداد وحُفظ، لكن تعذّر تشغيل البرنامج من جديد. أغلقه ثم افتحه.": "Setup is complete and saved, but the program could not be restarted. Close it and open it again.",
+  "السعر مقفل: تعديله يتطلب صلاحية «تعديل تكلفة الشراء» (purchases_cost_edit) — اطلبها من مدير النظام.": "Price locked: editing it needs the «Edit purchase cost» permission (purchases_cost_edit). Ask the system administrator."
 }

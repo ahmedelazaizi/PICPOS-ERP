@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/design_system/type_scale.dart';
-import '../../core/utils/number_utils.dart';
 import '../../domain/models/line_discount.dart';
 import '../../domain/models/picpos_invoice_draft.dart';
+import 'picpos_line_number_field.dart';
 
 /// خانةُ خصمِ السطر في نموذج الفاتورة — مبلغٌ أو نسبةٌ (بند ٧).
 ///
@@ -32,80 +32,42 @@ class PicPosLineDiscountField extends StatefulWidget {
 
 class _PicPosLineDiscountFieldState extends State<PicPosLineDiscountField> {
   bool _asPercent = false;
-  late final TextEditingController _ctl = TextEditingController(text: _shown());
-
-  String _shown() {
-    final l = widget.line;
-    if (_asPercent) {
-      final pct = lineDiscountPercentOfAmount(
-          lineSubtotal: l.lineSubtotal, amount: l.appliedDiscount);
-      return pct == 0 ? '0' : pct.toStringAsFixed(2);
-    }
-    return l.appliedDiscount.toStringAsFixed(AppConstants.decimalPlaces);
-  }
-
-  @override
-  void didUpdateWidget(covariant PicPosLineDiscountField old) {
-    super.didUpdateWidget(old);
-    // السطرُ تغيّر من الخارج (كمية/سعر) — أعِد عرضَ القيمة المحصورة.
-    if (old.line.appliedDiscount != widget.line.appliedDiscount ||
-        old.line.lineSubtotal != widget.line.lineSubtotal) {
-      _ctl.text = _shown();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctl.dispose();
-    super.dispose();
-  }
-
-  void _submit(String v) {
-    final typed = NumberUtils.tryParseLocale(v);
-    if (typed == null) {
-      _ctl.text = _shown();
-      return;
-    }
-    final amount = _asPercent
-        ? lineDiscountAmountFromPercentInput(
-            lineSubtotal: widget.line.lineSubtotal, percent: typed)
-        : typed;
-    widget.onChanged(amount);
-  }
 
   @override
   Widget build(BuildContext context) {
+    final line = widget.line;
+    final percent = _asPercent;
     return Row(
       children: [
         Expanded(
-          child: TextField(
-            key: ValueKey('discount_${widget.line.productId}'),
-            controller: _ctl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          child: PicPosLineNumberField(
+            fieldKey: ValueKey('discount_${line.productId}'),
+            // المعروضُ هو المحصورُ في `appliedDiscount`.
+            value: percent
+                ? lineDiscountPercentOfAmount(
+                    lineSubtotal: line.lineSubtotal,
+                    amount: line.appliedDiscount)
+                : line.appliedDiscount,
+            format: (v) => percent
+                ? (v == 0 ? '0' : v.toStringAsFixed(2))
+                : v.toStringAsFixed(AppConstants.decimalPlaces),
+            onCommit: (typed) => widget.onChanged(percent
+                ? lineDiscountAmountFromPercentInput(
+                    lineSubtotal: line.lineSubtotal, percent: typed)
+                : typed),
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,٠-٩]')),
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,٠-٩٫،]')),
             ],
-            textAlign: TextAlign.start,
             style: TextStyle(
               fontSize: FontScale.compat125,
               fontWeight: FontWeight.w700,
               color: widget.textColor,
             ),
-            decoration: const InputDecoration(
-              isDense: true,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
-            ),
-            onSubmitted: _submit,
-            onTapOutside: (_) => FocusScope.of(context).unfocus(),
           ),
         ),
         InkWell(
           key: ValueKey('discount_mode_${widget.line.productId}'),
-          onTap: () => setState(() {
-            _asPercent = !_asPercent;
-            _ctl.text = _shown();
-          }),
+          onTap: () => setState(() => _asPercent = !_asPercent),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: Text(

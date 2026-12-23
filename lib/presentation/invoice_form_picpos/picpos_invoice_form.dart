@@ -54,6 +54,7 @@ import '../../domain/models/picpos_invoice_draft.dart';
 import '../picpos_shell/picpos_option_picker.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'picpos_line_discount_field.dart';
+import 'picpos_line_number_field.dart';
 import 'picpos_party_search_field.dart';
 import '../widgets/unified_product_search_field.dart';
 import '../../services/credit_limit_guard.dart' show CreditLimitPolicy;
@@ -452,6 +453,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
         .where((x) => x.barcode.isNotEmpty && x.barcode == code)
         .firstOrNull;
     if (p == null) return false;
+    _scan.rewind(code);
     _addProduct(p);
     return true;
   }
@@ -724,6 +726,8 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
           pricesIncludeTax: widget.pricesIncludeTax);
 
   void _addProduct(PicPosProductOption p) {
+    // كمّيّةٌ مكتوبةٌ لم تُغادَر تُثبَّت أوّلاً، ثمّ تُزاد عليها.
+    PicPosLineNumberField.commitFocused();
     setState(() {
       final i = _lines.indexWhere((l) => l.productId == p.id);
       final qty = _quickQty <= 0 ? 1.0 : _quickQty;
@@ -731,7 +735,8 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
         // نفسُ سلوك النموذجَين القائمَين: الصنفُ المكرَّر يزيد كمّيّةَ سطره
         // ولا يفتح سطراً ثانياً — وإلّا انقسم الصنفُ الواحدُ على سطرَين
         // بسعرَين وصار تدقيقُ الفاتورة أصعب.
-        _lines[i] = _lines[i].copyWith(quantity: _lines[i].quantity + qty);
+        _replaceLine(
+            i, _lines[i].copyWith(quantity: _lines[i].quantity + qty));
       } else {
         final rate = effectiveItemTaxRate(
           rate: p.taxRate,
@@ -768,8 +773,16 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   }
 
   void _updateLine(int i, PicPosInvoiceLine next) {
-    setState(() => _lines[i] = next);
+    setState(() => _replaceLine(i, next));
     _syncAutoPaid();
+  }
+
+  /// هويّةُ السطر — تنتقل معه عبر `copyWith`، فلا تتعلّق حقولُه بموضعه.
+  final _lineIds = Expando<Object>();
+  Object _idOf(PicPosInvoiceLine line) => _lineIds[line] ??= Object();
+  void _replaceLine(int i, PicPosInvoiceLine next) {
+    _lineIds[next] = _idOf(_lines[i]);
+    _lines[i] = next;
   }
 
   void _removeLine(int i) {
@@ -799,6 +812,8 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   }
 
   Future<void> _save({required bool printAfterSave}) async {
+    // F9 يقع والتركيزُ ما زال في حقل السطر: يُثبَّت ما فيه قبل القراءة.
+    PicPosLineNumberField.commitFocused();
     final blocked = _blockingReason();
     if (blocked != null) {
       _toast(blocked);
@@ -873,6 +888,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   Future<void> _previewA4() async {
     final cb = widget.onPreviewA4;
     if (cb == null) return;
+    PicPosLineNumberField.commitFocused();
     if (_lines.isEmpty) {
       _toast(tr('أضف صنفاً واحداً على الأقل قبل المعاينة'));
       return;
@@ -905,6 +921,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     // المسودّةُ أخفُّ شرطاً من الفاتورة: لا تحرّك مخزوناً ولا مالاً، فلا
     // تُطلَب لها المخزنُ ولا رقمُ فاتورةِ المورد. لكنّ سطراً واحداً على
     // الأقلّ شرطٌ باقٍ — مسودّةٌ فارغةٌ لا تعني شيئاً.
+    PicPosLineNumberField.commitFocused();
     if (_lines.isEmpty) {
       _toast(tr('أضف صنفاً واحداً على الأقل'));
       return;

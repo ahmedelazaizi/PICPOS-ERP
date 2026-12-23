@@ -16,11 +16,17 @@
 // وما كُتب من الحروف في الحقل الحاليّ قبل أن تُعرَف الدفعةُ **يُنزَع** من
 // آخره ويُخطَر الحقلُ بقيمته الأصليّة (`onChanged`) فلا يبقى في كمّيّةٍ أو خصمٍ
 // أو ملاحظةٍ أثرٌ للباركود.
+//
+// والقارئُ يكتب **حيث المؤشّر** لا في آخر النصّ دائماً. فمن ينادي [rewind]
+// (نموذجُ الفاتورة) يُعاد حقلُه المركَّزُ إلى نصّه ومؤشّره وحالةِ «غير مكتوب»
+// قبل أوّل حرفٍ من الدفعة، ولا يُنزَع بعدها من آخره.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
+
+import 'picpos_line_number_field.dart';
 
 /// يلتقط الباركودَ من أيّ حقل. يُنشأ ويُربَط ثمّ يُفكّ في `dispose`.
 class PicPosScanCapture {
@@ -44,6 +50,17 @@ class PicPosScanCapture {
   Timer? _retry;
   bool _attached = false;
   Duration? _last;
+
+  /// لقطةُ الحقل المركَّز قبل أوّل حرفٍ من الدفعة الجارية.
+  void Function(String barcode)? _snapshot;
+  bool _rewound = false;
+
+  /// يُعيد الحقلَ المركَّز كما كان قبل المسح. يُنادى من داخل [onBarcode]
+  /// **قبل** إضافة الصنف: الإضافةُ تنقل التركيزَ فيُثبَّت ما في الحقل.
+  void rewind(String barcode) {
+    _snapshot?.call(barcode);
+    _rewound = true;
+  }
 
   void attach() {
     if (_attached) return;
@@ -87,6 +104,8 @@ class PicPosScanCapture {
     if (!isTerminator) {
       final ch = event.character;
       if (ch == null || ch.isEmpty) return false;
+      // أوّلُ حرف: لم يصل الحقلَ بعد (الحدثُ يسبق إدخالَ النصّ).
+      if (!_burst.hasPendingCharacters) _snapshot = _snapshotFocusedField();
       _burst.feed(ch, event.timeStamp);
       _last = event.timeStamp;
       return false;
@@ -96,8 +115,9 @@ class PicPosScanCapture {
     if (done.isEmpty) return false;
     final barcode = done.last;
     // أخطِر الحقلَ بقيمته الأصليّة قبل أن يعرف المنادي، ثمّ أضِف الصنف.
+    _rewound = false;
     if (!onBarcode(barcode)) return false;
-    _stripFromFocusedField(barcode);
+    if (!_rewound) _stripFromFocusedField(barcode);
     return true; // Enter/Tab استُهلك فلا يضغط زرّاً ولا يُرسل حقلاً.
   }
 
@@ -110,13 +130,8 @@ class PicPosScanCapture {
   }
 
   bool _tryStrip(String barcode) {
-    final ctx = FocusManager.instance.primaryFocus?.context;
-    if (ctx == null) return true; // لا حقلَ مركَّزاً: لا شيءَ يُنزَع.
-    final editable = ctx.findAncestorStateOfType<EditableTextState>() ??
-        (ctx is StatefulElement && ctx.state is EditableTextState
-            ? ctx.state as EditableTextState
-            : null);
-    if (editable == null) return true;
+    final editable = _focusedEditable();
+    if (editable == null) return true; // لا حقلَ مركَّزاً: لا شيءَ يُنزَع.
     final c = editable.widget.controller;
     final text = c.text;
     if (!text.endsWith(barcode)) return false;
@@ -127,5 +142,45 @@ class PicPosScanCapture {
     );
     editable.widget.onChanged?.call(rest);
     return true;
+  }
+
+  EditableTextState? _focusedEditable() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return null;
+    return ctx.findAncestorStateOfType<EditableTextState>() ??
+        (ctx is StatefulElement && ctx.state is EditableTextState
+            ? ctx.state as EditableTextState
+            : null);
+  }
+
+  /// لقطةُ الحقل المركَّز — `null` إن لم يكن التركيزُ على حقلِ نصّ.
+  void Function(String barcode)? _snapshotFocusedField() {
+    final editable = _focusedEditable();
+    if (editable == null) return null;
+    final before = editable.widget.controller.value;
+    final restoreDirty = PicPosLineNumberField.holdDirtyOfFocused();
+
+    void restore() {
+      if (!editable.mounted || editable.widget.controller.value == before) {
+        return;
+      }
+      editable.widget.controller.value = before;
+      editable.widget.onChanged?.call(before.text);
+      restoreDirty?.call();
+    }
+
+    return (barcode) {
+      final complete = editable.widget.controller.text.contains(barcode);
+      restore();
+      if (complete) return;
+      // ترتيبُ الأحداث غيرُ مضمون: حروفٌ لم تصل بعدُ تُنزَع بعد لحظة.
+      _retry?.cancel();
+      _retry = Timer(const Duration(milliseconds: 60), () {
+        if (editable.mounted &&
+            editable.widget.controller.text.contains(barcode)) {
+          restore();
+        }
+      });
+    };
   }
 }

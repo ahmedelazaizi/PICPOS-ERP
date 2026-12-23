@@ -395,6 +395,8 @@ class _PicPosLinesTable extends StatelessWidget {
     final theme = Theme.of(context);
     final lines = state._lines;
     final scale = MediaQuery.textScalerOf(context).scale(1);
+    // مفتاحُ الصفّ هويّةُ سطره لا موضعُه، فلا ينتقل ما في حقوله إلى غيره.
+    final ids = [for (final l in lines) ValueKey<Object>(state._idOf(l))];
 
     return Container(
       decoration: BoxDecoration(
@@ -429,7 +431,12 @@ class _PicPosLinesTable extends StatelessWidget {
                         key: const Key('picpos_lines_list'),
                         controller: state._linesScroll,
                         itemCount: lines.length,
+                        findChildIndexCallback: (key) {
+                          final at = ids.indexWhere((id) => id == key);
+                          return at < 0 ? null : at;
+                        },
                         itemBuilder: (context, i) => _LineRow(
+                          key: ids[i],
                           state: state,
                           index: i,
                           line: lines[i],
@@ -616,6 +623,7 @@ class _PicPosLinesTable extends StatelessWidget {
 /// صفُّ بندٍ واحد — كمّيّةٌ بمُنقِصٍ ومُزيد، وسعرٌ محرَّر، وحبّةُ ضريبةٍ تُنقَر.
 class _LineRow extends StatelessWidget {
   const _LineRow({
+    super.key,
     required this.state,
     required this.index,
     required this.line,
@@ -628,6 +636,16 @@ class _LineRow extends StatelessWidget {
 
   /// الوحدةُ مدمجةٌ في خانة الصنف (العرضُ الضيّق).
   final bool merged;
+
+  /// يعدّل **هذا السطرَ كما هو الآن** — بهويّته لا بفهرسه: تثبيتُ حقلٍ قد يقع
+  /// بعد حذفِ سطرٍ قبله. ويُثبَّت المكتوبُ أوّلاً فلا تسبقه نقرةُ «+» أو
+  /// الضريبة ثمّ يمحوَها.
+  void _edit(PicPosInvoiceLine Function(PicPosInvoiceLine) change) {
+    final id = state._idOf(line);
+    PicPosLineNumberField.commitFocused();
+    final at = state._lines.indexWhere((l) => state._idOf(l) == id);
+    if (at >= 0) state._updateLine(at, change(state._lines[at]));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -802,31 +820,34 @@ class _LineRow extends StatelessWidget {
                       // أثرٍ ماليّ، وسالبٌ يقلب اتّجاهَ حركة المخزون.
                       onTap: line.quantity <= 1
                           ? null
-                          : () => state._updateLine(
-                                index,
-                                line.copyWith(quantity: line.quantity - 1),
-                              ),
+                          : () => _edit((l) => l.quantity <= 1
+                              ? l
+                              : l.copyWith(quantity: l.quantity - 1)),
                     ),
                     Expanded(
-                      child: _QtyField(
+                      child: PicPosLineNumberField(
                         key: ValueKey('qty_${line.productId}'),
-                        quantity: line.quantity,
+                        value: line.quantity,
+                        format: _formatQty,
+                        // صفرٌ سطرٌ بلا أثرٍ ماليّ، وسالبٌ يقلب المخزون.
+                        accepts: (q) => q > 0,
                         // أ — الانتقالُ إلى كمّيّة آخرِ صنفٍ أُضيف.
                         focusTicket: isLast ? state._qtyFocusTicket : 0,
-                        onCommit: (q) => state._updateLine(
-                          index,
-                          line.copyWith(quantity: q),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: FontScale.compat125,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
                         ),
+                        onCommit: (q) => _edit((l) => l.copyWith(quantity: q)),
                       ),
                     ),
                     _step(
                       height: fh,
                       icon: PhosphorIconsBold.plus,
                       color: AppColors.primary,
-                      onTap: () => state._updateLine(
-                        index,
-                        line.copyWith(quantity: line.quantity + 1),
-                      ),
+                      onTap: () => _edit(
+                          (l) => l.copyWith(quantity: l.quantity + 1)),
                     ),
                   ],
                 ),
@@ -848,34 +869,19 @@ class _LineRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(9),
                 ),
                 alignment: AlignmentDirectional.centerStart,
-                child: TextField(
-                  readOnly: state.widget.kind == PicPosInvoiceKind.purchase &&
-                    !state.widget.purchaseCostEditable,
-                  key: ValueKey('price_${line.productId}'),
-                  controller: TextEditingController(
-                    text: line.unitPrice
-                        .toStringAsFixed(AppConstants.decimalPlaces),
-                  ),
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  textAlign: TextAlign.start,
+                child: PicPosLineNumberField(
+                  fieldKey: ValueKey('price_${line.productId}'),
+                  lockKey: Key('picpos_price_locked_${line.productId}'),
+                  lockedReason: state._costLockedReason,
+                  value: line.unitPrice,
+                  format: (v) =>
+                      v.toStringAsFixed(AppConstants.decimalPlaces),
                   style: const TextStyle(
                     fontSize: FontScale.bodySmall,
                     fontWeight: FontWeight.w700,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  onSubmitted: (v) => state._updateLine(
-                    index,
-                    line.copyWith(
-                        unitPrice: NumberUtils.tryParseLocale(v) ??
-                            line.unitPrice),
-                  ),
-                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  onCommit: (v) => _edit((l) => l.copyWith(unitPrice: v)),
                 ),
               ),
             ),
@@ -912,10 +918,8 @@ class _LineRow extends StatelessWidget {
                     line: line,
                     textColor:
                         line.appliedDiscount > 0 ? AppColors.warning : null,
-                    onChanged: (amount) => state._updateLine(
-                      index,
-                      line.copyWith(discount: amount),
-                    ),
+                    onChanged: (amount) =>
+                        _edit((l) => l.copyWith(discount: amount)),
                   ),
                 ),
               ),
@@ -929,10 +933,8 @@ class _LineRow extends StatelessWidget {
               child: _TaxPill(
                 enabled: line.taxEnabled,
                 rate: line.taxRate,
-                onTap: () => state._updateLine(
-                  index,
-                  line.copyWith(taxEnabled: !line.taxEnabled),
-                ),
+                onTap: () => _edit(
+                    (l) => l.copyWith(taxEnabled: !l.taxEnabled)),
                 onLongPress: () => state._pickLineTaxRate(index),
                 onSecondaryTap: () => state._pickLineTaxRate(index),
               ),
@@ -989,6 +991,7 @@ class _LineRow extends StatelessWidget {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
+                  key: ValueKey('remove_line_${line.productId}'),
                   borderRadius: BorderRadius.circular(9),
                   onTap: () => state._removeLine(index),
                   child: Container(
@@ -1009,44 +1012,7 @@ class _LineRow extends StatelessWidget {
           ),
           ]),
           if (state.widget.kind == PicPosInvoiceKind.purchase && line.trackExpiry)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 38, top: 8, end: 42),
-              child: Row(children: [
-                Expanded(
-                  child: TextFormField(
-                    key: ValueKey('batch_${line.productId}'),
-                    initialValue: line.batchNumber ?? '',
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: tr('رقم الدفعة'),
-                    ),
-                    onChanged: (value) => state._updateLine(
-                      index, state._lines[index].copyWith(batchNumber: value)),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: line.expiryDate ?? DateTime.now(),
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime(2100),
-                      );
-                      if (picked != null) {
-                        state._updateLine(index,
-                            state._lines[index].copyWith(expiryDate: picked));
-                      }
-                    },
-                    icon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
-                    label: Text(line.expiryDate == null
-                        ? tr('تاريخ الصلاحية')
-                        : '${tr('تاريخ الصلاحية')}: ${line.expiryDate!.toIso8601String().substring(0, 10)}'),
-                  ),
-                ),
-              ]),
-            ),
+            _PicPosLotRow(line: line, onEdit: _edit),
         ],
       ),
     );
