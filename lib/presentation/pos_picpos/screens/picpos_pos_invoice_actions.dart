@@ -173,9 +173,11 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
       return;
     }
 
-    final err = await ref.read(cartControllerProvider.notifier).holdOrder();
+    // `holdOrder` يعيد رقم التعليق عند النجاح و`null` عند الفشل.
+    final holdNumber =
+        await ref.read(cartControllerProvider.notifier).holdOrder();
     if (!mounted) return;
-    if (err == null) {
+    if (holdNumber != null) {
       setState(() => selectedIndex = null);
       showPosToast(
         context,
@@ -184,7 +186,12 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
         type: PosNotificationType.success,
       );
     } else {
-      showPosToast(context, ref, err, type: PosNotificationType.error);
+      showPosToast(
+        context,
+        ref,
+        tr('تعذّر تعليق الفاتورة — بقيت السلة كما هي'),
+        type: PosNotificationType.error,
+      );
     }
     _refocusScanner();
   }

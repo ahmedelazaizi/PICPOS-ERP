@@ -31,6 +31,8 @@ Map<String, PermissionCategory> get permissionCategories => {
       PermissionCodes.posReturn: tr('إجراء مرتجعات المبيعات'),
       PermissionCodes.posExchange: tr('استبدال المنتجات'),
       PermissionCodes.posHoldOrder: tr('تعليق الفواتير للاسترجاع لاحقاً'),
+      PermissionCodes.posCustomerReceipt:
+          tr('سند قبض من عميل من البيع السريع'),
       PermissionCodes.posRestoreHeld: tr('استرجاع فاتورة معلقة'),
       PermissionCodes.posDeleteHeld: tr('حذف من الفواتير المعلقة'),
       PermissionCodes.posClosingViewDetails: tr('عرض تفاصيل الإغلاق المالية'),

@@ -855,6 +855,9 @@ class PermissionCodes {
 
   static const String userPermissionsManage = 'user_permissions_manage';
 
+  /// قبض من عميل مسجَّل من شاشة البيع السريع على درج ورديّة الكاشير
+  static const String posCustomerReceipt = 'pos_customer_receipt';
+
   // ── نمطُ منح الصلاحية ───────────────────────────────────────────────────
 
   /// منحٌ بلا شرط — الافتراض.
@@ -1901,6 +1904,11 @@ class PermissionCodes {
       'code': MirrorPermissionCodes.mirrorConsole,
       'name': tr('الدخول على كونسول مدير الفروع (المرآة)'),
       'category': kWarehouseMobileCategory,
+    },
+    {
+      'code': posCustomerReceipt,
+      'name': tr('سند قبض من عميل في البيع السريع'),
+      'category': 'pos',
     },
   ];
 

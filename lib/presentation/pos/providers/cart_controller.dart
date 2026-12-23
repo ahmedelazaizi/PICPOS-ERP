@@ -1210,16 +1210,8 @@ class CartController extends Notifier<CartState> {
     if (state.hasReturnLines) return null;
 
     final holdOrderUseCase = ref.read(holdOrderUseCaseProvider);
-    final holdNum = await holdOrderUseCase.executeHold(
-      HoldOrderRequest(
-        items: state.items,
-        subtotal: state.subtotal,
-        discountPercent: state.discountPercent,
-        discountAmount: state.invoiceDiscountAmount,
-        customerId: state.selectedCustomerId,
-        customerName: customerName,
-      ),
-    );
+    final holdNum = await holdOrderUseCase
+        .executeHold(holdRequestFromCart(state, customerName: customerName));
 
     if (holdNum != null) {
       clearCart();
@@ -1233,13 +1225,7 @@ class CartController extends Notifier<CartState> {
     final response = await holdOrderUseCase.executeRetrieve(id);
 
     if (response != null) {
-      state = state.copyWith(
-        items: response.items,
-        selectedCustomerId: response.customerId,
-        selectedCustomerName: response.customerName,
-        discountPercent: response.discountAmount != null ? 0 : response.discountPercent,
-        invoiceDiscountAmount: response.discountAmount,
-      );
+      state = cartFromHeldOrder(state, response);
     }
   }
 

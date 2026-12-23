@@ -7,6 +7,8 @@ import 'package:drift/drift.dart' show Value, Variable;
 import 'server_proxy.dart';
 import 'server_rejected_exception.dart';
 import 'cheque_receipt_service.dart';
+import 'pos_customer_receipt_rules.dart'
+    show PosReceiptRejected, PosReceiptUnconfirmed;
 import 'customer_refund_service.dart'
     show CustomerRefundException, kCustomerRefundCategory;
 export 'server_rejected_exception.dart';
@@ -48,4 +50,5 @@ part 'interceptor/cwi_sync_catalog.dart';
 part 'interceptor/cwi_sync_orders.dart';
 part 'interceptor/cwi_admin.dart';
 part 'interceptor/cwi_vouchers.dart';
+part 'interceptor/cwi_pos_receipt.dart';
 part 'interceptor/cwi_inventory_locations.dart';

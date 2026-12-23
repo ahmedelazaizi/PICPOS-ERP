@@ -224,6 +224,15 @@ extension _SettingsPicposCoreSections on _SettingsPicposScreenState {
                   ),
                 ),
               ),
+              // POS-1: إظهار كمية بطاقة الصنف حسب التصنيف.
+              SettingsBlockSpan(
+                span: 12,
+                child: SettingsBlock(
+                  title: tr('كمية الصنف على البطاقة حسب التصنيف'),
+                  subtitle: tr('ما يراه الكاشير من أرصدة'),
+                  child: const CategoryStockVisibilityCard(),
+                ),
+              ),
                SettingsBlockSpan(
                 span: 7,
                 child: SettingsBlock(

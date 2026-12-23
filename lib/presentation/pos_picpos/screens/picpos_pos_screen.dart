@@ -31,6 +31,7 @@ import '../../pos/widgets/pos_opening_balance_dialog.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../widgets/picpos_payment_methods.dart';
+import '../widgets/picpos_customer_receipt_button.dart';
 import '../widgets/picpos_one_time_customer.dart'
     show posCashCustomerIdProvider;
 import '../widgets/picpos_shift_conflict_dialog.dart';
@@ -398,7 +399,9 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
                 active: (_invoiceRatio - r).abs() < 0.02,
                 onTap: () => setState(() => _invoiceRatio = r),
               ),
-          const Spacer(),
+          Expanded(
+            child: PicPosCustomerReceiptButton(onClosed: _refocusScanner),
+          ),
           // شارة «بيع بالسالب»: تظهر فقط لما السماح مفتوح فعلاً، وبتديه مخرج
           // بضغطة. المسارين الاتنين (الضغط على الكارت ومسح الباركود) بيفتحوا
           // السماح من نفس السؤال اللحظي — الشارة هي اللي بتخلّي الكاشير عارف
@@ -529,6 +532,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
         PicPosInvoiceHeader(
           onPickCustomer: _pickCustomer,
           onShowLastInvoice: _showLastInvoice,
+          onOneTimeNameEdited: _refocusScanner,
         ),
         const SizedBox(height: 4),
         _buildSizeControls(),

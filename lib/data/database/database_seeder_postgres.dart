@@ -374,7 +374,7 @@ extension DatabaseSeederPostgres on AppDatabase {
     const accountantPerms = [
       'reports_view', 'reports_export', 'treasury_view', 'customers_view',
       'suppliers_view', 'sales_view', 'purchases_view', 'dashboard_access',
-      'mobile_admin_access',
+      'mobile_admin_access', PermissionCodes.posCustomerReceipt,
     ];
     const advancedCashierPerms = [
       'pos_access', 'pos_discount', 'pos_return', 'pos_payment_cash',
@@ -385,7 +385,7 @@ extension DatabaseSeederPostgres on AppDatabase {
       // (يورّث لمدير الفرع عبر الـspread تحت).
       'pos_item_plus', 'pos_item_minus',
       // الاستبدال + DEFECT-055 (يورّث لمدير الفرع بالـspread).
-      'pos_exchange', 'sales_return_create',
+      'pos_exchange', 'sales_return_create', PermissionCodes.posCustomerReceipt,
     ];
     const branchManagerPerms = [
       ...advancedCashierPerms,

@@ -82,7 +82,7 @@ void main() {
     }
   });
 
-  test('frozen map of the 279 codes (snapshot)', () {
+  test('frozen map of the 280 codes (snapshot)', () {
     final lines = File('test/structural/perm_registry_map.snapshot.txt')
         .readAsStringSync()
         .replaceAll('\r\n', '\n')
@@ -94,7 +94,7 @@ void main() {
         '${e.legacyCode}|${e.key}|${e.confidence.name}|${e.category}|'
             '${e.inMasterList}',
     ];
-    expect(current.length, 279);
+    expect(current.length, 280);
     expect(current, lines,
         reason: 'the legacy-code -> key map changed. Update the snapshot only '
             'with an explicit decision (tool/gen_perm_registry.dart).');

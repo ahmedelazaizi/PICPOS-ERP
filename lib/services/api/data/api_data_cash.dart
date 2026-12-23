@@ -6,9 +6,22 @@ extension ApiDataCashRoutes on ApiDataHandler {
   Future<Response> postReceipt(Request request) async {
     try {
       // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
+      // POS-1: `pos_customer_receipt` alone passes only the constrained
+      // quick-sale shape, checked below once ids are resolved. A quick-sale
+      // request (`posReceipt`) is constrained whoever sends it.
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.treasuryReceiptsCreate);
-      if (perm != null) return perm;
+      final data =
+          json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final posFlag = data['posReceipt'] == true;
+      final quickSale = posFlag || perm != null;
+      if (quickSale) {
+        final posPerm = await ApiUserCtx.requirePermission(
+            request, db, PermissionCodes.posCustomerReceipt);
+        // A quick-sale request hears about its own permission (and keeps the
+        // `approval_required` code); anything else about the treasury one.
+        if (posPerm != null) return posFlag ? posPerm : perm!;
+      }
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postReceipt',
         tables: const {
@@ -16,9 +29,6 @@ extension ApiDataCashRoutes on ApiDataHandler {
           'commercial_papers',
         },
         body: () async {
-      final data =
-          json.decode(await request.readAsString()) as Map<String, dynamic>;
-
       // Issue 12 — globalId-based idempotency. Mirrors the postExpense
       // pattern: a retry from the outbox with the same globalId returns
       // the existing serverId instead of inserting a phantom duplicate.
@@ -100,6 +110,28 @@ extension ApiDataCashRoutes on ApiDataHandler {
       final receiptIsCheque =
           receiptPaperType == 'cheque' || receiptPaperType == 'check';
 
+      // POS-2: the quick sale's branch and cost center come from the shift.
+      PosReceiptScope? posScope;
+      if (quickSale) {
+        try {
+          posScope = await PosCustomerReceiptRules.require(
+            db,
+            userId: ApiUserCtx.userIdOf(request),
+            partyId: resolvedRcpPartyId,
+            safeId: resolvedSafeId,
+            category: data['category'] as String,
+            amount: parseDouble(data['amount']),
+            discount: parseDouble(data['discount']),
+            linkedAccountId: parseIntNullable(data['linkedAccountId']),
+            paperType: receiptPaperType,
+          );
+        } on PosReceiptRejected catch (e) {
+          return Response(403,
+              body: json.encode({'error': e.message}),
+              headers: const {'content-type': 'application/json'});
+        }
+      }
+
       final id = await db.createReceiptVoucher(
         amount: parseDouble(data['amount']),
         category: data['category'] as String,
@@ -107,9 +139,12 @@ extension ApiDataCashRoutes on ApiDataHandler {
         description: data['description'] as String?,
         partyId: resolvedRcpPartyId,
         safeId: resolvedSafeId,
-        userId: await _resolveUserIdNullable(parseIntNullable(data['userId']),
-            fallbackUsername: data['createdByUsername'] as String?),
-        costCenterId: costCenterId,
+        // POS-1: the quick-sale receipt belongs to the signed-in cashier.
+        userId: quickSale
+            ? ApiUserCtx.userIdOf(request)
+            : await _resolveUserIdNullable(parseIntNullable(data['userId']),
+                fallbackUsername: data['createdByUsername'] as String?),
+        costCenterId: posScope != null ? posScope.costCenterId : costCenterId,
         // Issue 3 (Feature 020): honor the operator's CoA account pick from
         // the client. Without this, the server's JE credit leg falls back to
         // the category-default account and diverges from what the local JE
@@ -121,7 +156,8 @@ extension ApiDataCashRoutes on ApiDataHandler {
         skipSafeTransaction: receiptIsCheque,
         // Spec 135 BUG-C — attribute the JE to the operator's branch (the
         // client sent it) instead of the target safe's branch.
-        operatingBranchId: clientBranchId,
+        operatingBranchId:
+            posScope != null ? posScope.branchId : clientBranchId,
       );
 
       // Spec 133 (FR-010) — discount-only JE for cheque receipts with a

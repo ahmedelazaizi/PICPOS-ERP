@@ -118,6 +118,7 @@ perm.pos_cancel_invoice
 perm.pos_clear_cart
 perm.pos_closing_view_details
 perm.pos_customer_add
+perm.pos_customer_receipt
 perm.pos_customer_select
 perm.pos_daily_closing
 perm.pos_delete_held

@@ -7,6 +7,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/stock_visibility_providers.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -475,7 +476,9 @@ class _ProductCardState extends ConsumerState<ProductCard>
                 ),
                 const SizedBox(width: 4),
                 // Stock Indicator
-                if (widget.product.trackInventory)
+                if (widget.product.trackInventory &&
+                    !ref.watch(posStockHiddenCategoryIdsProvider
+                        .select((ids) => ids.contains(widget.product.categoryId))))
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
@@ -500,7 +503,7 @@ class _ProductCardState extends ConsumerState<ProductCard>
                       ),
                     ),
                     child: Text(
-                      widget.product.currentStock.toStringAsFixed(0),
+                      formatCardStock(widget.product.currentStock),
                       style: TextStyle(
                         fontSize: (10 * scaleFactor).clamp(8, 12),
                         fontWeight: FontWeight.w900,

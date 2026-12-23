@@ -937,6 +937,7 @@ extension DatabaseSeederPermissions on AppDatabase {
       // Manual journal makers and checkers use the accounting role by default.
       'accounting_journal',
       'approve_journal',
+      PermissionCodes.posCustomerReceipt,
     ];
     for (final code in accountantPermsIndices) {
       if (permMap.containsKey(code)) {
@@ -1010,6 +1011,7 @@ extension DatabaseSeederPermissions on AppDatabase {
       'pos_item_plus', 'pos_item_minus',
       // RC1: مرتجعات الكاشير ممنوحة افتراضياً؛ السحب يحتاج موافقة مدير.
       'sales_return_create',
+      PermissionCodes.posCustomerReceipt,
     ];
     if (advancedCashierRoleId > 0) {
       for (final code in advancedCashierPerms) {
