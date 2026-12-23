@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // لوحةُ مصمّم القاعة — نسخةٌ مستقلّةٌ عن `screens/tables/floor_plan_designer.dart`.
 //
@@ -24,6 +25,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/floor_plan_layout.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+
+part 'floor_plan_canvas_picpos_widgets.dart';
 
 /// ما تعرفه اللوحةُ عن الطاولة **غيرَ هندستها** — اسمٌ وسعةٌ وحالة.
 ///
@@ -491,13 +494,13 @@ class _FloorPlanEditorCanvasState extends State<FloorPlanEditorCanvas> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.cairo(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w700,
                   color: style.stroke,
                 ),
               ),
             )
-          : Icon(style.icon, size: 16, color: style.stroke),
+          : Icon(style.icon, size: IconScale.small, color: style.stroke),
     );
 
     if (it.rotation != 0) {
@@ -628,7 +631,7 @@ class _FloorPlanEditorCanvasState extends State<FloorPlanEditorCanvas> {
           Text(
             '${meta?.capacity ?? 4}',
             style: GoogleFonts.cairo(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               color: context.picposMuted,
             ),
           ),
@@ -710,17 +713,6 @@ Color floorPlanStatusColor(String status) => switch (status) {
       'billing' => const Color(0xFFF59E0B),
       'cleaning' => const Color(0xFF6B7280),
       _ => const Color(0xFF9CA3AF),
-    };
-
-/// اسمُ نوعِ المعلَم بالعربيّة.
-String floorPlanKindLabel(String kind) => switch (kind) {
-      'wall' => tr('جدار'),
-      'door' => tr('باب'),
-      'bar' => tr('بار'),
-      'kitchen' => tr('مطبخ'),
-      'pillar' => tr('عمود'),
-      'text' => tr('نصّ'),
-      _ => kind,
     };
 
 /// أيقونةُ نوعِ المعلَم — للشريط.

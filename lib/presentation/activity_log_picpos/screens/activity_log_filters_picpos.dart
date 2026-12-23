@@ -56,7 +56,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
           children: [
             Icon(
               icon,
-              size: 16,
+              size: IconScale.small,
               color: isSelected
                   ? AppColors.primary
                   : Colors.white.withValues(alpha: 0.7),
@@ -65,7 +65,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 color: isSelected
                     ? AppColors.primary
                     : Colors.white.withValues(alpha: 0.7),
@@ -172,7 +172,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
           // Search Button
           ElevatedButton.icon(
             onPressed: loadLogs,
-            icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+            icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
             label:  Text(tr('بحث')),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
@@ -226,7 +226,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
         children: [
           Icon(
             icon,
-            size: 14,
+            size: IconScale.compact,
             color: isSelected ? Colors.white : AppColors.primary,
           ),
           const SizedBox(width: 4),
@@ -256,7 +256,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
       padding: const EdgeInsetsDirectional.only(end: 4),
       child: ChoiceChip(
         selected: isSelected,
-        label: Text(label, style: const TextStyle(fontSize: 12)),
+        label: Text(label, style: const TextStyle(fontSize: FontScale.caption)),
         selectedColor: AppColors.info,
         checkmarkColor: Colors.white,
         labelStyle: TextStyle(
@@ -302,7 +302,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
           children: [
             Icon(
               PhosphorIconsBold.calendar,
-              size: 16,
+              size: IconScale.small,
               color: context.picposMuted,
             ),
             const SizedBox(width: 8),
@@ -333,7 +333,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
                 children: [
                   Icon(
                     PhosphorIconsBold.user,
-                    size: 16,
+                    size: IconScale.small,
                     color: context.picposMuted,
                   ),
                   const SizedBox(width: 8),
@@ -384,7 +384,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
                 children: [
                   Icon(
                     PhosphorIconsBold.buildings,
-                    size: 16,
+                    size: IconScale.small,
                     color: context.picposMuted,
                   ),
                   const SizedBox(width: 8),

@@ -22,6 +22,7 @@ const _files = <String>[
   '${_p}screens/inventory/widgets/inventory_summary_card.dart',
   '${_p}screens/plu_manager/plu_table_mixin.dart',
   '${_p}scale_plu_picpos/screens/scale_panels_picpos.dart',
+  '${_p}scale_plu_picpos/screens/scale_panels_picpos_sections.dart',
   '${_p}users_picpos/screens/users_management_picpos_screen.dart',
 ];
 
@@ -30,6 +31,8 @@ const _parents = <String, String>{
   '${_p}screens/plu_manager/plu_table_mixin.dart':
       '${_p}screens/plu_manager_screen.dart',
   '${_p}scale_plu_picpos/screens/scale_panels_picpos.dart':
+      '${_p}scale_plu_picpos/screens/scale_plu_picpos_screen.dart',
+  '${_p}scale_plu_picpos/screens/scale_panels_picpos_sections.dart':
       '${_p}scale_plu_picpos/screens/scale_plu_picpos_screen.dart',
 };
 

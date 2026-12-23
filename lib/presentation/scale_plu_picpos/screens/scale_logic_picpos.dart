@@ -229,7 +229,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
                   ),
-                  child: Text('$e', style: const TextStyle(fontSize: 12, fontFamily: AppTypography.mono)),
+                  child: Text('$e', style: const TextStyle(fontSize: FontScale.caption, fontFamily: AppTypography.mono)),
                 ),
               ],
             ),
@@ -242,68 +242,6 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
     } finally {
       if (mounted) setState(() => isExporting = false);
     }
-  }
-
-  void _showExportErrorDialog(
-    LabelScale scale,
-    LabelScaleBrand brand,
-    LabelScaleConnection connection,
-    PLUUploadResult result,
-  ) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title:  Row(
-          children: [
-            const Icon(PhosphorIconsBold.warning, color: AppColors.error),
-            const SizedBox(width: 8),
-            Text(tr('فشل ترحيل جميع الأصناف')),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(tr('الميزان: {p0}', {'p0': scale.name})),
-            Text(tr('العلامة التجارية: {p0}', {'p0': brand.name.toUpperCase()})),
-            Text(tr('نوع الاتصال: {p0}', {'p0': connection == LabelScaleConnection.tcp ? "TCP/IP" : "Serial"})),
-            Text('IP: ${scale.ipAddress}:${scale.port}'),
-            const SizedBox(height: 12),
-            Text(tr('الأصناف: {p0} — نجاح: {p1} — فشل: {p2}', {'p0': result.total, 'p1': result.success, 'p2': result.failed})),
-            if (result.errors.isNotEmpty) ...[
-              const SizedBox(height: 8),
-               Text(tr('الأخطاء:'), style: const TextStyle(fontWeight: FontWeight.bold)),
-              Container(
-                constraints: const BoxConstraints(maxHeight: 150),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SingleChildScrollView(
-                  child: Text(result.errors.join('\n'), style: const TextStyle(fontSize: 11, fontFamily: AppTypography.mono)),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.info.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child:  Text(
-                tr('تأكد من:\n• الميزان متصل بالشبكة\n• عنوان IP والمنفذ صحيح\n• العلامة التجارية مطابقة للميزان'),
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(tr('حسناً'))),
-        ],
-      ),
-    );
   }
 
   Future<void> verifyConnection() async {
@@ -437,7 +375,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
           return AlertDialog(
           title: Row(
             children: [
-              Icon(isEdit ? PhosphorIconsBold.pencilSimple : PhosphorIconsBold.plusCircle, size: 20, color: AppColors.primary),
+              Icon(isEdit ? PhosphorIconsBold.pencilSimple : PhosphorIconsBold.plusCircle, size: IconScale.medium, color: AppColors.primary),
               const SizedBox(width: 8),
               Text(isEdit ? tr('تعديل ميزان') : tr('إضافة ميزان جديد')),
             ],
@@ -452,13 +390,13 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                   // ── Basic Info ──
                   TextField(
                     controller: nameCtrl,
-                    decoration:  InputDecoration(labelText: tr('اسم الميزان'), hintText: tr('مثال: ميزان ديلي'), border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(PhosphorIconsBold.tag, size: 18)),
+                    decoration:  InputDecoration(labelText: tr('اسم الميزان'), hintText: tr('مثال: ميزان ديلي'), border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(PhosphorIconsBold.tag, size: IconScale.action)),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: selectedBrand,
                     decoration:  InputDecoration(labelText: tr('العلامة التجارية'), border: const OutlineInputBorder(), isDense: true),
-                    items: _brandOptions.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontSize: 13)))).toList(),
+                    items: _brandOptions.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontSize: FontScale.bodySmall)))).toList(),
                     onChanged: (v) {
                       if (v == null) return;
                       setDialogState(() {
@@ -515,12 +453,12 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Icon(PhosphorIconsBold.warning,
-                                size: 16, color: AppColors.warning),
+                                size: IconScale.small, color: AppColors.warning),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(warning,
                                   style: const TextStyle(
-                                      fontSize: 12, color: AppColors.warning)),
+                                      fontSize: FontScale.caption, color: AppColors.warning)),
                             ),
                           ],
                         ),
@@ -533,15 +471,15 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: ipCtrl,
-                      decoration:  InputDecoration(labelText: tr('عنوان IP'), hintText: '192.168.1.90', border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(PhosphorIconsBold.globe, size: 18)),
+                      decoration:  InputDecoration(labelText: tr('عنوان IP'), hintText: '192.168.1.90', border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(PhosphorIconsBold.globe, size: IconScale.action)),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.success.withValues(alpha: 0.3))),
                       child:  Row(children: [
-                        const Icon(PhosphorIconsBold.info, size: 16, color: AppColors.success), const SizedBox(width: 8),
-                        Expanded(child: Text(tr('يكفي إدخال عنوان IP فقط. النظام يكتشف الميزان والبروتوكول تلقائياً عبر AclasSDK.'), style: const TextStyle(fontSize: 12, color: AppColors.success))),
+                        const Icon(PhosphorIconsBold.info, size: IconScale.small, color: AppColors.success), const SizedBox(width: 8),
+                        Expanded(child: Text(tr('يكفي إدخال عنوان IP فقط. النظام يكتشف الميزان والبروتوكول تلقائياً عبر AclasSDK.'), style: const TextStyle(fontSize: FontScale.caption, color: AppColors.success))),
                       ]),
                     ),
                     const SizedBox(height: 8),
@@ -550,7 +488,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                       child: OutlinedButton.icon(
                         icon: isScanning
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                            : const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                         label: Text(isScanning ? tr('جاري الكشف...') : tr('اكتشاف الميزان')),
                         onPressed: isScanning ? null : () async {
                           final ip = ipCtrl.text.trim();
@@ -586,7 +524,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                     Row(children: [
                       Expanded(flex: 2, child: TextField(
                         controller: ipCtrl,
-                        decoration:  InputDecoration(labelText: tr('عنوان IP'), hintText: '192.168.1.90', border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(PhosphorIconsBold.globe, size: 18)),
+                        decoration:  InputDecoration(labelText: tr('عنوان IP'), hintText: '192.168.1.90', border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(PhosphorIconsBold.globe, size: IconScale.action)),
                       )),
                       const SizedBox(width: 8),
                       Expanded(child: TextField(
@@ -598,7 +536,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                           suffixIcon: isScanning
                               ? const Padding(padding: EdgeInsets.all(10), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)))
                               : IconButton(
-                                  icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                                  icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                                   tooltip: tr('بحث تلقائي عن المنفذ'),
                                   onPressed: () async {
                                     final ip = ipCtrl.text.trim();
@@ -646,7 +584,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                     Row(children: [
                       Expanded(child: TextField(
                         controller: comPortCtrl,
-                        decoration:  InputDecoration(labelText: tr('منفذ COM'), hintText: 'COM3', border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(PhosphorIconsBold.plugs, size: 18)),
+                        decoration:  InputDecoration(labelText: tr('منفذ COM'), hintText: 'COM3', border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(PhosphorIconsBold.plugs, size: IconScale.action)),
                       )),
                       const SizedBox(width: 8),
                       Expanded(child: DropdownButtonFormField<int>(
@@ -700,8 +638,8 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(color: AppColors.info.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.info.withValues(alpha: 0.3))),
                       child:  Row(children: [
-                        const Icon(PhosphorIconsBold.info, size: 16, color: AppColors.info), const SizedBox(width: 8),
-                        Expanded(child: Text(tr('سيتم تصدير ملف CSV يمكن استيراده في برنامج PLU Manager الخاص بالميزان'), style: const TextStyle(fontSize: 12, color: AppColors.info))),
+                        const Icon(PhosphorIconsBold.info, size: IconScale.small, color: AppColors.info), const SizedBox(width: 8),
+                        Expanded(child: Text(tr('سيتم تصدير ملف CSV يمكن استيراده في برنامج PLU Manager الخاص بالميزان'), style: const TextStyle(fontSize: FontScale.caption, color: AppColors.info))),
                       ]),
                     ),
                   ],
@@ -728,8 +666,8 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                         },
                         icon: isTesting
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(PhosphorIconsBold.plugsConnected, size: 16),
-                        label:  Text(tr('اختبار الاتصال'), style: const TextStyle(fontSize: 12)),
+                            : const Icon(PhosphorIconsBold.plugsConnected, size: IconScale.small),
+                        label:  Text(tr('اختبار الاتصال'), style: const TextStyle(fontSize: FontScale.caption)),
                       )),
                       if (isEdit) ...[
                         const SizedBox(width: 8),
@@ -757,8 +695,8 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                               }
                             }
                           },
-                          icon: const Icon(PhosphorIconsBold.trash, size: 16),
-                          label:  Text(tr('مسح الذاكرة'), style: const TextStyle(fontSize: 12)),
+                          icon: const Icon(PhosphorIconsBold.trash, size: IconScale.small),
+                          label:  Text(tr('مسح الذاكرة'), style: const TextStyle(fontSize: FontScale.caption)),
                           style: OutlinedButton.styleFrom(foregroundColor: AppColors.error, side: const BorderSide(color: AppColors.error)),
                         ),
                       ],
@@ -773,10 +711,10 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(children: [
-                          Icon(testResult!.contains('✓') ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warningCircle, size: 16,
+                          Icon(testResult!.contains('✓') ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warningCircle, size: IconScale.small,
                             color: testResult!.contains('✓') ? AppColors.success : AppColors.error),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(testResult!, style: TextStyle(fontSize: 12, color: testResult!.contains('✓') ? AppColors.success : AppColors.error))),
+                          Expanded(child: Text(testResult!, style: TextStyle(fontSize: FontScale.caption, color: testResult!.contains('✓') ? AppColors.success : AppColors.error))),
                         ]),
                       ),
                     ],
@@ -795,11 +733,11 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                          Row(children: [
-                          const Icon(PhosphorIconsBold.barcode, size: 16, color: Colors.deepPurple), const SizedBox(width: 8),
-                          Text(tr('إعدادات باركود الميزان (EAN-13)'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.deepPurple)),
+                          const Icon(PhosphorIconsBold.barcode, size: IconScale.small, color: Colors.deepPurple), const SizedBox(width: 8),
+                          Text(tr('إعدادات باركود الميزان (EAN-13)'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall, color: Colors.deepPurple)),
                         ]),
                         const SizedBox(height: 4),
-                         Text(tr('تحدد كيف يفك POS باركود الميزان عند مسحه بالاسكانر'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                         Text(tr('تحدد كيف يفك POS باركود الميزان عند مسحه بالاسكانر'), style: const TextStyle(fontSize: FontScale.micro, color: Colors.grey)),
                         const SizedBox(height: 10),
                         FutureBuilder<Map<String, String>>(
                           future: _loadBarcodeSettings(),
@@ -830,7 +768,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                                 decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(6)),
                                 child:  Text(
                                   tr('مثال: 2112345012345\n[21] بادئة  [12345] PLU  [01234] وزن  [5] تحقق\nالوزن = 01234 ÷ 1000 = 1.234 كجم'),
-                                  style: const TextStyle(fontSize: 11, fontFamily: AppTypography.mono, height: 1.4),
+                                  style: const TextStyle(fontSize: FontScale.micro, fontFamily: AppTypography.mono, height: 1.4),
                                 ),
                               ),
                             ]);
@@ -846,8 +784,8 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.orange.withValues(alpha: 0.3))),
                       child:  Row(children: [
-                        const Icon(PhosphorIconsBold.lightbulb, size: 16, color: Colors.orange), const SizedBox(width: 8),
-                        Expanded(child: Text(tr('لميزان Rongta: يُنصح باستخدام FTP بدلاً من TCP للترحيل المباشر'), style: const TextStyle(fontSize: 12, color: Colors.orange))),
+                        const Icon(PhosphorIconsBold.lightbulb, size: IconScale.small, color: Colors.orange), const SizedBox(width: 8),
+                        Expanded(child: Text(tr('لميزان Rongta: يُنصح باستخدام FTP بدلاً من TCP للترحيل المباشر'), style: const TextStyle(fontSize: FontScale.caption, color: Colors.orange))),
                       ]),
                     ),
                   ],
@@ -919,7 +857,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                   ),
                   child: SelectableText(
                     filePath,
-                    style: const TextStyle(fontSize: 12, fontFamily: AppTypography.mono),
+                    style: const TextStyle(fontSize: FontScale.caption, fontFamily: AppTypography.mono),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -931,7 +869,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                   ),
                   child:  Text(
                     tr('الخطوة التالية: افتح برنامج PLU Manager الخاص بالميزان واستورد هذا الملف'),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                   ),
                 ),
               ],

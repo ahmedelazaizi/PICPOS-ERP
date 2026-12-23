@@ -36,6 +36,12 @@ const _extraReportScreens = <String>[
 /// مش شاشة — زرار تصدير مشترك بين ١٣ شاشة، بيحرس صلاحية `reports_export`
 /// ومش بيبني استعلاماً.
 const _notAScreen = <String>{
+  // SPLIT-2: `part of` شاشاتِها، عرضٌ منقولٌ حرفياً لأجل سقف الحجم؛ النطاقُ
+  // يُحلّ في ملفّ الشاشة نفسِه وهو ما زال يُفحَص.
+  'lib/presentation/screens/reports/expenses_report_screen_sections.dart',
+  'lib/presentation/screens/reports/purchases_report_screen_sections.dart',
+  'lib/presentation/screens/reports/sales_by_classification_report_sections.dart',
+  'lib/presentation/screens/reports/treasury_report_screen_widgets.dart',
   'lib/presentation/screens/reports/report_export_guard.dart',
   // مش شاشة — إطارُ الشاشة (ترويسةٌ وأزرار) مشتركٌ بين الهويّتَين. ما بيبني
   // استعلاماً ولا بيقرا صفّاً، فما عندهش نطاقُ فروعٍ يحلّه.

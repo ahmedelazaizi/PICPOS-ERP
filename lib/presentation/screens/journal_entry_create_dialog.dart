@@ -65,7 +65,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
           return AlertDialog(
             title: Row(
               children: [
-                const Icon(PhosphorIconsBold.notebook, color: AppColors.primary, size: 20),
+                const Icon(PhosphorIconsBold.notebook, color: AppColors.primary, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('إنشاء قيد يدوي'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
               ],
@@ -128,11 +128,11 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                               decoration:  InputDecoration(
                                 labelText: tr('التاريخ'),
                                 border: const OutlineInputBorder(),
-                                prefixIcon: const Icon(PhosphorIconsBold.calendar, size: 16),
+                                prefixIcon: const Icon(PhosphorIconsBold.calendar, size: IconScale.small),
                               ),
                               child: Text(
                                 _dateFormat.format(entryDate),
-                                style: GoogleFonts.cairo(fontSize: 13),
+                                style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
                               ),
                             ),
                           ),
@@ -144,7 +144,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                     // Lines header with global cost center
                     Row(
                       children: [
-                        Text(tr('بنود القيد'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: 14)),
+                        Text(tr('بنود القيد'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: FontScale.body)),
                         const SizedBox(width: 12),
                         Expanded(
                           child: CostCenterPicker(
@@ -168,7 +168,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                             newLine.costCenterId = globalCostCenterId;
                             lines.add(newLine);
                           }),
-                          icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
                           label:  Text(tr('إضافة بند')),
                         ),
                       ],
@@ -200,13 +200,13 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                                   ),
                                   child: Text(
                                     tr('بند {p0}', {'p0': i + 1}),
-                                    style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                    style: GoogleFonts.cairo(fontSize: FontScale.micro, fontWeight: FontWeight.w700, color: AppColors.primary),
                                   ),
                                 ),
                                 const Spacer(),
                                 if (lines.length > 2)
                                   IconButton(
-                                    icon: const Icon(PhosphorIconsBold.trash, size: 14, color: AppColors.error),
+                                    icon: const Icon(PhosphorIconsBold.trash, size: IconScale.compact, color: AppColors.error),
                                     onPressed: () => setDialogState(() => lines.removeAt(i)),
                                     constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                                     padding: EdgeInsets.zero,
@@ -234,7 +234,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                     ),
-                                    style: GoogleFonts.cairo(fontSize: 11),
+                                    style: GoogleFonts.cairo(fontSize: FontScale.micro),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -260,13 +260,13 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                                     onChanged: (_) => setDialogState(() {}),
                                     decoration: InputDecoration(
                                       labelText: tr('مدين'),
-                                      labelStyle: GoogleFonts.cairo(fontSize: 11),
+                                      labelStyle: GoogleFonts.cairo(fontSize: FontScale.micro),
                                       hintText: '0.00',
                                       isDense: true,
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                     ),
-                                    style: monoTextStyle(fontSize: 11),
+                                    style: monoTextStyle(fontSize: FontScale.micro),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -277,13 +277,13 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                                     onChanged: (_) => setDialogState(() {}),
                                     decoration: InputDecoration(
                                       labelText: tr('دائن'),
-                                      labelStyle: GoogleFonts.cairo(fontSize: 11),
+                                      labelStyle: GoogleFonts.cairo(fontSize: FontScale.micro),
                                       hintText: '0.00',
                                       isDense: true,
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                     ),
-                                    style: monoTextStyle(fontSize: 11),
+                                    style: monoTextStyle(fontSize: FontScale.micro),
                                   ),
                                 ),
                               ],
@@ -312,24 +312,24 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                         children: [
                           Icon(
                             isBalanced ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warning,
-                            size: 18,
+                            size: IconScale.action,
                             color: isBalanced ? AppColors.success : AppColors.error,
                           ),
                           const SizedBox(width: 8),
                           Text(
                             tr('مجموع المدين: {p0}', {'p0': totalDebit.toStringAsFixed(2)}),
-                            style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600),
+                            style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(width: 16),
                           Text(
                             tr('مجموع الدائن: {p0}', {'p0': totalCredit.toStringAsFixed(2)}),
-                            style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600),
+                            style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           ),
                           const Spacer(),
                           Text(
                             isBalanced ? tr('متوازن ✓') : tr('غير متوازن!'),
                             style: GoogleFonts.cairo(
-                              fontSize: 12,
+                              fontSize: FontScale.caption,
                               fontWeight: FontWeight.w700,
                               color: isBalanced ? AppColors.success : AppColors.error,
                             ),
@@ -362,7 +362,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                           ),
                           content: Text(
                             tr('يوجد بيانات غير محفوظة في القيد. هل أنت متأكد من الإلغاء؟'),
-                            style: GoogleFonts.cairo(fontSize: 14, height: 1.5),
+                            style: GoogleFonts.cairo(fontSize: FontScale.body, height: 1.5),
                           ),
                           actions: [
                             TextButton(
@@ -394,7 +394,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                     : null,
                 icon: saving
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+                    : const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
                 label:  Text(tr('حفظ القيد')),
               ),
             ],
@@ -413,7 +413,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
         child: AlertDialog(
           title: Row(
             children: [
-              const Icon(PhosphorIconsBold.copy, color: AppColors.primary, size: 20),
+              const Icon(PhosphorIconsBold.copy, color: AppColors.primary, size: IconScale.medium),
               const SizedBox(width: 8),
               Text(tr('اختيار قالب قيد'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
             ],
@@ -439,7 +439,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                     return ListTile(
                       leading: const Icon(PhosphorIconsBold.notebook, color: AppColors.primary),
                       title: Text(t.name, style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
-                      subtitle: t.description?.isNotEmpty == true ? Text(t.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(fontSize: 12)) : null,
+                      subtitle: t.description?.isNotEmpty == true ? Text(t.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(fontSize: FontScale.caption)) : null,
                       onTap: () async {
                         Navigator.pop(ctx);
                         final lines = await repo.getTemplateLinesWithAccounts(t.id);

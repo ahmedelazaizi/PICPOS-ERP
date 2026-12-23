@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 
@@ -29,6 +30,8 @@ import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_toolbar.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+
+part 'categories_picpos_screen_sections.dart';
 
 /// شاشة التصنيفات بهوية PicPos. تُختار بالعلامة في app_main_screen
 /// (كتالوج الشاشات). تعيد استخدام نفس `categoriesControllerProvider`
@@ -140,7 +143,7 @@ class _CategoriesPicposScreenState
                             child: LinearProgressIndicator(),
                           ),
                           error: (e, _) => Text(tr('خطأ في تحميل الطابعات: {e}', {'e': e}),
-                            style: const TextStyle(color: AppColors.error, fontSize: 12)),
+                            style: const TextStyle(color: AppColors.error, fontSize: FontScale.caption)),
                         );
                       },
                     ),
@@ -151,7 +154,7 @@ class _CategoriesPicposScreenState
                       title:  Text(tr('ظهور في جميع الفروع'),
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle:  Text(tr('إذا تم التفعيل سيظهر التصنيف في كل الفروع والأسواق تلقائياً'),
-                        style: const TextStyle(fontSize: 12)),
+                        style: const TextStyle(fontSize: FontScale.caption)),
                       value: isGlobal,
                       onChanged: (v) => setDialogState(() => isGlobal = v),
                     ),
@@ -159,7 +162,7 @@ class _CategoriesPicposScreenState
                        Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
                         child: Text(tr('اختر الفروع التي يظهر فيها التصنيف:'),
-                          style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                          style: const TextStyle(fontSize: FontScale.bodySmall, color: Colors.grey)),
                       ),
                       Consumer(
                         builder: (context, ref, _) {
@@ -344,7 +347,7 @@ class _CategoriesPicposScreenState
                             child: LinearProgressIndicator(),
                           ),
                             error: (e, _) => Text(tr('خطأ في تحميل الطابعات: {e}', {'e': e}),
-                            style: const TextStyle(color: AppColors.error, fontSize: 12)),
+                            style: const TextStyle(color: AppColors.error, fontSize: FontScale.caption)),
                         );
                       },
                     ),
@@ -355,7 +358,7 @@ class _CategoriesPicposScreenState
                       title:  Text(tr('ظهور في جميع الفروع'),
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle:  Text(tr('إذا تم التفعيل سيظهر التصنيف في كل الفروع والأسواق تلقائياً'),
-                        style: const TextStyle(fontSize: 12)),
+                        style: const TextStyle(fontSize: FontScale.caption)),
                       value: isGlobal,
                       onChanged: (v) => setDialogState(() => isGlobal = v),
                     ),
@@ -363,7 +366,7 @@ class _CategoriesPicposScreenState
                        Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
                         child: Text(tr('اختر الفروع التي يظهر فيها التصنيف:'),
-                          style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                          style: const TextStyle(fontSize: FontScale.bodySmall, color: Colors.grey)),
                       ),
                       Consumer(
                         builder: (context, ref, _) {
@@ -498,34 +501,6 @@ class _CategoriesPicposScreenState
     }
   }
 
-  /// Reusable banner displayed at the top of both delete dialogs when the
-  /// category has invoiced items on the operator's current branch.
-  Widget? _branchInvoicedBanner(int branchInvoicedCount) {
-    if (branchInvoicedCount <= 0) return null;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.12),
-        border: Border.all(color: AppColors.warning),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          const Icon(PhosphorIconsBold.warningCircle,
-              color: AppColors.warning),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              tr('هذا التصنيف به أصناف عليها {branchInvoicedCount} حركة فاتورة على فرعك الحالي.\nالحذف ينتشر لكل الفروع — تأكد قبل المتابعة.', {'branchInvoicedCount': branchInvoicedCount}),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showEmptyCategoryDeleteDialog(
       BuildContext context, Category category,
       [int branchInvoicedCount = 0]) {
@@ -639,13 +614,13 @@ class _CategoriesPicposScreenState
                     child: Row(
                       children: [
                         const Icon(PhosphorIconsBold.warning,
-                            color: AppColors.warning, size: 18),
+                            color: AppColors.warning, size: IconScale.action),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             tr('هذا التصنيف يحتوي على {activeCount} منتج نشط.', {'activeCount': activeCount}),
                             style: const TextStyle(
-                                fontSize: 13, color: AppColors.warning),
+                                fontSize: FontScale.bodySmall, color: AppColors.warning),
                           ),
                         ),
                       ],
@@ -653,7 +628,7 @@ class _CategoriesPicposScreenState
                   ),
                   const SizedBox(height: 16),
                    Text(tr('انقل المنتجات إلى:'),
-                      style: const TextStyle(fontSize: 13)),
+                      style: const TextStyle(fontSize: FontScale.bodySmall)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<int?>(
                     initialValue: selectedDestId,
@@ -684,7 +659,7 @@ class _CategoriesPicposScreenState
                   Text(
                     tr('بعد النقل سيتم حذف تصنيف "{p0}" (يمكن استرجاعه من سجل النشاطات).', {'p0': deleting.name}),
                     style: TextStyle(
-                        fontSize: 12, color: context.picposSecondary),
+                        fontSize: FontScale.caption, color: context.picposSecondary),
                   ),
                 ],
               ),
@@ -695,7 +670,7 @@ class _CategoriesPicposScreenState
                 child:  Text(tr('إلغاء')),
               ),
               ElevatedButton.icon(
-                icon: const Icon(PhosphorIconsBold.arrowRight, size: 16),
+                icon: const Icon(PhosphorIconsBold.arrowRight, size: IconScale.small),
                 style:
                     ElevatedButton.styleFrom(backgroundColor: AppColors.error),
                 onPressed: isDeleting
@@ -813,7 +788,7 @@ class _CategoriesPicposScreenState
                   ? const Icon(
                       PhosphorIconsBold.check,
                       color: Colors.white,
-                      size: 16,
+                      size: IconScale.small,
                     )
                   : null,
             ),
@@ -835,7 +810,7 @@ class _CategoriesPicposScreenState
         if (_isReorderMode) ...[
           FilledButton.icon(
             onPressed: _saveReorder,
-            icon: const Icon(PhosphorIconsBold.floppyDisk, size: 18),
+            icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.action),
             label:  Text(tr('حفظ الترتيب')),
             style: FilledButton.styleFrom(backgroundColor: AppColors.success),
           ),
@@ -844,7 +819,7 @@ class _CategoriesPicposScreenState
               _isReorderMode = false;
               _reorderableCategories = null;
             }),
-            icon: const Icon(PhosphorIconsBold.x, size: 18),
+            icon: const Icon(PhosphorIconsBold.x, size: IconScale.action),
             label:  Text(tr('إلغاء')),
           ),
         ] else ...[
@@ -861,7 +836,7 @@ class _CategoriesPicposScreenState
                 _reorderableCategories = List.from(cats);
               });
             },
-            icon: const Icon(PhosphorIconsBold.arrowsDownUp, size: 18),
+            icon: const Icon(PhosphorIconsBold.arrowsDownUp, size: IconScale.action),
             label:  Text(tr('ترتيب')),
           ),
           ElevatedButton.icon(
@@ -1031,7 +1006,7 @@ class _CategoriesPicposScreenState
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: FontScale.body,
                   ),
                 ),
               ),
@@ -1041,7 +1016,7 @@ class _CategoriesPicposScreenState
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: color,
-                  fontSize: 14,
+                  fontSize: FontScale.body,
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -1055,7 +1030,7 @@ class _CategoriesPicposScreenState
                     onPressed: index > 0
                         ? () => _swapCategories(index, index - 1)
                         : null,
-                    icon: const Icon(PhosphorIconsBold.arrowUp, size: 20),
+                    icon: const Icon(PhosphorIconsBold.arrowUp, size: IconScale.medium),
                     tooltip: tr('تحريك لأعلى'),
                     style: IconButton.styleFrom(
                       backgroundColor: index > 0
@@ -1068,7 +1043,7 @@ class _CategoriesPicposScreenState
                     onPressed: index < cats.length - 1
                         ? () => _swapCategories(index, index + 1)
                         : null,
-                    icon: const Icon(PhosphorIconsBold.arrowDown, size: 20),
+                    icon: const Icon(PhosphorIconsBold.arrowDown, size: IconScale.medium),
                     tooltip: tr('تحريك لأسفل'),
                     style: IconButton.styleFrom(
                       backgroundColor: index < cats.length - 1

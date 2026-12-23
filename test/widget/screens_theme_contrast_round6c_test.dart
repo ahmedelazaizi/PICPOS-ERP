@@ -15,11 +15,13 @@ import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 const _p = 'lib/presentation/';
 const _files = <String>[
   '${_p}e_invoicing_picpos/screens/e_invoicing_picpos_screen.dart',
+  '${_p}e_invoicing_picpos/screens/e_invoicing_picpos_screen_widgets.dart',
   '${_p}purchases_picpos/screens/purchases_invoices_table.dart',
   '${_p}invoice_form_picpos/picpos_invoice_money.dart',
   '${_p}treasury_picpos/widgets/treasury_movements_list_picpos.dart',
   '${_p}widgets/category_card.dart',
   '${_p}landed_cost_picpos/screens/landed_cost_picpos_screen.dart',
+  '${_p}landed_cost_picpos/screens/landed_cost_picpos_screen_widgets.dart',
   '${_p}sales_invoices_picpos/screens/sales_invoices_table.dart',
   '${_p}widgets/invoice_currency_selector.dart',
   '${_p}widgets/common/app_kpi_card.dart',

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -18,6 +19,8 @@ import '../../../domain/models/quick_sale_shift_variance.dart';
 import 'picpos_close_variance_gate.dart';
 import 'shift_closing_summary_label.dart';
 import 'picpos_cash_not_delivered_notice.dart';
+
+part 'picpos_cashier_closing_dialog_sections.dart';
 
 // منطق منسوخ حرفياً من lib/presentation/pos/widgets/pos_cashier_closing_dialog.dart
 // (الأصل، ١٠٦٦ سطر — حوار مطابقة/إغلاق وردية الكاشير: مطابقة نقد/بنك/كليك/آجل،
@@ -108,7 +111,7 @@ class _PicposCashierClosingDialogState
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               tr('توجد أكثر من وردية مفتوحة — اختر الوردية المراد مطابقتها وإغلاقها'),
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
           ),
@@ -180,7 +183,7 @@ class _PicposCashierClosingDialogState
                 child: const Icon(
                   PhosphorIconsBold.signOut,
                   color: AppColors.error,
-                  size: 20,
+                  size: IconScale.medium,
                 ),
               ),
               const SizedBox(width: 12),
@@ -195,7 +198,7 @@ class _PicposCashierClosingDialogState
               const Spacer(),
               Text(
                 '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}',
-                style: TextStyle(fontSize: 12, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
               ),
             ],
           ),
@@ -222,14 +225,14 @@ class _PicposCashierClosingDialogState
                           children: [
                             const Icon(
                               PhosphorIconsBold.warningCircle,
-                              size: 48,
+                              size: IconScale.illustration,
                               color: AppColors.warning,
                             ),
                             const SizedBox(height: 12),
                             Text(
                               tr('لا توجد وردية مفتوحة لإغلاقها'),
                               style: const TextStyle(
-                                fontSize: 16,
+                                fontSize: FontScale.title,
                                 fontWeight: FontWeight.bold,
                               ),
                               textAlign: TextAlign.center,
@@ -310,22 +313,15 @@ class _PicposCashierClosingDialogState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 13)),
+          Text(label, style: const TextStyle(fontSize: FontScale.bodySmall)),
           Text(
             value,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.bold, color: color),
           ),
         ],
       ),
     );
   }
-
-  // ═══════════════════════════════════════════════════════════════════
-  // RECONCILIATION TABLE (per-channel)
-  // ═══════════════════════════════════════════════════════════════════
-
-  String _fmt(double v) =>
-      '${v.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}';
 
   /// Cell helper for the reconciliation table. Renders a right-aligned
   /// number with an optional colour tint and a leading sign. Shows `—`
@@ -335,7 +331,7 @@ class _PicposCashierClosingDialogState
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Text('—', textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: context.picposMuted)),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
       );
     }
     return Padding(
@@ -344,7 +340,7 @@ class _PicposCashierClosingDialogState
         '$prefix${_fmt(value)}',
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: FontScale.caption,
           color: color,
           fontWeight: emphasis ? FontWeight.bold : FontWeight.w500,
         ),
@@ -361,7 +357,7 @@ class _PicposCashierClosingDialogState
 
   TableRow _headerRow() {
     final headerStyle = TextStyle(
-      fontSize: 11,
+      fontSize: FontScale.micro,
       fontWeight: FontWeight.bold,
       color: context.picposMuted,
     );
@@ -403,7 +399,7 @@ class _PicposCashierClosingDialogState
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Text('---',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: context.picposMuted)),
+                style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
           )
         : _cell(val, color: color, emphasis: emphasis, prefix: prefix);
     return TableRow(
@@ -455,18 +451,18 @@ class _PicposCashierClosingDialogState
             Row(
               children: [
                 const Icon(PhosphorIconsBold.userCircle,
-                    color: AppColors.primary, size: 20),
+                    color: AppColors.primary, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     tr('ملخص وردية {cashierName}', {'cashierName': cashierName}),
                     style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold),
+                        fontSize: FontScale.body, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(shiftTimeText,
                     style: TextStyle(
-                        fontSize: 11, color: context.picposMuted)),
+                        fontSize: FontScale.micro, color: context.picposMuted)),
               ],
             ),
             const Divider(height: 20),
@@ -628,7 +624,7 @@ class _PicposCashierClosingDialogState
                       const EdgeInsetsDirectional.only(start: 12, bottom: 8),
                   title: Text(
                     tr('تفصيل المصروفات ({p0})', {'p0': a.expensesList.length}),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                   ),
                   children: a.expensesList.map((e) {
                     return Padding(
@@ -641,7 +637,7 @@ class _PicposCashierClosingDialogState
                           Expanded(
                             child: Text(e.description,
                                 style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: FontScale.micro,
                                     color: context.picposMuted),
                                 overflow: TextOverflow.ellipsis),
                           ),
@@ -662,14 +658,14 @@ class _PicposCashierClosingDialogState
                                       ? tr('كليك')
                                       : tr('نقد')),
                               style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   color: context.picposMuted),
                             ),
                           ),
                           Text(
                             _fmt(e.amount),
                             style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 color: AppColors.error,
                                 fontWeight: FontWeight.w500),
                           ),
@@ -731,13 +727,13 @@ class _PicposCashierClosingDialogState
                 child:  Row(
                   children: [
                     const Icon(PhosphorIconsBold.info,
-                        size: 14, color: AppColors.info),
+                        size: IconScale.compact, color: AppColors.info),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         tr('عمود "آجل" عرض فقط — لا يُطلب جرد فعلى له (تحرك على ذمم العملاء بدون حركة نقدية).'),
                         style: TextStyle(
-                            fontSize: 11, color: context.picposMuted),
+                            fontSize: FontScale.micro, color: context.picposMuted),
                       ),
                     ),
                   ],
@@ -771,11 +767,11 @@ class _PicposCashierClosingDialogState
           const SizedBox(width: 3),
           Text('$label:',
               style: TextStyle(
-                  fontSize: 11, color: context.picposMuted)),
+                  fontSize: FontScale.micro, color: context.picposMuted)),
           const SizedBox(width: 2),
           Text(value,
               style: const TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.bold)),
+                  fontSize: FontScale.micro, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -844,7 +840,7 @@ class _PicposCashierClosingDialogState
           children: [
              Row(
               children: [
-                const Icon(PhosphorIconsBold.scales, color: AppColors.primary, size: 20),
+                const Icon(PhosphorIconsBold.scales, color: AppColors.primary, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('المطابقة - أدخل المبالغ الفعلية'), style: const TextStyle(fontWeight: FontWeight.bold)),
               ],
@@ -887,7 +883,7 @@ class _PicposCashierClosingDialogState
   Widget _buildReconciliationRow(String label, TextEditingController controller, double variance, IconData icon, Color color, bool isRevealed) {
     return Row(
       children: [
-        Icon(icon, color: color, size: 18),
+        Icon(icon, color: color, size: IconScale.action),
         const SizedBox(width: 8),
         Expanded(flex: 2, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w500))),
         Expanded(
@@ -923,7 +919,7 @@ class _PicposCashierClosingDialogState
             width: 80,
             child: Column(
               children: [
-                 Text(tr('الفرق'), style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                 Text(tr('الفرق'), style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
                 Text(
                   '${variance > 0 ? '+' : ''}${variance.toStringAsFixed(AppConstants.decimalPlaces)}',
                   style: TextStyle(
@@ -960,7 +956,7 @@ class _PicposCashierClosingDialogState
             totalVar.abs() < 0.001
                 ? tr('المطابقة تمام ✓')
                 : (totalVar < 0 ? tr('عجز: {p0} {p1}', {'p0': totalVar.abs().toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}) : tr('فائض: +{p0} {p1}', {'p0': totalVar.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol})),
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title, color: color),
           ),
         ],
       ),
@@ -971,7 +967,7 @@ class _PicposCashierClosingDialogState
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-         Text(tr('اختر طريقة إغلاق الوردية'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+         Text(tr('اختر طريقة إغلاق الوردية'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body)),
         const SizedBox(height: 12),
         // ── طريقتان لا ثلاث (طلبُ المالك 2026-08-14) ─────────────────────
         //
@@ -990,7 +986,7 @@ class _PicposCashierClosingDialogState
                 label:  Text(tr('إغلاق سريع')),
                 selected: _selectedMethod == 'quick',
                 selectedColor: AppColors.warning.withValues(alpha: 0.2),
-                avatar: _selectedMethod == 'quick' ? const Icon(PhosphorIconsBold.lightning, size: 16) : null,
+                avatar: _selectedMethod == 'quick' ? const Icon(PhosphorIconsBold.lightning, size: IconScale.small) : null,
                 onSelected: (_) {
                   setState(() => _selectedMethod = 'quick');
                   ref.read(posClosingControllerProvider.notifier).setClosingMethod('quick');
@@ -1001,7 +997,7 @@ class _PicposCashierClosingDialogState
               selected: _selectedMethod == 'card_or_password',
               selectedColor: AppColors.primary.withValues(alpha: 0.2),
               avatar: _selectedMethod == 'card_or_password'
-                  ? const Icon(PhosphorIconsBold.lockKey, size: 16)
+                  ? const Icon(PhosphorIconsBold.lockKey, size: IconScale.small)
                   : null,
               onSelected: (_) {
                 setState(() => _selectedMethod = 'card_or_password');
@@ -1040,7 +1036,7 @@ class _PicposCashierClosingDialogState
                    Row(
                     children: [
                       const Icon(PhosphorIconsBold.lockKey,
-                          color: AppColors.primary, size: 20),
+                          color: AppColors.primary, size: IconScale.medium),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -1070,7 +1066,7 @@ class _PicposCashierClosingDialogState
                    Text(
                     tr('يُقبل من يملك صلاحية إغلاق الوردية.'),
                     style: TextStyle(
-                        fontSize: 11, color: context.picposSecondary),
+                        fontSize: FontScale.micro, color: context.picposSecondary),
                   ),
                 ],
               ),
@@ -1091,12 +1087,12 @@ class _PicposCashierClosingDialogState
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Icon(PhosphorIconsBold.lightning, color: AppColors.warning, size: 20),
+                  const Icon(PhosphorIconsBold.lightning, color: AppColors.warning, size: IconScale.medium),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       tr('سيتم إغلاق الوردية بدون جرد. يمكن للمدير مراجعة الفروقات لاحقاً.'),
-                      style: const TextStyle(color: AppColors.warning, fontSize: 12),
+                      style: const TextStyle(color: AppColors.warning, fontSize: FontScale.caption),
                     ),
                   ),
                 ],

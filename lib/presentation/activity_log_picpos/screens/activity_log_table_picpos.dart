@@ -97,7 +97,7 @@ class PicPosActivityTableRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w600,
                     color: theme.textTheme.bodyMedium?.color,
                   ),
@@ -121,7 +121,7 @@ class PicPosActivityTableRow extends StatelessWidget {
                     Text(
                       row.timeLabel,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w700,
                         color: muted,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -130,7 +130,7 @@ class PicPosActivityTableRow extends StatelessWidget {
                     Text(
                       row.dateLabel,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: muted,
                         fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -168,7 +168,7 @@ class PicPosActivityTableRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: FontScale.compat125,
               fontWeight: FontWeight.w800,
               color: topColor,
             ),
@@ -179,7 +179,7 @@ class PicPosActivityTableRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.w600,
                 color: bottomColor ?? muted,
                 fontFeatures: bottomTabular
@@ -208,7 +208,7 @@ class PicPosActivityTableHeader extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: FontScale.micro,
               fontWeight: FontWeight.w800,
               color: muted,
             ),
@@ -238,7 +238,7 @@ class PicPosActivityTableHeader extends StatelessWidget {
             child: Text(
               tr('الوقت'),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.w800,
                 color: muted,
               ),

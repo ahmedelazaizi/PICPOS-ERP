@@ -38,6 +38,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../widgets/masked_financial_figure.dart';
 import '../../../core/navigation/screen_id.dart';
@@ -58,6 +59,8 @@ import '../../picpos_shell/picpos_stat_tile.dart';
 import '../../picpos_shell/picpos_totals_bar.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/permission_guard.dart';
+
+part 'fixed_assets_picpos_screen_widgets.dart';
 
 final _money = NumberFormat('#,##0.00', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
@@ -159,14 +162,6 @@ double _depreciableAmount(FixedAssetData a) => a.purchasePrice - a.salvageValue;
 /// القيمةُ الدفتريّة = التكلفة ناقص مجمع الإهلاك.
 double _bookValue(FixedAssetData a) =>
     a.purchasePrice - a.accumulatedDepreciation;
-
-/// نسبةُ ما أُهلك من المبلغ القابل للإهلاك — من صفرٍ إلى واحد.
-double _deprRatio(FixedAssetData a) {
-  final base = _depreciableAmount(a);
-  if (base <= 0) return 1;
-  final r = a.accumulatedDepreciation / base;
-  return r.clamp(0.0, 1.0);
-}
 
 bool _isActive(FixedAssetData a) => a.status == 'active';
 
@@ -325,11 +320,11 @@ class _FixedAssetsPicposScreenState
         decoration: InputDecoration(
           isDense: true,
           hintText: tr('ابحث بكود الأصل أو اسمه...'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           suffixIcon: _query.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 14),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _query = '');
@@ -813,11 +808,11 @@ class _FixedAssetsPicposScreenState
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(PhosphorIconsBold.calendarBlank,
-              size: 14, color: context.picposMuted),
+              size: IconScale.compact, color: context.picposMuted),
           const SizedBox(width: 6),
           Text(_dateFmt.format(_asOf),
               style: TextStyle(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: FontWeight.w700,
                   color: context.picposText)),
         ],
@@ -856,14 +851,14 @@ class _FixedAssetsPicposScreenState
           value: value,
           isDense: true,
           hint: Text(allLabel,
-              style: TextStyle(fontSize: 12, color: context.picposText)),
+              style: TextStyle(fontSize: FontScale.caption, color: context.picposText)),
           items: [
             DropdownMenuItem<T?>(value: null, child: Text(allLabel)),
             for (final i in items)
               DropdownMenuItem<T?>(value: i.value, child: Text(i.label)),
           ],
           onChanged: onChanged,
-          style: TextStyle(fontSize: 12, color: context.picposText),
+          style: TextStyle(fontSize: FontScale.caption, color: context.picposText),
         ),
       ),
     );
@@ -896,7 +891,7 @@ class _FixedAssetsPicposScreenState
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text(label,
-              style: TextStyle(fontSize: 11, color: context.picposMuted)),
+              style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
         ),
         if (onTap == null)
           body
@@ -919,7 +914,7 @@ class _FixedAssetsPicposScreenState
   ) {
     return Row(
       children: [
-        Text(tr('عرض'), style: TextStyle(fontSize: 12, color: context.picposMuted)),
+        Text(tr('عرض'), style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
         const SizedBox(width: 8),
         DropdownButton<int>(
           value: _perPage,
@@ -935,28 +930,28 @@ class _FixedAssetsPicposScreenState
         ),
         const SizedBox(width: 8),
         Text(tr('لكل صفحة'),
-            style: TextStyle(fontSize: 12, color: context.picposMuted)),
+            style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
         const Spacer(),
         Text(
           total == 0
               ? tr('لا نتائج')
               : 'عرض ${_ar(from + 1)} إلى ${_ar(from + count)} '
                   'من ${_ar(total)} نتيجة',
-          style: TextStyle(fontSize: 12, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
         ),
         const SizedBox(width: 12),
         IconButton(
           tooltip: tr('السابق'),
           onPressed: page > 0 ? () => setState(() => _page = page - 1) : null,
-          icon: const Icon(Icons.chevron_right, size: 18),
+          icon: const Icon(Icons.chevron_right, size: IconScale.action),
         ),
         Text('${_ar(page + 1)} / ${_ar(pages)}',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+            style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w800)),
         IconButton(
           tooltip: tr('التالي'),
           onPressed:
               page < pages - 1 ? () => setState(() => _page = page + 1) : null,
-          icon: const Icon(Icons.chevron_left, size: 18),
+          icon: const Icon(Icons.chevron_left, size: IconScale.action),
         ),
       ],
     );

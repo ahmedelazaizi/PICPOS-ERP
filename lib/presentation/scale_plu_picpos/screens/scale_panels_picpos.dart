@@ -57,7 +57,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
               hintText: tr('بحث عن صنف...'),
               prefixIcon: const Icon(
                 PhosphorIconsBold.magnifyingGlass,
-                size: 18,
+                size: IconScale.action,
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -79,7 +79,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
               builder: (_) => const PluManagerScreen(),
             ),
           ),
-          icon: const Icon(PhosphorIconsBold.barcode, size: 18),
+          icon: const Icon(PhosphorIconsBold.barcode, size: IconScale.action),
           label:  Text(tr('مدير PLU')),
           style: OutlinedButton.styleFrom(
             foregroundColor: const Color(0xFF6C63FF),
@@ -91,7 +91,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
         // Preview data button
         OutlinedButton.icon(
           onPressed: () => _showDataPreview(),
-          icon: const Icon(PhosphorIconsBold.table, size: 18),
+          icon: const Icon(PhosphorIconsBold.table, size: IconScale.action),
           label:  Text(tr('معاينة البيانات')),
           style: OutlinedButton.styleFrom(
             foregroundColor: Colors.deepPurple,
@@ -112,7 +112,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                     color: Colors.white,
                   ),
                 )
-              : const Icon(PhosphorIconsBold.upload, size: 18),
+              : const Icon(PhosphorIconsBold.upload, size: IconScale.action),
           label:  Text(tr('ترحيل للميزان')),
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.success,
@@ -123,7 +123,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
         // Verify button
         OutlinedButton.icon(
           onPressed: verifyConnection,
-          icon: const Icon(PhosphorIconsBold.plugsConnected, size: 18),
+          icon: const Icon(PhosphorIconsBold.plugsConnected, size: IconScale.action),
           label:  Text(tr('تحقق')),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -133,7 +133,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
         // Select all
         OutlinedButton.icon(
           onPressed: selectAllVisible,
-          icon: const Icon(PhosphorIconsBold.checkSquare, size: 18),
+          icon: const Icon(PhosphorIconsBold.checkSquare, size: IconScale.action),
           label:  Text(tr('تحديد الكل')),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -165,13 +165,13 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
               children: [
                 const Icon(
                   PhosphorIconsBold.funnel,
-                  size: 18,
+                  size: IconScale.action,
                   color: AppColors.primary,
                 ),
                 const SizedBox(width: 8),
                  Text(
                   tr('التصنيفات'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body),
                 ),
                 const Spacer(),
                 TextButton(
@@ -192,7 +192,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                   ),
                   child: Text(
                     selectedCategoryIds.isEmpty ? tr('الكل') : tr('مسح'),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                   ),
                 ),
               ],
@@ -217,7 +217,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                         }
                       });
                     },
-                    title: Text(cat.name, style: const TextStyle(fontSize: 13)),
+                    title: Text(cat.name, style: const TextStyle(fontSize: FontScale.bodySmall)),
                     dense: true,
                     controlAffinity: ListTileControlAffinity.leading,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -255,13 +255,13 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
               children: [
                 const Icon(
                   PhosphorIconsBold.listBullets,
-                  size: 18,
+                  size: IconScale.action,
                   color: AppColors.info,
                 ),
                 const SizedBox(width: 8),
                  Text(
                   tr('أصناف الميزان'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body),
                 ),
                 const Spacer(),
                 productsAsync.when(
@@ -270,7 +270,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                     return Text(
                       tr('{p0} / {p1} صنف', {'p0': selectedProductIds.length, 'p1': filtered.length}),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                         color: context.picposMuted,
                       ),
                     );
@@ -292,7 +292,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                       children: [
                         Icon(
                           PhosphorIconsBold.scales,
-                          size: 48,
+                          size: IconScale.illustration,
                           color: context.picposMuted.withValues(alpha: 0.3),
                         ),
                         const SizedBox(height: 8),
@@ -305,7 +305,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                           tr('حدد تصنيفات أو اختر أصناف ميزان'),
                           style: TextStyle(
                             color: context.picposMuted,
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                           ),
                         ),
                       ],
@@ -317,12 +317,12 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                   child: DataTable(
                     columnSpacing: 16,
                     columns:  [
-                      DataColumn(label: Text(tr('ترحيل'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                      const DataColumn(label: Text('PLU', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                      DataColumn(label: Text(tr('اسم المادة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                      DataColumn(label: Text(tr('سعر البيع'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                      DataColumn(label: Text(tr('النوع'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                      DataColumn(label: Text(tr('التصنيف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                      DataColumn(label: Text(tr('ترحيل'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                      const DataColumn(label: Text('PLU', style: TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                      DataColumn(label: Text(tr('اسم المادة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                      DataColumn(label: Text(tr('سعر البيع'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                      DataColumn(label: Text(tr('النوع'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                      DataColumn(label: Text(tr('التصنيف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
                     ],
                     rows: filtered.map((p) {
                       final isSelected = selectedProductIds.contains(p.id);
@@ -353,7 +353,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                           DataCell(
                             Text(
                               '${p.scalePluNumber ?? p.id}',
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall),
                             ),
                           ),
                           DataCell(
@@ -361,11 +361,11 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                               width: 200,
                               child: Text(
                                 p.name, overflow: TextOverflow.ellipsis, maxLines: 1,
-                                style: const TextStyle(fontSize: 13),
+                                style: const TextStyle(fontSize: FontScale.bodySmall),
                               ),
                             ),
                           ),
-                          DataCell(Text(p.salePrice.toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: 13))),
+                          DataCell(Text(p.salePrice.toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: FontScale.bodySmall))),
                           DataCell(_buildScaleTypeBadge(p.scaleType ?? '')),
                           DataCell(
                             FutureBuilder<Category?>(
@@ -374,7 +374,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                                   : Future.value(null),
                               builder: (_, snap) => Text(
                                 snap.data?.name ?? '—',
-                                style: TextStyle(fontSize: 12, color: context.picposMuted),
+                                style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                               ),
                             ),
                           ),
@@ -389,27 +389,6 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildScaleTypeBadge(String scaleType) {
-    final (label, color) = switch (scaleType) {
-      'weight' => (tr('ميزان'), AppColors.success),
-      'weightByPiece' => (tr('حبة'), AppColors.info),
-      'display' => (tr('عرض'), AppColors.warning),
-      _ => (tr('عدد'), context.picposMuted),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
       ),
     );
   }
@@ -518,7 +497,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                         ),
                         child: SelectableText(
                           csvContent,
-                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 11),
+                          style: const TextStyle(fontFamily: 'Consolas', fontSize: FontScale.micro),
                         ),
                       ),
                     ],
@@ -571,14 +550,14 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
             ),
             child: Row(
               children: [
-                const Icon(PhosphorIconsBold.devices, size: 18, color: AppColors.warning),
+                const Icon(PhosphorIconsBold.devices, size: IconScale.action, color: AppColors.warning),
                 const SizedBox(width: 8),
-                 Text(tr('الموازين المتصلة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                 Text(tr('الموازين المتصلة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body)),
                 const Spacer(),
                 FilledButton.tonalIcon(
                   onPressed: addScale,
-                  icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                  label:  Text(tr('إضافة ميزان'), style: const TextStyle(fontSize: 12)),
+                  icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
+                  label:  Text(tr('إضافة ميزان'), style: const TextStyle(fontSize: FontScale.caption)),
                   style: FilledButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                     foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
@@ -602,15 +581,15 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                     child: DataTable(
                       columnSpacing: 20,
                       columns:  [
-                        const DataColumn(label: Text('', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        DataColumn(label: Text(tr('الميزان'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        DataColumn(label: Text(tr('مفعّل'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        const DataColumn(label: Text('IP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        DataColumn(label: Text(tr('المنفذ'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        DataColumn(label: Text(tr('العلامة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        DataColumn(label: Text(tr('الاتصال'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        DataColumn(label: Text(tr('سعة PLU'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        DataColumn(label: Text(tr('إجراءات'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        const DataColumn(label: Text('', style: TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        DataColumn(label: Text(tr('الميزان'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        DataColumn(label: Text(tr('مفعّل'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        const DataColumn(label: Text('IP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        DataColumn(label: Text(tr('المنفذ'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        DataColumn(label: Text(tr('العلامة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        DataColumn(label: Text(tr('الاتصال'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        DataColumn(label: Text(tr('سعة PLU'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        DataColumn(label: Text(tr('إجراءات'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
                       ],
                       rows: scales.asMap().entries.map((entry) {
                         final i = entry.key;
@@ -633,7 +612,7 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                                 activeColor: AppColors.primary,
                               ),
                             ),
-                            DataCell(Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+                            DataCell(Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall))),
                             DataCell(
                               Switch(
                                 value: s.isActive,
@@ -644,25 +623,25 @@ mixin _ScalePanelsPicposMixin on ConsumerState<ScalePluPicposScreen> {
                                 activeThumbColor: AppColors.success,
                               ),
                             ),
-                            DataCell(Text(s.ipAddress ?? '-', style: const TextStyle(fontSize: 13))),
-                            DataCell(Text('${s.port}', style: const TextStyle(fontSize: 13))),
-                            DataCell(Text(s.brand.toUpperCase(), style: const TextStyle(fontSize: 12))),
+                            DataCell(Text(s.ipAddress ?? '-', style: const TextStyle(fontSize: FontScale.bodySmall))),
+                            DataCell(Text('${s.port}', style: const TextStyle(fontSize: FontScale.bodySmall))),
+                            DataCell(Text(s.brand.toUpperCase(), style: const TextStyle(fontSize: FontScale.caption))),
                             DataCell(Text(
                               const {'tcp': 'TCP/IP', 'serial': 'Serial', 'ftp': 'FTP', 'file': 'CSV'}[s.connectionType] ?? s.connectionType,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                             )),
-                            DataCell(Text('${s.maxPlu}', style: const TextStyle(fontSize: 13))),
+                            DataCell(Text('${s.maxPlu}', style: const TextStyle(fontSize: FontScale.bodySmall))),
                             DataCell(
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
+                                    icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.small),
                                     color: AppColors.warning, tooltip: tr('تعديل'),
                                     onPressed: () => editScale(i),
                                   ),
                                   IconButton(
-                                    icon: const Icon(PhosphorIconsBold.trash, size: 16),
+                                    icon: const Icon(PhosphorIconsBold.trash, size: IconScale.small),
                                     color: AppColors.error, tooltip: tr('حذف'),
                                     onPressed: () => deleteScale(i),
                                   ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
@@ -16,6 +17,8 @@ import '../../../core/utils/uuid_v7.dart';
 
 import 'package:picpos_erp/l10n/app_localizations.dart';
 import '../../../../../../core/constants/app_constants.dart';
+
+part 'payment_voucher_dialog_sections.dart';
 
 class PaymentVoucherDialog extends ConsumerStatefulWidget {
   final Party? initialParty;
@@ -268,7 +271,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                 // Payment Method selection
                  Text(
                   tr('طريقة الدفع'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -318,7 +321,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                             initialValue: null,
                             decoration:  InputDecoration(
                               labelText: tr('اختر من الشيكات المحفوظة'),
-                              prefixIcon: const Icon(PhosphorIconsLight.listChecks, size: 20),
+                              prefixIcon: const Icon(PhosphorIconsLight.listChecks, size: IconScale.medium),
                             ),
                             items: _availableCheques
                                 .where((p) => !checkNumbers.contains(p.paperNumber))
@@ -373,9 +376,9 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                                 controller: paperNumberController,
                                 decoration: InputDecoration(
                                   labelText: tr('رقم الشيك'),
-                                  prefixIcon: const Icon(PhosphorIconsLight.hash, size: 20),
+                                  prefixIcon: const Icon(PhosphorIconsLight.hash, size: IconScale.medium),
                                   suffixIcon: IconButton(
-                                    icon: const Icon(PhosphorIconsBold.plus, size: 18, color: AppColors.success),
+                                    icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action, color: AppColors.success),
                                     onPressed: () {
                                       final num = paperNumberController.text.trim();
                                       if (num.isNotEmpty && !checkNumbers.contains(num)) {
@@ -407,8 +410,8 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                             spacing: 6,
                             runSpacing: 4,
                             children: checkNumbers.map((num) => Chip(
-                              label: Text(num, style: const TextStyle(fontSize: 12)),
-                              deleteIcon: const Icon(PhosphorIconsBold.x, size: 14),
+                              label: Text(num, style: const TextStyle(fontSize: FontScale.caption)),
+                              deleteIcon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                               onDeleted: () => setState(() {
                                 checkNumbers.remove(num);
                                 // Feature 053: recompute the auto-filled
@@ -439,7 +442,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                           controller: paperBankController,
                           decoration:  InputDecoration(
                             labelText: tr('البنك المسحوب عليه'),
-                            prefixIcon: const Icon(PhosphorIconsLight.bank, size: 20),
+                            prefixIcon: const Icon(PhosphorIconsLight.bank, size: IconScale.medium),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -456,7 +459,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                           child: InputDecorator(
                             decoration:  InputDecoration(
                                 labelText: tr('تاريخ الاستحقاق'),
-                                prefixIcon: const Icon(PhosphorIconsLight.calendar, size: 20)),
+                                prefixIcon: const Icon(PhosphorIconsLight.calendar, size: IconScale.medium)),
                             child: Text(
                               paperDueDate == null
                                   ? tr('اختر التاريخ')
@@ -513,7 +516,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                                 ),
                                 trailing: Text(
                                   p.phone ?? '',
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(fontSize: FontScale.caption),
                                 ),
                                 onTap: () {
                                   setState(() {
@@ -606,7 +609,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                     controller: discountController,
                     decoration:  InputDecoration(
                       labelText: tr('خصم معجل دفع (Discount Received)'),
-                      prefixIcon: const Icon(PhosphorIconsLight.tag, size: 20),
+                      prefixIcon: const Icon(PhosphorIconsLight.tag, size: IconScale.medium),
                       hintText: '0.00',
                     ),
                     keyboardType: TextInputType.number,
@@ -651,7 +654,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                                     s.safeType == 'cash'
                                         ? PhosphorIconsBold.money
                                         : PhosphorIconsBold.bank,
-                                    size: 18,
+                                    size: IconScale.action,
                                   ),
                                   const SizedBox(width: 8),
                                   Text(trData(s.name)),
@@ -684,7 +687,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                             labelText: tr('مركز التكلفة *'),
                             helperText: tr('مطلوب'),
                             prefixIcon:
-                                const Icon(PhosphorIconsLight.target, size: 20),
+                                const Icon(PhosphorIconsLight.target, size: IconScale.medium),
                           ),
                           items: _costCenters
                               .map((cc) => DropdownMenuItem<int?>(
@@ -726,7 +729,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
               Icon(
                 icon,
                 color: isSelected ? Colors.white : color,
-                size: 20,
+                size: IconScale.medium,
               ),
               const SizedBox(height: 4),
               Text(
@@ -735,7 +738,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
                   color: isSelected
                        ? Colors.white
                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
@@ -743,41 +746,6 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
           ),
         ),
       ),
-    );
-  }
-
-  Future<void> _printA4Preview() async {
-    final amount = double.tryParse(amountController.text) ?? 0;
-    if (amount <= 0) {
-      AppToast.show(context, tr('يرجى إدخال مبلغ صحيح للمعاينة'));
-      return;
-    }
-
-    final settingsRepo = ref.read(settingsRepositoryProvider);
-    final companyName = await settingsRepo.getSetting('company_name');
-    final companyPhone = await settingsRepo.getSetting('company_phone');
-    final companyAddress = await settingsRepo.getSetting('company_address');
-    final companyTaxId = await settingsRepo.getSetting('company_tax_id');
-
-    await VouchersPdfGenerator.printVoucher(
-      voucherNumber: 'PREVIEW',
-      voucherType: 'payment',
-      date: DateTime.now(),
-      amount: amount,
-      discount: double.tryParse(discountController.text) ?? 0,
-      partyName: selectedParty?.name,
-      description: descriptionController.text,
-      safeName: selectedSafe?.name,
-      employeeName: ref.read(authProvider).user?.displayName,
-      paperNumber: paymentMethod == 'check' ? paperNumberController.text : null,
-      paperBankName: paymentMethod == 'check' ? paperBankController.text : null,
-      paperDueDate: paymentMethod == 'check' ? paperDueDate : null,
-      companyName: companyName,
-      companyPhone: companyPhone,
-      companyAddress: companyAddress,
-      companyTaxId: companyTaxId,
-      companyNameEn: await settingsRepo.getSetting('company_name_en'),
-      companyCrNumber: await settingsRepo.getSetting('company_cr_number'),
     );
   }
 

@@ -18,6 +18,7 @@ import '../../services/printing/report_pdf_generator.dart';
 import '../widgets/permission_guard.dart';
 
 part 'fixed_assets_dialogs.dart';
+part 'fixed_assets_dialogs_widgets.dart';
 
 // ── دوال بناء مستخرجة (Task 6a) ─────────────────────────────────────────
 // الحارس هنا (`PermissionGuard`) declarative بحت — مفيش قرار منطقي (bool)

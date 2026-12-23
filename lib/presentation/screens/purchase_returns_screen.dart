@@ -21,6 +21,7 @@ import '../widgets/common/common.dart';
 // ── Part files (mixin-based extraction) ─────────────────────────────────
 part 'purchase_returns/return_logic.dart';
 part 'purchase_returns/return_details_panel.dart';
+part 'purchase_returns/return_logic_sections.dart';
 
 /// Purchase Returns Screen — Separate sidebar entry under 'المشتريات'
 /// Allows viewing purchase invoices, selecting items for return, and processing partial/full returns.

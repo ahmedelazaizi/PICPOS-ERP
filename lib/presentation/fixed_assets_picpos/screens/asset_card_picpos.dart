@@ -42,6 +42,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/asset_movement_types.dart';
 import '../../../domain/models/depreciation_math.dart';
@@ -52,19 +53,14 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../picpos_shell/picpos_totals_bar.dart';
 import '../../picpos_shell/picpos_attachments_panel.dart';
 
+part 'asset_card_picpos_widgets.dart';
+
 final _money = NumberFormat('#,##0.00', 'en');
 final _dateFmt = DateFormat('dd-MM-yyyy');
 
 const _ok = Color(0xFF22C55E);
 const _warn = Color(0xFFF59E0B);
 const _idle = Color(0xFF6B7280);
-
-/// أسماءُ الشهور ثابتةٌ — `DateFormat('MMMM','ar')` تحتاج
-/// `initializeDateFormatting` وترمي بدونها، فتنهار الشاشةُ في أوّل اختبار.
-List<String> get _monthsAr => [
-  tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('مايو'), tr('يونيو'),
-  tr('يوليو'), tr('أغسطس'), tr('سبتمبر'), tr('أكتوبر'), tr('نوفمبر'), tr('ديسمبر'),
-];
 
 /// ما تحتاجه البطاقةُ من الأصل — **قيمٌ خالصةٌ لا صفُّ drift**.
 ///
@@ -247,7 +243,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
               borderRadius: BorderRadius.circular(11),
             ),
             child: const Icon(PhosphorIconsBold.desktop,
-                size: 20, color: AppColors.primary),
+                size: IconScale.medium, color: AppColors.primary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -265,7 +261,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 12, color: context.picposMuted)),
+                        fontSize: FontScale.caption, color: context.picposMuted)),
               ],
             ),
           ),
@@ -299,7 +295,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
             const SizedBox(width: 6),
             Text(text,
                 style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w800,
                     color: tint)),
           ],
@@ -312,7 +308,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(text,
             style: TextStyle(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w700,
                 color: context.picposText)),
       );
@@ -322,11 +318,11 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(PhosphorIconsBold.info, size: 12, color: context.picposMuted),
+            Icon(PhosphorIconsBold.info, size: IconScale.micro, color: context.picposMuted),
             const SizedBox(width: 5),
             Expanded(
               child: Text(text,
-                  style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                  style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
             ),
           ],
         ),
@@ -382,7 +378,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 13,
+                    fontSize: FontScale.bodySmall,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted)),
           ),
@@ -528,13 +524,13 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
           children: [
             Text(title,
                 style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: FontScale.compat125,
                     fontWeight: FontWeight.w800,
                     color: context.picposText)),
             const SizedBox(height: 6),
             Text(body,
                 style:
-                    TextStyle(fontSize: 12, color: context.picposMuted)),
+                    TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
           ],
         ),
       );
@@ -669,7 +665,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
                   const SizedBox(width: 8),
                   Text(_dateFmt.format(_previewUntil),
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: FontScale.bodySmall,
                           fontWeight: FontWeight.w700,
                           color: context.picposText)),
                 ],
@@ -731,7 +727,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
         children: [
           OutlinedButton.icon(
             onPressed: _saving ? null : widget.onBack,
-            icon: const Icon(Icons.chevron_right, size: 18),
+            icon: const Icon(Icons.chevron_right, size: IconScale.action),
             label:  Text(tr('رجوع')),
           ),
           const Spacer(),
@@ -740,7 +736,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
               padding: const EdgeInsetsDirectional.only(end: 12),
               child: Text(
                 tr('أصلٌ خارجَ الخدمة — بطاقتُه للقراءة'),
-                style: TextStyle(fontSize: 11.5, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted),
               ),
             ),
           FilledButton.icon(
@@ -751,7 +747,7 @@ class _AssetCardPicposState extends ConsumerState<AssetCardPicpos>
                     height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+                : const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
             label:  Text(tr('حفظ التعديلات')),
           ),
         ],

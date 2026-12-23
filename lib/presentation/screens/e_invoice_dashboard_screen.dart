@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/providers.dart';
 import '../../data/providers/e_invoicing_providers.dart';
 import '../../services/e_invoicing/e_invoice_service_wrapper.dart';
@@ -12,6 +13,7 @@ import '../widgets/permission_guard.dart';
 
 part 'e_invoice_widgets.dart';
 part 'e_invoice_config_forms.dart';
+part 'e_invoice_dashboard_screen_sections.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 // E-INVOICE DASHBOARD SCREEN — لوحة تحكم الفوترة الإلكترونية
 // ═══════════════════════════════════════════════════════════════════════════
@@ -310,7 +312,7 @@ class _EInvoiceDashboardScreenState
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.inbox, size: 64, color: Colors.grey),
+                      const Icon(Icons.inbox, size: IconScale.illustrationLarge, color: Colors.grey),
                       const SizedBox(height: 12),
                       Text(
                         tr('لا توجد فواتير'),
@@ -612,15 +614,6 @@ class _EInvoiceDashboardScreenState
     AppToast.show(context, tr('تم تحديث بيانات الضرائب ✅'));
   }
 
-  Future<void> _bulkGenerateCodes() async {
-    final repo = ref.read(eInvoiceRepositoryProvider);
-
-    final count = await repo.bulkGenerateEgsCodes();
-
-    if (!mounted) return;
-    AppToast.show(context, tr('تم توليد أكواد لـ {count} منتج ✅', {'count': count}));
-  }
-
   void _showConfigDialog(BuildContext context) {
     _tabController.animateTo(3); // Switch to settings tab
   }
@@ -769,14 +762,14 @@ class _EInvoiceDashboardScreenState
                         return Column(
                           children: [
                             ListTile(
-                              leading: const Text('🇪🇬', style: TextStyle(fontSize: 28)),
+                              leading: const Text('🇪🇬', style: TextStyle(fontSize: FontScale.metricLarge)),
                               title:  Text(tr('ETA مصر')),
                               subtitle: Text(tr('{etaCount} فاتورة · {etaSuccess} مقبولة', {'etaCount': etaCount, 'etaSuccess': etaSuccess})),
                               trailing: etaCount > 0
                                   ? Chip(
                                       label: Text(
                                         '${(etaSuccess / etaCount * 100).toStringAsFixed(0)}%',
-                                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                                        style: const TextStyle(color: Colors.white, fontSize: FontScale.caption),
                                       ),
                                       backgroundColor: Colors.green,
                                     )
@@ -784,14 +777,14 @@ class _EInvoiceDashboardScreenState
                             ),
                             const Divider(),
                             ListTile(
-                              leading: const Text('🇯🇴', style: TextStyle(fontSize: 28)),
+                              leading: const Text('🇯🇴', style: TextStyle(fontSize: FontScale.metricLarge)),
                               title:  Text(tr('JOFOTARA الأردن')),
                               subtitle: Text(tr('{jofotaraCount} فاتورة · {jofotaraSuccess} مقبولة', {'jofotaraCount': jofotaraCount, 'jofotaraSuccess': jofotaraSuccess})),
                               trailing: jofotaraCount > 0
                                   ? Chip(
                                       label: Text(
                                         '${(jofotaraSuccess / jofotaraCount * 100).toStringAsFixed(0)}%',
-                                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                                        style: const TextStyle(color: Colors.white, fontSize: FontScale.caption),
                                       ),
                                       backgroundColor: Colors.green,
                                     )

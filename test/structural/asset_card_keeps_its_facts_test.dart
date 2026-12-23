@@ -24,12 +24,16 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/library_source.dart';
 /// نصُّ الملفّ بلا أسطر التعليق وبلا `\r`.
 ///
 /// ⚠️ **والتعليقُ يُسقَط قبل العدّ**: هذا الملفُّ يعدّ أنماطاً يذكرها الشرحُ
 /// فوقَ إصلاحها حرفيّاً.
 String _code(String path) => [
-      for (final line in File(path).readAsStringSync().split('\n'))
+      for (final line in (path == _card || path == _screen
+              ? readLibrarySource(path)
+              : File(path).readAsStringSync())
+          .split('\n'))
         if (!line.trimLeft().startsWith('//')) line.replaceAll('\r', ''),
     ].join('\n');
 

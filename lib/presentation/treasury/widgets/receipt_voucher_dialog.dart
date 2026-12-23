@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -18,6 +19,8 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../widgets/permission_guard.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
+
+part 'receipt_voucher_dialog_sections.dart';
 
 class ReceiptVoucherDialog extends ConsumerStatefulWidget {
   final Party? initialParty;
@@ -276,7 +279,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                 // Payment Method selection
                  Text(
                   tr('طريقة الدفع'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -324,9 +327,9 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                                 controller: paperNumberController,
                                 decoration: InputDecoration(
                                   labelText: tr('رقم الشيك'),
-                                  prefixIcon: const Icon(PhosphorIconsLight.hash, size: 20),
+                                  prefixIcon: const Icon(PhosphorIconsLight.hash, size: IconScale.medium),
                                   suffixIcon: IconButton(
-                                    icon: const Icon(PhosphorIconsBold.plus, size: 18, color: AppColors.success),
+                                    icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action, color: AppColors.success),
                                     onPressed: () {
                                       final num = paperNumberController.text.trim();
                                       if (num.isNotEmpty && !checkNumbers.contains(num)) {
@@ -358,8 +361,8 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                             spacing: 6,
                             runSpacing: 4,
                             children: checkNumbers.map((num) => Chip(
-                              label: Text(num, style: const TextStyle(fontSize: 12)),
-                              deleteIcon: const Icon(PhosphorIconsBold.x, size: 14),
+                              label: Text(num, style: const TextStyle(fontSize: FontScale.caption)),
+                              deleteIcon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                               onDeleted: () => setState(() => checkNumbers.remove(num)),
                               backgroundColor: AppColors.warning.withValues(alpha: 0.1),
                               side: BorderSide(color: AppColors.warning.withValues(alpha: 0.3)),
@@ -371,7 +374,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                           controller: paperBankController,
                           decoration:  InputDecoration(
                             labelText: tr('البنك المسحوب عليه'),
-                            prefixIcon: const Icon(PhosphorIconsLight.bank, size: 20),
+                            prefixIcon: const Icon(PhosphorIconsLight.bank, size: IconScale.medium),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -388,7 +391,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                           child: InputDecorator(
                             decoration:  InputDecoration(
                                 labelText: tr('تاريخ الاستحقاق'),
-                                prefixIcon: const Icon(PhosphorIconsLight.calendar, size: 20)),
+                                prefixIcon: const Icon(PhosphorIconsLight.calendar, size: IconScale.medium)),
                             child: Text(
                               paperDueDate == null
                                   ? tr('اختر التاريخ')
@@ -428,7 +431,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                           decoration: InputDecoration(
                             labelText: tr('الحساب المقابل (من دليل الحسابات)'),
                             hintText: tr('ابحث بالاسم أو الرمز...'),
-                            prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                            prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                             isDense: true,
                           ),
@@ -443,10 +446,10 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                     padding: const EdgeInsets.only(top: 6),
                     child: Row(
                       children: [
-                        const Icon(PhosphorIconsBold.checkCircle, size: 14, color: AppColors.success),
+                        const Icon(PhosphorIconsBold.checkCircle, size: IconScale.compact, color: AppColors.success),
                         const SizedBox(width: 4),
                         Text('${selectedAccount!.code} - ${selectedAccount!.name}',
-                            style: const TextStyle(fontSize: 11, color: AppColors.success)),
+                            style: const TextStyle(fontSize: FontScale.micro, color: AppColors.success)),
                       ],
                     ),
                   ),
@@ -492,16 +495,16 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                                 dense: true,
                                 leading: p.isDeliveryCompany == true
                                     ? const Icon(PhosphorIconsBold.truck,
-                                        color: AppColors.warning, size: 18)
+                                        color: AppColors.warning, size: IconScale.action)
                                     : const Icon(PhosphorIconsBold.user,
-                                        color: AppColors.primary, size: 18),
+                                        color: AppColors.primary, size: IconScale.action),
                                 title: Text(p.name),
                                 subtitle: Text(
                                   tr('رصيد: {p0} {p1}', {'p0': p.balance.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
                                 ),
                                 trailing: Text(
                                   p.phone ?? '',
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(fontSize: FontScale.caption),
                                 ),
                                 onTap: () {
                                   setState(() {
@@ -564,7 +567,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                                           tr('شركة توصيل'),
                                           style: const TextStyle(
                                             color: Colors.white,
-                                            fontSize: 11,
+                                            fontSize: FontScale.micro,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
@@ -597,7 +600,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                         ? tr('المبلغ الكلي (قبل العمولة)')
                         : localizations.amount,
                     prefixIcon:
-                        const Icon(PhosphorIconsLight.money, size: 20),
+                        const Icon(PhosphorIconsLight.money, size: IconScale.medium),
                   ),
                   keyboardType: TextInputType.number,
                   onChanged: (_) => setState(() {}),
@@ -621,7 +624,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                     controller: discountController,
                     decoration:  InputDecoration(
                       labelText: tr('خصم معجل دفع (Settlement Discount)'),
-                      prefixIcon: const Icon(PhosphorIconsLight.tag, size: 20),
+                      prefixIcon: const Icon(PhosphorIconsLight.tag, size: IconScale.medium),
                       hintText: '0.00',
                     ),
                     keyboardType: TextInputType.number,
@@ -640,7 +643,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                       decoration:  InputDecoration(
                         labelText: tr('نسبة العمولة %'),
                         prefixIcon:
-                            const Icon(PhosphorIconsLight.percent, size: 20),
+                            const Icon(PhosphorIconsLight.percent, size: IconScale.medium),
                         hintText: tr('مثال: 15'),
                       ),
                       keyboardType: TextInputType.number,
@@ -722,7 +725,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                                       : s.safeType == 'click'
                                           ? PhosphorIconsBold.cellSignalFull
                                           : PhosphorIconsBold.bank,
-                                  size: 18,
+                                  size: IconScale.action,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(trData(s.name)),
@@ -756,7 +759,7 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                             labelText: tr('مركز التكلفة *'),
                             helperText: tr('مطلوب'),
                             prefixIcon:
-                                const Icon(PhosphorIconsLight.target, size: 20),
+                                const Icon(PhosphorIconsLight.target, size: IconScale.medium),
                           ),
                           items: _costCenters
                               .map((cc) => DropdownMenuItem<int?>(
@@ -799,14 +802,14 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
               Icon(
                 icon,
                 color: isSelected ? Colors.white : color,
-                size: 20,
+                size: IconScale.medium,
               ),
               const SizedBox(height: 4),
               Text(
                 label,
                 style: TextStyle(
                   color: isSelected ? Colors.white : context.picposSecondary,
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
@@ -849,30 +852,6 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
       companyTaxId: companyTaxId,
       companyNameEn: await settingsRepo.getSetting('company_name_en'),
       companyCrNumber: await settingsRepo.getSetting('company_cr_number'),
-    );
-  }
-
-  Widget _buildCalcRow(String label, String value,
-      {Color? color, bool isBold = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-        Text(
-          '$value ${AppConstants.currencySymbolEn}',
-          style: TextStyle(
-            fontSize: 13,
-            color: color,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-          ),
-        ),
-      ],
     );
   }
 

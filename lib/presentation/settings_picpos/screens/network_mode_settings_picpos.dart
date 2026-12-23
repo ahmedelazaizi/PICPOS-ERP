@@ -104,25 +104,6 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
     );
   }
 
-  Widget _buildModeChip(NetworkMode mode, String label, IconData icon) {
-    final syncRepo = ref.read(syncRepositoryProvider);
-    final isSelected = syncRepo.mode == mode;
-    return ChoiceChip(
-      avatar: Icon(
-        icon,
-        size: 18,
-        color: isSelected ? Colors.white : context.picposMuted,
-      ),
-      label: Text(
-        label,
-        style: TextStyle(color: isSelected ? Colors.white : null),
-      ),
-      selected: isSelected,
-      selectedColor: AppColors.primary,
-      onSelected: null, // display only (A1)
-    );
-  }
-
   // ignore: unused_element
   Widget _buildNetworkSettings() {
     final syncRepo = ref.watch(syncRepositoryProvider);
@@ -151,14 +132,14 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                         const Icon(
                           PhosphorIconsBold.monitor,
                           color: AppColors.primary,
-                          size: 20,
+                          size: IconScale.medium,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           tr('شاشة العميل والمنيو (Quick Access)'),
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                            fontSize: FontScale.body,
                           ),
                         ),
                       ],
@@ -180,7 +161,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                           color: syncRepo.isServerRunning
                               ? AppColors.success
                               : AppColors.error,
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -201,14 +182,14 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                           const Icon(
                             PhosphorIconsBold.warningCircle,
                             color: AppColors.warning,
-                            size: 16,
+                            size: IconScale.small,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               tr('يجب بدء تشغيل السيرفر من "إعدادات الربط" أدناه لتفعيل الروابط.'),
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 color: AppColors.warning,
                               ),
                             ),
@@ -286,21 +267,21 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                         syncRepo.deviceServerUrl,
                         style: const TextStyle(
                           fontFamily: AppTypography.mono,
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           color: AppColors.primary,
                         ),
                       ),
                       Text(
                         tr('العملاء المتصلين: {p0}', {'p0': syncRepo.connectedClientCount}),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           color: context.picposMuted,
                         ),
                       ),
                       const SizedBox(height: 6),
                       OutlinedButton.icon(
                         onPressed: () => LanPairingDialog.showServer(context),
-                        icon: const Icon(Icons.devices_other, size: 16),
+                        icon: const Icon(Icons.devices_other, size: IconScale.small),
                         label:  Text(tr('إقران جهاز')),
                       ),
                       const SizedBox(height: 6),
@@ -319,7 +300,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                             );
                           }
                         },
-                        icon: const Icon(Icons.devices, size: 16),
+                        icon: const Icon(Icons.devices, size: IconScale.small),
                         label:  Text(tr('افتح نافذة اقتران جهاز جديد')),
                       ),
                     ],
@@ -344,7 +325,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                   syncRepo.isServerRunning
                       ? PhosphorIconsBold.stop
                       : PhosphorIconsBold.play,
-                  size: 18,
+                  size: IconScale.action,
                 ),
                 label: Text(syncRepo.isServerRunning ? tr('إيقاف') : tr('تشغيل')),
                 style: ElevatedButton.styleFrom(
@@ -365,7 +346,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                   ? tr('🔒 السيرفر يعمل عبر HTTPS (TLS مفعَّل)')
                   : tr('السيرفر قيد التشغيل (HTTP — غير مشفَّر)'),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: syncRepo.isServerUsingTls
                     ? AppColors.success
                     : AppColors.warning,
@@ -438,20 +419,20 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
             syncRepo.tlsCertPath == null
                 ? tr('لم يُحدَّد ملف شهادة')
                 : tr('شهادة: {p0}', {'p0': syncRepo.tlsCertPath}),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
           Text(
             syncRepo.tlsKeyPath == null
                 ? tr('لم يُحدَّد ملف مفتاح')
                 : tr('مفتاح: {p0}', {'p0': syncRepo.tlsKeyPath}),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  icon: const Icon(PhosphorIconsBold.fileArrowUp, size: 16),
+                  icon: const Icon(PhosphorIconsBold.fileArrowUp, size: IconScale.small),
                   label:  Text(tr('اختر ملف الشهادة (cert.pem)')),
                   onPressed: syncRepo.isServerRunning
                       ? null
@@ -461,7 +442,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  icon: const Icon(PhosphorIconsBold.key, size: 16),
+                  icon: const Icon(PhosphorIconsBold.key, size: IconScale.small),
                   label:  Text(tr('اختر ملف المفتاح (key.pem)')),
                   onPressed: syncRepo.isServerRunning
                       ? null
@@ -474,13 +455,13 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
             const SizedBox(height: 8),
             Text(
               '⚠️ $validationError',
-              style: const TextStyle(fontSize: 11, color: AppColors.error),
+              style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error),
             ),
           ],
           const SizedBox(height: 8),
            Text(
             tr('لتوليد شهادة ذاتية: scripts/generate_self_signed_cert.ps1 — راجع docs/DEPLOYMENT.md'),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
         ],
       ),
@@ -525,7 +506,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: enabled ? color : Colors.grey),
+          Icon(icon, size: IconScale.medium, color: enabled ? color : Colors.grey),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -535,14 +516,14 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                   title,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: enabled ? null : Colors.grey,
                   ),
                 ),
                 Text(
                   url,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: enabled
                         ? context.picposMuted
                         : Colors.grey.withValues(alpha: 0.5),
@@ -555,7 +536,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
           IconButton(
             icon: Icon(
               PhosphorIconsBold.arrowSquareOut,
-              size: 20,
+              size: IconScale.medium,
               color: enabled ? null : Colors.grey,
             ),
             onPressed: enabled ? () => launchUrl(Uri.parse(url)) : null,
@@ -584,7 +565,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                   isDense: true,
                   border: const OutlineInputBorder(),
                   hintText: tr('192.168.1.100  أو  https://xxx.ngrok-free.app'),
-                  hintStyle: const TextStyle(fontSize: 12),
+                  hintStyle: const TextStyle(fontSize: FontScale.caption),
                 ),
               ),
             ),
@@ -670,7 +651,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(PhosphorIconsBold.plugs, size: 18),
+                  : const Icon(PhosphorIconsBold.plugs, size: IconScale.action),
               label:  Text(tr('اختبار الاتصال')),
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.info),
             ),
@@ -740,7 +721,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(PhosphorIconsBold.floppyDisk, size: 18),
+                  : const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.action),
               label: Text(_isSyncing ? tr('جاري المزامنة...') : tr('حفظ وربط')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.success,
@@ -776,7 +757,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
         if (branches.isEmpty) {
           return  Text(
             tr('⚠️ لا توجد فروع — قم بالمزامنة أولاً'),
-            style: const TextStyle(color: Colors.grey, fontSize: 12),
+            style: const TextStyle(color: Colors.grey, fontSize: FontScale.caption),
           );
         }
         // Validate current selection
@@ -784,7 +765,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
         final currentVal = validIds.contains(_selectedBranchId) ? _selectedBranchId : null;
         return Row(
           children: [
-            const Icon(PhosphorIconsBold.buildings, color: AppColors.primary, size: 20),
+            const Icon(PhosphorIconsBold.buildings, color: AppColors.primary, size: IconScale.medium),
             const SizedBox(width: 8),
              Text(tr('الفرع المعين: '), style: AppTypography.bodyLarge),
             const SizedBox(width: 8),

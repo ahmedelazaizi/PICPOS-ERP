@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'dart:async' show unawaited;
 import 'dart:io';
 import '../../core/config/brand.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/networking/sync_failure_class.dart';
 import '../../core/networking/sync_retry_policy.dart';
@@ -24,6 +25,8 @@ import '../../domain/repositories/auth_repository.dart' show AuthRejectedExcepti
 import 'login/login_password_change_flow.dart';
 import '../widgets/user_language_selector.dart';
 import '../../core/i18n/locale_provider.dart';
+
+part 'login_screen_sections.dart';
 
 /// Login screen for user authentication.
 ///
@@ -630,7 +633,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const Text(
             Brand.name,
             style: TextStyle(
-              fontSize: 30,
+              fontSize: FontScale.emphasisLarge,
               fontWeight: FontWeight.bold,
               color: Colors.white,
               letterSpacing: 1.1,
@@ -640,7 +643,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Text(
             tr('نظام إدارة الموارد المتكامل'),
             style: TextStyle(
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               color: Colors.white.withValues(alpha: 0.85),
               fontWeight: FontWeight.w500,
             ),
@@ -654,7 +657,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
            Text(
             tr('تسجيل الدخول'),
             style: const TextStyle(
-              fontSize: 18,
+              fontSize: FontScale.section,
               fontWeight: FontWeight.w700,
               color: Colors.white,
             ),
@@ -663,7 +666,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Text(
             tr('أدخل كلمة المرور للمتابعة'),
             style: TextStyle(
-              fontSize: 12,
+              fontSize: FontScale.caption,
               color: Colors.white.withValues(alpha: 0.75),
             ),
           ),
@@ -687,7 +690,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const Icon(
                     PhosphorIconsBold.warning,
                     color: Colors.white,
-                    size: 20,
+                    size: IconScale.medium,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -695,7 +698,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       _errorMessage!,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 14,
+                        fontSize: FontScale.body,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -711,7 +714,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             controller: _passwordController,
             obscureText: _obscurePassword,
             autofocus: true,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+            style: const TextStyle(color: Colors.white, fontSize: FontScale.body),
             cursorColor: Colors.white,
             decoration: InputDecoration(
               labelText: tr('كلمة المرور'),
@@ -722,7 +725,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               prefixIcon: Icon(
                 PhosphorIconsBold.lock,
                 color: Colors.white.withValues(alpha: 0.85),
-                size: 18,
+                size: IconScale.action,
               ),
               suffixIcon: IconButton(
                 icon: Icon(
@@ -730,7 +733,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ? PhosphorIconsBold.eye
                       : PhosphorIconsBold.eyeSlash,
                   color: Colors.white.withValues(alpha: 0.85),
-                  size: 18,
+                  size: IconScale.action,
                 ),
                 onPressed: () => setState(
                   () => _obscurePassword = !_obscurePassword,
@@ -778,12 +781,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   :  Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(PhosphorIconsBold.signIn, size: 20),
+                        const Icon(PhosphorIconsBold.signIn, size: IconScale.medium),
                         const SizedBox(width: 8),
                         Text(
                           tr('تسجيل الدخول'),
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: FontScale.bodyLarge,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -800,10 +803,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   height: 40,
                   child: OutlinedButton.icon(
                     onPressed: _openOnScreenKeyboard,
-                    icon: const Icon(PhosphorIconsBold.keyboard, size: 16),
+                    icon: const Icon(PhosphorIconsBold.keyboard, size: IconScale.small),
                     label:  Text(
                       tr('لوحة المفاتيح'),
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: FontScale.caption),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
@@ -824,14 +827,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: OutlinedButton.icon(
                     onPressed: _confirmExitApp,
                     icon: const Icon(PhosphorIconsBold.power,
-                      size: 16,
+                      size: IconScale.small,
                       color: AppColors.error,
                     ),
                     label:  Text(
                       tr('إغلاق البرنامج'),
                       style: const TextStyle(
                         color: AppColors.error,
-                        fontSize: 12,
+                        fontSize: FontScale.caption,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
@@ -875,7 +878,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.92),
               fontWeight: FontWeight.w700,
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
             ),
           ),
           const SizedBox(height: 10),
@@ -929,7 +932,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             '© ${Brand.vendorName} ${DateTime.now().year}',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.65),
-              fontSize: 11,
+              fontSize: FontScale.micro,
               letterSpacing: 0.4,
             ),
           ),
@@ -958,36 +961,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14, color: Colors.white),
+              Icon(icon, size: IconScale.compact, color: Colors.white),
               const SizedBox(width: 6),
               Text(
                 label,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                style: const TextStyle(color: Colors.white, fontSize: FontScale.caption),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _socialDot({
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.white,
-      shape: const CircleBorder(),
-      elevation: 2,
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          child: Icon(icon, size: 18, color: color),
         ),
       ),
     );

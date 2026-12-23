@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_screen_scaffold.dart';
 import 'chart_of_accounts_detail_panel.dart';
@@ -24,6 +25,8 @@ import '../screens/coa/coa_tree_node.dart';
 import '../../data/providers/providers.dart';
 import '../../services/coa_management_service.dart';
 import '../picpos_shell/picpos_surface.dart';
+
+part 'chart_of_accounts_picpos_screen_sections.dart';
 
 /// Chart of Accounts — Hierarchical tree-structured account management screen
 /// IFRS/EAS; parent-child accounts.
@@ -233,11 +236,11 @@ class _ChartOfAccountsPicPosScreenState
                         isDense: true,
                         hintText: tr('بحث بالرمز أو الاسم...'),
                         prefixIcon: const Icon(
-                            PhosphorIconsBold.magnifyingGlass, size: 16),
+                            PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
                                 icon:
-                                    const Icon(PhosphorIconsBold.x, size: 14),
+                                    const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                                 onPressed: () {
                                   _searchController.clear();
                                   setState(() => _searchQuery = '');
@@ -265,10 +268,10 @@ class _ChartOfAccountsPicPosScreenState
                           onSelected: (v) =>
                               setState(() => _showTaxAccountsOnly = v),
                           avatar: const Icon(PhosphorIconsBold.percent,
-                              size: 14),
+                              size: IconScale.compact),
                           label:  Text(tr('حسابات الضريبة')),
                           labelStyle: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w700),
+                              fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                           showCheckmark: false,
                         ),
                         ..._secondaryActions(context),
@@ -500,13 +503,13 @@ class _ChartOfAccountsPicPosScreenState
   /// الفعلُ الأساسيّ — وحدَه في الترويسة.
   Widget _addAccountButton(BuildContext context) => ElevatedButton.icon(
         onPressed: () => _startCreate(),
-        icon: const Icon(PhosphorIconsBold.plus, size: 16),
+        icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
         label:  Text(tr('إضافة حساب رئيسي')),
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(0, 36),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           textStyle:
-              const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+              const TextStyle(fontSize: FontScale.compat125, fontWeight: FontWeight.w800),
         ),
       );
 
@@ -544,7 +547,7 @@ class _ChartOfAccountsPicPosScreenState
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 34),
           textStyle:
-              const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700),
         ),
       ),
       OutlinedButton.icon(
@@ -554,17 +557,17 @@ class _ChartOfAccountsPicPosScreenState
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 34),
           textStyle:
-              const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700),
         ),
       ),
       IconButton(
         onPressed: _handleExport,
-        icon: const Icon(PhosphorIconsBold.microsoftExcelLogo, size: 18),
+        icon: const Icon(PhosphorIconsBold.microsoftExcelLogo, size: IconScale.action),
         tooltip: tr('تصدير الدليل (Excel)'),
       ),
       IconButton(
         onPressed: _handleImport,
-        icon: const Icon(PhosphorIconsBold.fileArrowUp, size: 18),
+        icon: const Icon(PhosphorIconsBold.fileArrowUp, size: IconScale.action),
         tooltip: tr('استيراد الدليل (Excel)'),
       ),
     ];
@@ -622,7 +625,7 @@ class _ChartOfAccountsPicPosScreenState
                       color: info.color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(info.icon, color: info.color, size: 20),
+                    child: Icon(info.icon, color: info.color, size: IconScale.medium),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -632,7 +635,7 @@ class _ChartOfAccountsPicPosScreenState
                         Text(
                           '${info.label} (${info.range})',
                           style: GoogleFonts.cairo(
-                            fontSize: 14,
+                            fontSize: FontScale.body,
                             fontWeight: FontWeight.w700,
                             color: info.color,
                           ),
@@ -640,7 +643,7 @@ class _ChartOfAccountsPicPosScreenState
                         Text(
                           tr('{p0} حساب', {'p0': accounts.length}),
                           style: GoogleFonts.cairo(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: context.picposMuted,
                           ),
                         ),
@@ -650,7 +653,7 @@ class _ChartOfAccountsPicPosScreenState
                   Text(
                     formatAccountAmount(totalBalance),
                     style: GoogleFonts.cairo(
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.w700,
                       color: totalBalance >= 0
                           ? AppColors.success
@@ -663,7 +666,7 @@ class _ChartOfAccountsPicPosScreenState
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
                       PhosphorIconsBold.caretLeft,
-                      size: 16,
+                      size: IconScale.small,
                       color: info.color,
                     ),
                   ),
@@ -825,17 +828,6 @@ class _ChartOfAccountsPicPosScreenState
       if (context.mounted) {
         AppToast.show(context, tr('خطأ في الطباعة: {e}', {'e': e}), type: ToastType.error);
       }
-    }
-  }
-
-  Future<void> _handleExport() async {
-    try {
-      final path = await _coaService.exportCoa();
-      if (path != null && mounted) {
-        AppToast.show(context, tr('تم تصدير الدليل بنجاح إلى: {path}', {'path': path}), type: ToastType.success);
-      }
-    } catch (e) {
-      if (mounted) AppToast.show(context, tr('فشل التصدير: {e}', {'e': e}), type: ToastType.error);
     }
   }
 

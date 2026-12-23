@@ -26,6 +26,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/uuid_v7.dart';
@@ -40,6 +41,8 @@ import '../widgets/floor_plan_canvas_picpos.dart';
 import 'floor_plan_designer_dirty.dart';
 import 'floor_plan_designer_navigation.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+
+part 'floor_plan_designer_picpos_screen_sections.dart';
 
 /// المقاسُ الابتدائيُّ لكلّ نوعِ معلَم — جدارٌ شريطٌ طويلٌ نحيف، وعمودٌ
 /// مربّعٌ صغير. ولو وُلِد الكلُّ بمقاسٍ واحدٍ لوجب على المستخدم تحجيمُ كلّ
@@ -682,7 +685,7 @@ class _FloorPlanDesignerPicposScreenState
               child: FilledButton.icon(
                 key: const Key('floor_plan_save'),
                 onPressed: (_busy || _draft == null) ? null : _save,
-                icon: const Icon(PhosphorIconsBold.floppyDisk, size: 18),
+                icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.action),
                 label: Text(_dirty ? tr('حفظ *') : tr('حفظ')),
               ),
             ),
@@ -700,14 +703,14 @@ class _FloorPlanDesignerPicposScreenState
            Expanded(
             child: Text(
               tr('الأقسامُ تُرى معاً على أرضيّةٍ واحدة — اسحب القسمَ ليجاور موضعَه الحقيقيَّ في المحلّ.'),
-              style: TextStyle(color: context.picposMuted, fontSize: 12),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
             ),
           ),
           FilledButton.icon(
             key: const Key('floor_plan_shop_save'),
             onPressed:
                 (_busy || _shopOrigins.isEmpty) ? null : _saveShopOrigins,
-            icon: const Icon(PhosphorIconsBold.floppyDisk, size: 18),
+            icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.action),
             label:  Text(tr('حفظ المواضع')),
           ),
         ],
@@ -721,18 +724,11 @@ class _FloorPlanDesignerPicposScreenState
       child: IconButton(
         key: Key(key),
         tooltip: tip,
-        icon: Icon(icon, size: 18),
+        icon: Icon(icon, size: IconScale.action),
         onPressed: onTap,
       ),
     );
   }
-
-  Widget _divider() => Container(
-        width: 1,
-        height: 24,
-        margin: const EdgeInsets.symmetric(horizontal: 6),
-        color: context.picposHairline.withValues(alpha: 0.4),
-      );
 
   // ─── جسمُ المحرّر ──────────────────────────────────────────────────────
   Widget _editorBody(List<TableSection> sections) {

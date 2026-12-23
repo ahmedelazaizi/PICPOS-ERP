@@ -107,7 +107,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text('✓ ${selectedAssetAccount!.code} - ${selectedAssetAccount!.name}',
-                                  style: const TextStyle(fontSize: 11, color: AppColors.success)),
+                                  style: const TextStyle(fontSize: FontScale.micro, color: AppColors.success)),
                             )
                           else
                             // Feature 050: inline hint instead of throwing
@@ -119,7 +119,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                               child: Text(
                                 tr('اختر حساب الأصل من دليل الحسابات.'),
                                 style: const TextStyle(
-                                    fontSize: 11, color: AppColors.error),
+                                    fontSize: FontScale.micro, color: AppColors.error),
                               ),
                             ),
                           const SizedBox(height: 12),
@@ -146,7 +146,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text('✓ ${selectedDeprecAccount!.code} - ${selectedDeprecAccount!.name}',
-                                  style: const TextStyle(fontSize: 11, color: AppColors.success)),
+                                  style: const TextStyle(fontSize: FontScale.micro, color: AppColors.success)),
                             )
                           else
                              Padding(
@@ -154,7 +154,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                               child: Text(
                                 tr('اختر حساب مجمع الإهلاك من دليل الحسابات.'),
                                 style: const TextStyle(
-                                    fontSize: 11, color: AppColors.error),
+                                    fontSize: FontScale.micro, color: AppColors.error),
                               ),
                             ),
                         ],
@@ -339,7 +339,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text('✓ ${selectedAssetAccount!.code} - ${selectedAssetAccount!.name}',
-                                  style: const TextStyle(fontSize: 11, color: AppColors.success)),
+                                  style: const TextStyle(fontSize: FontScale.micro, color: AppColors.success)),
                             ),
                           const SizedBox(height: 12),
                           Autocomplete<Account>(
@@ -370,7 +370,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text('✓ ${selectedDeprecAccount!.code} - ${selectedDeprecAccount!.name}',
-                                  style: const TextStyle(fontSize: 11, color: AppColors.success)),
+                                  style: const TextStyle(fontSize: FontScale.micro, color: AppColors.success)),
                             ),
                         ],
                       );
@@ -525,7 +525,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                                     child: Text(
                                       tr('يوجد {p0} فئة بدون حسابات مرتبطة — اربط حساب الأصل وحساب مجمع الإهلاك لتظهر فى القائمة.', {'p0': orphanCats.length}),
                                       style: const TextStyle(
-                                          fontSize: 11,
+                                          fontSize: FontScale.micro,
                                           color: AppColors.warning),
                                     ),
                                   ),
@@ -713,7 +713,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                             decoration: InputDecoration(
                               labelText: tr('حساب الدفع عند الاقتناء (الطرف الدائن)'),
                               hintText: tr('ابحث بالاسم أو الرمز...'),
-                              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               isDense: true,
                             ),
@@ -728,10 +728,10 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(
                         children: [
-                          const Icon(PhosphorIconsBold.checkCircle, size: 14, color: AppColors.success),
+                          const Icon(PhosphorIconsBold.checkCircle, size: IconScale.compact, color: AppColors.success),
                           const SizedBox(width: 4),
                           Text('${selectedAccount!.code} - ${selectedAccount!.name}',
-                              style: const TextStyle(fontSize: 11, color: AppColors.success)),
+                              style: const TextStyle(fontSize: FontScale.micro, color: AppColors.success)),
                         ],
                       ),
                     ),
@@ -745,7 +745,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
               child:  Text(tr('إلغاء')),
             ),
             ElevatedButton.icon(
-              icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+              icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
               label:  Text(tr('حفظ')),
               onPressed: saving ? null : () async {
                 if (codeCtrl.text.isEmpty ||
@@ -871,7 +871,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                     child: Text(
                       tr('الحقول أعلاه غير قابلة للتعديل — تغيير القيمة أو التاريخ بعد الإنشاء يتطلب إنشاء قيد عكسي عبر المحاسب.'),
                       style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           color: AppColors.warning,
                           fontStyle: FontStyle.italic),
                     ),
@@ -993,7 +993,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
               const SizedBox(height: 4),
               Text(
                 tr('IAS 16.31 — نموذج إعادة التقييم'),
-                style: GoogleFonts.cairo(fontSize: 11, color: Colors.grey),
+                style: GoogleFonts.cairo(fontSize: FontScale.micro, color: Colors.grey),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1050,13 +1050,13 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
             children: [
               Text(
                 tr('استبعاد "{p0}" ({p1})', {'p0': asset.name, 'p1': asset.code}),
-                style: GoogleFonts.cairo(fontSize: 13),
+                style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
               ),
               const SizedBox(height: 12),
               Text(
                 tr('القيمة الدفترية الحالية: {p0}', {'p0': _currencyFormat.format(asset.purchasePrice - asset.accumulatedDepreciation)}),
                 style: GoogleFonts.cairo(
-                    fontSize: 12, color: Colors.grey.shade600),
+                    fontSize: FontScale.caption, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1196,12 +1196,12 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
             width: 130,
             child: Text(label,
                 style: GoogleFonts.cairo(
-                    fontSize: 12, color: Colors.grey.shade600)),
+                    fontSize: FontScale.caption, color: Colors.grey.shade600)),
           ),
           Expanded(
             child: Text(value,
                 style: GoogleFonts.cairo(
-                    fontSize: 12, fontWeight: FontWeight.w600)),
+                    fontSize: FontScale.caption, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -1232,12 +1232,12 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                       dense: true,
                       title: Text(
                         '${_dateFormat.format(e.periodDate)} | -${_currencyFormat.format(e.depreciationAmount)}',
-                        style: GoogleFonts.cairo(fontSize: 12),
+                        style: GoogleFonts.cairo(fontSize: FontScale.caption),
                       ),
                       subtitle: Text(
                         tr('متراكم: {p0} | دفتري: {p1}', {'p0': _currencyFormat.format(e.accumulatedDepreciation), 'p1': _currencyFormat.format(e.bookValue)}),
                         style: GoogleFonts.cairo(
-                            fontSize: 11, color: Colors.grey),
+                            fontSize: FontScale.micro, color: Colors.grey),
                       ),
                     );
                   },
@@ -1270,7 +1270,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
             children: [
               Text(
                 tr('اختر فترة الإهلاك ثم اضغط تنفيذ لاحتساب الإهلاك لجميع الأصول الثابتة النشطة.'),
-                style: GoogleFonts.cairo(fontSize: 13),
+                style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
               ),
               const SizedBox(height: 16),
               InkWell(
@@ -1292,7 +1292,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                   ),
                   child: Text(
                     '${selectedDate.month}/${selectedDate.year}',
-                    style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600),
+                    style: GoogleFonts.cairo(fontSize: FontScale.body, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -1373,7 +1373,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
           ),
           actions: [
             ElevatedButton.icon(
-              icon: const Icon(PhosphorIconsBold.printer, size: 16),
+              icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
               label:  Text(tr('طباعة السجل')),
               onPressed: saving ? null : () async {
                 setDialogState(() => saving = true);
@@ -1412,15 +1412,15 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 20),
+          Icon(icon, color: color, size: IconScale.medium),
           const SizedBox(width: 10),
           Expanded(
             child: Text(label,
-                style: GoogleFonts.cairo(fontSize: 12, color: Colors.grey.shade700)),
+                style: GoogleFonts.cairo(fontSize: FontScale.caption, color: Colors.grey.shade700)),
           ),
           Text(value,
               style: monoTextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w700, color: color)),
+                  fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700, color: color)),
         ],
       ),
     );
@@ -1452,41 +1452,5 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
       default:
         return _AssetStatusInfo(status, Colors.grey);
     }
-  }
-}
-
-/// Feature 052: small read-only "label : value" row used by the asset edit
-/// dialog to display immutable acquisition data (code, category, purchase
-/// price/date, useful life, depreciation method, linked GL account). Kept
-/// tight (≤ ~26px tall) so the edit form doesn't grow into a wall of text.
-class _ImmutableFieldRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _ImmutableFieldRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              '$label:',
-              style: const TextStyle(
-                  fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontSize: 12),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

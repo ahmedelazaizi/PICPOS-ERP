@@ -72,6 +72,7 @@ void main() {
       'lib/presentation/screens/first_run',
       'lib/presentation/screens/developer_tools_screen.dart',
       'lib/presentation/settings_picpos/screens/network_mode_settings_picpos.dart',
+      'lib/presentation/settings_picpos/screens/network_mode_settings_picpos_sections.dart',
       'lib/presentation/settings_picpos/screens/device_reprovision_tile.dart',
     ];
     for (final r in roots) {

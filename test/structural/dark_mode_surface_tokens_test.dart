@@ -35,6 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _scope = <String>[
   'lib/presentation/screens/stock_movements_screen.dart',
   'lib/presentation/screens/purchase_orders_screen.dart',
+  'lib/presentation/screens/purchase_orders_screen_sections.dart',
   'lib/presentation/screens/fiscal_year_screen.dart',
   'lib/presentation/screens/sales_orders_screen.dart',
   'lib/presentation/screens/hr_screen.dart',
@@ -55,8 +56,11 @@ const _scope = <String>[
   'lib/presentation/treasury/screens/treasury_closing_screen.dart',
   'lib/presentation/treasury/widgets/daily_closing_dialog.dart',
   'lib/presentation/treasury/widgets/payment_voucher_dialog.dart',
+  'lib/presentation/treasury/widgets/payment_voucher_dialog_sections.dart',
   'lib/presentation/treasury/widgets/receipt_voucher_dialog.dart',
+  'lib/presentation/treasury/widgets/receipt_voucher_dialog_sections.dart',
   'lib/presentation/treasury/widgets/safe_management_dialog.dart',
+  'lib/presentation/treasury/widgets/safe_management_dialog_sections.dart',
   'lib/presentation/widgets/searchable_dropdown.dart',
   'lib/presentation/pos/widgets/modifier_selection_dialog.dart',
   // ── ما تفتحه شاشةُ الإعدادات — بلاغُ المالك 2026-08-24 بالصور ──────────
@@ -69,6 +73,7 @@ const _scope = <String>[
   'lib/presentation/widgets/settings/activation_dialog.dart',
   'lib/presentation/widgets/settings/branch_scope_admin_dialog.dart',
   'lib/presentation/settings_picpos/screens/cfd_settings_card_picpos.dart',
+  'lib/presentation/settings_picpos/screens/cfd_settings_card_picpos_sections.dart',
   // مصمّمُ الفواتير — واجهةُ المحرّر تتبع الوضعَ، والورقةُ لا. الفصلُ
   // بوسم `ورقٌ مطبوع` في السطر لا باستثناء الملفّ (انظر [_paperMark]).
   'lib/presentation/screens/invoice_designer',

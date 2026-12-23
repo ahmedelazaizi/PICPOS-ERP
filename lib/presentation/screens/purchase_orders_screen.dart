@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 import '../../data/providers/providers.dart';
@@ -14,6 +15,8 @@ import '../../domain/repositories/branch_repository.dart';
 import 'package:drift/drift.dart' hide Column;
 import '../../core/widgets/app_toast.dart';
 import 'purchase_orders_widgets.dart';
+
+part 'purchase_orders_screen_sections.dart';
 
 /// Purchase Orders Screen — Full PO lifecycle management
 class PurchaseOrdersScreen extends ConsumerStatefulWidget {
@@ -65,9 +68,9 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: tr('بحث عن أمر شراء...'),
-                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                   suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                      ? IconButton(icon: const Icon(Icons.clear, size: IconScale.action), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
                       : null,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -96,7 +99,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                           textAlign: TextAlign.center,
                           style: GoogleFonts.cairo(
                             color: context.picposSecondary,
-                            fontSize: 13,
+                            fontSize: FontScale.bodySmall,
                           ),
                         ),
                       ),
@@ -173,22 +176,22 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
               color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(PhosphorIconsBold.clipboardText, color: Colors.white, size: 24),
+            child: const Icon(PhosphorIconsBold.clipboardText, color: Colors.white, size: IconScale.large),
           ),
           const SizedBox(width: 14),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(tr('أوامر الشراء'),
-                  style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                  style: GoogleFonts.cairo(fontSize: FontScale.metric, fontWeight: FontWeight.w800, color: Colors.white)),
               Text(tr('إدارة دورة أوامر الشراء الكاملة'),
-                  style: GoogleFonts.cairo(fontSize: 11, color: Colors.white.withValues(alpha: 0.7))),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, color: Colors.white.withValues(alpha: 0.7))),
             ],
           ),
           const Spacer(),
           ElevatedButton.icon(
             onPressed: () => _showCreatePODialog(context, poRepo, partiesRepo, branchRepo),
-            icon: const Icon(PhosphorIconsBold.plus, size: 18),
+            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             label: Text(tr('أمر شراء جديد'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
@@ -223,10 +226,10 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(info.icon, size: 14, color: isSelected ? Colors.white : info.color),
+                    Icon(info.icon, size: IconScale.compact, color: isSelected ? Colors.white : info.color),
                     const SizedBox(width: 4),
                     Text(info.label, style: GoogleFonts.cairo(
-                      fontSize: 11, color: isSelected ? Colors.white : context.picposText,
+                      fontSize: FontScale.micro, color: isSelected ? Colors.white : context.picposText,
                       fontWeight: FontWeight.w600,
                     )),
                   ],
@@ -244,25 +247,6 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
             );
           }).toList(),
         ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context, PurchaseOrdersRepository poRepo, IPartiesRepository partiesRepo, IBranchRepository branchRepo) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(PhosphorIconsBold.clipboardText, size: 64, color: context.picposMuted),
-          const SizedBox(height: 16),
-          Text(tr('لا توجد أوامر شراء'), style: GoogleFonts.cairo(fontSize: 16, color: context.picposMuted)),
-          const SizedBox(height: 8),
-          ElevatedButton.icon(
-            onPressed: () => _showCreatePODialog(context, poRepo, partiesRepo, branchRepo),
-            icon: const Icon(PhosphorIconsBold.plus, size: 16),
-            label: Text(tr('إنشاء أمر شراء'), style: GoogleFonts.cairo()),
-          ),
-        ],
       ),
     );
   }
@@ -289,7 +273,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                     color: statusInfo.color.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(statusInfo.icon, color: statusInfo.color, size: 20),
+                  child: Icon(statusInfo.icon, color: statusInfo.color, size: IconScale.medium),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -299,7 +283,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                       Row(
                         children: [
                           Text(order.orderNumber,
-                              style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700)),
+                              style: GoogleFonts.cairo(fontSize: FontScale.body, fontWeight: FontWeight.w700)),
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -308,12 +292,12 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(statusInfo.label,
-                                style: GoogleFonts.cairo(fontSize: 11, color: statusInfo.color, fontWeight: FontWeight.w700)),
+                                style: GoogleFonts.cairo(fontSize: FontScale.micro, color: statusInfo.color, fontWeight: FontWeight.w700)),
                           ),
                         ],
                       ),
                       Text(_dateFormat.format(order.orderDate),
-                          style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
+                          style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted)),
                     ],
                   ),
                 ),
@@ -321,10 +305,10 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(order.total.toStringAsFixed(AppConstants.decimalPlaces),
-                        style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                        style: GoogleFonts.cairo(fontSize: FontScale.title, fontWeight: FontWeight.w800, color: AppColors.primary)),
                     if (order.expectedDate != null)
                       Text(tr('متوقع: {p0}', {'p0': _dateFormat.format(order.expectedDate!)}),
-                          style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
+                          style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted)),
                   ],
                 ),
               ],
@@ -395,10 +379,10 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(PhosphorIconsBold.link, size: 12, color: AppColors.success),
+                        const Icon(PhosphorIconsBold.link, size: IconScale.micro, color: AppColors.success),
                         const SizedBox(width: 4),
                         Text(tr('فاتورة #{p0}', {'p0': order.convertedToInvoiceId}),
-                            style: GoogleFonts.cairo(fontSize: 11, color: AppColors.success, fontWeight: FontWeight.w700)),
+                            style: GoogleFonts.cairo(fontSize: FontScale.micro, color: AppColors.success, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -440,9 +424,9 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: color.withValues(alpha: _actionBusy ? 0.4 : 1.0)),
+            Icon(icon, size: IconScale.compact, color: color.withValues(alpha: _actionBusy ? 0.4 : 1.0)),
             const SizedBox(width: 4),
-            Text(label, style: GoogleFonts.cairo(fontSize: 11, color: color.withValues(alpha: _actionBusy ? 0.4 : 1.0), fontWeight: FontWeight.w600)),
+            Text(label, style: GoogleFonts.cairo(fontSize: FontScale.micro, color: color.withValues(alpha: _actionBusy ? 0.4 : 1.0), fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -479,7 +463,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
           return AlertDialog(
             title: Row(
               children: [
-                const Icon(PhosphorIconsBold.clipboardText, color: AppColors.primary, size: 20),
+                const Icon(PhosphorIconsBold.clipboardText, color: AppColors.primary, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('أمر شراء جديد'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
               ],
@@ -512,12 +496,12 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                               decoration: InputDecoration(
                                 labelText: tr('المورد *'),
                                 hintText: tr('ابحث عن المورد...'),
-                                prefixIcon: const Icon(PhosphorIconsBold.truck, size: 18),
+                                prefixIcon: const Icon(PhosphorIconsBold.truck, size: IconScale.action),
                                 border: const OutlineInputBorder(),
                                 isDense: true,
                                 suffixIcon: selectedSupplierId != null
                                     ? IconButton(
-                                        icon: const Icon(PhosphorIconsBold.x, size: 14),
+                                        icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                                         onPressed: () {
                                           controller.clear();
                                           setDialogState(() => selectedSupplierId = null);
@@ -525,7 +509,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                                       )
                                     : null,
                               ),
-                              style: GoogleFonts.cairo(fontSize: 13),
+                              style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
                             );
                           },
                           onSelected: (supplier) {
@@ -548,7 +532,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                           DropdownButtonFormField<int>(
                             decoration:  InputDecoration(labelText: tr('المستودع *'), isDense: true, border: const OutlineInputBorder()),
                             initialValue: selectedWarehouseId,
-                            items: warehouses.map((w) => DropdownMenuItem(value: w.id, child: Text(trData(w.name), style: const TextStyle(fontSize: 13)))).toList(),
+                            items: warehouses.map((w) => DropdownMenuItem(value: w.id, child: Text(trData(w.name), style: const TextStyle(fontSize: FontScale.bodySmall)))).toList(),
                             onChanged: (v) => setDialogState(() => selectedWarehouseId = v),
                           ),
                           PoWarehouseBranchHint(branchRepo: branchRepo, warehouse: picked),
@@ -572,7 +556,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                             },
                             child: InputDecorator(
                               decoration:  InputDecoration(labelText: tr('تاريخ الأمر'), isDense: true, border: const OutlineInputBorder()),
-                              child: Text(_dateFormat.format(orderDate), style: const TextStyle(fontSize: 13)),
+                              child: Text(_dateFormat.format(orderDate), style: const TextStyle(fontSize: FontScale.bodySmall)),
                             ),
                           ),
                         ),
@@ -590,7 +574,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                             },
                             child: InputDecorator(
                               decoration:  InputDecoration(labelText: tr('تاريخ التسليم المتوقع'), isDense: true, border: const OutlineInputBorder()),
-                              child: Text(expectedDate != null ? _dateFormat.format(expectedDate!) : tr('اختياري'), style: const TextStyle(fontSize: 13)),
+                              child: Text(expectedDate != null ? _dateFormat.format(expectedDate!) : tr('اختياري'), style: const TextStyle(fontSize: FontScale.bodySmall)),
                             ),
                           ),
                         ),
@@ -598,7 +582,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                     ),
                     const SizedBox(height: 12),
                     // Product search
-                    Text(tr('الأصناف:'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: 13)),
+                    Text(tr('الأصناف:'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: FontScale.bodySmall)),
                     const SizedBox(height: 6),
                     Builder(builder: (context) {
                       TextEditingController? acCtrl;
@@ -621,11 +605,11 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                             focusNode: focusNode,
                             decoration:  InputDecoration(
                               hintText: tr('ابحث بالاسم أو الكود أو الباركود...'),
-                              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                               border: const OutlineInputBorder(),
                               isDense: true,
                             ),
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: FontScale.bodySmall),
                           );
                         },
                         onSelected: (product) {
@@ -658,21 +642,21 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                         dataRowMinHeight: 30,
                         dataRowMaxHeight: 40,
                         columns:  [
-                          DataColumn(label: Text(tr('الصنف'), style: const TextStyle(fontSize: 11))),
-                          DataColumn(label: Text(tr('الكمية'), style: const TextStyle(fontSize: 11))),
-                          DataColumn(label: Text(tr('السعر'), style: const TextStyle(fontSize: 11))),
-                          DataColumn(label: Text(tr('الإجمالي'), style: const TextStyle(fontSize: 11))),
-                          const DataColumn(label: Text('', style: TextStyle(fontSize: 11))),
+                          DataColumn(label: Text(tr('الصنف'), style: const TextStyle(fontSize: FontScale.micro))),
+                          DataColumn(label: Text(tr('الكمية'), style: const TextStyle(fontSize: FontScale.micro))),
+                          DataColumn(label: Text(tr('السعر'), style: const TextStyle(fontSize: FontScale.micro))),
+                          DataColumn(label: Text(tr('الإجمالي'), style: const TextStyle(fontSize: FontScale.micro))),
+                          const DataColumn(label: Text('', style: TextStyle(fontSize: FontScale.micro))),
                         ],
                         rows: orderItems.asMap().entries.map((entry) {
                           final i = entry.key;
                           final item = entry.value;
                           return DataRow(cells: [
-                            DataCell(Text(item['productName'] as String, style: const TextStyle(fontSize: 11))),
+                            DataCell(Text(item['productName'] as String, style: const TextStyle(fontSize: FontScale.micro))),
                             DataCell(SizedBox(width: 50, child: TextFormField(
                               initialValue: (item['quantity'] as double).toString(),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(fontSize: FontScale.micro),
                               decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 4)),
                               onChanged: (val) {
                                 final qty = double.tryParse(val) ?? 1;
@@ -686,7 +670,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                             DataCell(SizedBox(width: 60, child: TextFormField(
                               initialValue: (item['unitCost'] as double).toStringAsFixed(AppConstants.decimalPlaces),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(fontSize: FontScale.micro),
                               decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 4)),
                               onChanged: (val) {
                                 final cost = double.tryParse(val) ?? 0;
@@ -697,9 +681,9 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                                 recalculate(setDialogState);
                               },
                             ))),
-                            DataCell(Text((item['total'] as double).toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                            DataCell(Text((item['total'] as double).toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold))),
                             DataCell(IconButton(
-                              icon: const Icon(PhosphorIconsBold.trash, size: 14, color: AppColors.error),
+                              icon: const Icon(PhosphorIconsBold.trash, size: IconScale.compact, color: AppColors.error),
                               onPressed: () {
                                 setDialogState(() {
                                   orderItems.removeAt(i);
@@ -718,7 +702,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                           children: [
                             Text(tr('الإجمالي: '), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
                             Text(orderTotal.toStringAsFixed(AppConstants.decimalPlaces),
-                                style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                                style: GoogleFonts.cairo(fontSize: FontScale.title, fontWeight: FontWeight.w800, color: AppColors.primary)),
                           ],
                         ),
                       ),
@@ -727,7 +711,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                       controller: notesCtrl,
                       decoration:  InputDecoration(labelText: tr('ملاحظات'), isDense: true, border: const OutlineInputBorder()),
                       maxLines: 2,
-                      style: const TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: FontScale.bodySmall),
                     ),
                     // GAP-10: Cost Center dropdown
                     const SizedBox(height: 10),
@@ -802,7 +786,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                     }
                   }
                 },
-                icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+                icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
                 label: Text(tr('إنشاء'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
               ),
             ],

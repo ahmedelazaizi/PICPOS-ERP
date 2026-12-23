@@ -20,6 +20,7 @@ const _files = <String>[
   'lib/presentation/shift_close_picpos/widgets/picpos_past_shifts_panel.dart',
   'lib/presentation/screens/tables/table_log_sheet.dart',
   'lib/presentation/treasury/widgets/safe_management_dialog.dart',
+  'lib/presentation/treasury/widgets/safe_management_dialog_sections.dart',
   'lib/presentation/widgets/activity_timeline.dart',
 ];
 

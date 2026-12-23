@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
@@ -9,21 +10,7 @@ import '../../../core/utils/template_json_flags.dart';
 import '../../../data/database/database.dart';
 import '../../../domain/models/invoice_template_layout.dart';
 
-// ═══════════════════════════
-// SECTION-BASED INVOICE EDITOR v3
-// Professional section-based editor with:
-// - Drag-to-reorder fields & sections
-// - Element alignment (left/center/right)
-// - Side-by-side (inline) field layout
-// - Per-field font controls (bold, size)
-// - Logo sizing
-// - Interactive table with additions/options rows
-// - Decimal precision for table numbers
-// - Delivery section
-// ═══════════════════════════
-
-/// Represents alignment of an element
-enum FieldAlignment { right, center, left }
+part 'invoice_section_editor_widgets.dart';
 
 /// Represents a single field within a section
 class SectionField {
@@ -610,15 +597,15 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
       ),
       child: Row(
         children: [
-          const Icon(PhosphorIconsBold.layout, size: 16, color: AppColors.primary),
+          const Icon(PhosphorIconsBold.layout, size: IconScale.small, color: AppColors.primary),
           const SizedBox(width: 6),
-           Text(tr('أقسام الفاتورة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+           Text(tr('أقسام الفاتورة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall)),
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
             child: Text('${_sections.where((s) => s.isVisible).length} أقسام',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.w600, color: AppColors.primary)),
           ),
         ],
       ),
@@ -662,21 +649,21 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                 children: [
                   ReorderableDragStartListener(
                     index: index,
-                    child: Icon(PhosphorIconsBold.dotsSixVertical, size: 14, color: Colors.grey.shade400),
+                    child: Icon(PhosphorIconsBold.dotsSixVertical, size: IconScale.compact, color: Colors.grey.shade400),
                   ),
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(color: section.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
-                    child: Icon(section.icon, size: 14, color: section.color),
+                    child: Icon(section.icon, size: IconScale.compact, color: section.color),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(section.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: section.color)),
-                        Text(tr('{visibleFields}/{totalFields} مفعل', {'visibleFields': visibleFields, 'totalFields': totalFields}), style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                        Text(section.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption, color: section.color)),
+                        Text(tr('{visibleFields}/{totalFields} مفعل', {'visibleFields': visibleFields, 'totalFields': totalFields}), style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade500)),
                       ],
                     ),
                   ),
@@ -699,7 +686,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                   AnimatedRotation(
                     turns: section.isExpanded ? 0.25 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: Icon(PhosphorIconsBold.caretLeft, size: 12, color: Colors.grey.shade500),
+                    child: Icon(PhosphorIconsBold.caretLeft, size: IconScale.micro, color: Colors.grey.shade500),
                   ),
                 ],
               ),
@@ -746,23 +733,23 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                   children: [
                     InkWell(
                       onTap: index > 0 ? () => _moveFieldUp(section, index) : null,
-                      child: Icon(PhosphorIconsBold.caretUp, size: 12,
+                      child: Icon(PhosphorIconsBold.caretUp, size: IconScale.micro,
                           color: index > 0 ? section.color : Colors.grey.shade300),
                     ),
-                    Icon(PhosphorIconsBold.dotsSixVertical, size: 12, color: section.color.withValues(alpha: 0.5)),
+                    Icon(PhosphorIconsBold.dotsSixVertical, size: IconScale.micro, color: section.color.withValues(alpha: 0.5)),
                     InkWell(
                       onTap: index < section.fields.length - 1 ? () => _moveFieldDown(section, index) : null,
-                      child: Icon(PhosphorIconsBold.caretDown, size: 12,
+                      child: Icon(PhosphorIconsBold.caretDown, size: IconScale.micro,
                           color: index < section.fields.length - 1 ? section.color : Colors.grey.shade300),
                     ),
                   ],
                 ),
                 const SizedBox(width: 6),
                 // Icon + Label
-                Icon(field.icon, size: 14, color: field.isVisible ? section.color : Colors.grey.shade400),
+                Icon(field.icon, size: IconScale.compact, color: field.isVisible ? section.color : Colors.grey.shade400),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(field.label, style: TextStyle(fontSize: 11,
+                  child: Text(field.label, style: TextStyle(fontSize: FontScale.micro,
                       fontWeight: field.isVisible ? FontWeight.w600 : FontWeight.normal,
                       color: field.isVisible ? Colors.black87 : Colors.grey.shade500)),
                 ),
@@ -797,7 +784,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                   if (field.fontSize > 0)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 1),
-                      child: Text('${field.fontSize.toInt()}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: section.color)),
+                      child: Text('${field.fontSize.toInt()}', style: TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold, color: section.color)),
                     ),
                   _buildMiniButton(
                     icon: PhosphorIconsBold.plus,
@@ -819,8 +806,8 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
                     child: field.isVisible
-                        ? Icon(PhosphorIconsBold.checkCircle, size: 18, color: section.color, key: const ValueKey('on'))
-                        : Icon(PhosphorIconsBold.circle, size: 18, color: Colors.grey.shade300, key: const ValueKey('off')),
+                        ? Icon(PhosphorIconsBold.checkCircle, size: IconScale.action, color: section.color, key: const ValueKey('on'))
+                        : Icon(PhosphorIconsBold.circle, size: IconScale.action, color: Colors.grey.shade300, key: const ValueKey('off')),
                   ),
                 ),
               ],
@@ -832,7 +819,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
               padding: const EdgeInsets.only(right: 32, left: 16, bottom: 6),
               child: Row(
                 children: [
-                  Text(tr('الحجم:'), style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                  Text(tr('الحجم:'), style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600)),
                   Expanded(
                     child: SliderTheme(
                       data: SliderThemeData(overlayShape: SliderComponentShape.noOverlay, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
@@ -848,7 +835,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                       ),
                     ),
                   ),
-                  Text('${(field.sizePercent * 100).toInt()}%', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: section.color)),
+                  Text('${(field.sizePercent * 100).toInt()}%', style: TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold, color: section.color)),
                 ],
               ),
             ),
@@ -896,11 +883,11 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(field.icon, size: 16, color: section.color),
+                      Icon(field.icon, size: IconScale.small, color: section.color),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(field.label,
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: section.color),
+                          style: TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.bold, color: section.color),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -930,7 +917,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: isActive ? color.withValues(alpha: 0.4) : Colors.grey.shade300, width: 0.5),
           ),
-          child: Icon(icon, size: 12, color: isActive ? color : Colors.grey.shade500),
+          child: Icon(icon, size: IconScale.micro, color: isActive ? color : Colors.grey.shade500),
         ),
       ),
     );
@@ -950,7 +937,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
           color: isActive ? color.withValues(alpha: 0.15) : Colors.transparent,
           borderRadius: BorderRadius.circular(4),
         ),
-        child: Icon(icon, size: 12, color: isActive ? color : Colors.grey.shade400),
+        child: Icon(icon, size: IconScale.micro, color: isActive ? color : Colors.grey.shade400),
       ),
     );
   }
@@ -974,14 +961,14 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
         children: [
           Row(
             children: [
-              Icon(PhosphorIconsBold.table, size: 14, color: sectionColor),
+              Icon(PhosphorIconsBold.table, size: IconScale.compact, color: sectionColor),
               const SizedBox(width: 6),
-              Text(tr('جدول الأصناف'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: sectionColor)),
+              Text(tr('جدول الأصناف'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption, color: sectionColor)),
             ],
           ),
           const SizedBox(height: 8),
           // Column toggles
-          Text(tr('الأعمدة:'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade600)),
+          Text(tr('الأعمدة:'), style: TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.w600, color: Colors.grey.shade600)),
           const SizedBox(height: 4),
           if (ts != null) ...[
             Wrap(spacing: 4, runSpacing: 4, children: [
@@ -1002,7 +989,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
             _colChip(tr('عنوان الجدول'), _getJsonBool(ts, '_showHeader', true), (v) => _setJsonBool(ts, '_showHeader', v)),
             const SizedBox(height: 8),
             // Extra rows: additions & options
-            Text(tr('صفوف إضافية:'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade600)),
+            Text(tr('صفوف إضافية:'), style: TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.w600, color: Colors.grey.shade600)),
             const SizedBox(height: 4),
             Wrap(spacing: 4, runSpacing: 4, children: [
               _colChip(tr('إضافات الصنف'), _showAdditions, (v) => setState(() => _showAdditions = v)),
@@ -1012,7 +999,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
             // Header font size
             Row(
               children: [
-                Text(tr('خط العنوان:'), style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                Text(tr('خط العنوان:'), style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600)),
                 Expanded(
                   child: SliderTheme(
                     data: SliderThemeData(overlayShape: SliderComponentShape.noOverlay, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
@@ -1024,7 +1011,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                     ),
                   ),
                 ),
-                Text('${ts.headerFontSize.toStringAsFixed(0)}pt', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: sectionColor)),
+                Text('${ts.headerFontSize.toStringAsFixed(0)}pt', style: TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold, color: sectionColor)),
               ],
             ),
             // Header bold toggle
@@ -1033,7 +1020,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
             // Body font size
             Row(
               children: [
-                Text(tr('خط البيانات:'), style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                Text(tr('خط البيانات:'), style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600)),
                 Expanded(
                   child: SliderTheme(
                     data: SliderThemeData(overlayShape: SliderComponentShape.noOverlay, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
@@ -1045,7 +1032,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                     ),
                   ),
                 ),
-                Text('${ts.fontSize.toStringAsFixed(0)}pt', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: sectionColor)),
+                Text('${ts.fontSize.toStringAsFixed(0)}pt', style: TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold, color: sectionColor)),
               ],
             ),
             // Body bold toggle
@@ -1054,7 +1041,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
             // Decimal precision
             Row(
               children: [
-                Text(tr('العلامة العشرية:'), style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                Text(tr('العلامة العشرية:'), style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600)),
                 const SizedBox(width: 8),
                 ...List.generate(4, (i) {
                   final isActive = _decimalPlaces == i;
@@ -1074,7 +1061,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                           border: Border.all(color: isActive ? sectionColor : Colors.grey.shade300),
                         ),
                         child: Text(i == 0 ? '0' : (1.0).toStringAsFixed(i),
-                            style: TextStyle(fontSize: 11, fontWeight: isActive ? FontWeight.bold : FontWeight.normal, color: isActive ? sectionColor : Colors.grey.shade600)),
+                            style: TextStyle(fontSize: FontScale.micro, fontWeight: isActive ? FontWeight.bold : FontWeight.normal, color: isActive ? sectionColor : Colors.grey.shade600)),
                       ),
                     ),
                   );
@@ -1089,9 +1076,9 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
               dense: true,
               title: Row(
                 children: [
-                  Icon(PhosphorIconsBold.textAa, size: 14, color: sectionColor),
+                  Icon(PhosphorIconsBold.textAa, size: IconScale.compact, color: sectionColor),
                   const SizedBox(width: 6),
-                  Text(tr('تعديل عناوين الأعمدة'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: sectionColor)),
+                  Text(tr('تعديل عناوين الأعمدة'), style: TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.w600, color: sectionColor)),
                 ],
               ),
               children: [
@@ -1108,7 +1095,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
               ],
             ),
           ] else
-            Text(tr('سيتم إنشاء إعدادات الجدول تلقائياً عند الحفظ'), style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+            Text(tr('سيتم إنشاء إعدادات الجدول تلقائياً عند الحفظ'), style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade500)),
         ],
       ),
     );
@@ -1182,11 +1169,11 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
         children: [
           Icon(
             isActive ? Icons.check_box : Icons.check_box_outline_blank,
-            size: 18,
+            size: IconScale.action,
             color: isActive ? color : Colors.grey.shade400,
           ),
           const SizedBox(width: 4),
-          Text(label, style: TextStyle(fontSize: 11, color: isActive ? color : Colors.grey.shade600)),
+          Text(label, style: TextStyle(fontSize: FontScale.micro, color: isActive ? color : Colors.grey.shade600)),
         ],
       ),
     );
@@ -1229,10 +1216,10 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
         children: [
           SizedBox(
             width: 60,
-            child: Text(defaultLabel, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+            child: Text(defaultLabel, style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600)),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.arrow_forward, size: 12, color: Colors.grey),
+          const Icon(Icons.arrow_forward, size: IconScale.micro, color: Colors.grey),
           const SizedBox(width: 4),
           Expanded(
             child: SizedBox(
@@ -1241,13 +1228,13 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
                 initialValue: currentLabel == defaultLabel ? '' : currentLabel,
                 decoration: InputDecoration(
                   hintText: defaultLabel,
-                  hintStyle: TextStyle(fontSize: 11, color: Colors.grey.shade400),
+                  hintStyle: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade400),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: color)),
                   isDense: true,
                 ),
-                style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: FontScale.micro, color: color, fontWeight: FontWeight.w600),
                 onChanged: (val) => _setHeaderLabel(ts, columnKey, val.trim(), defaultLabel),
               ),
             ),
@@ -1271,9 +1258,9 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(active ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.circle, size: 12, color: active ? purple : Colors.grey.shade400),
+            Icon(active ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.circle, size: IconScale.micro, color: active ? purple : Colors.grey.shade400),
             const SizedBox(width: 3),
-            Text(label, style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w600 : FontWeight.normal, color: active ? purple : Colors.grey.shade600)),
+            Text(label, style: TextStyle(fontSize: FontScale.micro, fontWeight: active ? FontWeight.w600 : FontWeight.normal, color: active ? purple : Colors.grey.shade600)),
           ],
         ),
       ),
@@ -1300,15 +1287,15 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
             ),
             child: Row(
               children: [
-                const Icon(PhosphorIconsBold.eye, size: 14, color: AppColors.primary),
+                const Icon(PhosphorIconsBold.eye, size: IconScale.compact, color: AppColors.primary),
                 const SizedBox(width: 6),
-                 Text(tr('معاينة مباشرة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                 Text(tr('معاينة مباشرة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption)),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
                   child: Text(isThermal ? '🧾 ${widget.paperWidth.toInt()}mm' : '📄 A4',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -1393,7 +1380,7 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(PhosphorIconsBold.fileX, size: 40, color: Colors.grey.shade300),
           const SizedBox(height: 6),
-          Text(tr('لا توجد عناصر مفعلة'), style: TextStyle(color: Colors.grey.shade400, fontSize: 12)),
+          Text(tr('لا توجد عناصر مفعلة'), style: TextStyle(color: Colors.grey.shade400, fontSize: FontScale.caption)),
         ]),
       );
     }
@@ -1431,9 +1418,9 @@ class _InvoiceSectionEditorState extends State<InvoiceSectionEditor> {
         ),
         child: Center(
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(PhosphorIconsBold.image, color: Colors.grey, size: 14),
+            const Icon(PhosphorIconsBold.image, color: Colors.grey, size: IconScale.compact),
             const SizedBox(width: 4),
-            Text('LOGO', style: TextStyle(color: Colors.grey.shade500, fontSize: 11)),
+            Text('LOGO', style: TextStyle(color: Colors.grey.shade500, fontSize: FontScale.micro)),
           ]),
         ),
       ),

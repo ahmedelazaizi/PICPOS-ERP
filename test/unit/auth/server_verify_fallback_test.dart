@@ -16,6 +16,7 @@ import 'package:picpos_erp/services/auth/offline_login_policy.dart';
 import 'package:picpos_erp/services/network_service.dart';
 import 'package:picpos_erp/services/server_proxy.dart';
 
+import '../../helpers/library_source.dart';
 import 'fake_authority.dart';
 import 'stamp_test_support.dart';
 
@@ -153,7 +154,7 @@ void main() {
 
   test('the login screen no longer pulls users anonymously (CRED-WIPE trigger)',
       () {
-    final src = File('lib/presentation/screens/login_screen.dart').readAsStringSync();
+    final src = readLibrarySource('lib/presentation/screens/login_screen.dart');
     expect(src, isNot(contains("performTableSync(serverUrl, 'users')\n")));
     expect(src, isNot(contains('Local auth failed in client mode')));
     expect(src, contains('on PasswordChangeRequired'));
