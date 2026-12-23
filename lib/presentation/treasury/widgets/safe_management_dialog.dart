@@ -5,11 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../widgets/searchable_dropdown.dart';
+
+part 'safe_management_dialog_sections.dart';
 
 /// Full-screen for managing treasury safes — create, edit, toggle active
 class SafeManagementScreen extends ConsumerStatefulWidget {
@@ -101,7 +104,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(PhosphorIconsBold.arrowRight, size: 24),
+                    icon: const Icon(PhosphorIconsBold.arrowRight, size: IconScale.large),
                     tooltip: tr('رجوع'),
                   ),
                   const SizedBox(width: 8),
@@ -187,9 +190,9 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('$count', style: GoogleFonts.cairo(fontWeight: FontWeight.w800, fontSize: 14, color: color)),
+          Text('$count', style: GoogleFonts.cairo(fontWeight: FontWeight.w800, fontSize: FontScale.body, color: color)),
           const SizedBox(width: 4),
-          Text(label, style: GoogleFonts.cairo(fontSize: 11, color: color)),
+          Text(label, style: GoogleFonts.cairo(fontSize: FontScale.micro, color: color)),
         ],
       ),
     );
@@ -222,10 +225,10 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                   const Icon(PhosphorIconsBold.plusCircle, color: Colors.white, size: 22),
                   const SizedBox(width: 10),
                   Text(tr('إنشاء صندوق جديد'),
-                      style: GoogleFonts.cairo(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                      style: GoogleFonts.cairo(color: Colors.white, fontSize: FontScale.title, fontWeight: FontWeight.bold)),
                   const Spacer(),
                   Icon(_showCreateForm ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown,
-                      color: Colors.white, size: 18),
+                      color: Colors.white, size: IconScale.action),
                 ],
               ),
             ),
@@ -284,7 +287,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                             decoration: InputDecoration(
                               labelText: tr('اسم البنك'),
                               hintText: tr('مثال: البنك الأهلي'),
-                              prefixIcon: const Icon(PhosphorIconsBold.bank, size: 18),
+                              prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.action),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                               isDense: true,
                             ),
@@ -297,7 +300,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                             decoration: InputDecoration(
                               labelText: tr('رقم الحساب البنكي'),
                               hintText: tr('مثال: 1234567890'),
-                              prefixIcon: const Icon(PhosphorIconsBold.hash, size: 18),
+                              prefixIcon: const Icon(PhosphorIconsBold.hash, size: IconScale.action),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                               isDense: true,
                             ),
@@ -396,17 +399,17 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
           children: [
             Row(
               children: [
-                const Icon(PhosphorIconsBold.bank, color: AppColors.success, size: 20),
+                const Icon(PhosphorIconsBold.bank, color: AppColors.success, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(tr('ربط طرق التحصيل بالخزائن'),
-                      style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 15)),
+                      style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: FontScale.bodyLarge)),
                 ),
                 TextButton.icon(
                   onPressed: _savingMapping ? null : _savePaymentMapping,
                   icon: _savingMapping
                       ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+                      : const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
                   label:  Text(tr('حفظ الربط')),
                   style: TextButton.styleFrom(foregroundColor: AppColors.success),
                 ),
@@ -414,7 +417,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
             ),
             const SizedBox(height: 4),
             Text(tr('تحديد الخزينة التي يتم توجيه كل طريقة دفع إليها تلقائياً'),
-                style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
+                style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted)),
             const Divider(height: 16),
             safesAsync.when(
               data: (safes) {
@@ -485,14 +488,14 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
             ),
             child: Row(
               children: [
-                const Icon(PhosphorIconsBold.listBullets, size: 20, color: AppColors.primary),
+                const Icon(PhosphorIconsBold.listBullets, size: IconScale.medium, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Text(tr('الصناديق الحالية'),
-                    style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 15)),
+                    style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: FontScale.bodyLarge)),
                 const Spacer(),
                 safesAsync.when(
                   data: (safes) => Text(tr('{p0} صندوق', {'p0': safes.length}),
-                      style: GoogleFonts.cairo(fontSize: 12, color: context.picposMuted)),
+                      style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposMuted)),
                   loading: () => const SizedBox.shrink(),
                   error: (_, _) => const SizedBox.shrink(),
                 ),
@@ -510,13 +513,13 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(PhosphorIconsBold.vault, size: 48, color: context.picposMuted.withValues(alpha: 0.3)),
+                        Icon(PhosphorIconsBold.vault, size: IconScale.illustration, color: context.picposMuted.withValues(alpha: 0.3)),
                         const SizedBox(height: 12),
                         Text(tr('لا توجد صناديق بعد'),
-                            style: GoogleFonts.cairo(color: context.picposMuted, fontSize: 14)),
+                            style: GoogleFonts.cairo(color: context.picposMuted, fontSize: FontScale.body)),
                         const SizedBox(height: 4),
                         Text(tr('قم بإنشاء صندوق جديد من النموذج على اليمين'),
-                            style: GoogleFonts.cairo(color: context.picposMuted, fontSize: 11)),
+                            style: GoogleFonts.cairo(color: context.picposMuted, fontSize: FontScale.micro)),
                       ],
                     ),
                   );
@@ -542,7 +545,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                               safe.name,
                               style: GoogleFonts.cairo(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                                fontSize: FontScale.body,
                                 decoration: safe.isActive ? null : TextDecoration.lineThrough,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -558,7 +561,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                               ),
                               child: Text(tr('افتراضي'),
                                   style: GoogleFonts.cairo(
-                                      color: AppColors.success, fontSize: 11, fontWeight: FontWeight.bold)),
+                                      color: AppColors.success, fontSize: FontScale.micro, fontWeight: FontWeight.bold)),
                             ),
                           ],
                           if (!safe.isActive) ...[
@@ -571,23 +574,23 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                               ),
                               child: Text(tr('معطّل'),
                                   style: GoogleFonts.cairo(
-                                      color: context.picposMuted, fontSize: 11, fontWeight: FontWeight.bold)),
+                                      color: context.picposMuted, fontSize: FontScale.micro, fontWeight: FontWeight.bold)),
                             ),
                           ],
                         ],
                       ),
                       subtitle: Text(
                         _buildSafeSubtitle(safe),
-                        style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+                        style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
                       ),
                       trailing: PopupMenuButton<String>(
-                        icon: const Icon(PhosphorIconsBold.dotsThreeVertical, size: 20),
+                        icon: const Icon(PhosphorIconsBold.dotsThreeVertical, size: IconScale.medium),
                         onSelected: (action) => _handleSafeAction(safe, action),
                         itemBuilder: (_) => [
                            PopupMenuItem(
                             value: 'edit',
                             child: Row(children: [
-                              const Icon(PhosphorIconsBold.pencilSimple, size: 16, color: AppColors.primary),
+                              const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.small, color: AppColors.primary),
                               const SizedBox(width: 8),
                               Text(tr('تعديل')),
                             ]),
@@ -596,7 +599,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                              PopupMenuItem(
                               value: 'set_default',
                               child: Row(children: [
-                                const Icon(PhosphorIconsBold.star, size: 16, color: AppColors.warning),
+                                const Icon(PhosphorIconsBold.star, size: IconScale.small, color: AppColors.warning),
                                 const SizedBox(width: 8),
                                 Text(tr('تعيين كافتراضي')),
                               ]),
@@ -606,7 +609,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                             child: Row(children: [
                               Icon(
                                 safe.isActive ? PhosphorIconsBold.eyeSlash : PhosphorIconsBold.eye,
-                                size: 16,
+                                size: IconScale.small,
                                 color: safe.isActive ? context.picposMuted : AppColors.success,
                               ),
                               const SizedBox(width: 8),
@@ -617,7 +620,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                              PopupMenuItem(
                               value: 'delete',
                               child: Row(children: [
-                                const Icon(PhosphorIconsBold.trash, size: 16, color: AppColors.error),
+                                const Icon(PhosphorIconsBold.trash, size: IconScale.small, color: AppColors.error),
                                 const SizedBox(width: 8),
                                 Text(tr('حذف'), style: const TextStyle(color: AppColors.error)),
                               ]),
@@ -635,19 +638,6 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
         ],
       ),
     );
-  }
-
-  // ═══════════════════════════════════════════════════════════════════════
-  // HELPERS
-  // ═══════════════════════════════════════════════════════════════════════
-
-  Color _colorForType(String type) {
-    switch (type) {
-      case 'cash': return AppColors.success;
-      case 'click': return const Color(0xFF8B5CF6);
-      case 'bank': return AppColors.info;
-      default: return const Color(0xFFEA580C);
-    }
   }
 
   IconData _iconForType(String type) {
@@ -772,7 +762,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                         controller: bankCtrl,
                         decoration: InputDecoration(
                           labelText: tr('اسم البنك'),
-                          prefixIcon: const Icon(PhosphorIconsBold.bank, size: 18),
+                          prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.action),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                       ),
@@ -781,7 +771,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                         controller: acctCtrl,
                         decoration: InputDecoration(
                           labelText: tr('رقم الحساب البنكي'),
-                          prefixIcon: const Icon(PhosphorIconsBold.hash, size: 18),
+                          prefixIcon: const Icon(PhosphorIconsBold.hash, size: IconScale.action),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                       ),

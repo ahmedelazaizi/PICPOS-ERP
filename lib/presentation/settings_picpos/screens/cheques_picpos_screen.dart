@@ -26,6 +26,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
@@ -43,6 +44,8 @@ import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../../core/navigation/screen_id.dart';
 import '../../../data/providers/screen_navigation_provider.dart';
+
+part 'cheques_picpos_screen_widgets.dart';
 
 /// ملاحظاتُ التبويبات — نصوصُ `TABS.main[].note` حرفيّاً.
 ///
@@ -78,12 +81,6 @@ Map<String, (String, Color)> get _statusLabels => <String, (String, Color)>{
   'endorsed': (tr('مظهَّر'), const Color(0xFF8B5CF6)),
   'cancelled': (tr('ملغى'), AppColors.textMuted),
 };
-
-/// الحالتان اللتان تعنيان «عند البنك تحت التحصيل».
-///
-/// ⚠️ اقرأها في كلّ ترشيحٍ بدل `== 'deposited'` — راجع [_statusLabels].
-bool _isDeposited(String s) =>
-    s == 'deposited' || s == 'deposited_for_collection';
 
 /// الحالتان اللتان يقبلهما `depositForCollection` — حارسُ الـDAO حرفاً:
 /// `if (!['pending','in_portfolio'].contains(paper.status)) throw`.
@@ -308,11 +305,11 @@ class _ChequesPicposScreenState extends ConsumerState<ChequesPicposScreen>
         decoration: InputDecoration(
           isDense: true,
           hintText: tr('ابحث برقم الشيك أو الطرف...'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           suffixIcon: _query.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 14),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _query = '');
@@ -367,7 +364,7 @@ class _ChequesPicposScreenState extends ConsumerState<ChequesPicposScreen>
             child: Row(
               children: [
                 Icon(PhosphorIconsBold.funnel,
-                    size: 14, color: context.picposMuted),
+                    size: IconScale.compact, color: context.picposMuted),
                 const SizedBox(width: 8),
                 SegmentedButton<String>(
                   showSelectedIcon: false,
@@ -1041,7 +1038,7 @@ class _ChequesPicposScreenState extends ConsumerState<ChequesPicposScreen>
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: FontScale.compat125,
               fontWeight: FontWeight.w700,
               color: context.picposMuted,
             ),

@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../core/utils/uuid_v7.dart';
@@ -49,14 +50,10 @@ import '../picpos_shell/picpos_surface.dart';
 import '../picpos_shell/picpos_toolbar.dart';
 import '../widgets/report_components.dart' show DateRangeFilter;
 
+part 'bank_reconciliation_picpos_screen_widgets.dart';
+
 final _money = NumberFormat('#,##0.00', 'en');
 final _dateFmt = DateFormat('yyyy-MM-dd');
-
-/// يحوّل رقماً إلى أرقامٍ عربيّة — «طوبق ٣ سطراً» لا «طوبق 3 سطراً» (نفسُ
-/// نمط `_ar` في `analytics_picpos_screen.dart` و`_arabicDigits` في
-/// `excel_service.dart`).
-String _arabicDigits(Object n) =>
-    '$n'.replaceAllMapped(RegExp(r'\d'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
 
 /// نمطُ رصيدٍ صالح: رقمٌ عاديٌّ، أو مجموعٌ بفواصل الآلاف **في مواضعها
 /// فقط** — كلُّ فاصلةٍ متبوعةٌ بثلاثة أرقامٍ بالضبط، لا فاصلةً عشريّةً
@@ -311,7 +308,7 @@ class _BankReconciliationPicposScreenState
             padding: const EdgeInsetsDirectional.fromSTEB(26, 8, 26, 0),
             child: Text(
               tr('خزنةٌ بنكيّةٌ أو أكثرُ بلا حسابٍ مرتبطٍ — لا يمكن مطابقتُها'),
-              style: TextStyle(fontSize: 12, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
             ),
           ),
       ],
@@ -344,7 +341,7 @@ class _BankReconciliationPicposScreenState
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: FontScale.compat125,
                   fontWeight: FontWeight.w700,
                   color: context.picposText,
                 ),
@@ -409,17 +406,17 @@ class _BankReconciliationPicposScreenState
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 12.5,
+          fontSize: FontScale.compat125,
           fontWeight: FontWeight.w700,
           color: context.picposText,
         ),
         decoration: InputDecoration(
           isDense: true,
           hintText: tr('رصيد كشف البنك'),
-          hintStyle: TextStyle(fontSize: 11.5, color: context.picposMuted),
+          hintStyle: TextStyle(fontSize: FontScale.compat115, color: context.picposMuted),
           // خطأُ إدخالٍ يُقال — لا يُستبدَل بصفرٍ صامت.
           errorText: invalid ? tr('قيمةٌ غيرُ صالحة') : null,
-          errorStyle: const TextStyle(fontSize: 11),
+          errorStyle: const TextStyle(fontSize: FontScale.micro),
           filled: true,
           fillColor: context.picposField,
           contentPadding:
@@ -482,7 +479,7 @@ class _BankReconciliationPicposScreenState
               borderRadius: BorderRadius.circular(11),
             ),
           ),
-          icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: 16),
+          icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.small),
           label:  Text(tr('متابعة الجلسة المفتوحة')),
         ),
       );
@@ -514,7 +511,7 @@ class _BankReconciliationPicposScreenState
                   valueColor: AlwaysStoppedAnimation(Colors.white),
                 ),
               )
-            : const Icon(PhosphorIconsBold.plusCircle, size: 16),
+            : const Icon(PhosphorIconsBold.plusCircle, size: IconScale.small),
         label:  Text(tr('جلسة جديدة')),
       ),
     );
@@ -910,12 +907,12 @@ class _BankReconciliationPicposScreenState
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(PhosphorIconsBold.lockSimple,
-              size: 14, color: AppColors.warning),
+              size: IconScale.compact, color: AppColors.warning),
           const SizedBox(width: 7),
           Text(
             tr('الجلسةُ مقفلة — لا استيرادَ ولا مطابقةَ ولا نزعَ بعد الإقفال'),
             style: TextStyle(
-              fontSize: 12,
+              fontSize: FontScale.caption,
               fontWeight: FontWeight.w700,
               color: context.picposMuted,
             ),

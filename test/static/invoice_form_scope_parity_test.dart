@@ -13,6 +13,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/library_source.dart';
 /// نوافذُ إدخالٍ تختار مركزَ تكلفة.
 const _costCenterPickers = <String>[
   'lib/presentation/screens/purchase_invoices/widgets/purchase_invoice_form.dart',
@@ -46,7 +47,7 @@ String _read(String relPath) {
   final file = File(relPath);
   expect(file.existsSync(), isTrue,
       reason: 'الملفُّ $relPath غير موجود — حدِّث القائمةَ في هذا الحارس');
-  return file.readAsStringSync();
+  return readLibrarySource(relPath);
 }
 
 void main() {

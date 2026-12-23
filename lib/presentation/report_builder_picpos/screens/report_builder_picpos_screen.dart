@@ -43,6 +43,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_content_card.dart';
@@ -52,6 +53,8 @@ import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
+part 'report_builder_picpos_screen_widgets.dart';
+
 const _ok = Color(0xFF22C55E);
 const _warn = Color(0xFFF59E0B);
 const _err = Color(0xFFEF4444);
@@ -60,45 +63,6 @@ const _idle = Color(0xFF6B7280);
 
 String _ar(Object n) =>
     '$n'.replaceAllMapped(RegExp(r'\d'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
-
-/// الكياناتُ السبعةُ — نفسُ الرموز التي يقبلها `sourceEntity` في المحرّك.
-Map<String, ({String label, IconData icon, Color tint})> get _kEntities => {
-  'products': (
-    label: tr('الأصناف'),
-    icon: PhosphorIconsBold.package,
-    tint: AppColors.primary
-  ),
-  'sales_invoices': (
-    label: tr('فواتير البيع'),
-    icon: PhosphorIconsBold.receipt,
-    tint: _ok
-  ),
-  'purchase_invoices': (
-    label: tr('فواتير الشراء'),
-    icon: PhosphorIconsBold.truck,
-    tint: _purple
-  ),
-  'parties': (
-    label: tr('العملاء والموردون'),
-    icon: PhosphorIconsBold.usersThree,
-    tint: _warn
-  ),
-  'inventory_balances': (
-    label: tr('أرصدة المخازن'),
-    icon: PhosphorIconsBold.warehouse,
-    tint: AppColors.primary
-  ),
-  'journal_entries': (
-    label: tr('القيود المحاسبية'),
-    icon: PhosphorIconsBold.bookOpen,
-    tint: _idle
-  ),
-  'employees': (
-    label: tr('الموظفون'),
-    icon: PhosphorIconsBold.identificationBadge,
-    tint: _err
-  ),
-};
 
 /// الدوالُّ الخمسُ التي يعرضها التصميم.
 ///
@@ -241,11 +205,11 @@ class _ReportBuilderPicposScreenState
           child: Row(
             children: [
               Icon(PhosphorIconsBold.folders,
-                  size: 16, color: context.picposBrandInk),
+                  size: IconScale.small, color: context.picposBrandInk),
               const SizedBox(width: 9),
                Text(tr('التقارير المحفوظة'),
                   style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      fontSize: FontScale.compat135, fontWeight: FontWeight.w800)),
             ],
           ),
         ),
@@ -304,7 +268,7 @@ class _ReportBuilderPicposScreenState
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(meta?.icon ?? PhosphorIconsBold.fileText,
-                    size: 16, color: meta?.tint ?? _idle),
+                    size: IconScale.small, color: meta?.tint ?? _idle),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -317,13 +281,13 @@ class _ReportBuilderPicposScreenState
                         Flexible(
                           child: Text(r.name,
                               style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w800),
+                                  fontSize: FontScale.bodySmall, fontWeight: FontWeight.w800),
                               overflow: TextOverflow.ellipsis),
                         ),
                         if (r.isShared) ...[
                           const SizedBox(width: 6),
                           Icon(PhosphorIconsBold.users,
-                              size: 12, color: context.picposMuted),
+                              size: IconScale.micro, color: context.picposMuted),
                         ],
                       ],
                     ),
@@ -332,7 +296,7 @@ class _ReportBuilderPicposScreenState
                           ? r.description!
                           : (meta?.label ?? r.sourceEntity),
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted),
                       overflow: TextOverflow.ellipsis,
@@ -343,7 +307,7 @@ class _ReportBuilderPicposScreenState
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: tr('حذف'),
-                icon: const Icon(PhosphorIconsBold.trash, size: 14),
+                icon: const Icon(PhosphorIconsBold.trash, size: IconScale.compact),
                 onPressed: () => _deleteReport(r),
               ),
             ],
@@ -394,7 +358,7 @@ class _ReportBuilderPicposScreenState
               for (final e in _kEntities.entries)
                 ChoiceChip(
                   selected: _entity == e.key,
-                  avatar: Icon(e.value.icon, size: 14),
+                  avatar: Icon(e.value.icon, size: IconScale.compact),
                   label: Text(e.value.label),
                   // ⚠️ التبديلُ يمسح كلَّ ما بُني: حقولُ الكيان الجديد غيرُ
                   //    حقول القديم، فإبقاءُ عمودٍ قديمٍ يبني تقريراً يُرفَض
@@ -479,7 +443,7 @@ class _ReportBuilderPicposScreenState
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(tr('بلا شروط — التقرير يقرأ كلَّ الصفوف'),
                   style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: FontScale.compat115,
                       fontWeight: FontWeight.w600,
                       color: context.picposMuted)),
             )
@@ -494,7 +458,7 @@ class _ReportBuilderPicposScreenState
                         '${_labelOf(_filters[i].field)} '
                         '${_filters[i].op} ${_filters[i].value}',
                         style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w700),
+                            fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -574,7 +538,7 @@ class _ReportBuilderPicposScreenState
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(tr('لا حقولَ رقميّةً في هذا الكيان'),
                   style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: FontScale.compat115,
                       fontWeight: FontWeight.w600,
                       color: context.picposMuted)),
             )
@@ -587,12 +551,12 @@ class _ReportBuilderPicposScreenState
                     Expanded(
                       child: Text(f['label'] ?? f['key']!,
                           style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w700),
+                              fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                           overflow: TextOverflow.ellipsis),
                     ),
                     DropdownButton<String?>(
                       value: _aggregates[f['key']],
-                      hint: const Text('—', style: TextStyle(fontSize: 12)),
+                      hint: const Text('—', style: TextStyle(fontSize: FontScale.caption)),
                       underline: const SizedBox.shrink(),
                       items: [
                         const DropdownMenuItem<String?>(
@@ -634,7 +598,7 @@ class _ReportBuilderPicposScreenState
                   value: _sortField,
                   isExpanded: true,
                   hint:  Text(tr('بلا ترتيب'),
-                      style: const TextStyle(fontSize: 12)),
+                      style: const TextStyle(fontSize: FontScale.caption)),
                   underline: const SizedBox.shrink(),
                   items: [
                      DropdownMenuItem<String?>(
@@ -681,11 +645,11 @@ class _ReportBuilderPicposScreenState
           child: Row(
             children: [
               Icon(PhosphorIconsBold.table,
-                  size: 16, color: context.picposBrandInk),
+                  size: IconScale.small, color: context.picposBrandInk),
               const SizedBox(width: 9),
                Text(tr('المعاينة'),
                   style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      fontSize: FontScale.compat135, fontWeight: FontWeight.w800)),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -693,7 +657,7 @@ class _ReportBuilderPicposScreenState
                       ? tr('شغّلْ تقريراً محفوظاً لترى نتيجته')
                       : tr('{p0} صفّاً', {'p0': _ar(_results.length)}),
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w700,
                       color: context.picposMuted),
                   overflow: TextOverflow.ellipsis,
@@ -716,7 +680,7 @@ class _ReportBuilderPicposScreenState
                 Expanded(
                   child: Text(_truncatedNote!,
                       style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: FontScale.compat115,
                           fontWeight: FontWeight.w700,
                           color: _warn)),
                 ),

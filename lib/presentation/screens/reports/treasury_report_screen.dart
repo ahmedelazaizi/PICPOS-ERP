@@ -6,6 +6,7 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
@@ -20,6 +21,8 @@ import '../../../services/invoice_generator.dart';
 import '../../../../../../core/constants/app_constants.dart';
 import '../../widgets/branch_warehouse_filter.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+
+part 'treasury_report_screen_widgets.dart';
 
 class TreasuryReportScreen extends ConsumerStatefulWidget {
   const TreasuryReportScreen({super.key});
@@ -318,13 +321,13 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                               ),
                               prefixIcon: const Icon(
                                 PhosphorIconsBold.user,
-                                size: 18,
+                                size: IconScale.action,
                               ),
                               suffixIcon: _selectedUserId != null
                                   ? IconButton(
                                       icon: const Icon(
                                         PhosphorIconsBold.x,
-                                        size: 14,
+                                        size: IconScale.compact,
                                       ),
                                       onPressed: () {
                                         controller.clear();
@@ -357,10 +360,10 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                         isDense: true,
                       ),
                       items: [
-                         DropdownMenuItem<int?>(value: null, child: Text(tr('الكل'), style: const TextStyle(fontSize: 13))),
+                         DropdownMenuItem<int?>(value: null, child: Text(tr('الكل'), style: const TextStyle(fontSize: FontScale.bodySmall))),
                         ..._costCenters.map((cc) => DropdownMenuItem<int?>(
                               value: cc.id,
-                              child: Text(trData(cc.name), style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                              child: Text(trData(cc.name), style: const TextStyle(fontSize: FontScale.bodySmall), overflow: TextOverflow.ellipsis),
                             )),
                       ],
                       onChanged: (val) {
@@ -382,10 +385,10 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                         isDense: true,
                       ),
                       items: [
-                         DropdownMenuItem<int?>(value: null, child: Text(tr('الكل'), style: const TextStyle(fontSize: 13))),
+                         DropdownMenuItem<int?>(value: null, child: Text(tr('الكل'), style: const TextStyle(fontSize: FontScale.bodySmall))),
                         ..._safes.map((s) => DropdownMenuItem<int?>(
                               value: s.id,
-                              child: Text(s.name, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                              child: Text(s.name, style: const TextStyle(fontSize: FontScale.bodySmall), overflow: TextOverflow.ellipsis),
                             )),
                       ],
                       onChanged: (val) {
@@ -512,7 +515,7 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                             Text(
                               tr('تقرير حسب المستخدم'),
                               style: TextStyle(
-                                fontSize: 18,
+                                fontSize: FontScale.section,
                                 fontWeight: FontWeight.bold,
                                 color: Theme.of(
                                   context,
@@ -559,7 +562,7 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                                                 child: const Icon(
                                                   PhosphorIconsBold.user,
                                                   color: AppColors.primary,
-                                                  size: 18,
+                                                  size: IconScale.action,
                                                 ),
                                               ),
                                               const SizedBox(width: 10),
@@ -568,7 +571,7 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                                                   userName,
                                                   style: const TextStyle(
                                                     fontWeight: FontWeight.bold,
-                                                    fontSize: 15,
+                                                    fontSize: FontScale.bodyLarge,
                                                   ),
                                                 ),
                                               ),
@@ -593,7 +596,7 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                                                 child: Text(
                                                   tr('{p0} عملية', {'p0': us.transactionCount}),
                                                   style: TextStyle(
-                                                    fontSize: 11,
+                                                    fontSize: FontScale.micro,
                                                     color: isPositive
                                                         ? AppColors.success
                                                         : AppColors.error,
@@ -642,7 +645,7 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                           Text(
                             tr('سجل العمليات المالية'),
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: FontScale.section,
                               fontWeight: FontWeight.bold,
                               color: Theme.of(
                                 context,
@@ -853,41 +856,5 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
         toDate: _dateRange.end,
         companyName: companyName,
       );
-  }
-}
-
-/// Reusable row widget for per-user stats
-class _UserStatRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  final bool isBold;
-
-  const _UserStatRow({
-    required this.label,
-    required this.value,
-    required this.color,
-    this.isBold = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: isBold ? 15 : 13,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            color: color,
-          ),
-        ),
-      ],
-    );
   }
 }

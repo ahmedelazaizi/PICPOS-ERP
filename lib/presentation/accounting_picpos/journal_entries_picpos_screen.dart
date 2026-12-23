@@ -9,6 +9,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_toast.dart';
@@ -36,6 +37,8 @@ import '../picpos_shell/picpos_attachments_panel.dart';
 //    الأصل (‏`part of`)، فلا تُستورَد ولا تُستدعى من خارج مكتبتها. ولذلك
 //    نُسخت الوحدةُ كاملةً — ١٩٠١ سطرٍ في ثلاثة ملفّات لا ١٠٥٩ في واحد.
 part 'journal_entries_picpos_create_dialog.dart';
+part 'journal_entries_picpos_create_dialog_sections.dart';
+part 'journal_entries_picpos_screen_widgets.dart';
 
 
 /// تنسيقُ المال على هذه الشاشة — **واحدٌ للشريط ولصفوف القيود**.
@@ -157,10 +160,10 @@ class _JournalEntriesPicPosScreenState
                 isDense: true,
                 hintText: tr('بحث برقم القيد أو البيان...'),
                 prefixIcon:
-                    const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                    const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(PhosphorIconsBold.x, size: 14),
+                        icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _searchQuery = '');
@@ -172,12 +175,12 @@ class _JournalEntriesPicPosScreenState
             headerActions: [
               IconButton(
                 tooltip: tr('طباعة/PDF'),
-                icon: const Icon(PhosphorIconsBold.filePdf, size: 18),
+                icon: const Icon(PhosphorIconsBold.filePdf, size: IconScale.action),
                 onPressed: () => _printAllEntries(repo),
               ),
               IconButton(
                 tooltip: tr('تصدير Excel'),
-                icon: const Icon(PhosphorIconsBold.fileXls, size: 18),
+                icon: const Icon(PhosphorIconsBold.fileXls, size: IconScale.action),
                 onPressed: () => _exportAllEntriesToExcel(repo),
               ),
               TextButton.icon(
@@ -198,7 +201,7 @@ class _JournalEntriesPicPosScreenState
               const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: () => showCreateEntryDialog(context),
-                icon: const Icon(PhosphorIconsBold.notePencil, size: 16),
+                icon: const Icon(PhosphorIconsBold.notePencil, size: IconScale.small),
                 label:  Text(tr('قيد يدوي')),
               ),
             ],
@@ -355,7 +358,7 @@ class _JournalEntriesPicPosScreenState
               _filterBranchId = null;
             });
           },
-          icon: const Icon(PhosphorIconsBold.x, size: 14),
+          icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
           label:  Text(tr('امسح المرشِّحات')),
         ),
       );
@@ -438,14 +441,14 @@ class _JournalEntriesPicPosScreenState
             dense: true,
             title:  Text(tr('بدون فرع')),
             subtitle:  Text(tr('قيود قديمة بلا فرع مسجَّل'),
-                style: const TextStyle(fontSize: 11)),
+                style: const TextStyle(fontSize: FontScale.micro)),
             onTap: () => Navigator.pop(ctx, (_noBranchSentinel,)),
           ),
           const Divider(height: 1),
           for (final b in branches)
             ListTile(
               dense: true,
-              title: Text(b.name, style: const TextStyle(fontSize: 13)),
+              title: Text(b.name, style: const TextStyle(fontSize: FontScale.bodySmall)),
               onTap: () => Navigator.pop(ctx, (b.id,)),
             ),
         ],
@@ -757,7 +760,7 @@ class _Chip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon,
-                size: 14,
+                size: IconScale.compact,
                 color: active ? AppColors.primary : context.picposMuted),
             const SizedBox(width: 8),
             Text(label,
@@ -882,7 +885,7 @@ class _TotalCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: tint),
+          Icon(icon, size: IconScale.small, color: tint),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -975,7 +978,7 @@ class _EntryCard extends StatelessWidget {
                       auto
                           ? PhosphorIconsBold.lightning
                           : PhosphorIconsBold.notePencil,
-                      size: 16,
+                      size: IconScale.small,
                       color: tint,
                     ),
                   ),
@@ -1054,7 +1057,7 @@ class _EntryCard extends StatelessWidget {
                     expanded
                         ? PhosphorIconsBold.caretUp
                         : PhosphorIconsBold.caretDown,
-                    size: 14,
+                    size: IconScale.compact,
                     color: context.picposMuted,
                   ),
                 ],
@@ -1196,46 +1199,16 @@ class _EntryFooter extends StatelessWidget {
           if (target != null)
             OutlinedButton.icon(
               onPressed: () => onOpenSource(target),
-              icon: const Icon(PhosphorIconsBold.fileText, size: 14),
+              icon: const Icon(PhosphorIconsBold.fileText, size: IconScale.compact),
               label: Text(target.label,
                   style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700)),
+                      fontSize: FontScale.caption, fontWeight: FontWeight.w700)),
               style: OutlinedButton.styleFrom(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// خانةُ رقمٍ في صفّ القيد — عرضٌ ثابتٌ كي تصطفَّ الأعمدةُ رأسيّاً.
-///
-/// ⚠️ **ولا تنكمش**: عرضٌ مرنٌ يجعل الأرقامَ تتزحزح مع طول البيان فتُقرأ
-/// الأعمدةُ الثلاثةُ ملتويةً — وهي أرقامٌ تُقارَن بالعين.
-class _NumCell extends StatelessWidget {
-  const _NumCell({required this.value, required this.tint, this.bold = false});
-
-  final double value;
-  final Color tint;
-  final bool bold;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 78,
-      child: Text(
-        journalMoney.format(value),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.end,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: tint,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-              fontFeatures: const [ui.FontFeature.tabularFigures()],
-            ),
       ),
     );
   }

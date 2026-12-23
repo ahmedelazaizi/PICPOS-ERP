@@ -111,12 +111,12 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
               children: [
                 Text(
                   tr('مرتجع فاتورة: {p0}', {'p0': invoice.invoiceNumber}),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   tr('قيمة المرتجع: {p0} {p1}', {'p0': returnTotal.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolAr}),
-                  style: const TextStyle(fontSize: 15, color: AppColors.warning),
+                  style: const TextStyle(fontSize: FontScale.bodyLarge, color: AppColors.warning),
                 ),
                 const SizedBox(height: 20),
                  Text(tr('هل تريد طباعة فاتورة المرتجع A4؟')),
@@ -145,77 +145,6 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
           ),
         ),
       );
-    }
-  }
-
-  /// طباعة فاتورة مرتجع المشتريات A4
-  Future<void> _printReturnInvoice({
-    required PurchaseInvoiceData invoice,
-    required List<PurchaseInvoiceItemWithProduct> invoiceItems,
-    required Map<int, double> returnQuantities,
-    required double returnTotal,
-  }) async {
-    try {
-      // ISS-06: Route party lookup through partiesRepositoryProvider
-      final partiesRepo = ref.read(partiesRepositoryProvider);
-      final supplier = await partiesRepo.getPartyById(invoice.supplierId);
-      final supplierName = supplier?.name ?? tr('مورد غير محدد');
-
-      // Get company name from settings
-      final settingsRepo = ref.read(settingsRepositoryProvider);
-      final companyName = await settingsRepo.getSetting('company_name');
-
-      // Build return items list (only items with returnQty > 0)
-      final printItems = invoiceItems
-          .where((i) => (returnQuantities[i.item.id] ?? 0) > 0)
-          .map((i) {
-            final qty  = returnQuantities[i.item.id]!;
-            final cost = i.item.unitCost;
-            // الخصمُ والضريبةُ مقسَّطان بنسبة المرتجَع — نظيرُ ما في
-            // `returns_repository_impl` و`getPurchaseReturnItemDetails`.
-            // ونقلُهما كاملَين في مرتجعٍ جزئيٍّ يطبع رقماً أكبرَ من المرتجَع.
-            final ratio =
-                i.item.quantity > 0 ? qty / i.item.quantity : 0.0;
-            return InvoiceItem(
-              name: i.product.name,
-              quantity: qty,
-              price: cost,
-              total: qty * cost,
-              note: i.item.unitName,
-              barcode: i.product.barcode,
-              code: i.product.code,
-              unit: i.item.unitName,
-              discount: i.item.discount * ratio,
-              tax: i.item.taxAmount * ratio,
-            );
-          })
-          .toList();
-
-      await InvoiceGenerator.printPurchaseInvoice(
-        invoiceNumber: 'PRET-${invoice.invoiceNumber}',
-        date: DateTime.now(),
-        supplierName: supplierName,
-        items: printItems,
-        total: returnTotal,
-        paid: returnTotal, // Return = fully settled
-        companyName: companyName,
-        // ISS-06: Raw DB access retained — printing utilities require the
-        // database instance to resolve printer settings and receipt templates.
-        db: ref.read(databaseProvider),
-        isReturn: true,
-      );
-
-      if (mounted) {
-        AppToast.show(
-          context,
-          tr('تم طباعة فاتورة مرتجع {p0}', {'p0': invoice.invoiceNumber}),
-          type: ToastType.success,
-        );
-      }
-    } catch (e, stack) {
-      if (mounted) {
-        AppErrorHandler.handle(context, e, stack);
-      }
     }
   }
 
@@ -333,7 +262,7 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(PhosphorIconsBold.receipt, size: 48, color: context.picposMuted),
+                        Icon(PhosphorIconsBold.receipt, size: IconScale.illustration, color: context.picposMuted),
                         const SizedBox(height: 16),
                         Text(tr('لا توجد مرتجعات في آخر 30 يوم'), style: TextStyle(color: context.picposMuted)),
                       ],
@@ -350,7 +279,7 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
                       child: ListTile(
                         leading: const CircleAvatar(
                           backgroundColor: AppColors.error,
-                          child: Icon(PhosphorIconsBold.arrowUUpLeft, size: 18, color: Colors.white),
+                          child: Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.action, color: Colors.white),
                         ),
                         title: Text(tr('فاتورة مشتريات #{p0}', {'p0': invoice.invoiceNumber})),
                         // Spec 002 Round 7: show the actual returned amount,
@@ -467,10 +396,10 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
                         color: Colors.grey.shade200,
                         child:  Row(
                           children: [
-                            Expanded(flex: 3, child: Text(tr('الصنف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            Expanded(flex: 2, child: Text(tr('الكمية المرتجعة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center)),
-                            Expanded(flex: 2, child: Text(tr('سعر الوحدة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.end)),
-                            Expanded(flex: 2, child: Text(tr('الإجمالي'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.end)),
+                            Expanded(flex: 3, child: Text(tr('الصنف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                            Expanded(flex: 2, child: Text(tr('الكمية المرتجعة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption), textAlign: TextAlign.center)),
+                            Expanded(flex: 2, child: Text(tr('سعر الوحدة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption), textAlign: TextAlign.end)),
+                            Expanded(flex: 2, child: Text(tr('الإجمالي'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption), textAlign: TextAlign.end)),
                           ],
                         ),
                       ),
@@ -488,21 +417,21 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
                               dense: true,
                               title: Row(
                                 children: [
-                                  Expanded(flex: 3, child: Text(name, style: const TextStyle(fontSize: 13))),
+                                  Expanded(flex: 3, child: Text(name, style: const TextStyle(fontSize: FontScale.bodySmall))),
                                   Expanded(flex: 2, child: Text(
                                     '${qty.toStringAsFixed(AppConstants.decimalPlaces)}${unit.isNotEmpty ? ' $unit' : ''}',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(fontSize: 13),
+                                    style: const TextStyle(fontSize: FontScale.bodySmall),
                                   )),
                                   Expanded(flex: 2, child: Text(
                                     cost.toStringAsFixed(AppConstants.decimalPlaces),
                                     textAlign: TextAlign.end,
-                                    style: const TextStyle(fontSize: 13),
+                                    style: const TextStyle(fontSize: FontScale.bodySmall),
                                   )),
                                   Expanded(flex: 2, child: Text(
                                     '${total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr}',
                                     textAlign: TextAlign.end,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.bold),
                                   )),
                                 ],
                               ),
@@ -611,10 +540,10 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
                     color: Colors.grey.shade200,
                     child:  Row(
                       children: [
-                        Expanded(flex: 3, child: Text(tr('الصنف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Expanded(flex: 2, child: Text(tr('الكمية الأصلية'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Expanded(flex: 2, child: Text(tr('كمية المرتجع'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Expanded(flex: 2, child: Text(tr('سعر الوحدة'), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        Expanded(flex: 3, child: Text(tr('الصنف'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        Expanded(flex: 2, child: Text(tr('الكمية الأصلية'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        Expanded(flex: 2, child: Text(tr('كمية المرتجع'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                        Expanded(flex: 2, child: Text(tr('سعر الوحدة'), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
                       ],
                     ),
                   ),
@@ -627,8 +556,8 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           child: Row(
                             children: [
-                              Expanded(flex: 3, child: Text(pi.product.name, style: const TextStyle(fontSize: 13))),
-                              Expanded(flex: 2, child: Text(pi.item.quantity.toStringAsFixed(AppConstants.decimalPlaces), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13))),
+                              Expanded(flex: 3, child: Text(pi.product.name, style: const TextStyle(fontSize: FontScale.bodySmall))),
+                              Expanded(flex: 2, child: Text(pi.item.quantity.toStringAsFixed(AppConstants.decimalPlaces), textAlign: TextAlign.center, style: const TextStyle(fontSize: FontScale.bodySmall))),
                               Expanded(
                                 flex: 2,
                                 child: TextField(
@@ -643,7 +572,7 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
                                   enabled: !saving,
                                 ),
                               ),
-                              Expanded(flex: 2, child: Text(pi.item.unitCost.toStringAsFixed(AppConstants.decimalPlaces), textAlign: TextAlign.end, style: const TextStyle(fontSize: 13))),
+                              Expanded(flex: 2, child: Text(pi.item.unitCost.toStringAsFixed(AppConstants.decimalPlaces), textAlign: TextAlign.end, style: const TextStyle(fontSize: FontScale.bodySmall))),
                             ],
                           ),
                         );
@@ -713,7 +642,7 @@ mixin _PurchaseReturnLogicMixin on ConsumerState<PurchaseReturnsScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(PhosphorIconsBold.checkCircle, size: 18),
+                    : const Icon(PhosphorIconsBold.checkCircle, size: IconScale.action),
                 label:  Text(tr('حفظ التعديل'), style: const TextStyle(color: Colors.white)),
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning),
               ),

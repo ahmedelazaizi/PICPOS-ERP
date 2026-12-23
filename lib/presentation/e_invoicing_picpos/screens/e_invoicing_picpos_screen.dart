@@ -53,6 +53,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/e_invoicing_providers.dart';
@@ -64,6 +65,8 @@ import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/permission_guard.dart';
+
+part 'e_invoicing_picpos_screen_widgets.dart';
 
 final _money = NumberFormat('#,##0.00', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
@@ -246,30 +249,6 @@ class _Row {
 
 /// بندُ ضريبةٍ مقروءٌ من `taxTotals` في الحِمل المُرسَل.
 typedef _TaxLine = ({String code, double amount});
-
-/// يقرأ `taxTotals` من الحِمل — ويعيد فارغاً حين لا حِملَ أو حين يخالف الشكل.
-///
-/// ⚠️ لا يُرمى الاستثناءُ للأعلى: الحِملُ نصٌّ حرٌّ كتبه مسارُ إرسالٍ آخر،
-/// وانهيارُ الشاشة لأنّ مستنداً واحداً حمل JSON معطوباً ثمنٌ غيرُ مقبول.
-List<_TaxLine> _taxesOf(String? rawRequest) {
-  if (rawRequest == null || rawRequest.trim().isEmpty) return const [];
-  try {
-    final decoded = jsonDecode(rawRequest);
-    if (decoded is! Map) return const [];
-    final totals = decoded['taxTotals'];
-    if (totals is! List) return const [];
-    return [
-      for (final t in totals)
-        if (t is Map)
-          (
-            code: '${t['taxType'] ?? '—'}',
-            amount: (t['amount'] as num?)?.toDouble() ?? 0,
-          ),
-    ];
-  } catch (_) {
-    return const [];
-  }
-}
 
 class EInvoicingPicposScreen extends ConsumerStatefulWidget {
   const EInvoicingPicposScreen({super.key});
@@ -498,7 +477,7 @@ class _EInvoicingPicposScreenState
               color: meta.tint.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(meta.icon, size: 18, color: meta.tint),
+            child: Icon(meta.icon, size: IconScale.action, color: meta.tint),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -511,7 +490,7 @@ class _EInvoicingPicposScreenState
                     Flexible(
                       child: Text(meta.name,
                           style: const TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w800),
+                              fontSize: FontScale.compat135, fontWeight: FontWeight.w800),
                           overflow: TextOverflow.ellipsis),
                     ),
                     const SizedBox(width: 5),
@@ -525,7 +504,7 @@ class _EInvoicingPicposScreenState
                 const SizedBox(height: 3),
                 Text(metaLine,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         fontFamily: AppTypography.mono,
                         color: context.picposMuted),
@@ -540,12 +519,12 @@ class _EInvoicingPicposScreenState
             children: [
               Text(_ar(sentToday),
                   style: TextStyle(
-                      fontSize: 16,
+                      fontSize: FontScale.title,
                       fontWeight: FontWeight.w800,
                       color: meta.tint)),
               Text(tr('مُرسَلة اليوم'),
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w700,
                       color: context.picposMuted)),
             ],
@@ -644,12 +623,12 @@ class _EInvoicingPicposScreenState
           children: [
             Row(
               children: [
-                Icon(st.icon, size: 14, color: st.tint),
+                Icon(st.icon, size: IconScale.compact, color: st.tint),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(st.label,
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w800,
                           color:
                               on ? context.picposText : context.picposMuted),
@@ -689,11 +668,11 @@ class _EInvoicingPicposScreenState
           child: Row(
             children: [
               Icon(PhosphorIconsBold.queue,
-                  size: 16, color: context.picposBrandInk),
+                  size: IconScale.small, color: context.picposBrandInk),
               const SizedBox(width: 9),
                Text(tr('طابور الإرسال'),
                   style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      fontSize: FontScale.compat135, fontWeight: FontWeight.w800)),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -701,7 +680,7 @@ class _EInvoicingPicposScreenState
                       ? tr('{p0} مستنداً', {'p0': _ar(all.length)})
                       : tr('مُصفّى على «{p0}» — {p1} مستنداً', {'p0': _kStatuses[_stage]!.label, 'p1': _ar(visible.length)}),
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w700,
                       color: context.picposMuted),
                   overflow: TextOverflow.ellipsis,
@@ -768,12 +747,12 @@ class _EInvoicingPicposScreenState
                     child: Row(
                       children: [
                         Icon(e.value.icon,
-                            size: 12,
+                            size: IconScale.micro,
                             color: on ? e.value.tint : context.picposMuted),
                         const SizedBox(width: 5),
                         Text(e.value.label,
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 fontWeight: FontWeight.w800,
                                 color: on
                                     ? e.value.tint
@@ -781,7 +760,7 @@ class _EInvoicingPicposScreenState
                         const SizedBox(width: 5),
                         Text(_ar(n),
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 fontWeight: FontWeight.w800,
                                 color: (on ? e.value.tint : context.picposMuted)
                                     .withValues(alpha: 0.65))),
@@ -829,7 +808,7 @@ class _EInvoicingPicposScreenState
                 color: st.tint.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(st.icon, size: 14, color: st.tint),
+              child: Icon(st.icon, size: IconScale.compact, color: st.tint),
             ),
             const SizedBox(width: 9),
             Expanded(
@@ -840,13 +819,13 @@ class _EInvoicingPicposScreenState
                 children: [
                   Text(r.reference,
                       style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: FontScale.compat125,
                           fontWeight: FontWeight.w800,
                           fontFamily: AppTypography.mono),
                       overflow: TextOverflow.ellipsis),
                   Text(r.invoiceNumber ?? tr('فاتورة #{p0}', {'p0': r.saleId}),
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted),
                       overflow: TextOverflow.ellipsis),
@@ -858,7 +837,7 @@ class _EInvoicingPicposScreenState
               flex: 3,
               child: Text(r.customerName ?? '—',
                   style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700),
+                      fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                   overflow: TextOverflow.ellipsis),
             ),
             const SizedBox(width: 8),
@@ -869,7 +848,7 @@ class _EInvoicingPicposScreenState
               child: Text(_money0.format(r.invoiceTotal),
                   textAlign: TextAlign.end,
                   style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w800)),
+                      fontSize: FontScale.compat125, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(width: 10),
             SizedBox(
@@ -884,7 +863,7 @@ class _EInvoicingPicposScreenState
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(tr('أُعيدت {p0} مرات', {'p0': _ar(r.retryCount)}),
                           style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               fontWeight: FontWeight.w700,
                               color: _err)),
                     ),
@@ -903,7 +882,7 @@ class _EInvoicingPicposScreenState
                         ? '—'
                         : _stamp.format(r.lastCheckedAt!),
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: context.picposText),
                     overflow: TextOverflow.ellipsis,
@@ -913,7 +892,7 @@ class _EInvoicingPicposScreenState
                         ? tr('لم تُرسَل')
                         : _stamp.format(r.submittedAt!),
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted),
                     overflow: TextOverflow.ellipsis,
@@ -961,7 +940,7 @@ class _EInvoicingPicposScreenState
                   color: st.tint.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(st.icon, size: 20, color: st.tint),
+                child: Icon(st.icon, size: IconScale.medium, color: st.tint),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -974,7 +953,7 @@ class _EInvoicingPicposScreenState
                         Flexible(
                           child: Text(r.reference,
                               style: const TextStyle(
-                                  fontSize: 15,
+                                  fontSize: FontScale.bodyLarge,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: AppTypography.mono),
                               overflow: TextOverflow.ellipsis),
@@ -988,7 +967,7 @@ class _EInvoicingPicposScreenState
                       '${r.invoiceNumber ?? 'فاتورة #${r.saleId}'} · '
                       '${r.customerName ?? '—'} · ${_money0.format(r.invoiceTotal)}',
                       style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: FontScale.compat115,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted),
                       overflow: TextOverflow.ellipsis,
@@ -1044,7 +1023,7 @@ class _EInvoicingPicposScreenState
           Expanded(
             child: OutlinedButton.icon(
               onPressed: null,
-              icon: const Icon(PhosphorIconsBold.cloudArrowUp, size: 14),
+              icon: const Icon(PhosphorIconsBold.cloudArrowUp, size: IconScale.compact),
               label:  Text(tr('الإرسال يتم من الخادم')),
             ),
           ),
@@ -1052,7 +1031,7 @@ class _EInvoicingPicposScreenState
           Expanded(
             child: OutlinedButton.icon(
               onPressed: () => _refreshStatus(r),
-              icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 14),
+              icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.compact),
               label:  Text(tr('فحص الحالة')),
             ),
           ),
@@ -1064,12 +1043,12 @@ class _EInvoicingPicposScreenState
             permission: PermissionCodes.einvoiceSubmit,
             fallback: OutlinedButton.icon(
               onPressed: null,
-              icon: const Icon(PhosphorIconsBold.lockSimple, size: 14),
+              icon: const Icon(PhosphorIconsBold.lockSimple, size: IconScale.compact),
               label:  Text(tr('الإرسال يحتاج صلاحية')),
             ),
             child: FilledButton.icon(
               onPressed: canSend ? () => _submitOne(r) : null,
-              icon: const Icon(PhosphorIconsBold.paperPlaneTilt, size: 14),
+              icon: const Icon(PhosphorIconsBold.paperPlaneTilt, size: IconScale.compact),
               label: Text(r.status == 'pending' ? tr('إرسال الآن') : tr('إعادة إرسال')),
             ),
           ),
@@ -1078,7 +1057,7 @@ class _EInvoicingPicposScreenState
         Expanded(
           child: OutlinedButton.icon(
             onPressed: () => _refreshStatus(r),
-            icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 14),
+            icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.compact),
             label:  Text(tr('فحص الحالة')),
           ),
         ),
@@ -1098,7 +1077,7 @@ class _EInvoicingPicposScreenState
               permission: PermissionCodes.einvoiceCancel,
               child: OutlinedButton.icon(
                 onPressed: () => _cancelDocument(r),
-                icon: const Icon(PhosphorIconsBold.prohibit, size: 14),
+                icon: const Icon(PhosphorIconsBold.prohibit, size: IconScale.compact),
                 label:  Text(tr('إلغاء المستند')),
               ),
             ),
@@ -1208,21 +1187,21 @@ class _EInvoicingPicposScreenState
                     width: 104,
                     child: Text(d.label,
                         style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             fontWeight: FontWeight.w700,
                             color: context.picposMuted)),
                   ),
                   Expanded(
                     child: SelectableText(d.value,
                         style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             fontWeight: FontWeight.w600,
                             fontFamily: AppTypography.mono,
                             color: context.picposText)),
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(PhosphorIconsBold.copy, size: 14),
+                    icon: const Icon(PhosphorIconsBold.copy, size: IconScale.compact),
                     tooltip: tr('نسخ'),
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: d.value));
@@ -1253,19 +1232,19 @@ class _EInvoicingPicposScreenState
           Row(
             children: [
               const Icon(PhosphorIconsBold.warningOctagon,
-                  size: 16, color: _err),
+                  size: IconScale.small, color: _err),
               const SizedBox(width: 8),
                Expanded(
                 child: Text(tr('رفضُ المنظومة'),
                     style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: FontScale.compat125,
                         fontWeight: FontWeight.w800,
                         color: _err)),
               ),
               if (r.retryCount > 0)
                 Text(tr('أُعيدت {p0} مرات', {'p0': _ar(r.retryCount)}),
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: context.picposMuted)),
             ],
@@ -1273,7 +1252,7 @@ class _EInvoicingPicposScreenState
           const SizedBox(height: 7),
           SelectableText(r.errorMessage!,
               style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: FontScale.compat115,
                   height: 1.6,
                   fontWeight: FontWeight.w600,
                   color: context.picposText)),
@@ -1294,7 +1273,7 @@ class _EInvoicingPicposScreenState
                Expanded(
                 child: Text(tr('الحِمل المُرسَل والرد'),
                     style: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.w800)),
+                        fontSize: FontScale.compat125, fontWeight: FontWeight.w800)),
               ),
               _rawTab(tr('الحِمل المُرسَل'), !_showResponse,
                   () => setState(() => _showResponse = false)),
@@ -1324,7 +1303,7 @@ class _EInvoicingPicposScreenState
                       : body!,
                   textDirection: TextDirection.ltr,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     height: 1.75,
                     fontFamily: AppTypography.mono,
                     color: Color(0xFFA5C4F7),
@@ -1356,7 +1335,7 @@ class _EInvoicingPicposScreenState
           ),
           child: Text(label,
               style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w800,
                   color: on ? context.picposBrandInk : context.picposMuted)),
         ),
@@ -1389,7 +1368,7 @@ class _EInvoicingPicposScreenState
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Text(tr('تعذّرت قراءةُ سجلّ الحالات'),
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight: FontWeight.w600,
                       color: context.picposMuted)),
             ),
@@ -1398,7 +1377,7 @@ class _EInvoicingPicposScreenState
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     child: Text(tr('لا تغييراتِ حالةٍ مسجَّلةً بعد'),
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             fontWeight: FontWeight.w600,
                             color: context.picposMuted)),
                   )
@@ -1434,7 +1413,7 @@ class _EInvoicingPicposScreenState
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(meta?.icon ?? PhosphorIconsBold.dotOutline,
-                size: 12, color: tint),
+                size: IconScale.micro, color: tint),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -1446,7 +1425,7 @@ class _EInvoicingPicposScreenState
                   children: [
                     Text(_kStatuses[from]?.label ?? from,
                         style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             fontWeight: FontWeight.w800,
                             color: context.picposMuted)),
                     const SizedBox(width: 6),
@@ -1455,7 +1434,7 @@ class _EInvoicingPicposScreenState
                     const SizedBox(width: 6),
                     Text(meta?.label ?? to,
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: FontScale.compat115,
                             fontWeight: FontWeight.w800,
                             color: tint)),
                   ],
@@ -1465,7 +1444,7 @@ class _EInvoicingPicposScreenState
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(e['notes'] as String,
                         style: TextStyle(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             height: 1.5,
                             fontWeight: FontWeight.w600,
                             color: context.picposText)),
@@ -1476,7 +1455,7 @@ class _EInvoicingPicposScreenState
                     '${who == 'system' ? 'النظام' : who}'
                     '${changedAt == null ? '' : ' · ${_stamp.format(changedAt)}'}',
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted),
                   ),
@@ -1507,7 +1486,7 @@ class _EInvoicingPicposScreenState
               child: Text(
                 tr('لا ضرائبَ في الحِمل — أو لم يُبنَ الحِملُ بعد'),
                 style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w600,
                     color: context.picposMuted),
               ),
@@ -1528,7 +1507,7 @@ class _EInvoicingPicposScreenState
                       ),
                       child: Text(t.code,
                           style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               fontWeight: FontWeight.w800,
                               fontFamily: AppTypography.mono,
                               color: context.picposBrandInk)),
@@ -1537,7 +1516,7 @@ class _EInvoicingPicposScreenState
                     const Expanded(child: SizedBox.shrink()),
                     Text(_money.format(t.amount),
                         style: const TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.w800)),
+                            fontSize: FontScale.compat125, fontWeight: FontWeight.w800)),
                   ],
                 ),
               ),
@@ -1554,7 +1533,7 @@ class _EInvoicingPicposScreenState
         ),
         child: Text(text,
             style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: tint)),
+                fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: tint)),
       );
 
   // ═════════════════════════════════════════════════════════════════════════

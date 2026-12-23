@@ -3,6 +3,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 // دفعة ١٢ — حارس reports_export على زرار تصدير Excel.
+import '../../../core/design_system/type_scale.dart';
 import 'report_export_guard.dart';
 import 'dart:ui' as ui;
 import 'package:fl_chart/fl_chart.dart';
@@ -22,6 +23,8 @@ import '../../widgets/common/common.dart';
 import '../../widgets/report_components.dart' show DateRangeFilter;
 import '../../widgets/report_filter_bar.dart';
 import '../../picpos_shell/picpos_surface.dart';
+
+part 'expenses_report_screen_sections.dart';
 
 /// Expenses Report Screen — تقرير المصروفات التشغيلية
 /// تصميم موحّد مع باقي شاشات النظام: AppBar بهوية النظام،
@@ -305,14 +308,14 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
             child: pw.Text(
               tr('تقرير المصروفات التشغيلية'),
               style: pw.TextStyle(
-                  font: font, fontSize: 18, fontWeight: pw.FontWeight.bold),
+                  font: font, fontSize: FontScale.section, fontWeight: pw.FontWeight.bold),
             ),
           ),
           pw.SizedBox(height: 6),
           pw.Center(
             child: pw.Text(
               tr('الفترة: {p0} → {p1}', {'p0': _dateFormat.format(_dateRange.start), 'p1': _dateFormat.format(_dateRange.end)}),
-              style: pw.TextStyle(font: font, fontSize: 11),
+              style: pw.TextStyle(font: font, fontSize: FontScale.micro),
             ),
           ),
           pw.SizedBox(height: 12),
@@ -328,12 +331,12 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
                 pw.Text(
                   tr('إجمالي المصروفات'),
                   style: pw.TextStyle(
-                      font: font, fontSize: 13, fontWeight: pw.FontWeight.bold),
+                      font: font, fontSize: FontScale.bodySmall, fontWeight: pw.FontWeight.bold),
                 ),
                 pw.Text(
                   '${fmtMoney(_grandTotal)} ${AppConstants.currencySymbol}',
                   style: pw.TextStyle(
-                      font: font, fontSize: 13, fontWeight: pw.FontWeight.bold),
+                      font: font, fontSize: FontScale.bodySmall, fontWeight: pw.FontWeight.bold),
                 ),
               ],
             ),
@@ -342,13 +345,13 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
           pw.Text(
             tr('الملخص حسب الفئة'),
             style: pw.TextStyle(
-                font: font, fontSize: 13, fontWeight: pw.FontWeight.bold),
+                font: font, fontSize: FontScale.bodySmall, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
           pw.TableHelper.fromTextArray(
             headerStyle: pw.TextStyle(
-                font: font, fontSize: 11, fontWeight: pw.FontWeight.bold),
-            cellStyle: pw.TextStyle(font: font, fontSize: 11),
+                font: font, fontSize: FontScale.micro, fontWeight: pw.FontWeight.bold),
+            cellStyle: pw.TextStyle(font: font, fontSize: FontScale.micro),
             headerDecoration:
                 const pw.BoxDecoration(color: PdfColors.grey200),
             cellAlignment: pw.AlignmentDirectional.centerStart,
@@ -365,13 +368,13 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
           pw.Text(
             tr('تفاصيل المصروفات ({p0} سجل)', {'p0': _detailRows.length}),
             style: pw.TextStyle(
-                font: font, fontSize: 13, fontWeight: pw.FontWeight.bold),
+                font: font, fontSize: FontScale.bodySmall, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
           pw.TableHelper.fromTextArray(
             headerStyle: pw.TextStyle(
-                font: font, fontSize: 11, fontWeight: pw.FontWeight.bold),
-            cellStyle: pw.TextStyle(font: font, fontSize: 11),
+                font: font, fontSize: FontScale.micro, fontWeight: pw.FontWeight.bold),
+            cellStyle: pw.TextStyle(font: font, fontSize: FontScale.micro),
             headerDecoration:
                 const pw.BoxDecoration(color: PdfColors.grey200),
             cellAlignment: pw.AlignmentDirectional.centerStart,
@@ -502,7 +505,7 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
               isDense: true,
               decoration: InputDecoration(
                 labelText: tr('المنطقة'),
-                prefixIcon: const Icon(PhosphorIconsBold.mapPin, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.mapPin, size: IconScale.small),
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.symmetric(
@@ -567,7 +570,7 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
               decoration: InputDecoration(
                 labelText: tr('الفرع'),
                 prefixIcon:
-                    const Icon(PhosphorIconsBold.buildings, size: 16),
+                    const Icon(PhosphorIconsBold.buildings, size: IconScale.small),
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.symmetric(
@@ -599,7 +602,7 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
               isDense: true,
               decoration: InputDecoration(
                 labelText: tr('المستخدم'),
-                prefixIcon: const Icon(PhosphorIconsBold.user, size: 16),
+                prefixIcon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.symmetric(
@@ -682,35 +685,6 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
     );
   }
 
-  Widget _buildContent() {
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // On narrow screens, stack vertically.
-          if (constraints.maxWidth < 900) {
-            return ListView(
-              children: [
-                _buildBreakdownCard(),
-                const SizedBox(height: 12),
-                _buildDetailsCard(),
-              ],
-            );
-          }
-          // Wide screens: 2 columns (details on right since RTL).
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 3, child: _buildDetailsCard()),
-              const SizedBox(width: 12),
-              SizedBox(width: 360, child: _buildBreakdownCard()),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
   Widget _buildBreakdownCard() {
     final summary = _activeSummary;
     return AppCard(
@@ -721,11 +695,11 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
            Row(
             children: [
               const Icon(PhosphorIconsBold.chartPieSlice,
-                  color: AppColors.primary, size: 18),
+                  color: AppColors.primary, size: IconScale.action),
               const SizedBox(width: 8),
               Text(tr('التوزيع حسب الفئة'),
                   style:
-                      const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                      const TextStyle(fontWeight: FontWeight.w800, fontSize: FontScale.body)),
             ],
           ),
           const Divider(height: 18),
@@ -750,7 +724,7 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
                     title: pct >= 5 ? '${pct.toStringAsFixed(0)}%' : '',
                     titleStyle: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.bold,
                     ),
                   );
@@ -791,19 +765,19 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
                           row['name'] as String? ?? '—',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
+                          style: const TextStyle(fontSize: FontScale.caption),
                         ),
                       ),
                       Text(
                         '${pct.toStringAsFixed(1)}%',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
+                            fontSize: FontScale.micro, color: Colors.grey.shade600),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         _currencyFormat.format(amount),
                         style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w700),
+                            fontSize: FontScale.caption, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -828,12 +802,12 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
             child: Row(
               children: [
                 const Icon(PhosphorIconsBold.listDashes,
-                    color: AppColors.primary, size: 18),
+                    color: AppColors.primary, size: IconScale.action),
                 const SizedBox(width: 8),
                 Text(
                   tr('تفاصيل القيود ({p0} سجل)', {'p0': _detailRows.length}),
                   style: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 14),
+                      fontWeight: FontWeight.w800, fontSize: FontScale.body),
                 ),
               ],
             ),
@@ -874,7 +848,7 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
 
                 return DataRow(cells: [
                   DataCell(Text(dateStr,
-                      style: const TextStyle(fontSize: 12))),
+                      style: const TextStyle(fontSize: FontScale.caption))),
                   DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                     Container(
                       width: 8,
@@ -885,23 +859,23 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
                     const SizedBox(width: 6),
                     Text(categoryName,
                         style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
+                            fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600)),
                   ])),
                   DataCell(Text(
                     '${_currencyFormat.format(amount)} ${AppConstants.currencySymbolEn}',
                     style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w700,
                         color: AppColors.error),
                   )),
                   DataCell(Text(row['payment_method'] as String? ?? '—',
-                      style: const TextStyle(fontSize: 12))),
+                      style: const TextStyle(fontSize: FontScale.caption))),
                   DataCell(Text(row['branch_name'] as String? ?? '—',
                       style: TextStyle(
-                          fontSize: 12, color: Colors.grey.shade700))),
+                          fontSize: FontScale.caption, color: Colors.grey.shade700))),
                   DataCell(Text(row['user_name'] as String? ?? '—',
                       style: TextStyle(
-                          fontSize: 12, color: Colors.grey.shade700))),
+                          fontSize: FontScale.caption, color: Colors.grey.shade700))),
                   DataCell(SizedBox(
                     width: 200,
                     child: Text(
@@ -909,7 +883,7 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: FontScale.micro, color: Colors.grey.shade600),
                     ),
                   )),
                 ]);
@@ -928,12 +902,12 @@ class _ExpensesReportScreenState extends ConsumerState<ExpensesReportScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(PhosphorIconsBold.coins,
-              size: 64, color: Colors.grey.shade300),
+              size: IconScale.illustrationLarge, color: Colors.grey.shade300),
           const SizedBox(height: 16),
           Text(
             tr('لا توجد مصروفات في هذه الفترة'),
             style: TextStyle(
-                fontSize: 16,
+                fontSize: FontScale.title,
                 color: Colors.grey.shade500,
                 fontWeight: FontWeight.w500),
           ),

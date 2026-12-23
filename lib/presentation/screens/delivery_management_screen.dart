@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:drift/drift.dart' show Value;
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import '../../core/permissions/permission_codes.dart';
@@ -13,6 +14,8 @@ import '../picpos_shell/picpos_body_handle.dart';
 import '../picpos_shell/picpos_surface.dart';
 import '../widgets/permission_guard.dart';
 import 'party_statement_screen.dart';
+
+part 'delivery_management_screen_sections.dart';
 
 class DeliveryManagementScreen extends StatefulWidget {
   const DeliveryManagementScreen({super.key});
@@ -195,7 +198,7 @@ class _DeliveryManagementBodyState
                               tr('إجمالى المستحَق على شركات التوصيل'),
                               style: const TextStyle(
                                 color: Colors.white70,
-                                fontSize: 12,
+                                fontSize: FontScale.caption,
                               ),
                             ),
                             Text(
@@ -205,7 +208,7 @@ class _DeliveryManagementBodyState
                                   .toStringAsFixed(2),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 20,
+                                fontSize: FontScale.metric,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -271,14 +274,14 @@ class _DeliveryManagementBodyState
                                   style: TextStyle(
                                     color: balColor,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                                    fontSize: FontScale.title,
                                   ),
                                 ),
                                 Text(
                                   balLabel,
                                   style: TextStyle(
                                     color: balColor,
-                                    fontSize: 11,
+                                    fontSize: FontScale.micro,
                                   ),
                                 ),
                               ],
@@ -363,22 +366,6 @@ class _DeliveryManagementBodyState
             ),
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text(friendlyError(e))),
-    );
-  }
-
-  Widget _buildEmptyState(String message) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(PhosphorIconsLight.info, size: 64, color: Colors.grey[400]),
-          const SizedBox(height: 16),
-          Text(
-            message,
-            style: TextStyle(color: Colors.grey[600], fontSize: 16),
-          ),
-        ],
-      ),
     );
   }
 
@@ -608,7 +595,7 @@ class _DeliveryManagementBodyState
                               ? IconButton(
                                   icon: const Icon(
                                     PhosphorIconsBold.x,
-                                    size: 16,
+                                    size: IconScale.small,
                                   ),
                                   onPressed: () {
                                     controller.clear();
@@ -731,7 +718,7 @@ class _DeliveryManagementBodyState
                               ? IconButton(
                                   icon: const Icon(
                                     PhosphorIconsBold.x,
-                                    size: 16,
+                                    size: IconScale.small,
                                   ),
                                   onPressed: () {
                                     controller.clear();

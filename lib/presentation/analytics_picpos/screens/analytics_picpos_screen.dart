@@ -40,6 +40,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/performance_analytics_service.dart';
@@ -49,6 +50,8 @@ import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
+
+part 'analytics_picpos_screen_widgets.dart';
 
 final _money0 = NumberFormat('#,##0', 'en');
 final _num1 = NumberFormat('#,##0.0', 'en');
@@ -78,49 +81,6 @@ typedef _MetricDef = ({
   /// `true` ⇒ ارتفاعُه سيّئ (‏المصروف)، فيُلوَّن بالعكس.
   bool inverse,
 });
-
-List<_MetricDef> get _kMetrics => [
-  (
-    id: 'sales',
-    label: tr('صافي المبيعات'),
-    icon: PhosphorIconsBold.currencyCircleDollar,
-    tint: AppColors.primary,
-    unit: _Unit.money,
-    inverse: false
-  ),
-  (
-    id: 'margin',
-    label: tr('هامش الربح الإجمالي'),
-    icon: PhosphorIconsBold.percent,
-    tint: _ok,
-    unit: _Unit.percent,
-    inverse: false
-  ),
-  (
-    id: 'basket',
-    label: tr('متوسط قيمة الفاتورة'),
-    icon: PhosphorIconsBold.shoppingCart,
-    tint: _purple,
-    unit: _Unit.money,
-    inverse: false
-  ),
-  (
-    id: 'invoices',
-    label: tr('عدد الفواتير'),
-    icon: PhosphorIconsBold.receipt,
-    tint: _warn,
-    unit: _Unit.count,
-    inverse: false
-  ),
-  (
-    id: 'expenses',
-    label: tr('المصروفات التشغيلية'),
-    icon: PhosphorIconsBold.receiptX,
-    tint: _err,
-    unit: _Unit.money,
-    inverse: true
-  ),
-];
 
 String _fmt(double v, _Unit unit) {
   switch (unit) {
@@ -315,7 +275,7 @@ class _AnalyticsPicposScreenState
                 child: Text(
                   n == 12 ? tr('١٢ شهراً') : tr('{p0} أشهر', {'p0': _ar(n)}),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w800,
                     color: _range == n ? Colors.white : context.picposMuted,
                   ),
@@ -446,7 +406,7 @@ class _AnalyticsPicposScreenState
                 Expanded(
                   child: Text(m.label,
                       style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: FontScale.compat115,
                           fontWeight: FontWeight.w700,
                           color: context.picposMuted),
                       overflow: TextOverflow.ellipsis),
@@ -468,19 +428,19 @@ class _AnalyticsPicposScreenState
                     delta >= 0
                         ? PhosphorIconsBold.trendUp
                         : PhosphorIconsBold.trendDown,
-                    size: 12,
+                    size: IconScale.micro,
                     color: good ? _ok : _err),
                 const SizedBox(width: 6),
                 Text(tr('{p0}{p1}٪', {'p0': delta >= 0 ? '+' : '', 'p1': _num1.format(delta)}),
                     style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: FontScale.compat115,
                         fontWeight: FontWeight.w800,
                         color: good ? _ok : _err)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(tr('عن {p0}', {'p0': _fmt(prev, m.unit)}),
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted),
                       overflow: TextOverflow.ellipsis),
@@ -628,7 +588,7 @@ class _AnalyticsPicposScreenState
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(tr('لا نقاطَ تكفي لحساب موسميّة'),
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       fontWeight: FontWeight.w600,
                       color: context.picposMuted)),
             )
@@ -694,13 +654,13 @@ class _AnalyticsPicposScreenState
                       ? tr('النمو يسبق المصروف — الاتجاه سليم')
                       : tr('المصروف ينمو أسرع من المبيعات'),
                   style: const TextStyle(
-                      fontSize: 14.5, fontWeight: FontWeight.w800),
+                      fontSize: FontScale.compat145, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   tr('ميل المبيعات {p0}٪ شهرياً مقابل {p1}٪ للمصروفات التشغيلية — كلاهما محسوبٌ بالانحدار الخطي على {p2} نقطة.', {'p0': _num1.format(salesGrowth), 'p1': _num1.format(expGrowth), 'p2': _ar(_seriesFor(all, 'sales').points.length)}),
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: FontScale.caption,
                       height: 1.6,
                       fontWeight: FontWeight.w600,
                       color: context.picposMuted),
@@ -732,7 +692,7 @@ class _ChartLegend extends StatelessWidget {
             const SizedBox(width: 6),
             Text(label,
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w700,
                     color: context.picposMuted)),
           ],
@@ -809,7 +769,7 @@ class _TrendChart extends StatelessWidget {
                 for (final t in yTicks)
                   Text(t,
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: muted)),
               ],
@@ -882,7 +842,7 @@ class _TrendChart extends StatelessWidget {
         children: [
           Text(_fmt(value, unit),
               style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   fontWeight: FontWeight.w800,
                   color: forecast ? tint : muted),
               overflow: TextOverflow.ellipsis),
@@ -910,7 +870,7 @@ class _TrendChart extends StatelessWidget {
             height: 16,
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w700,
                     color: forecast ? tint : muted),
                 overflow: TextOverflow.ellipsis),
@@ -1009,7 +969,7 @@ class _SeasonBar extends StatelessWidget {
             width: 44,
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w700,
                     color: context.picposText),
                 overflow: TextOverflow.ellipsis),
@@ -1061,7 +1021,7 @@ class _SeasonBar extends StatelessWidget {
             child: Text(index.toStringAsFixed(2),
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: FontScale.compat115,
                     fontWeight: FontWeight.w800,
                     color: fill)),
           ),

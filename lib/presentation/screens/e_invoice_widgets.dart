@@ -92,7 +92,7 @@ class _SubmissionTile extends StatelessWidget {
           child: Icon(
             _statusIcon(submission.status),
             color: statusColor,
-            size: 20,
+            size: IconScale.medium,
           ),
         ),
         title: Text(tr('فاتورة #{p0}', {'p0': submission.id})),
@@ -105,7 +105,7 @@ class _SubmissionTile extends StatelessWidget {
             if (submission.errorMessage != null)
               Text(
                 submission.errorMessage!,
-                style: const TextStyle(color: AppColors.error, fontSize: 12),
+                style: const TextStyle(color: AppColors.error, fontSize: FontScale.caption),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -117,7 +117,7 @@ class _SubmissionTile extends StatelessWidget {
             Chip(
               label: Text(
                 statusLabel,
-                style: TextStyle(color: statusColor, fontSize: 11),
+                style: TextStyle(color: statusColor, fontSize: FontScale.micro),
               ),
               backgroundColor: statusColor.withValues(alpha: 0.1),
               side: BorderSide(color: statusColor.withValues(alpha: 0.3)),

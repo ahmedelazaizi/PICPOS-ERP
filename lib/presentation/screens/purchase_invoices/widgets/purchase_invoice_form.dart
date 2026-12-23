@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/utils/number_utils.dart';
@@ -17,6 +18,8 @@ import 'package:picpos_erp/presentation/screens/purchase_invoices/widgets/purcha
 import 'package:picpos_erp/presentation/screens/purchase_invoices/widgets/purchase_invoice_items_table.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/presentation/widgets/unified_product_search_field.dart';
+
+part 'purchase_invoice_form_sections.dart';
 
 class PurchaseInvoiceForm extends ConsumerStatefulWidget {
   final db.PurchaseInvoiceData? editInvoice;
@@ -448,7 +451,7 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
       children: [
         Row(
           children: [
-             Text(tr('الأصناف'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+             Text(tr('الأصناف'), style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold)),
             const Spacer(),
             ElevatedButton.icon(
               onPressed: () async {
@@ -462,7 +465,7 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
                   if (product != null) _addItemToInvoice(product, customCost: result.costPrice);
                 }
               },
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label:  Text(tr('صنف جديد')),
             ),
             const SizedBox(width: 8),
@@ -511,7 +514,7 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-             Text(tr('الخلاصة المادية'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+             Text(tr('الخلاصة المادية'), style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold)),
             const Divider(),
             _buildSummaryRow(tr('الإجمالي قبل الضريبة'), _subtotal),
             _buildSummaryRow(tr('إجمالي الضريبة'), _taxTotal),
@@ -526,10 +529,10 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                 Text(tr('الصافي النهائى'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                 Text(tr('الصافي النهائى'), style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold, color: AppColors.primary)),
                 Text(
                   '${_netAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary),
+                  style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold, color: AppColors.primary),
                 ),
               ],
             ),
@@ -602,19 +605,6 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
     );
   }
 
-  Widget _buildSummaryRow(String label, double value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(color: context.picposMuted)),
-          Text('${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}'),
-        ],
-      ),
-    );
-  }
-
   Widget _buildActionButtons() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
@@ -637,7 +627,7 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
             onPressed: _isLoading
                 ? null
                 : () => _handleSave(isDraft: false, printAfterSave: true),
-            icon: const Icon(PhosphorIconsBold.printer, size: 16),
+            icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
             label:  Text(tr('حفظ وطباعة')),
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
           ),

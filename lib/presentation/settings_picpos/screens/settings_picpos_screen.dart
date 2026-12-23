@@ -209,6 +209,8 @@ part 'settings_picpos_about.dart';
 part 'settings_picpos_support.dart';
 part 'settings_picpos_tiles.dart';
 part 'settings_picpos_navigation.dart';
+part 'cfd_settings_card_picpos_sections.dart';
+part 'network_mode_settings_picpos_sections.dart';
 
 /// شاشة الإعدادات بهوية PicPos. تُختار في `app_main_screen.dart` بالعلامة
 /// (كتالوج الشاشات). تعيد استخدام منطق `settings_screen.dart` بالكامل —

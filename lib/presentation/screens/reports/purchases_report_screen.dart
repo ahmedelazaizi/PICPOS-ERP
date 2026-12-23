@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
@@ -22,6 +23,8 @@ import '../../../../../../core/constants/app_constants.dart';
 import '../../../data/providers/manufacturing_providers.dart';
 import '../../widgets/branch_warehouse_filter.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+
+part 'purchases_report_screen_sections.dart';
 
 class PurchasesReportScreen extends ConsumerStatefulWidget {
   const PurchasesReportScreen({super.key});
@@ -332,14 +335,14 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
                       decoration:  InputDecoration(
                         labelText: tr('مركز التكلفة'),
                         isDense: true,
-                        prefixIcon: const Icon(PhosphorIconsBold.buildings, size: 16),
+                        prefixIcon: const Icon(PhosphorIconsBold.buildings, size: IconScale.small),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
                       items: [
                          DropdownMenuItem<int?>(value: null, child: Text(tr('الكل'))),
                         ..._costCenters.map((cc) => DropdownMenuItem<int?>(
                               value: cc.id,
-                              child: Text(trData(cc.name), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                              child: Text(trData(cc.name), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: FontScale.bodySmall)),
                             )),
                       ],
                       onChanged: (v) {
@@ -440,7 +443,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
                           Text(
                             tr('سجل مشتريات الفترة'),
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: FontScale.section,
                               fontWeight: FontWeight.bold,
                               color: Theme.of(
                                 context,
@@ -520,7 +523,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
                                               color: remaining <= 0
                                                   ? AppColors.success
                                                   : AppColors.error,
-                                              fontSize: 12,
+                                              fontSize: FontScale.caption,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
@@ -548,7 +551,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
 
     return [
       Text(tr('تحليل الموردين'),
-          style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w700)),
+          style: GoogleFonts.cairo(fontSize: FontScale.title, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
       Card(
         elevation: 0,
@@ -586,7 +589,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
                     child: Text('${pct.toStringAsFixed(1)}%',
                         style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: AppColors.primary)),
                   ),
                 ),
@@ -619,7 +622,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
 
     return [
       Text(tr('اتجاهات المشتريات الشهرية'),
-          style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w700)),
+          style: GoogleFonts.cairo(fontSize: FontScale.title, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
       Card(
         elevation: 0,
@@ -642,7 +645,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
                         width: 70,
                         child: Text(key,
                             style: GoogleFonts.cairo(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 fontWeight: FontWeight.w600))),
                     Expanded(
                       child: ClipRRect(
@@ -664,7 +667,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
                           tr('{p0} ({count}ف)', {'p0': _currencyFormat.format(total), 'count': count}),
                           textAlign: TextAlign.end,
                           style: GoogleFonts.cairo(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               fontWeight: FontWeight.w600)),
                     ),
                   ],
@@ -722,28 +725,6 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
         tr('تم تصدير التقرير بنجاح: {path}', {'path': path}),
         type: ToastType.success,
       );
-    }
-  }
-
-  Future<void> _printReport() async {
-    if (_analytics == null || _filteredInvoices.isEmpty) {
-      AppToast.show(context, tr('لا توجد بيانات للطباعة'), type: ToastType.error);
-      return;
-    }
-
-    try {
-      await InvoiceGenerator.printPurchasesReport(
-        invoices: _filteredInvoices,
-        totalPurchases: _analytics!.totalPurchases,
-        invoiceCount: _filteredInvoices.length,
-        fromDate: _dateRange.start,
-        toDate: _dateRange.end,
-        printedBy: ref.read(authProvider).user?.displayName,
-      );
-    } catch (e) {
-      if (mounted) {
-        AppToast.show(context, tr('خطأ في الطباعة: {e}', {'e': e}), type: ToastType.error);
-      }
     }
   }
 }

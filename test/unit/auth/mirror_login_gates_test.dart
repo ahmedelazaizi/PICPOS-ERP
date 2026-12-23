@@ -18,6 +18,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/services/api/api_auth_middleware.dart';
 
+import '../../helpers/library_source.dart';
 import '../../helpers/mirror_peer_harness.dart';
 
 String _lineWith(String file, Pattern anchor) {
@@ -49,7 +50,7 @@ void main() {
 
     test('the login screen runs no users/full sync on a typo at all (that pull '
         'was the CRED-WIPE trigger)', () {
-      final src = File(login).readAsStringSync();
+      final src = readLibrarySource(login);
       expect(src, isNot(contains('performFullSync')));
       expect(src, isNot(contains("performTableSync(serverUrl, 'users')\n")));
     });

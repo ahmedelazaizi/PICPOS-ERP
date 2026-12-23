@@ -89,7 +89,7 @@ class _AccountAutocompleteFieldState extends State<AccountAutocompleteField> {
           border: Border.all(color: context.picposHairline),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: Text(tr('تحميل الحسابات...'), style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
+        child: Text(tr('تحميل الحسابات...'), style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted)),
       );
     }
 
@@ -141,9 +141,9 @@ class _AccountAutocompleteFieldState extends State<AccountAutocompleteField> {
               focusNode: focusNode,
               decoration: InputDecoration(
                 hintText: tr('اكتب اسم أو رمز الحساب...'),
-                hintStyle: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+                hintStyle: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
                 isDense: true,
-                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 14, color: AppColors.primary),
+                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.compact, color: AppColors.primary),
                 prefixIconConstraints: const BoxConstraints(minWidth: 32),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                 focusedBorder: OutlineInputBorder(
@@ -152,7 +152,7 @@ class _AccountAutocompleteFieldState extends State<AccountAutocompleteField> {
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               ),
-              style: GoogleFonts.cairo(fontSize: 11),
+              style: GoogleFonts.cairo(fontSize: FontScale.micro),
               onSubmitted: (_) {
                 final idx = _highlightedIndex >= 0 && _highlightedIndex < _currentOptions.length
                     ? _highlightedIndex
@@ -216,7 +216,7 @@ class _AccountAutocompleteFieldState extends State<AccountAutocompleteField> {
                               child: Text(
                                 a.code,
                                 style: monoTextStyle(
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.primary,
                                 ),
@@ -227,7 +227,7 @@ class _AccountAutocompleteFieldState extends State<AccountAutocompleteField> {
                               child: Text(
                                 a.name,
                                 style: GoogleFonts.cairo(
-                                  fontSize: 11,
+                                  fontSize: FontScale.micro,
                                   fontWeight: (isSelected || isHighlighted) ? FontWeight.w700 : FontWeight.w500,
                                   color: (isSelected || isHighlighted) ? AppColors.primary : context.picposText,
                                 ),
@@ -235,7 +235,7 @@ class _AccountAutocompleteFieldState extends State<AccountAutocompleteField> {
                               ),
                             ),
                             if (isHighlighted)
-                              const Icon(PhosphorIconsBold.caretLeft, size: 12, color: AppColors.primary),
+                              const Icon(PhosphorIconsBold.caretLeft, size: IconScale.micro, color: AppColors.primary),
                           ],
                         ),
                       ),
@@ -296,15 +296,15 @@ class _CostCenterPickerState extends State<CostCenterPicker> {
       isExpanded: true,
       decoration: InputDecoration(
         labelText: widget.labelOverride ?? tr('مركز التكلفة'),
-        labelStyle: GoogleFonts.cairo(fontSize: 11),
+        labelStyle: GoogleFonts.cairo(fontSize: FontScale.micro),
         isDense: true,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       ),
-      style: GoogleFonts.cairo(fontSize: 11, color: context.picposText),
+      style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposText),
       items: [
-        DropdownMenuItem<int?>(value: null, child: Text(tr('بدون'), style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted))),
-        ..._centers!.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text('${c.code} - ${c.name}', style: GoogleFonts.cairo(fontSize: 11)))),
+        DropdownMenuItem<int?>(value: null, child: Text(tr('بدون'), style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted))),
+        ..._centers!.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text('${c.code} - ${c.name}', style: GoogleFonts.cairo(fontSize: FontScale.micro)))),
       ],
       onChanged: widget.onChanged,
     );

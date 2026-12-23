@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/utils/number_utils.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../domain/entities/product_entity.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,7 @@ import '../../../services/write_router.dart';
 import '../../../core/utils/uuid_v7.dart';
 
 part 'add_product_fields.dart';
+part 'add_product_dialog_widgets.dart';
 
 /// Result returned when a product is successfully added
 class AddProductResult {
@@ -196,11 +198,11 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
               child: const Icon(
                 PhosphorIconsBold.plusCircle,
                 color: AppColors.primary,
-                size: 20,
+                size: IconScale.medium,
               ),
             ),
             const SizedBox(width: 12),
-             Text(tr('إضافة صنف جديد'), style: const TextStyle(fontSize: 18)),
+             Text(tr('إضافة صنف جديد'), style: const TextStyle(fontSize: FontScale.section)),
           ],
         ),
         content: SizedBox(
@@ -295,7 +297,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                   const SizedBox(height: 8),
                    Text(
                     tr('أسعار المنصات'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -362,12 +364,12 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                             decoration: InputDecoration(
                               labelText: tr('التصنيف *'),
                               hintText: tr('ابحث عن التصنيف...'),
-                              prefixIcon: const Icon(PhosphorIconsBold.squaresFour, size: 18),
+                              prefixIcon: const Icon(PhosphorIconsBold.squaresFour, size: IconScale.action),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               isDense: true,
                             ),
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: FontScale.bodySmall),
                           );
                         },
                         onSelected: (cat) {
@@ -390,16 +392,16 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                           initialValue: _productType,
                           decoration: InputDecoration(
                             labelText: tr('نوع الصنف'),
-                            prefixIcon: const Icon(PhosphorIconsBold.factory, size: 18),
+                            prefixIcon: const Icon(PhosphorIconsBold.factory, size: IconScale.action),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                             isDense: true,
                           ),
                           items:  [
-                            DropdownMenuItem(value: 'general', child: Text(tr('عام'), style: const TextStyle(fontSize: 13))),
-                            DropdownMenuItem(value: 'raw_material', child: Text(tr('خامة'), style: const TextStyle(fontSize: 13))),
-                            DropdownMenuItem(value: 'finished_goods', child: Text(tr('منتج تام'), style: const TextStyle(fontSize: 13))),
-                            DropdownMenuItem(value: 'service', child: Text(tr('خدمة'), style: const TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 'general', child: Text(tr('عام'), style: const TextStyle(fontSize: FontScale.bodySmall))),
+                            DropdownMenuItem(value: 'raw_material', child: Text(tr('خامة'), style: const TextStyle(fontSize: FontScale.bodySmall))),
+                            DropdownMenuItem(value: 'finished_goods', child: Text(tr('منتج تام'), style: const TextStyle(fontSize: FontScale.bodySmall))),
+                            DropdownMenuItem(value: 'service', child: Text(tr('خدمة'), style: const TextStyle(fontSize: FontScale.bodySmall))),
                           ],
                           onChanged: (v) => setState(() => _productType = v ?? 'general'),
                         ),
@@ -420,14 +422,14 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                               initialValue: _selectedWarehouseId,
                               decoration: InputDecoration(
                                 labelText: tr('المخزن الافتراضي'),
-                                prefixIcon: const Icon(PhosphorIconsBold.warehouse, size: 18),
+                                prefixIcon: const Icon(PhosphorIconsBold.warehouse, size: IconScale.action),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                                 isDense: true,
                               ),
                               items: [
-                                 DropdownMenuItem<int?>(value: null, child: Text(tr('بدون'), style: const TextStyle(fontSize: 13))),
-                                ...warehouses.map((w) => DropdownMenuItem<int?>(value: w.id, child: Text(trData(w.name), style: const TextStyle(fontSize: 13)))),
+                                 DropdownMenuItem<int?>(value: null, child: Text(tr('بدون'), style: const TextStyle(fontSize: FontScale.bodySmall))),
+                                ...warehouses.map((w) => DropdownMenuItem<int?>(value: w.id, child: Text(trData(w.name), style: const TextStyle(fontSize: FontScale.bodySmall)))),
                               ],
                               onChanged: (v) => setState(() => _selectedWarehouseId = v),
                             ),
@@ -469,11 +471,11 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                             decoration: InputDecoration(
                               labelText: tr('المورد'),
                               hintText: tr('ابحث عن المورد...'),
-                              prefixIcon: const Icon(PhosphorIconsBold.truck, size: 18),
+                              prefixIcon: const Icon(PhosphorIconsBold.truck, size: IconScale.action),
                               isDense: true,
                               suffixIcon: _selectedSupplierId != null
                                   ? IconButton(
-                                      icon: const Icon(PhosphorIconsBold.x, size: 14),
+                                      icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                                       onPressed: () {
                                         controller.clear();
                                         setState(() => _selectedSupplierId = null);
@@ -481,7 +483,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                     )
                                   : null,
                             ),
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: FontScale.bodySmall),
                           );
                         },
                         onSelected: (supplier) {
@@ -542,7 +544,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                         children: [
                                            Text(
                                             tr('تتبع الصلاحية'),
-                                            style: const TextStyle(fontSize: 12),
+                                            style: const TextStyle(fontSize: FontScale.caption),
                                           ),
                                           const Spacer(),
                                           SizedBox(
@@ -610,28 +612,28 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                       value: 'count',
                                       label: Text(
                                         tr('عدد'),
-                                        style: const TextStyle(fontSize: 11),
+                                        style: const TextStyle(fontSize: FontScale.micro),
                                       ),
                                     ),
                                     ButtonSegment(
                                       value: 'weight',
                                       label: Text(
                                         tr('ميزان'),
-                                        style: const TextStyle(fontSize: 11),
+                                        style: const TextStyle(fontSize: FontScale.micro),
                                       ),
                                     ),
                                     ButtonSegment(
                                       value: 'weightByPiece',
                                       label: Text(
                                         tr('ميزان بالحبة'),
-                                        style: const TextStyle(fontSize: 11),
+                                        style: const TextStyle(fontSize: FontScale.micro),
                                       ),
                                     ),
                                     ButtonSegment(
                                       value: 'display',
                                       label: Text(
                                         tr('عرض'),
-                                        style: const TextStyle(fontSize: 11),
+                                        style: const TextStyle(fontSize: FontScale.micro),
                                       ),
                                     ),
                                   ],
@@ -688,13 +690,13 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                               children: [
                                 const Icon(
                                   PhosphorIconsBold.warning,
-                                  size: 14,
+                                  size: IconScale.compact,
                                   color: AppColors.error,
                                 ),
                                 const SizedBox(width: 4),
                                  Text(
                                   tr('البيع بالسالب'),
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(fontSize: FontScale.caption),
                                 ),
                                 const Spacer(),
                                 SizedBox(
@@ -773,11 +775,11 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                           onPressed: _pickImage,
                                           icon: const Icon(
                                             PhosphorIconsBold.upload,
-                                            size: 12,
+                                            size: IconScale.micro,
                                           ),
                                           label:  Text(
                                             tr('اختيار'),
-                                            style: const TextStyle(fontSize: 11),
+                                            style: const TextStyle(fontSize: FontScale.micro),
                                           ),
                                           style: OutlinedButton.styleFrom(
                                             padding:
@@ -798,7 +800,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                             ),
                                             icon: const Icon(
                                               PhosphorIconsBold.trash,
-                                              size: 14,
+                                              size: IconScale.compact,
                                             ),
                                             color: AppColors.error,
                                             padding: EdgeInsets.zero,
@@ -1386,20 +1388,20 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
             ),
             child: Row(
               children: [
-                const Icon(PhosphorIconsBold.package, size: 18, color: AppColors.info),
+                const Icon(PhosphorIconsBold.package, size: IconScale.action, color: AppColors.info),
                 const SizedBox(width: 8),
                  Text(
                   tr('وحدات التعبئة'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.info),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body, color: AppColors.info),
                 ),
                  Text(
                   tr('  (قطعة → علبة → كرتونة → صندوق)'),
-                  style: TextStyle(fontSize: 11, color: _colors.onSurfaceVariant),
+                  style: TextStyle(fontSize: FontScale.micro, color: _colors.onSurfaceVariant),
                 ),
                 const Spacer(),
                 Icon(
                   _showPackagingUnits ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown,
-                  size: 16,
+                  size: IconScale.small,
                   color: AppColors.info,
                 ),
               ],
@@ -1420,13 +1422,13 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                 // Column headers
                  Row(
                   children: [
-                    SizedBox(width: 40, child: Text(tr('افتراضي'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
+                    SizedBox(width: 40, child: Text(tr('افتراضي'), style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
                     const SizedBox(width: 8),
-                    Expanded(flex: 2, child: Text(tr('اسم الوحدة'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                    Expanded(flex: 2, child: Text(tr('اسم الوحدة'), style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold))),
                     const SizedBox(width: 8),
-                    Expanded(flex: 2, child: Text(tr('الباركود'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                    Expanded(flex: 2, child: Text(tr('الباركود'), style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold))),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(tr('عامل التحويل'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                    Expanded(child: Text(tr('عامل التحويل'), style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold))),
                     const SizedBox(width: 30),
                   ],
                 ),
@@ -1465,15 +1467,15 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                     isDense: true,
                                     hintText: tr('الوحدة {p0}', {'p0': index + 1}),
-                                    hintStyle: const TextStyle(fontSize: 12),
+                                    hintStyle: const TextStyle(fontSize: FontScale.caption),
                                   ),
                                   items: units.map((u) => DropdownMenuItem(
                                     value: u.name,
-                                    child: Text(u.name, style: const TextStyle(fontSize: 12)),
+                                    child: Text(u.name, style: const TextStyle(fontSize: FontScale.caption)),
                                   )).toList(),
                                   onChanged: (v) => setState(() => row.unitName = v ?? ''),
                                   style: TextStyle(
-                                     fontSize: 12,
+                                     fontSize: FontScale.caption,
                                      color: Theme.of(context).colorScheme.onSurface,
                                    ),
                                 ),
@@ -1494,9 +1496,9 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                 isDense: true,
                                 hintText: tr('باركود {p0}', {'p0': index + 1}),
-                                hintStyle: const TextStyle(fontSize: 12),
+                                hintStyle: const TextStyle(fontSize: FontScale.caption),
                               ),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                             ),
                           ),
                         ),
@@ -1514,9 +1516,9 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                 isDense: true,
                                 hintText: tr('مثال: 12'),
-                                hintStyle: const TextStyle(fontSize: 12),
+                                hintStyle: const TextStyle(fontSize: FontScale.caption),
                               ),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                             ),
                           ),
                         ),
@@ -1547,7 +1549,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                       }
                                     });
                                   },
-                                  child: const Icon(PhosphorIconsBold.trash, size: 14, color: AppColors.error),
+                                  child: const Icon(PhosphorIconsBold.trash, size: IconScale.compact, color: AppColors.error),
                                 ),
                         ),
                       ],
@@ -1564,8 +1566,8 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                           _unitRows.add(_ProductUnitRow());
                         });
                       },
-                      icon: const Icon(PhosphorIconsBold.plus, size: 14),
-                      label:  Text(tr('إضافة وحدة'), style: const TextStyle(fontSize: 12)),
+                      icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
+                      label:  Text(tr('إضافة وحدة'), style: const TextStyle(fontSize: FontScale.caption)),
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         foregroundColor: AppColors.info,
@@ -1600,13 +1602,13 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                 children: [
                   Icon(
                     PhosphorIconsBold.warehouse,
-                    size: 16,
+                    size: IconScale.small,
                     color: Theme.of(context).colorScheme.primary,
                   ),
                   const SizedBox(width: 8),
                    Text(
                     tr('أسعار المخازن'),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600),
                   ),
                   const Spacer(),
                   if (_warehousePriceRows.isNotEmpty)
@@ -1623,7 +1625,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                       child: Text(
                         '${_warehousePriceRows.length}',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1634,7 +1636,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                     _showWarehousePrices
                         ? PhosphorIconsBold.caretUp
                         : PhosphorIconsBold.caretDown,
-                    size: 14,
+                    size: IconScale.compact,
                   ),
                 ],
               ),
@@ -1660,10 +1662,10 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                           _warehousePriceRows.add(_WarehousePriceRow());
                         });
                       },
-                      icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                      icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
                       label:  Text(
                         tr('إضافة سعر مخزن'),
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: FontScale.caption),
                       ),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1714,7 +1716,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                           initialValue: row.warehouseId,
                           decoration: InputDecoration(
                             labelText: tr('المخزن'),
-                            labelStyle: const TextStyle(fontSize: 11),
+                            labelStyle: const TextStyle(fontSize: FontScale.micro),
                             contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 6),
                             border: OutlineInputBorder(
@@ -1725,7 +1727,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                               .map((w) => DropdownMenuItem<int?>(
                                     value: w.id,
                                     child: Text(trData(w.name),
-                                        style: const TextStyle(fontSize: 12)),
+                                        style: const TextStyle(fontSize: FontScale.caption)),
                                   ))
                               .toList(),
                           onChanged: (v) =>
@@ -1742,7 +1744,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                       _warehousePriceRows.removeAt(index);
                     });
                   },
-                  child: const Icon(PhosphorIconsBold.trash, size: 16,
+                  child: const Icon(PhosphorIconsBold.trash, size: IconScale.small,
                       color: AppColors.error),
                 ),
               ],
@@ -1800,25 +1802,25 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
             child: Row(
               children: [
                 const Icon(PhosphorIconsBold.factory,
-                    size: 18, color: AppColors.success),
+                    size: IconScale.action, color: AppColors.success),
                 const SizedBox(width: 8),
                  Text(
                   tr('المواد التجميعية (BOM)'),
                   style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       color: AppColors.success),
                 ),
                  Text(
                   tr('  (يتم خصم الخامات تلقائيًا عند البيع)'),
-                  style: TextStyle(fontSize: 11, color: _colors.onSurfaceVariant),
+                  style: TextStyle(fontSize: FontScale.micro, color: _colors.onSurfaceVariant),
                 ),
                 const Spacer(),
                 Icon(
                   _showBomComponents
                       ? PhosphorIconsBold.caretUp
                       : PhosphorIconsBold.caretDown,
-                  size: 16,
+                  size: IconScale.small,
                   color: AppColors.success,
                 ),
               ],
@@ -1842,17 +1844,17 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                         flex: 3,
                         child: Text(tr('الخامة'),
                             style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.bold))),
+                                fontSize: FontScale.micro, fontWeight: FontWeight.bold))),
                     const SizedBox(width: 8),
                     Expanded(
                         child: Text(tr('الكمية'),
                             style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.bold))),
+                                fontSize: FontScale.micro, fontWeight: FontWeight.bold))),
                     const SizedBox(width: 8),
                     Expanded(
                         child: Text(tr('الفاقد %'),
                             style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.bold))),
+                                fontSize: FontScale.micro, fontWeight: FontWeight.bold))),
                     const SizedBox(width: 30),
                   ],
                 ),
@@ -1891,10 +1893,10 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                                     child: TextField(
                                       controller: controller,
                                       focusNode: focusNode,
-                                      style: const TextStyle(fontSize: 12),
+                                      style: const TextStyle(fontSize: FontScale.caption),
                                       decoration:  InputDecoration(
                                         hintText: tr('ابحث عن خامة...'),
-                                        hintStyle: const TextStyle(fontSize: 11),
+                                        hintStyle: const TextStyle(fontSize: FontScale.micro),
                                         contentPadding: const EdgeInsets.symmetric(
                                             horizontal: 8, vertical: 6),
                                         border: const OutlineInputBorder(),
@@ -1920,7 +1922,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                             child: TextField(
                               controller: row.quantityController,
                               keyboardType: TextInputType.number,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                               decoration: const InputDecoration(
                                 contentPadding: EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 6),
@@ -1937,7 +1939,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                             child: TextField(
                               controller: row.wastageController,
                               keyboardType: TextInputType.number,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                               decoration: const InputDecoration(
                                 contentPadding: EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 6),
@@ -1950,7 +1952,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                         SizedBox(
                           width: 30,
                           child: IconButton(
-                            iconSize: 16,
+                            iconSize: IconScale.small,
                             padding: EdgeInsets.zero,
                             icon: const Icon(PhosphorIconsBold.trash,
                                 color: AppColors.error),
@@ -1973,9 +1975,9 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                         _bomRows.add(_BomComponentRow());
                       });
                     },
-                    icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                    icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
                     label:  Text(tr('إضافة خامة'),
-                        style: const TextStyle(fontSize: 12)),
+                        style: const TextStyle(fontSize: FontScale.caption)),
                   ),
                 ),
               ],
@@ -2024,19 +2026,4 @@ class _ProductUnitRow {
   })  : barcodeController = TextEditingController(text: barcode ?? ''),
         factorController = TextEditingController(text: factor ?? '1'),
         salePriceController = TextEditingController(text: salePrice ?? '');
-}
-
-/// Cluster 023 / Issue 11 — one raw-material row in the inline BOM section.
-class _BomComponentRow {
-  int? rawMaterialId;
-  String rawMaterialName;
-  final TextEditingController quantityController;
-  final TextEditingController wastageController;
-
-  _BomComponentRow({
-    String? quantity,
-    String? wastage,
-  })  : rawMaterialName = '',
-        quantityController = TextEditingController(text: quantity ?? '1'),
-        wastageController = TextEditingController(text: wastage ?? '0');
 }

@@ -62,6 +62,7 @@ const _files = <String>[
   'lib/presentation/settings_picpos/screens/cheques_picpos_deposit_dialog.dart',
   'lib/presentation/settings_picpos/screens/cheques_picpos_endorse_dialog.dart',
   'lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart',
+  'lib/presentation/settings_picpos/screens/cheques_picpos_screen_widgets.dart',
   'lib/presentation/settings_picpos/screens/distribution_picpos_screen.dart',
   'lib/presentation/settings_picpos/screens/general_settings_widgets_picpos.dart',
   'lib/presentation/settings_picpos/screens/guest_services_settings_picpos.dart',

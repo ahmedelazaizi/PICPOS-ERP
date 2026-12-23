@@ -1,3 +1,4 @@
+import '../../core/design_system/type_scale.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
@@ -23,6 +24,7 @@ import 'journal_templates_screen.dart';
 
 part 'journal_entry_create_dialog.dart';
 part 'journal_entry_widgets.dart';
+part 'journal_entries_screen_sections.dart';
 
 /// Journal Entries Screen — View all journal entries and create manual entries
 /// Displays both auto-posted and manual journal entries with full detail
@@ -168,7 +170,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                           Icon(PhosphorIconsBold.bookOpen, size: 56, color: context.picposMuted),
                           const SizedBox(height: 12),
                           Text(tr('لا توجد قيود في هذه الفترة'),
-                              style: GoogleFonts.cairo(color: context.picposMuted, fontSize: 15)),
+                              style: GoogleFonts.cairo(color: context.picposMuted, fontSize: FontScale.bodyLarge)),
                         ],
                       ),
                     );
@@ -191,114 +193,6 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, IAccountingRepository accountingRepo) {
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryDark, AppColors.primary],
-          begin: AlignmentDirectional.topEnd,
-          end: AlignmentDirectional.bottomStart,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDark.withValues(alpha: 0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(PhosphorIconsBold.notebook, color: Colors.white, size: 24),
-          ),
-          const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr('دفتر اليومية'),
-                style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
-              ),
-              Text(
-                tr('جميع القيود المحاسبية (التلقائية واليدوية)'),
-                style: GoogleFonts.cairo(fontSize: 11, color: Colors.white.withValues(alpha: 0.7)),
-              ),
-            ],
-          ),
-          const Spacer(),
-          // Bulk print/export
-          OutlinedButton.icon(
-            onPressed: () => _printAllEntries(accountingRepo),
-            icon: const Icon(PhosphorIconsBold.printer, size: 16),
-            label: Text(tr('طباعة/PDF'), style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Colors.white),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Excel export
-          OutlinedButton.icon(
-            onPressed: () => _exportAllEntriesToExcel(accountingRepo),
-            icon: const Icon(PhosphorIconsBold.fileXls, size: 16),
-            label: Text(tr('تصدير Excel'), style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Colors.white),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const JournalTemplatesScreen())),
-            icon: const Icon(PhosphorIconsBold.notebook, size: 16),
-            label: Text(tr('قوالب القيود'), style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Colors.white),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          ElevatedButton.icon(
-            onPressed: () => showTemplateSelectionDialog(context, accountingRepo),
-            icon: const Icon(PhosphorIconsBold.copy, size: 18),
-            label: Text(tr('من قالب'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: 0.9),
-              foregroundColor: AppColors.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          ElevatedButton.icon(
-            onPressed: () => showCreateEntryDialog(context),
-            icon: const Icon(PhosphorIconsBold.plus, size: 18),
-            label: Text(tr('قيد يدوي'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildFilterBar(BuildContext context, IAccountingRepository accountingRepo) {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 4),
@@ -309,11 +203,11 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
             onChanged: (v) => setState(() => _searchQuery = v.trim()),
             decoration: InputDecoration(
               hintText: tr('بحث برقم القيد أو الوصف أو التاريخ...'),
-              hintStyle: GoogleFonts.cairo(fontSize: 12, color: context.picposMuted),
-              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18, color: AppColors.primary),
+              hintStyle: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposMuted),
+              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action, color: AppColors.primary),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(PhosphorIconsBold.x, size: 16),
+                      icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _searchQuery = '');
@@ -337,7 +231,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                 borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
               ),
             ),
-            style: GoogleFonts.cairo(fontSize: 13),
+            style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
           ),
           const SizedBox(height: 8),
           Row(
@@ -356,11 +250,11 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(PhosphorIconsBold.calendar, size: 16, color: AppColors.primary),
+                        const Icon(PhosphorIconsBold.calendar, size: IconScale.small, color: AppColors.primary),
                         const SizedBox(width: 8),
                         Text(
                           '${_dateFormat.format(_dateFrom)} — ${_dateFormat.format(_dateTo)}',
-                          style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600),
+                          style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -382,7 +276,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                 },
                 borderRadius: BorderRadius.circular(8),
                 constraints: const BoxConstraints(minHeight: 36, minWidth: 60),
-                textStyle: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600),
+                textStyle: GoogleFonts.cairo(fontSize: FontScale.micro, fontWeight: FontWeight.w600),
                 children:  [
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(tr('الكل'))),
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(tr('تلقائي'))),
@@ -422,14 +316,14 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
           hint: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(PhosphorIconsBold.buildings, size: 14, color: AppColors.primary),
+              const Icon(PhosphorIconsBold.buildings, size: IconScale.compact, color: AppColors.primary),
               const SizedBox(width: 6),
               Text(tr('كل الفروع'),
-                  style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600)),
             ],
           ),
-          icon: const Icon(PhosphorIconsBold.caretDown, size: 12),
-          style: GoogleFonts.cairo(fontSize: 12, color: context.picposText, fontWeight: FontWeight.w600),
+          icon: const Icon(PhosphorIconsBold.caretDown, size: IconScale.micro),
+          style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposText, fontWeight: FontWeight.w600),
           items: [
             DropdownMenuItem<int?>(
               value: null,
@@ -438,18 +332,18 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                 children: [
                   const Icon(PhosphorIconsBold.buildings, size: 13, color: AppColors.primary),
                   const SizedBox(width: 6),
-                  Text(tr('كل الفروع'), style: GoogleFonts.cairo(fontSize: 12)),
+                  Text(tr('كل الفروع'), style: GoogleFonts.cairo(fontSize: FontScale.caption)),
                 ],
               ),
             ),
             ...visibleBranches.map((b) => DropdownMenuItem<int?>(
                   value: b.id,
-                  child: Text(b.name, style: GoogleFonts.cairo(fontSize: 12)),
+                  child: Text(b.name, style: GoogleFonts.cairo(fontSize: FontScale.caption)),
                 )),
             DropdownMenuItem<int?>(
               value: _noBranchSentinel,
               child: Text(tr('بدون فرع (قديم)'),
-                  style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted)),
             ),
           ],
           onChanged: (v) => setState(() => _filterBranchId = v),
@@ -493,12 +387,12 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                       color: AppColors.primary.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(entry.entryNumber, style: monoTextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                    child: Text(entry.entryNumber, style: monoTextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.w600, color: AppColors.primary)),
                   ),
                   const SizedBox(width: 10),
                   Text(
                     _dateFormat.format(entry.entryDate),
-                    style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+                    style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
                   ),
                   const SizedBox(width: 6),
                   // Feature 004 — Branch chip: gives the auditor an immediate
@@ -510,7 +404,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                   Expanded(
                     child: Text(
                       _cleanDescription(entry.description),
-                      style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600),
+                      style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -525,7 +419,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                     child: Text(
                       entry.isAutoPosted ? tr('تلقائي') : tr('يدوي'),
                       style: GoogleFonts.cairo(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: entry.isAutoPosted ? AppColors.info : AppColors.warning,
                       ),
@@ -543,7 +437,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                       child: Text(
                         tr('يدوي'),
                         style: GoogleFonts.cairo(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: AppColors.success,
                         ),
@@ -560,7 +454,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                       ),
                       child: Text(
                         refLabel,
-                        style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -568,7 +462,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                   AnimatedRotation(
                     turns: isExpanded ? 0.25 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: Icon(PhosphorIconsBold.caretLeft, size: 14, color: context.picposMuted),
+                    child: Icon(PhosphorIconsBold.caretLeft, size: IconScale.compact, color: context.picposMuted),
                   ),
                 ],
               ),
@@ -655,14 +549,14 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                             // Reverse button for all posted entries
                             TextButton.icon(
                               onPressed: () => _confirmReverseEntry(context, entry),
-                              icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: 16, color: Colors.orange),
-                              label: Text(tr('عكس القيد'), style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.orange)),
+                              icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.small, color: Colors.orange),
+                              label: Text(tr('عكس القيد'), style: GoogleFonts.cairo(fontSize: FontScale.micro, fontWeight: FontWeight.w600, color: Colors.orange)),
                             ),
                             const SizedBox(width: 8),
                             TextButton.icon(
                               onPressed: () => _printEntry(entry, lines),
-                              icon: const Icon(PhosphorIconsBold.printer, size: 16),
-                              label: Text(tr('طباعة القيد'), style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600)),
+                              icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
+                              label: Text(tr('طباعة القيد'), style: GoogleFonts.cairo(fontSize: FontScale.micro, fontWeight: FontWeight.w600)),
                             ),
                           ],
                         ),
@@ -684,7 +578,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
       child: Text(
         text,
         style: GoogleFonts.cairo(
-          fontSize: 11,
+          fontSize: FontScale.micro,
           fontWeight: isHeader ? FontWeight.w700 : FontWeight.normal,
           color: isHeader ? AppColors.primary : context.picposText,
         ),
@@ -887,7 +781,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(tr('هل تريد اعتماد هذا القيد؟'), style: GoogleFonts.cairo(fontSize: 14)),
+              Text(tr('هل تريد اعتماد هذا القيد؟'), style: GoogleFonts.cairo(fontSize: FontScale.body)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -899,17 +793,17 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr('رقم القيد: {p0}', {'p0': entry.entryNumber}), style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text(tr('رقم القيد: {p0}', {'p0': entry.entryNumber}), style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600)),
                     if (entry.description != null)
-                      Text(tr('الوصف: {p0}', {'p0': _cleanDescription(entry.description)}), style: GoogleFonts.cairo(fontSize: 12)),
-                    Text(tr('التاريخ: {p0}', {'p0': _dateFormat.format(entry.entryDate)}), style: GoogleFonts.cairo(fontSize: 12)),
+                      Text(tr('الوصف: {p0}', {'p0': _cleanDescription(entry.description)}), style: GoogleFonts.cairo(fontSize: FontScale.caption)),
+                    Text(tr('التاريخ: {p0}', {'p0': _dateFormat.format(entry.entryDate)}), style: GoogleFonts.cairo(fontSize: FontScale.caption)),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 tr('سيظهر في القوائم المالية بعد الاعتماد.'),
-                style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+                style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
               ),
             ],
           ),
@@ -920,7 +814,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
             ),
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(ctx, true),
-              icon: const Icon(PhosphorIconsBold.checkCircle, size: 16),
+              icon: const Icon(PhosphorIconsBold.checkCircle, size: IconScale.small),
               label:  Text(tr('تأكيد الاعتماد')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.success,
@@ -963,7 +857,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(tr('هل أنت متأكد من عكس هذا القيد؟'), style: GoogleFonts.cairo(fontSize: 14)),
+              Text(tr('هل أنت متأكد من عكس هذا القيد؟'), style: GoogleFonts.cairo(fontSize: FontScale.body)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -975,17 +869,17 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr('رقم القيد: {p0}', {'p0': entry.entryNumber}), style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text(tr('رقم القيد: {p0}', {'p0': entry.entryNumber}), style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600)),
                     if (entry.description != null)
-                      Text(tr('الوصف: {p0}', {'p0': _cleanDescription(entry.description)}), style: GoogleFonts.cairo(fontSize: 12)),
-                    Text(tr('التاريخ: {p0}', {'p0': _dateFormat.format(entry.entryDate)}), style: GoogleFonts.cairo(fontSize: 12)),
+                      Text(tr('الوصف: {p0}', {'p0': _cleanDescription(entry.description)}), style: GoogleFonts.cairo(fontSize: FontScale.caption)),
+                    Text(tr('التاريخ: {p0}', {'p0': _dateFormat.format(entry.entryDate)}), style: GoogleFonts.cairo(fontSize: FontScale.caption)),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 tr('سيتم إنشاء قيد عكسي بمبالغ معكوسة (المدين يصبح دائن والعكس)'),
-                style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+                style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
               ),
               // MJE-2: an auto-posted JE is normally the byproduct of a
               // source document (invoice/voucher/...). Reversing it here
@@ -996,7 +890,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
                 Text(
                   tr('هذا قيد آلي — الأفضل عكسه من المستند المصدر (الفاتورة/السند).'),
                   style: GoogleFonts.cairo(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: Colors.orange.shade800,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1011,7 +905,7 @@ class _JournalEntriesScreenState extends ConsumerState<JournalEntriesScreen> {
             ),
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(ctx, true),
-              icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: 16),
+              icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.small),
               label:  Text(tr('تأكيد العكس')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.orange,

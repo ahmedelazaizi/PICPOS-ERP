@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import 'report_export_guard.dart';
@@ -26,6 +27,7 @@ import '../../widgets/report_filter_bar.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
 part 'sales_by_classification_report_async.dart';
+part 'sales_by_classification_report_sections.dart';
 
 class SalesByClassificationReport extends ConsumerStatefulWidget {
   const SalesByClassificationReport({super.key});
@@ -279,7 +281,7 @@ class _SalesByClassificationReportState
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: OutlinedButton.icon(
             onPressed: _pickDateRange,
-            icon: const Icon(PhosphorIconsBold.calendar, size: 18),
+            icon: const Icon(PhosphorIconsBold.calendar, size: IconScale.action),
             label: Text(
               '${dateFormat.format(_dateRange.start)} - ${dateFormat.format(_dateRange.end)}',
               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -589,7 +591,7 @@ class _SalesByClassificationReportState
                     name,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: FontScale.title,
                     ),
                   ),
                   subtitle: Column(
@@ -603,7 +605,7 @@ class _SalesByClassificationReportState
                         }),
                         style: TextStyle(
                           color: context.picposMuted,
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -622,7 +624,7 @@ class _SalesByClassificationReportState
                     '${amount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      fontSize: FontScale.bodyLarge,
                       color: color,
                     ),
                   ),
@@ -731,20 +733,20 @@ class _SalesByClassificationReportState
                                           inv.invoiceNumber,
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w600,
-                                            fontSize: 12,
+                                            fontSize: FontScale.caption,
                                           ),
                                         ),
                                       ),
                                       DataCell(
                                         Text(
                                           dateStr,
-                                          style: const TextStyle(fontSize: 12),
+                                          style: const TextStyle(fontSize: FontScale.caption),
                                         ),
                                       ),
                                       DataCell(
                                         Text(
                                           inv.customerName ?? '—',
-                                          style: const TextStyle(fontSize: 12),
+                                          style: const TextStyle(fontSize: FontScale.caption),
                                         ),
                                       ),
                                       DataCell(
@@ -752,7 +754,7 @@ class _SalesByClassificationReportState
                                           invTotal.toStringAsFixed(
                                             AppConstants.decimalPlaces,
                                           ),
-                                          style: const TextStyle(fontSize: 12),
+                                          style: const TextStyle(fontSize: FontScale.caption),
                                         ),
                                       ),
                                       DataCell(
@@ -761,7 +763,7 @@ class _SalesByClassificationReportState
                                             AppConstants.decimalPlaces,
                                           ),
                                           style: const TextStyle(
-                                            fontSize: 12,
+                                            fontSize: FontScale.caption,
                                             color: AppColors.success,
                                           ),
                                         ),
@@ -772,7 +774,7 @@ class _SalesByClassificationReportState
                                             AppConstants.decimalPlaces,
                                           ),
                                           style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: FontScale.caption,
                                             color: invRemaining > 0
                                                 ? AppColors.error
                                                 : context.picposMuted,
@@ -796,7 +798,7 @@ class _SalesByClassificationReportState
                                           child: Text(
                                             PaymentMethods.label(pm),
                                             style: const TextStyle(
-                                              fontSize: 11,
+                                              fontSize: FontScale.micro,
                                             ),
                                           ),
                                         ),
@@ -817,28 +819,6 @@ class _SalesByClassificationReportState
           ],
         );
       },
-    );
-  }
-
-  Widget _buildMiniStat(String label, double value, Color color) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -872,7 +852,7 @@ class _SalesByClassificationReportState
             children: [
               Text(
                 title,
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(color: Colors.white70, fontSize: FontScale.body),
               ),
               const SizedBox(height: 6),
               Text(
@@ -899,12 +879,12 @@ class _SalesByClassificationReportState
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                    fontSize: FontScale.section,
                   ),
                 ),
                 Text(
                   countLabel,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  style: const TextStyle(color: Colors.white70, fontSize: FontScale.caption),
                 ),
               ],
             ),

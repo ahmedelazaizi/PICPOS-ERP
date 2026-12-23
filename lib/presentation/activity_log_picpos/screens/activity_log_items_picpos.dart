@@ -242,7 +242,7 @@ mixin _ActivityLogItemsPicposMixin on ConsumerState<ActivityLogPicposScreen> {
             color: iconColor.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: iconColor, size: 20),
+          child: Icon(icon, color: iconColor, size: IconScale.medium),
         ),
         title: Row(
           children: [
@@ -255,7 +255,7 @@ mixin _ActivityLogItemsPicposMixin on ConsumerState<ActivityLogPicposScreen> {
               child: Text(
                 actionLabel,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: FontWeight.bold,
                   color: iconColor,
                 ),
@@ -294,7 +294,7 @@ mixin _ActivityLogItemsPicposMixin on ConsumerState<ActivityLogPicposScreen> {
         trailing: Text(
           '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}\n${log.createdAt.day}/${log.createdAt.month}',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         onTap: () => showLogDetails(log),
       ),

@@ -44,6 +44,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -56,6 +57,8 @@ import '../../picpos_shell/picpos_hub_kpi.dart';
 import '../../picpos_shell/picpos_report_tabs.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_status_board.dart';
+
+part 'opex_picpos_screen_widgets.dart';
 
 final _money = NumberFormat('#,##0.00', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
@@ -90,13 +93,6 @@ Map<String, (String, Color)> get _statusLabels => <String, (String, Color)>{
   'draft': (tr('مسوّدة'), _warn),
   'approved': (tr('معتمد'), AppColors.primary),
   'paid': (tr('مسدَّد'), _ok),
-};
-
-Map<String, (String, Color)> get _periodLabels => <String, (String, Color)>{
-  'monthly': (tr('شهري'), AppColors.primary),
-  'weekly': (tr('أسبوعي'), _blue),
-  'daily': (tr('يومي'), _ok),
-  'one_time': (tr('لمرة واحدة'), _purple),
 };
 
 Map<String, (String, Color)> get _catTypeLabels => <String, (String, Color)>{
@@ -268,11 +264,11 @@ class _OpexPicposScreenState extends ConsumerState<OpexPicposScreen>
         decoration: InputDecoration(
           isDense: true,
           hintText: tr('ابحث بالمرجع أو الفئة...'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
           suffixIcon: _query.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 14),
+                  icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _query = '');
@@ -1031,7 +1027,7 @@ class _OpexPicposScreenState extends ConsumerState<OpexPicposScreen>
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
               tr('اضغط بطاقةً لنقلها إلى الحالة التالية — الاعتماد ثمّ السداد.'),
-              style: const TextStyle(fontSize: 12, color: _idle),
+              style: const TextStyle(fontSize: FontScale.caption, color: _idle),
             ),
           ),
         PicPosStatusBoard(
@@ -1072,7 +1068,7 @@ class _OpexPicposScreenState extends ConsumerState<OpexPicposScreen>
             const SizedBox(height: 4),
             Text(
               tr('الجدولُ فارغٌ لغياب الموازنة لا لانعدام التجاوز.'),
-              style: const TextStyle(fontSize: 12, color: _idle),
+              style: const TextStyle(fontSize: FontScale.caption, color: _idle),
             ),
           ],
         ),

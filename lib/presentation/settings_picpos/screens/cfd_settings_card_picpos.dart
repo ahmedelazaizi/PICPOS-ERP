@@ -69,12 +69,12 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                   const Icon(
                     PhosphorIconsBold.monitor,
                     color: AppColors.primary,
-                    size: 20,
+                    size: IconScale.medium,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     tr('شاشة العميل والمنيو'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body),
                   ),
                 ],
               ),
@@ -94,7 +94,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
               _cfd.enabled
                   ? tr('الشاشة مفعلة - {p0}', {'p0': _selectedType.label})
                   : tr('الشاشة معطلة'),
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: FontScale.caption),
             ),
             value: _cfd.enabled,
             activeTrackColor: AppColors.primary,
@@ -120,7 +120,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
             tr('نوع الاتصال'),
             style: TextStyle(
               fontWeight: FontWeight.w600,
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               color: context.picposSecondary,
             ),
           ),
@@ -134,7 +134,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                 label: Text(
                   type.label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight:
                         isSelected ? FontWeight.bold : FontWeight.normal,
                     color: isSelected ? Colors.white : null,
@@ -142,7 +142,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                 ),
                 avatar: Icon(
                   _getIconForType(type),
-                  size: 16,
+                  size: IconScale.small,
                   color: isSelected ? Colors.white : context.picposMuted,
                 ),
                 selected: isSelected,
@@ -159,7 +159,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
           const SizedBox(height: 4),
           Text(
             _selectedType.description,
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
           const SizedBox(height: 16),
 
@@ -180,7 +180,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(PhosphorIconsBold.plugsConnected, size: 16),
+                      : const Icon(PhosphorIconsBold.plugsConnected, size: IconScale.small),
                   label: Text(_testing ? tr('جاري الاختبار...') : tr('اختبار الاتصال')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.info,
@@ -192,7 +192,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: _saveAndConnect,
-                  icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+                  icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
                   label:  Text(tr('حفظ وتطبيق')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -217,7 +217,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
             tr('روابط الشبكة (متاحة دائماً)'),
             style: TextStyle(
               fontWeight: FontWeight.w600,
-              fontSize: 12,
+              fontSize: FontScale.caption,
               color: context.picposMuted,
             ),
           ),
@@ -240,38 +240,6 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
     );
   }
 
-  Widget _buildStatusBadge() {
-    final connected = _cfd.isConnected;
-    final enabled = _cfd.enabled;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: !enabled
-            ? Colors.grey.withValues(alpha: 0.1)
-            : connected
-                ? AppColors.success.withValues(alpha: 0.1)
-                : AppColors.error.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        !enabled
-            ? tr('معطل')
-            : connected
-                ? _cfd.statusText
-                : tr('غير متصل'),
-        style: TextStyle(
-          color: !enabled
-              ? Colors.grey
-              : connected
-                  ? AppColors.success
-                  : AppColors.error,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-
   Widget _buildContentCustomization() {
     final config = _cfd.displayConfig;
 
@@ -284,16 +252,16 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
       child: ExpansionTile(
         leading: const Icon(
           PhosphorIconsBold.slidersHorizontal,
-          size: 18,
+          size: IconScale.action,
           color: AppColors.primary,
         ),
         title:  Text(
           tr('تخصيص المحتوى المعروض'),
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall),
         ),
         subtitle:  Text(
           tr('تحكم فيما يظهر على شاشة العميل'),
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
         children: [
@@ -305,7 +273,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
               tr('بيانات الأصناف'),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: context.picposMuted,
               ),
             ),
@@ -341,7 +309,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
               tr('ملخص الفاتورة'),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: context.picposMuted,
               ),
             ),
@@ -383,7 +351,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
               tr('رسالة الترحيب'),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: context.picposMuted,
               ),
             ),
@@ -402,7 +370,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
                     ),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                     onChanged: (v) =>
                         _updateConfig(config.copyWith(welcomeMessage: v)),
                   ),
@@ -418,7 +386,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
                     ),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: FontScale.caption),
                     onChanged: (v) =>
                         _updateConfig(config.copyWith(welcomeSubMessage: v)),
                   ),
@@ -439,9 +407,9 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
     ValueChanged<bool> onChanged,
   ) {
     return SwitchListTile(
-      title: Text(title, style: const TextStyle(fontSize: 12)),
+      title: Text(title, style: const TextStyle(fontSize: FontScale.caption)),
       subtitle: Text(subtitle,
-          style: TextStyle(fontSize: 11, color: context.picposMuted)),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
       value: value,
       dense: true,
       activeTrackColor: AppColors.primary,
@@ -482,18 +450,18 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
         children: [
            Row(
             children: [
-              const Icon(PhosphorIconsBold.wifiHigh, size: 16, color: AppColors.info),
+              const Icon(PhosphorIconsBold.wifiHigh, size: IconScale.small, color: AppColors.info),
               const SizedBox(width: 6),
               Text(
                 tr('اتصال الشبكة'),
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: FontScale.caption),
               ),
             ],
           ),
           const SizedBox(height: 8),
            Text(
             tr('شاشة العميل عبر الشبكة تعمل تلقائياً عند تشغيل السيرفر من إعدادات وضع الشبكة. يمكن لأي جهاز (تابلت، هاتف) على نفس الشبكة فتح الرابط أعلاه.'),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
           const SizedBox(height: 8),
           if (!_ns.isServerRunning)
@@ -506,12 +474,12 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
               child:  Row(
                 children: [
                   const Icon(PhosphorIconsBold.warningCircle,
-                      color: AppColors.warning, size: 14),
+                      color: AppColors.warning, size: IconScale.compact),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       tr('السيرفر غير مشغل. شغّل السيرفر من "وضع الشبكة" لتفعيل شاشة العميل عبر الشبكة.'),
-                      style: const TextStyle(fontSize: 11, color: AppColors.warning),
+                      style: const TextStyle(fontSize: FontScale.micro, color: AppColors.warning),
                     ),
                   ),
                 ],
@@ -543,14 +511,14 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
             children: [
               Icon(
                 isUsb ? PhosphorIconsBold.usb : PhosphorIconsBold.plugs,
-                size: 16,
+                size: IconScale.small,
                 color: AppColors.info,
               ),
               const SizedBox(width: 6),
               Text(
                 isUsb ? tr('إعدادات USB') : tr('إعدادات Serial / COM'),
                 style: const TextStyle(
-                    fontWeight: FontWeight.w600, fontSize: 12),
+                    fontWeight: FontWeight.w600, fontSize: FontScale.caption),
               ),
             ],
           ),
@@ -576,7 +544,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                             child: Text(
                               tr('لا توجد منافذ'),
                               style: TextStyle(
-                                  color: context.picposMuted, fontSize: 12),
+                                  color: context.picposMuted, fontSize: FontScale.caption),
                             ),
                           ),
                         ]
@@ -584,7 +552,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                           .map((p) => DropdownMenuItem(
                                 value: p,
                                 child:
-                                    Text(p, style: const TextStyle(fontSize: 12)),
+                                    Text(p, style: const TextStyle(fontSize: FontScale.caption)),
                               ))
                           .toList(),
                   onChanged: (v) => setState(() => _selectedPort = v),
@@ -607,7 +575,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                       .map((b) => DropdownMenuItem(
                             value: b,
                             child: Text('$b',
-                                style: const TextStyle(fontSize: 12)),
+                                style: const TextStyle(fontSize: FontScale.caption)),
                           ))
                       .toList(),
                   onChanged: (v) {
@@ -621,8 +589,8 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
           // Refresh ports button
           TextButton.icon(
             onPressed: () => setState(() {}),
-            icon: const Icon(PhosphorIconsBold.arrowClockwise, size: 14),
-            label:  Text(tr('تحديث المنافذ'), style: const TextStyle(fontSize: 11)),
+            icon: const Icon(PhosphorIconsBold.arrowClockwise, size: IconScale.compact),
+            label:  Text(tr('تحديث المنافذ'), style: const TextStyle(fontSize: FontScale.micro)),
             style: TextButton.styleFrom(
               foregroundColor: context.picposMuted,
               padding: EdgeInsets.zero,
@@ -639,7 +607,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
               child: Row(
                 children: [
                   const Icon(PhosphorIconsBold.warningCircle,
-                      color: AppColors.warning, size: 14),
+                      color: AppColors.warning, size: IconScale.compact),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -647,7 +615,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                           ? tr('لم يتم العثور على أجهزة USB. تأكد من توصيل الشاشة وتثبيت الدرايفر.')
                           : tr('لم يتم العثور على منافذ COM. تأكد من توصيل كابل Serial.'),
                       style:
-                          const TextStyle(fontSize: 11, color: AppColors.warning),
+                          const TextStyle(fontSize: FontScale.micro, color: AppColors.warning),
                     ),
                   ),
                 ],
@@ -674,11 +642,11 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
         children: [
            Row(
             children: [
-              const Icon(PhosphorIconsBold.screencast, size: 16, color: AppColors.info),
+              const Icon(PhosphorIconsBold.screencast, size: IconScale.small, color: AppColors.info),
               const SizedBox(width: 6),
               Text(
                 tr('إعدادات HDMI / الشاشة الثانية'),
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: FontScale.caption),
               ),
             ],
           ),
@@ -699,7 +667,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                       child: Text(
                         tr('شاشة واحدة فقط'),
                         style:
-                            TextStyle(color: context.picposMuted, fontSize: 12),
+                            TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
                       ),
                     ),
                   ]
@@ -708,7 +676,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                           value: m['index'] as int,
                           child: Text(
                             m['label'] as String,
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: FontScale.caption),
                           ),
                         ))
                     .toList(),
@@ -726,12 +694,12 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
               ),
               child:  Row(
                 children: [
-                  const Icon(PhosphorIconsBold.info, color: AppColors.info, size: 14),
+                  const Icon(PhosphorIconsBold.info, color: AppColors.info, size: IconScale.compact),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       tr('قم بتوصيل شاشة ثانية عبر HDMI أو DisplayPort، ثم اضبط الشاشة كـ "Extended Display" من إعدادات Windows.'),
-                      style: const TextStyle(fontSize: 11, color: AppColors.info),
+                      style: const TextStyle(fontSize: FontScale.micro, color: AppColors.info),
                     ),
                   ),
                 ],
@@ -740,7 +708,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
           const SizedBox(height: 8),
            Text(
             tr('سيتم فتح نافذة شاشة العميل في متصفح الويب على الشاشة المحددة مع عرض بيانات السلة في الوقت الفعلي.'),
-            style: TextStyle(fontSize: 11, color: context.picposMuted),
+            style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
           ),
         ],
       ),
@@ -846,7 +814,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                         child: Text(
                           e.key,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             color: context.picposMuted,
                           ),
                         ),
@@ -855,7 +823,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                         child: Text(
                           e.value,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             fontWeight: FontWeight.w600,
                             color: e.key == 'النتيجة'
                                 ? (success ? AppColors.success : AppColors.error)
@@ -878,12 +846,12 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(PhosphorIconsBold.lightbulb, size: 16, color: AppColors.warning),
+                        const Icon(PhosphorIconsBold.lightbulb, size: IconScale.small, color: AppColors.warning),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             errorDetail,
-                            style: TextStyle(fontSize: 11, color: context.picposSecondary),
+                            style: TextStyle(fontSize: FontScale.micro, color: context.picposSecondary),
                           ),
                         ),
                       ],
@@ -959,7 +927,7 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: enabled ? color : Colors.grey),
+          Icon(icon, size: IconScale.action, color: enabled ? color : Colors.grey),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -969,14 +937,14 @@ class _CFDSettingsCardState extends State<_CFDSettingsCard> {
                   title,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: enabled ? null : Colors.grey,
                   ),
                 ),
                 Text(
                   url,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: enabled ? context.picposMuted : Colors.grey,
                   ),
                 ),

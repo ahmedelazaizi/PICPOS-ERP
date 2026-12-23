@@ -132,8 +132,10 @@ void main() {
   test('لا ثوابت AppColors للنص/السطح/الحدّ في ملفّات الإعدادات المعدَّلة', () {
     const files = <String>[
       'lib/presentation/settings_picpos/screens/cfd_settings_card_picpos.dart',
+      'lib/presentation/settings_picpos/screens/cfd_settings_card_picpos_sections.dart',
       'lib/presentation/settings_picpos/screens/payment_methods_settings_picpos.dart',
       'lib/presentation/settings_picpos/screens/network_mode_settings_picpos.dart',
+      'lib/presentation/settings_picpos/screens/network_mode_settings_picpos_sections.dart',
     ];
     final banned = RegExp(
         r'AppColors\.(textPrimary|textSecondary|textMuted|surface|border)\b');

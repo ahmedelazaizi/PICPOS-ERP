@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_dialog.dart';
 import '../picpos_shell/picpos_screen_scaffold.dart';
@@ -33,31 +34,7 @@ import '../../core/constants/app_constants.dart';
 import '../widgets/report_components.dart';
 import '../../domain/entities/accounting_entities.dart' show BranchCostCenterRepairReport;
 part 'financial_statements_prefill_picpos.dart';
-
-/// أيُّ تبويباتِ الشاشة تُعرَض — والشاشةُ واحدةٌ لا شاشتان.
-///
-/// ═══ لماذا مُعامِلٌ لا ملفٌّ جديد ═══
-///
-/// قرارُ المالك 2026-08-27: شريحةُ «ميزان المراجعة» في حاوية الحسابات
-/// كانت تفتح هذه الشاشةَ بستِّ تبويباتٍ داخليّة — **تبويباتٌ داخل
-/// تبويبات**، وأوّلُها ميزانُ المراجعة نفسُه. فيُقسَم المعروضُ على
-/// شريحتَين: `tb` للميزان وحدَه، وثامنةٌ للقوائم الخمس.
-///
-/// وشقُّ الميزان إلى ملفٍّ مستقلٍّ كان سيُكرّر مرشِّحاتِ المدى والفرع
-/// والمنطقة ومركز التكلفة، ومسارَي التصدير والطباعة — وهي مشتركةٌ بين
-/// الميزان والقوائم حرفاً. فالتكرارُ كان سيُنتج نسختَين تنحرفان بأوّل
-/// تعديلِ مرشِّح، والأرقامُ عندئذٍ تُقرأ على نطاقَين مختلفَين بلا أن
-/// يظهر ذلك. فالانقسامُ في **ما يُعرَض** لا في **ما يُحسَب**.
-enum FinancialStatementsView {
-  /// ميزانُ المراجعة وحدَه — بلا شريطِ تبويباتٍ أصلاً.
-  trialBalance,
-
-  /// القوائمُ الخمسُ الباقية.
-  statements,
-
-  /// الستّةُ معاً — السلوكُ قبل الانقسام، ويبقى لأيّ مستدعٍ خارجيّ.
-  all,
-}
+part 'financial_statements_picpos_screen_widgets.dart';
 
 class FinancialStatementsPicPosScreen extends ConsumerStatefulWidget {
   /// Optional tab to open on startup. 5 = مطابقة الترحيل (used by sync badge).
@@ -274,10 +251,10 @@ class _FinancialStatementsPicPosScreenState
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<int?>(
                           value: regions.any((r) => r.id == _selectedRegionId) ? _selectedRegionId : null,
-                          hint:  Text(tr('المنطقة'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                          hint:  Text(tr('المنطقة'), style: const TextStyle(color: Colors.white70, fontSize: FontScale.caption)),
                           dropdownColor: AppColors.primary,
                           iconEnabledColor: Colors.white70,
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          style: const TextStyle(color: Colors.white, fontSize: FontScale.caption),
                           items: [
                              DropdownMenuItem<int?>(value: null, child: Text(tr('كل المناطق'))),
                             ...regions.map((r) => DropdownMenuItem<int?>(value: r.id, child: Text(r.name))),
@@ -322,10 +299,10 @@ class _FinancialStatementsPicPosScreenState
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<int?>(
                           value: visibleBranches.any((b) => b.id == _selectedBranchId) ? _selectedBranchId : null,
-                          hint:  Text(tr('الفرع'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                          hint:  Text(tr('الفرع'), style: const TextStyle(color: Colors.white70, fontSize: FontScale.caption)),
                           dropdownColor: AppColors.primary,
                           iconEnabledColor: Colors.white70,
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          style: const TextStyle(color: Colors.white, fontSize: FontScale.caption),
                           items: [
                              DropdownMenuItem<int?>(value: null, child: Text(tr('كل الفروع'))),
                             ...visibleBranches.map((b) => DropdownMenuItem<int?>(value: b.id, child: Text(trData(b.name)))),
@@ -356,10 +333,10 @@ class _FinancialStatementsPicPosScreenState
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<int?>(
                       value: _selectedCostCenterId,
-                      hint:  Text(tr('مركز التكلفة'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      hint:  Text(tr('مركز التكلفة'), style: const TextStyle(color: Colors.white70, fontSize: FontScale.caption)),
                       dropdownColor: AppColors.primary,
                       iconEnabledColor: Colors.white70,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      style: const TextStyle(color: Colors.white, fontSize: FontScale.caption),
                       items: [
                          DropdownMenuItem<int?>(value: null, child: Text(tr('الكل'))),
                         ...centers.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text(trData(c.name)))),
@@ -673,12 +650,12 @@ class _FinancialStatementsPicPosScreenState
                     columns:  [
                       DataColumn(label: Text(tr('كود'), style: const TextStyle(fontWeight: FontWeight.bold))),
                       DataColumn(label: Text(tr('اسم الحساب'), style: const TextStyle(fontWeight: FontWeight.bold))),
-                      DataColumn(label: Text(tr('رصيد أول\nمدين'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)), numeric: true),
-                      DataColumn(label: Text(tr('رصيد أول\nدائن'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)), numeric: true),
-                      DataColumn(label: Text(tr('حركة الفترة\nمدين'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)), numeric: true),
-                      DataColumn(label: Text(tr('حركة الفترة\nدائن'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)), numeric: true),
-                      DataColumn(label: Text(tr('رصيد نهائي\nمدين'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)), numeric: true),
-                      DataColumn(label: Text(tr('رصيد نهائي\nدائن'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)), numeric: true),
+                      DataColumn(label: Text(tr('رصيد أول\nمدين'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.micro)), numeric: true),
+                      DataColumn(label: Text(tr('رصيد أول\nدائن'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.micro)), numeric: true),
+                      DataColumn(label: Text(tr('حركة الفترة\nمدين'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.micro)), numeric: true),
+                      DataColumn(label: Text(tr('حركة الفترة\nدائن'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.micro)), numeric: true),
+                      DataColumn(label: Text(tr('رصيد نهائي\nمدين'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.micro)), numeric: true),
+                      DataColumn(label: Text(tr('رصيد نهائي\nدائن'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.micro)), numeric: true),
                     ],
                     rows: data.map((row) {
                       final isTotal = row['type'] == 'total';
@@ -1120,7 +1097,7 @@ class _FinancialStatementsPicPosScreenState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(PhosphorIconsBold.warning, size: 48, color: AppColors.error.withValues(alpha: 0.5)),
+                Icon(PhosphorIconsBold.warning, size: IconScale.illustration, color: AppColors.error.withValues(alpha: 0.5)),
                 const SizedBox(height: 12),
                 Text(tr('خطأ في تحميل البيانات'), style: TextStyle(color: Colors.grey.shade600)),
                 const SizedBox(height: 8),
@@ -1155,8 +1132,8 @@ class _FinancialStatementsPicPosScreenState
                   const Spacer(),
                   SegmentedButton<bool>(
                     segments:  [
-                      ButtonSegment(value: true, label: Text(tr('العملاء')), icon: const Icon(PhosphorIconsBold.user, size: 16)),
-                      ButtonSegment(value: false, label: Text(tr('الموردين')), icon: const Icon(PhosphorIconsBold.truck, size: 16)),
+                      ButtonSegment(value: true, label: Text(tr('العملاء')), icon: const Icon(PhosphorIconsBold.user, size: IconScale.small)),
+                      ButtonSegment(value: false, label: Text(tr('الموردين')), icon: const Icon(PhosphorIconsBold.truck, size: IconScale.small)),
                     ],
                     selected: {_showReceivables},
                     onSelectionChanged: (v) => setState(() { _showReceivables = v.first; _refreshKey++; }),
@@ -1170,11 +1147,11 @@ class _FinancialStatementsPicPosScreenState
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(PhosphorIconsBold.checkCircle, size: 64, color: AppColors.success.withValues(alpha: 0.5)),
+                      Icon(PhosphorIconsBold.checkCircle, size: IconScale.illustrationLarge, color: AppColors.success.withValues(alpha: 0.5)),
                       const SizedBox(height: 12),
                       Text(
                         _showReceivables ? tr('لا توجد ذمم مدينة مستحقة') : tr('لا توجد ذمم دائنة مستحقة'),
-                        style: TextStyle(color: Colors.grey.shade500, fontSize: 16),
+                        style: TextStyle(color: Colors.grey.shade500, fontSize: FontScale.title),
                       ),
                     ],
                   ),
@@ -1233,7 +1210,7 @@ class _FinancialStatementsPicPosScreenState
       child: Text(
         title,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title),
       ),
     );
   }
@@ -1246,7 +1223,7 @@ class _FinancialStatementsPicPosScreenState
         style: const TextStyle(
           color: AppColors.primary,
           fontWeight: FontWeight.w900,
-          fontSize: 16,
+          fontSize: FontScale.title,
         ),
       ),
     );
@@ -1297,11 +1274,11 @@ class _FinancialStatementsPicPosScreenState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(PhosphorIconsBold.warning, size: 48, color: AppColors.error.withValues(alpha: 0.5)),
+                Icon(PhosphorIconsBold.warning, size: IconScale.illustration, color: AppColors.error.withValues(alpha: 0.5)),
                 const SizedBox(height: 12),
                 Text(tr('خطأ في تحميل البيانات'), style: TextStyle(color: Colors.grey.shade600)),
                 const SizedBox(height: 8),
-                Text('${snapshot.error}', style: const TextStyle(fontSize: 11, color: AppColors.error)),
+                Text('${snapshot.error}', style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error)),
                 const SizedBox(height: 8),
                 TextButton.icon(
                   icon: const Icon(PhosphorIconsBold.arrowClockwise),
@@ -1357,8 +1334,8 @@ class _FinancialStatementsPicPosScreenState
                 child: SingleChildScrollView(
                   child: DataTable(
                     columnSpacing: 20,
-                    headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                    dataTextStyle: const TextStyle(fontSize: 11),
+                    headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption),
+                    dataTextStyle: const TextStyle(fontSize: FontScale.micro),
                     columns:  [
                       DataColumn(label: Text(tr('النوع'))),
                       DataColumn(label: Text(tr('رقم الفاتورة'))),
@@ -1411,7 +1388,7 @@ class _FinancialStatementsPicPosScreenState
                             ),
                             child: Text(
                               row['status'] as String,
-                              style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w600),
+                              style: TextStyle(color: statusColor, fontSize: FontScale.micro, fontWeight: FontWeight.w600),
                             ),
                           )),
                         ],
@@ -1472,7 +1449,7 @@ class _FinancialStatementsPicPosScreenState
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: failed.isNotEmpty ? AppColors.error : AppColors.warning,
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1484,7 +1461,7 @@ class _FinancialStatementsPicPosScreenState
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(tr('{p0} بانتظار', {'p0': pending.length}),
-                          style: const TextStyle(fontSize: 11, color: AppColors.warning, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(fontSize: FontScale.micro, color: AppColors.warning, fontWeight: FontWeight.bold)),
                     ),
                   const SizedBox(width: 4),
                   if (failed.isNotEmpty)
@@ -1495,7 +1472,7 @@ class _FinancialStatementsPicPosScreenState
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(tr('{p0} فشل نهائي', {'p0': failed.length}),
-                          style: const TextStyle(fontSize: 11, color: AppColors.error, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error, fontWeight: FontWeight.bold)),
                     ),
                 ],
               ),
@@ -1512,8 +1489,8 @@ class _FinancialStatementsPicPosScreenState
                     TextButton.icon(
                       onPressed: () =>
                           ref.read(syncWorkerProvider.notifier).processOutbox(),
-                      icon: const Icon(PhosphorIconsBold.cloudArrowUp, size: 14),
-                      label:  Text(tr('مزامنة الكل'), style: const TextStyle(fontSize: 12)),
+                      icon: const Icon(PhosphorIconsBold.cloudArrowUp, size: IconScale.compact),
+                      label:  Text(tr('مزامنة الكل'), style: const TextStyle(fontSize: FontScale.caption)),
                       style: TextButton.styleFrom(foregroundColor: AppColors.primary),
                     ),
                   const Icon(Icons.expand_more),
@@ -1534,14 +1511,14 @@ class _FinancialStatementsPicPosScreenState
                     leading: CircleAvatar(
                       radius: 14,
                       backgroundColor: color.withValues(alpha: 0.12),
-                      child: Icon(_syncTableIcon(item.targetTable), color: color, size: 14),
+                      child: Icon(_syncTableIcon(item.targetTable), color: color, size: IconScale.compact),
                     ),
                     title: Row(
                       children: [
                         Expanded(
                           child: Text(
                             '${_syncTableTitle(item.targetTable)} #${item.recordId}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           ),
                         ),
                         if (isDeadLetter)
@@ -1553,7 +1530,7 @@ class _FinancialStatementsPicPosScreenState
                               border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
                             ),
                             child:  Text(tr('فشل نهائي'),
-                                style: const TextStyle(fontSize: 11, color: AppColors.error, fontWeight: FontWeight.bold)),
+                                style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error, fontWeight: FontWeight.bold)),
                           ),
                       ],
                     ),
@@ -1562,13 +1539,13 @@ class _FinancialStatementsPicPosScreenState
                       children: [
                         Text(
                           tr('{p0} | المحاولات: {p1}', {'p0': _syncOperationTitle(item.operation), 'p1': item.attempts}),
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600),
                         ),
                         if (item.lastError != null)
                           Text(
                             item.lastError!.replaceAll('DEAD_LETTER: ', ''),
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               color: isDeadLetter ? AppColors.error : AppColors.warning,
                             ),
                             maxLines: 2,
@@ -1580,7 +1557,7 @@ class _FinancialStatementsPicPosScreenState
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 16, color: AppColors.info),
+                          icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.small, color: AppColors.info),
                           tooltip: tr('إعادة محاولة'),
                           onPressed: () async {
                             await syncRepo.retryItem(item.id);
@@ -1588,7 +1565,7 @@ class _FinancialStatementsPicPosScreenState
                           },
                         ),
                         IconButton(
-                          icon: const Icon(PhosphorIconsBold.trash, size: 16, color: AppColors.error),
+                          icon: const Icon(PhosphorIconsBold.trash, size: IconScale.small, color: AppColors.error),
                           tooltip: tr('حذف'),
                           onPressed: () => syncRepo.deleteItem(item.id),
                         ),
@@ -1652,8 +1629,8 @@ class _FinancialStatementsPicPosScreenState
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('$count', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-        Text(label, style: TextStyle(fontSize: 11, color: color)),
+        Text('$count', style: TextStyle(fontSize: FontScale.metric, fontWeight: FontWeight.bold, color: color)),
+        Text(label, style: TextStyle(fontSize: FontScale.micro, color: color)),
       ],
     );
   }

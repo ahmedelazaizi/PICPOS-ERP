@@ -6,6 +6,7 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:drift/drift.dart' hide Column;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../data/providers/providers.dart';
@@ -14,6 +15,8 @@ import '../../../data/database/sync_interceptor.dart';
 import 'party_excel_actions.dart';
 import 'party_helpers.dart';
 import 'providers/party_groups_controller.dart';
+
+part 'party_dialogs_widgets.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PARTY DIALOGS — Add, Edit, Delete
@@ -84,22 +87,22 @@ void showAddPartyDialog(BuildContext context, WidgetRef ref) {
                       ButtonSegment(
                         value: 'customer',
                         label: Text(tr('عميل')),
-                        icon: const Icon(PhosphorIconsBold.user, size: 16),
+                        icon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
                       ),
                       ButtonSegment(
                         value: 'supplier',
                         label: Text(tr('مورد')),
-                        icon: const Icon(PhosphorIconsBold.truck, size: 16),
+                        icon: const Icon(PhosphorIconsBold.truck, size: IconScale.small),
                       ),
                       ButtonSegment(
                         value: 'delivery',
                         label: Text(tr('توصيل')),
-                        icon: const Icon(PhosphorIconsBold.moped, size: 16),
+                        icon: const Icon(PhosphorIconsBold.moped, size: IconScale.small),
                       ),
                       ButtonSegment(
                         value: 'both',
                         label: Text(tr('عميل مورد')),
-                        icon: const Icon(PhosphorIconsBold.usersThree, size: 16),
+                        icon: const Icon(PhosphorIconsBold.usersThree, size: IconScale.small),
                       ),
                     ],
                     selected: {selectedType},
@@ -256,17 +259,17 @@ void showAddPartyDialog(BuildContext context, WidgetRef ref) {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                              Text(tr('تحديد الفروع'),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall)),
                             const SizedBox(height: 2),
                              Text(tr('اتركها فارغة لإتاحة الطرف لكل الفروع'),
-                                style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                style: const TextStyle(fontSize: FontScale.micro, color: Colors.grey)),
                             const SizedBox(height: 6),
                             Wrap(
                               spacing: 6, runSpacing: 4,
                               children: branches.map((b) {
                                 final sel = selectedBranchIds.contains(b.id);
                                 return FilterChip(
-                                  label: Text(b.name, style: const TextStyle(fontSize: 12)),
+                                  label: Text(b.name, style: const TextStyle(fontSize: FontScale.caption)),
                                   selected: sel,
                                   onSelected: (v) => setDialogState(() {
                                     if (v) selectedBranchIds.add(b.id);
@@ -513,17 +516,17 @@ void showEditPartyDialog(BuildContext context, WidgetRef ref, Party party) {
                       ButtonSegment(
                         value: 'customer',
                         label: Text(tr('عميل')),
-                        icon: const Icon(PhosphorIconsBold.user, size: 16),
+                        icon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
                       ),
                       ButtonSegment(
                         value: 'supplier',
                         label: Text(tr('مورد')),
-                        icon: const Icon(PhosphorIconsBold.truck, size: 16),
+                        icon: const Icon(PhosphorIconsBold.truck, size: IconScale.small),
                       ),
                       ButtonSegment(
                         value: 'both',
                         label: Text(tr('عميل مورد')),
-                        icon: const Icon(PhosphorIconsBold.usersThree, size: 16),
+                        icon: const Icon(PhosphorIconsBold.usersThree, size: IconScale.small),
                       ),
                     ],
                     selected: {selectedType},
@@ -677,17 +680,17 @@ void showEditPartyDialog(BuildContext context, WidgetRef ref, Party party) {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                              Text(tr('تحديد الفروع'),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall)),
                             const SizedBox(height: 2),
                              Text(tr('اتركها فارغة لإتاحة الطرف لكل الفروع'),
-                                style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                style: const TextStyle(fontSize: FontScale.micro, color: Colors.grey)),
                             const SizedBox(height: 6),
                             Wrap(
                               spacing: 6, runSpacing: 4,
                               children: branches.map((b) {
                                 final sel = selectedBranchIds.contains(b.id);
                                 return FilterChip(
-                                  label: Text(b.name, style: const TextStyle(fontSize: 12)),
+                                  label: Text(b.name, style: const TextStyle(fontSize: FontScale.caption)),
                                   selected: sel,
                                   onSelected: (v) => setDialogState(() {
                                     if (v) {
@@ -885,7 +888,7 @@ void showDeletePartyDialog(BuildContext context, WidgetRef ref, Party party) {
                       const Icon(
                         PhosphorIconsBold.warning,
                         color: AppColors.warning,
-                        size: 20,
+                        size: IconScale.medium,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -959,76 +962,6 @@ void showDeletePartyDialog(BuildContext context, WidgetRef ref, Party party) {
           ),
         ],
         ),
-      ),
-    ),
-  );
-}
-
-/// Shows the Excel import/export options dialog.
-void showExcelOptionsDialog(
-  BuildContext context,
-  WidgetRef ref, {
-  required bool isExport,
-}) {
-  showDialog(
-    context: context,
-    builder: (context) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        title: Row(
-          children: [
-            Icon(
-              isExport
-                  ? PhosphorIconsBold.fileArrowUp
-                  : PhosphorIconsBold.fileArrowDown,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 8),
-            Text(isExport ? tr('تصدير قالب Excel') : tr('استيراد من Excel')),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(
-                PhosphorIconsBold.user,
-                color: AppColors.primary,
-              ),
-              title:  Text(tr('العملاء')),
-              onTap: () {
-                Navigator.pop(context);
-                if (isExport) {
-                  exportPartiesTemplateAction(context, ref, isSupplier: false);
-                } else {
-                  importPartiesAction(context, ref, isSupplier: false);
-                }
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(
-                PhosphorIconsBold.truck,
-                color: AppColors.warning,
-              ),
-              title:  Text(tr('الموردين')),
-              onTap: () {
-                Navigator.pop(context);
-                if (isExport) {
-                  exportPartiesTemplateAction(context, ref, isSupplier: true);
-                } else {
-                  importPartiesAction(context, ref, isSupplier: true);
-                }
-              },
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child:  Text(tr('إلغاء')),
-          ),
-        ],
       ),
     ),
   );

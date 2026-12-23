@@ -19,6 +19,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/library_source.dart';
 const _screenPath =
     'lib/presentation/screens/reports/treasury_report_screen.dart';
 
@@ -36,8 +37,8 @@ void main() {
   test('الشاشةُ لا تعرض `balanceAfter` المخزَّن إطلاقاً', () {
     expect(screen.existsSync(), isTrue, reason: 'مسارُ شاشة الخزينة تغيّر');
 
-    final offenders = screen
-        .readAsLinesSync()
+    final offenders = readLibrarySource(_screenPath)
+        .split('\n')
         .where((l) => _isCode(l) && l.contains('balanceAfter'))
         .toList();
 

@@ -17,9 +17,12 @@ import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 const _files = <String>[
   'lib/presentation/accounting_picpos/account_mapping_picpos_screen.dart',
   'lib/presentation/accounting_picpos/chart_of_accounts_picpos_screen.dart',
+  'lib/presentation/accounting_picpos/chart_of_accounts_picpos_screen_sections.dart',
   'lib/presentation/accounting_picpos/general_ledger_picpos_screen.dart',
   'lib/presentation/accounting_picpos/journal_entries_picpos_create_dialog.dart',
+  'lib/presentation/accounting_picpos/journal_entries_picpos_create_dialog_sections.dart',
   'lib/presentation/accounting_picpos/journal_entries_picpos_screen.dart',
+  'lib/presentation/accounting_picpos/journal_entries_picpos_screen_widgets.dart',
   'lib/presentation/accounting_picpos/journal_entries_picpos_widgets.dart',
   'lib/presentation/accounting_picpos/journal_templates_picpos_screen.dart',
   'lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart',

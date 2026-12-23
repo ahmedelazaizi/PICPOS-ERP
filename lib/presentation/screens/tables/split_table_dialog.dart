@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/repositories/restaurant_repository.dart';
@@ -15,6 +16,8 @@ import '../../pos/providers/cart_controller.dart';
 import '../../pos/providers/checkout_controller.dart';
 import '../../pos/widgets/payment_sheet.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+
+part 'split_table_dialog_widgets.dart';
 
 /// نتيجةُ محاولة بناء خطّةٍ حيّةً أثناء الكتابة — إمّا خطّةٌ صالحة أو رسالةُ
 /// الرفض من [SplitPlanException] نفسِها، لا نسخةٌ مُعاد صياغتُها هنا.
@@ -459,15 +462,15 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
               labelColor: AppColors.primary,
               tabs:  [
                 Tab(
-                  icon: const Icon(PhosphorIconsBold.usersThree, size: 18),
+                  icon: const Icon(PhosphorIconsBold.usersThree, size: IconScale.action),
                   text: tr('بالتساوي'),
                 ),
                 Tab(
-                  icon: const Icon(PhosphorIconsBold.coins, size: 18),
+                  icon: const Icon(PhosphorIconsBold.coins, size: IconScale.action),
                   text: tr('بمبلغ'),
                 ),
                 Tab(
-                  icon: const Icon(PhosphorIconsBold.listBullets, size: 18),
+                  icon: const Icon(PhosphorIconsBold.listBullets, size: IconScale.action),
                   text: tr('بالأصناف'),
                 ),
               ],
@@ -512,7 +515,7 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
       ),
       child: Row(
         children: [
-          const Icon(PhosphorIconsBold.info, color: AppColors.warning, size: 16),
+          const Icon(PhosphorIconsBold.info, color: AppColors.warning, size: IconScale.small),
           const SizedBox(width: 6),
           Expanded(
             child: Column(
@@ -522,11 +525,11 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
                 Text(
                   tr('{p0} {p1} من {p2} {p3}.', {'p0': done.isEmpty ? tr('حُصِّل من هذا الحساب') : tr('هذا الحسابُ مقسَّمٌ ومُحصَّلٌ جزئيّاً:'), 'p1': _paidSoFar.toStringAsFixed(AppConstants.decimalPlaces), 'p2': _total.toStringAsFixed(AppConstants.decimalPlaces), 'p3': AppConstants.currencySymbolEn}),
                   style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.bold),
+                      fontSize: FontScale.caption, fontWeight: FontWeight.bold),
                 ),
                 if (done.isNotEmpty)
                   Text(tr('الحصصُ المسوّاة — {done}', {'done': done}),
-                      style: const TextStyle(fontSize: 12)),
+                      style: const TextStyle(fontSize: FontScale.caption)),
                 Text(
                   done.isEmpty
                       // تحصيلٌ بلا تسمية (من شاشة الطاولة لا من التقسيم):
@@ -534,7 +537,7 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
                       // كاملاً — فالتنبيهُ هنا أن التقسيمَ قد لا يستقيم.
                       ? tr('هذا التحصيلُ ليس حصّةَ تقسيم، فلا تُقابله تسميةٌ تُستأنَف. راجِع المتبقّي من شاشة الطاولة قبل التقسيم.')
                       : tr('أعِد إدخال نفسِ التركيبة التي سُوِّيت عليها هذه الحصص ثم أكمِل الباقي. تركيبةٌ مخالفةٌ تُرفَض قبل إصدار أيّ فاتورة، فلا يضيع مالٌ بصمت.'),
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: FontScale.caption),
                 ),
               ],
             ),
@@ -550,7 +553,7 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
       children: [
          Text(tr('عددُ الحصص: '), style: const TextStyle(fontWeight: FontWeight.bold)),
         IconButton(
-          icon: const Icon(PhosphorIconsBold.minus, size: 16),
+          icon: const Icon(PhosphorIconsBold.minus, size: IconScale.small),
           onPressed: _ways > 1 && editable ? () => _setWays(_ways - 1) : null,
         ),
         Container(
@@ -562,13 +565,13 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
           child: Text('$_ways', style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
         IconButton(
-          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
           onPressed: editable ? () => _setWays(_ways + 1) : null,
         ),
         const Spacer(),
         Text(
           tr('الإجماليُّ: {p0} {p1}', {'p0': _total.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
-          style: TextStyle(color: context.picposMuted, fontSize: 12),
+          style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
         ),
       ],
     );
@@ -585,7 +588,7 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
       itemBuilder: (ctx, i) {
         final part = plan.parts[i];
         return ListTile(
-          leading: const Icon(PhosphorIconsBold.user, size: 18),
+          leading: const Icon(PhosphorIconsBold.user, size: IconScale.action),
           title: Text(part.label),
           trailing: Text(
             '${part.amount.toStringAsFixed(AppConstants.decimalPlaces)} '
@@ -713,12 +716,12 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
         ),
         child: Row(
           children: [
-            const Icon(PhosphorIconsBold.warning, color: AppColors.error, size: 16),
+            const Icon(PhosphorIconsBold.warning, color: AppColors.error, size: IconScale.small),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 preview.error ?? '',
-                style: const TextStyle(color: AppColors.error, fontSize: 12),
+                style: const TextStyle(color: AppColors.error, fontSize: FontScale.caption),
               ),
             ),
           ],
@@ -739,9 +742,9 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
       ),
       child: Row(
         children: [
-          const Icon(PhosphorIconsBold.receipt, color: AppColors.info, size: 16),
+          const Icon(PhosphorIconsBold.receipt, color: AppColors.info, size: IconScale.small),
           const SizedBox(width: 6),
-          Expanded(child: Text(message, style: const TextStyle(fontSize: 12))),
+          Expanded(child: Text(message, style: const TextStyle(fontSize: FontScale.caption))),
         ],
       ),
     );
@@ -799,61 +802,4 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
       ),
     ];
   }
-}
-
-/// وصلُ الحلقة بالعالم: المنسّقُ للخطّة والتسوية، والسلّةُ وورقةُ الدفع
-/// للشحن. لا منطقَ قرارٍ هنا — كلُّه في [SplitSettlementRunner].
-class _DialogSplitPort implements SplitSettlementPort {
-  _DialogSplitPort(this._state, this._orderId, this._mode);
-
-  final _SplitTableDialogState _state;
-  final int _orderId;
-  final SplitMode _mode;
-
-  TableCheckoutCoordinator get _coordinator =>
-      _state.ref.read(tableCheckoutCoordinatorProvider);
-
-  @override
-  Future<SplitPlan> buildPlan() => _coordinator.buildSplitPlan(
-        orderId: _orderId,
-        mode: _mode,
-        ways: _state._ways,
-        assignment:
-            _mode == SplitMode.byItems ? Map.of(_state._itemAssignment) : null,
-        amounts: _mode == SplitMode.byAmounts
-            ? _state._amountControllers
-                .map((c) => double.tryParse(c.text.trim()) ?? 0)
-                .toList()
-            : null,
-      );
-
-  @override
-  Future<List<SplitPart>> unsettledParts(SplitPlan plan) =>
-      _coordinator.unsettledParts(orderId: _orderId, plan: plan);
-
-  @override
-  Future<int?> settledInvoiceId() => _coordinator.settledInvoiceId(_orderId);
-
-  @override
-  Future<int> reservePart(SplitPart part) =>
-      _coordinator.reservePart(orderId: _orderId, part: part);
-
-  @override
-  Future<void> confirmPart(int reservationId, int invoiceId) => _coordinator
-      .confirmPart(reservationId: reservationId, invoiceId: invoiceId);
-
-  @override
-  Future<void> releaseReservations(List<int> reservationIds) =>
-      _coordinator.releaseReservations(reservationIds);
-
-  @override
-  Future<double> fillCart(Map<int, double>? itemQuantities) =>
-      _state._fillCart(_orderId, itemQuantities);
-
-  @override
-  Future<int?> payFilledCart(double chargeTotal) =>
-      _state._payFilledCart(chargeTotal);
-
-  @override
-  void onPartSettled(SplitPart part) => _state._bumpPaid(part.amount);
 }

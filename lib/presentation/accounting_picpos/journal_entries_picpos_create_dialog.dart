@@ -135,11 +135,11 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
                               decoration:  InputDecoration(
                                 labelText: tr('التاريخ'),
                                 border: const OutlineInputBorder(),
-                                prefixIcon: const Icon(PhosphorIconsBold.calendar, size: 16),
+                                prefixIcon: const Icon(PhosphorIconsBold.calendar, size: IconScale.small),
                               ),
                               child: Text(
                                 _dateFormat.format(entryDate),
-                                style: GoogleFonts.cairo(fontSize: 13),
+                                style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
                               ),
                             ),
                           ),
@@ -150,7 +150,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
                     // Lines header with global cost center
                     Row(
                       children: [
-                        Text(tr('بنود القيد'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: 14)),
+                        Text(tr('بنود القيد'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: FontScale.body)),
                         const SizedBox(width: 12),
                         Expanded(
                           child: CostCenterPicker(
@@ -174,7 +174,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
                             newLine.costCenterId = globalCostCenterId;
                             lines.add(newLine);
                           }),
-                          icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
                           label:  Text(tr('إضافة بند')),
                         ),
                       ],
@@ -206,13 +206,13 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
                                   ),
                                   child: Text(
                                     tr('بند {p0}', {'p0': i + 1}),
-                                    style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                    style: GoogleFonts.cairo(fontSize: FontScale.micro, fontWeight: FontWeight.w700, color: AppColors.primary),
                                   ),
                                 ),
                                 const Spacer(),
                                 if (lines.length > 2)
                                   IconButton(
-                                    icon: const Icon(PhosphorIconsBold.trash, size: 14, color: AppColors.error),
+                                    icon: const Icon(PhosphorIconsBold.trash, size: IconScale.compact, color: AppColors.error),
                                     onPressed: () => setDialogState(() => lines.removeAt(i)),
                                     constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                                     padding: EdgeInsets.zero,
@@ -240,7 +240,7 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                     ),
-                                    style: GoogleFonts.cairo(fontSize: 11),
+                                    style: GoogleFonts.cairo(fontSize: FontScale.micro),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -266,13 +266,13 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
                                     onChanged: (_) => setDialogState(() {}),
                                     decoration: InputDecoration(
                                       labelText: tr('مدين'),
-                                      labelStyle: GoogleFonts.cairo(fontSize: 11),
+                                      labelStyle: GoogleFonts.cairo(fontSize: FontScale.micro),
                                       hintText: '0.00',
                                       isDense: true,
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                     ),
-                                    style: monoTextStyle(fontSize: 11),
+                                    style: monoTextStyle(fontSize: FontScale.micro),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -283,13 +283,13 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
                                     onChanged: (_) => setDialogState(() {}),
                                     decoration: InputDecoration(
                                       labelText: tr('دائن'),
-                                      labelStyle: GoogleFonts.cairo(fontSize: 11),
+                                      labelStyle: GoogleFonts.cairo(fontSize: FontScale.micro),
                                       hintText: '0.00',
                                       isDense: true,
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                     ),
-                                    style: monoTextStyle(fontSize: 11),
+                                    style: monoTextStyle(fontSize: FontScale.micro),
                                   ),
                                 ),
                               ],
@@ -318,24 +318,24 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
                         children: [
                           Icon(
                             isBalanced ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warning,
-                            size: 18,
+                            size: IconScale.action,
                             color: isBalanced ? AppColors.success : AppColors.error,
                           ),
                           const SizedBox(width: 8),
                           Text(
                             tr('مجموع المدين: {p0}', {'p0': totalDebit.toStringAsFixed(2)}),
-                            style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600),
+                            style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(width: 16),
                           Text(
                             tr('مجموع الدائن: {p0}', {'p0': totalCredit.toStringAsFixed(2)}),
-                            style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600),
+                            style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           ),
                           const Spacer(),
                           Text(
                             isBalanced ? tr('متوازن ✓') : tr('غير متوازن!'),
                             style: GoogleFonts.cairo(
-                              fontSize: 12,
+                              fontSize: FontScale.caption,
                               fontWeight: FontWeight.w700,
                               color: isBalanced ? AppColors.success : AppColors.error,
                             ),
@@ -440,59 +440,6 @@ extension _JournalEntryCreateDialog on _JournalEntriesPicPosScreenState {
             ),
           );
         }),
-      ),
-    );
-  }
-
-  void showTemplateSelectionDialog(BuildContext context, IAccountingRepository repo) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => PicPosDialog(
-        icon: PhosphorIconsBold.copy,
-        title: tr('اختيار قالب قيد'),
-        subtitle: tr('ابدأ القيدَ من قالبٍ نشطٍ بدل إدخاله من الصفر'),
-        width: 520,
-        // ⚠️ الجسمُ قائمةٌ متمرّرةٌ بارتفاعٍ ثابت. فلو بقي `scrollable` على
-        //    افتراضه لصارت تمريرتان متداخلتان في المحور نفسِه — والقائمةُ
-        //    محدودةٌ هنا بـ`SizedBox` فلا تنهار، لكنّ التمريرَ يصير مربكاً.
-        scrollable: false,
-        onCancel: () => Navigator.pop(ctx),
-        body: [
-          SizedBox(
-            height: 300,
-            child: StreamBuilder<List<JournalEntryTemplateData>>(
-              stream: repo.watchActiveTemplates(),
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                final templates = snapshot.data!;
-                if (templates.isEmpty) {
-                  return Center(
-                    child: Text(tr('لا توجد قوالب نشطة مسجلة.'), style: GoogleFonts.cairo(color: context.picposMuted)),
-                  );
-                }
-                return ListView.separated(
-                  itemCount: templates.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final t = templates[index];
-                    return ListTile(
-                      leading: const Icon(PhosphorIconsBold.notebook, color: AppColors.primary),
-                      title: Text(t.name, style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
-                      subtitle: t.description?.isNotEmpty == true ? Text(t.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(fontSize: 12)) : null,
-                      onTap: () async {
-                        Navigator.pop(ctx);
-                        final lines = await repo.getTemplateLinesWithAccounts(t.id);
-                        if (!context.mounted) return;
-                        showCreateEntryDialog(context, initialTemplate: t, templateLines: lines);
-                      },
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ],
       ),
     );
   }

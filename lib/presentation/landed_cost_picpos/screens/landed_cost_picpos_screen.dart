@@ -47,6 +47,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -60,6 +61,8 @@ import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../screens/landed_cost/landed_cost_controller.dart';
 import '../../widgets/permission_guard.dart';
+
+part 'landed_cost_picpos_screen_widgets.dart';
 
 final _money = NumberFormat('#,##0.00', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
@@ -147,29 +150,6 @@ final _sheetInvoiceProvider =
     FutureProvider.autoDispose.family<InvoiceEntity?, int>((ref, invoiceId) {
   return ref.read(purchasesRepositoryProvider).getInvoiceById(invoiceId);
 });
-
-/// حسابُ الورقة — مقيسٌ من الصفوف المكتوبة فعلاً، لا منقولٌ من التصميم.
-class _Computed {
-  const _Computed({
-    required this.origSum,
-    required this.allocSum,
-    required this.qtySum,
-    required this.maxAlloc,
-    required this.minDelta,
-    required this.maxDelta,
-    required this.lines,
-  });
-
-  final double origSum;
-  final double allocSum;
-  final double qtySum;
-  final double maxAlloc;
-  final double minDelta;
-  final double maxDelta;
-  final List<_AllocLine> lines;
-
-  bool get hasLines => lines.isNotEmpty;
-}
 
 class _AllocLine {
   const _AllocLine({
@@ -274,7 +254,7 @@ class _LandedCostPicposScreenState
             onPressed: () => ref
                 .read(landedCostControllerProvider.notifier)
                 .clearSelection(),
-            icon: const Icon(PhosphorIconsBold.files, size: 16),
+            icon: const Icon(PhosphorIconsBold.files, size: IconScale.small),
             label:  Text(tr('كل الأوراق')),
           ),
       ],
@@ -361,7 +341,7 @@ class _LandedCostPicposScreenState
                           child: Text(
                             s.number,
                             style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w800),
+                                fontSize: FontScale.bodyLarge, fontWeight: FontWeight.w800),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -373,7 +353,7 @@ class _LandedCostPicposScreenState
                     Text(
                       tr('طريقة التوزيع: {p0}', {'p0': method?.label ?? s.method}),
                       style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: FontScale.compat115,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted),
                       overflow: TextOverflow.ellipsis,
@@ -385,7 +365,7 @@ class _LandedCostPicposScreenState
               Text(
                 _money0.format(s.totalCost),
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: FontScale.title,
                     fontWeight: FontWeight.w800,
                     color: context.picposBrandInk),
               ),
@@ -510,7 +490,7 @@ class _LandedCostPicposScreenState
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(PhosphorIconsBold.receipt,
-                      size: 24, color: context.picposBrandInk),
+                      size: IconScale.large, color: context.picposBrandInk),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -543,7 +523,7 @@ class _LandedCostPicposScreenState
                           loading: () => '…',
                         ),
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: FontScale.compat115,
                             fontWeight: FontWeight.w600,
                             color: context.picposMuted),
                         overflow: TextOverflow.ellipsis,
@@ -563,14 +543,14 @@ class _LandedCostPicposScreenState
                 children: [
                   Text(st2.label,
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: context.picposMuted),
                       overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 3),
                   Text(st2.value,
                       style: TextStyle(
-                          fontSize: 18,
+                          fontSize: FontScale.section,
                           fontWeight: FontWeight.w800,
                           color: st2.fg),
                       overflow: TextOverflow.ellipsis),
@@ -603,7 +583,7 @@ class _LandedCostPicposScreenState
               onPressed: applied || busy || !c.hasLines
                   ? null
                   : () => _confirmApply(s),
-              icon: const Icon(PhosphorIconsBold.checkCircle, size: 16),
+              icon: const Icon(PhosphorIconsBold.checkCircle, size: IconScale.small),
               label: Text(applied ? tr('مُطبَّقة') : tr('تطبيق الورقة')),
               style: FilledButton.styleFrom(
                   backgroundColor: applied ? _idle : _ok),
@@ -643,7 +623,7 @@ class _LandedCostPicposScreenState
               child: Text(tr('لا بنودَ تكلفةٍ بعد'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: FontScale.compat125,
                       fontWeight: FontWeight.w600,
                       color: context.picposMuted)),
             )
@@ -664,14 +644,14 @@ class _LandedCostPicposScreenState
                 Expanded(
                   child: Text(tr('إجمالي التكلفة الإضافية'),
                       style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: FontScale.compat125,
                           fontWeight: FontWeight.w800,
                           color: context.picposMuted),
                       overflow: TextOverflow.ellipsis),
                 ),
                 Text(_money0.format(s.totalCost),
                     style: TextStyle(
-                        fontSize: 18,
+                        fontSize: FontScale.section,
                         fontWeight: FontWeight.w800,
                         color: context.picposBrandInk)),
               ],
@@ -696,7 +676,7 @@ class _LandedCostPicposScreenState
               color: t.tint.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(t.icon, size: 16, color: t.tint),
+            child: Icon(t.icon, size: IconScale.small, color: t.tint),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -706,11 +686,11 @@ class _LandedCostPicposScreenState
               children: [
                 Text(it.description,
                     style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700),
+                        fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700),
                     overflow: TextOverflow.ellipsis),
                 Text(t.label,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted),
                     overflow: TextOverflow.ellipsis),
@@ -724,10 +704,10 @@ class _LandedCostPicposScreenState
             children: [
               Text(_money0.format(it.amount),
                   style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      fontSize: FontScale.compat135, fontWeight: FontWeight.w800)),
               Text(_pct(share),
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: FontWeight.w700,
                       color: context.picposMuted)),
             ],
@@ -817,7 +797,7 @@ class _LandedCostPicposScreenState
                 Expanded(
                   child: Text(m.label,
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: FontScale.bodySmall,
                           fontWeight: FontWeight.w800,
                           color: fg),
                       overflow: TextOverflow.ellipsis),
@@ -830,14 +810,14 @@ class _LandedCostPicposScreenState
             const SizedBox(height: 6),
             Text(m.sub,
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     height: 1.45,
                     fontWeight: FontWeight.w600,
                     color: context.picposMuted)),
             const SizedBox(height: 7),
             Text(m.formula,
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w800,
                     fontFamily: AppTypography.mono,
                     color: fg)),
@@ -905,14 +885,14 @@ class _LandedCostPicposScreenState
                       Text(st.label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               fontWeight: FontWeight.w700,
                               color: context.picposMuted),
                           overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 3),
                       Text(st.value,
                           style: TextStyle(
-                              fontSize: 16,
+                              fontSize: FontScale.title,
                               fontWeight: FontWeight.w800,
                               color: st.fg)),
                     ],
@@ -1036,7 +1016,7 @@ class _LandedCostPicposScreenState
                       color: j.tint.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(9),
                     ),
-                    child: Icon(j.icon, size: 14, color: j.tint),
+                    child: Icon(j.icon, size: IconScale.compact, color: j.tint),
                   ),
                   const SizedBox(width: 11),
                   Expanded(
@@ -1046,11 +1026,11 @@ class _LandedCostPicposScreenState
                       children: [
                         Text(j.account,
                             style: const TextStyle(
-                                fontSize: 12.5, fontWeight: FontWeight.w700),
+                                fontSize: FontScale.compat125, fontWeight: FontWeight.w700),
                             overflow: TextOverflow.ellipsis),
                         Text(j.note,
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: FontScale.micro,
                                 fontWeight: FontWeight.w600,
                                 color: context.picposMuted),
                             overflow: TextOverflow.ellipsis),
@@ -1062,7 +1042,7 @@ class _LandedCostPicposScreenState
                   const SizedBox(width: 10),
                   Text(j.amount,
                       style: const TextStyle(
-                          fontSize: 13.5, fontWeight: FontWeight.w800)),
+                          fontSize: FontScale.compat135, fontWeight: FontWeight.w800)),
                 ],
               ),
             ),
@@ -1135,7 +1115,7 @@ class _LandedCostPicposScreenState
       ),
       child: Row(
         children: [
-          Icon(st.icon, size: 16, color: on ? tint : context.picposMuted),
+          Icon(st.icon, size: IconScale.small, color: on ? tint : context.picposMuted),
           const SizedBox(width: 11),
           Expanded(
             child: Column(
@@ -1144,13 +1124,13 @@ class _LandedCostPicposScreenState
               children: [
                 Text(st.label,
                     style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: FontScale.compat125,
                         fontWeight: FontWeight.w800,
                         color: on ? context.picposText : context.picposMuted),
                     overflow: TextOverflow.ellipsis),
                 Text(st.sub,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         height: 1.4,
                         fontWeight: FontWeight.w600,
                         color: context.picposMuted)),
@@ -1170,7 +1150,7 @@ class _LandedCostPicposScreenState
         ),
         child: Text(text,
             style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: tint)),
+                fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: tint)),
       );
 
   // ═══════════════════════════════════════════════════════════════════════
