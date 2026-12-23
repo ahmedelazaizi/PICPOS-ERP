@@ -1,6 +1,18 @@
 part of 'api_purchase_handler.dart';
 
 extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
+  /// AR-1: a payment above what is still open is a 422 the client drops; any
+  /// other failure of [ApiPurchaseHandler.postPurchasePayment] is logged.
+  Response _purchasePaymentFailure(Object e, StackTrace st) {
+    final rejection = salesPaymentRejectionFor(e, supplier: true);
+    if (rejection != null) return rejection;
+    debugPrint('[API] postPurchasePayment error: $e\n$st');
+    final stackLines = st.toString().split('\n').take(10).join(' | ');
+    unawaited(DiagnosticLogger.log('API-PURCHASE-PAYMENT',
+        '❌ error: $e\nstack: $stackLines'));
+    return ApiErrors.fail(e, 'Failed to record purchase payment', st: st);
+  }
+
   /// Resolve a client-provided userId to a valid server userId.
   /// Primary: exact ID match. Fallback: username lookup (handles client/server
   /// auto-increment divergence when user was created in client mode).

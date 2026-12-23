@@ -25,8 +25,8 @@ extension PartyProfileDao on AppDatabase {
   /// والفراغُ يعني «بلا مهلة»، فتُقرأ فواتيرُ ما قبلَ v164 بعمرها القديم
   /// بالضبط ولا تتحرّك أرقامُ التقادم.
   ///
-  /// ⚠️ و**`total > paid`** لا `status`: فاتورةٌ وسمُها «مسدَّدة» ورصيدُها
-  /// موجبٌ تبقى ذمّةً — والمالُ لا يتبع وسماً.
+  /// ⚠️ و**المتبقي المفتوح** ([OpenInvoiceBalance]) لا وسمُ السداد: فاتورةٌ
+  /// وسمُها «مسدَّدة» ورصيدُها موجبٌ تبقى ذمّةً — والمالُ لا يتبع وسماً.
   Future<List<PartyOpenInvoiceRow>> getPartyOpenInvoices({
     required int partyId,
     required bool supplier,
@@ -34,13 +34,7 @@ extension PartyProfileDao on AppDatabase {
     int? branchId,
   }) async {
     final at = asOf ?? DateTime.now();
-    final table = supplier ? 'purchase_invoices' : 'sales_invoices';
     final fk = supplier ? 'supplier_id' : 'customer_id';
-    // المرتجعُ ليس ذمّةً قائمة. و`sale_type` لا وجودَ له على جدول الشراء،
-    // فالاستبعادُ يقع على جدول البيع وحدَه.
-    final returnFilter = supplier
-        ? ''
-        : " AND (inv.sale_type IS NULL OR inv.sale_type != 'return')";
     final branchFilter = branchId == null
         ? ''
         : '''
@@ -54,12 +48,11 @@ extension PartyProfileDao on AppDatabase {
       SELECT
         inv.id, inv.invoice_number, inv.invoice_date,
         COALESCE(inv.due_date, inv.invoice_date) AS due_at,
-        inv.total, inv.paid,
+        inv.total, inv.paid, inv.open_remaining,
         (? - COALESCE(inv.due_date, inv.invoice_date)) / 86400 AS days_late
-      FROM $table inv
+      FROM (${openInvoicesSql(supplier: supplier)}) inv
       WHERE inv.$fk = ?
-        AND inv.is_deleted = 0
-        AND inv.total > inv.paid$returnFilter$branchFilter
+        AND inv.open_remaining > 0$branchFilter
       ORDER BY due_at ASC
       ''',
       variables: [
@@ -68,7 +61,7 @@ extension PartyProfileDao on AppDatabase {
         if (branchId != null) Variable(branchId),
       ],
       readsFrom: {
-        if (supplier) purchaseInvoices else salesInvoices,
+        ...openInvoicesReads(supplier: supplier),
         if (branchId != null) warehouses,
       },
     ).get();
@@ -86,6 +79,8 @@ extension PartyProfileDao on AppDatabase {
             dueDate: at2(r, 'due_at'),
             total: asNumOrNull(r.data['total'])?.toDouble() ?? 0,
             paid: asNumOrNull(r.data['paid'])?.toDouble() ?? 0,
+            openRemaining: FinancialUtils.round(
+                asNumOrNull(r.data['open_remaining'])?.toDouble() ?? 0),
             daysLate: asNumOrNull(r.data['days_late'])?.toInt() ?? 0,
           ),
         )

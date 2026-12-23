@@ -164,6 +164,8 @@ void main() {
     admin = await q.user(QaRole.admin);
     await q.grant(cashier, PermissionCodes.posDiscount);
     await q.grant(cashier, PermissionCodes.posPriceEdit);
+    // الاختبارات عن نقاط الولاء لا الصلاحيات: دور «كاشير» الافتراضي بيعٌ فقط.
+    await q.grant(cashier, PermissionCodes.posReturn);
     await q.grant(admin, PermissionCodes.voidPaidInvoice);
     await q.openShift(cashier, opening: 100);
     cust = await q.addCustomer('عميل ولاء', creditLimit: 1000000);
@@ -319,6 +321,19 @@ void main() {
       expect(await q.db.loyaltyPendingForCustomer(cust), 1000);
       expect(await balance(cust), 50);
       expect((await txs(cust, 'pending_cancel')).single.points, -1000);
+    });
+
+    test('[LOY-PEND-6] آجل 200 رُدّ نصفه وسُدّد الباقي 100 ⇒ مسدَّدة، فتتحرّر الألف المتبقية', () async {
+      final id = await sellOk(qty: 2, tax: false, method: 'credit');
+      expect(await q.returnInvoice(cashier, id, {cat.a: 1}), isTrue);
+      await q.db.addSalesPayment(
+          invoiceId: id, amount: 60, safeId: q.cashSafeId, userId: cashier.id);
+      expect(await balance(cust), 0, reason: 'بقي 40');
+      await q.db.addSalesPayment(
+          invoiceId: id, amount: 40, safeId: q.cashSafeId, userId: cashier.id);
+      expect(await balance(cust), 1000);
+      expect(await q.db.loyaltyPendingForCustomer(cust), 0);
+      await expectBooksBalanced();
     });
   });
 

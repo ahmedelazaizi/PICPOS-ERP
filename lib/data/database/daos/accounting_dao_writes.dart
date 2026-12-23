@@ -1543,6 +1543,8 @@ extension AccountingDaoWritesExt on AppDatabase {
         );
       }
     }
+    // AR-1: the invoice owes again what the cancelled returns took off it.
+    await recordCancelledSalesReturns(invoiceId);
   }
 
   /// F-02 fix (MJE-1 / MJE-2): reverse a single journal entry by its own

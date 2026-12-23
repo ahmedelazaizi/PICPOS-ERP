@@ -20,6 +20,10 @@ import '../database.dart';
 ///   1. Row whose `voucherNumber` does NOT start with `PRET-LOC-` /
 ///      `SRET-LOC-` (the server's authoritative voucher).
 ///   2. Otherwise the row with the smallest id (oldest = first written).
+///
+/// Rows that carry DIFFERENT `global_id`s are different return events (each
+/// partial return of one invoice mints its own — Spec 136 ISS-7) and are all
+/// kept; only a row without an id can be somebody's duplicate.
 extension ReturnMemoDedupExtension on AppDatabase {
   static const _categories = <String>[
     'purchase_return_balance',
@@ -32,20 +36,21 @@ extension ReturnMemoDedupExtension on AppDatabase {
     final placeholders = List.filled(_categories.length, '?').join(',');
     final vars = _categories.map((c) => Variable.withString(c)).toList();
     final rows = await customSelect(
-      'SELECT COUNT(*) - COUNT(DISTINCT '
-      "reference_type || '|' || reference_id || '|' || party_id"
-      ') AS extras '
+      'SELECT SUM(g.n - CASE WHEN g.events > 1 THEN g.events ELSE 1 END) '
+      'AS extras FROM ('
+      'SELECT COUNT(*) AS n, COUNT(DISTINCT global_id) AS events '
       'FROM safe_transactions '
       "WHERE transaction_type = 'memo' "
       "AND category IN ($placeholders) "
       'AND reference_type IS NOT NULL '
       'AND reference_id IS NOT NULL '
       'AND party_id IS NOT NULL '
-      'AND deleted_at IS NULL',
+      'AND deleted_at IS NULL '
+      'GROUP BY reference_type, reference_id, party_id) g',
       variables: vars,
     ).get();
     if (rows.isEmpty) return 0;
-    return (rows.first.data['extras'] as int?) ?? 0;
+    return asNumOrNull(rows.first.data['extras'])?.toInt() ?? 0;
   }
 
   /// Destructive — collapses each duplicate group to a single survivor
@@ -61,7 +66,8 @@ extension ReturnMemoDedupExtension on AppDatabase {
     // memory: cheap because return memos are a tiny fraction of the
     // safe_transactions table.
     final all = await customSelect(
-      'SELECT id, reference_type, reference_id, party_id, voucher_number '
+      'SELECT id, reference_type, reference_id, party_id, voucher_number, '
+      'global_id '
       'FROM safe_transactions '
       "WHERE transaction_type = 'memo' "
       "AND category IN ($placeholders) "
@@ -99,6 +105,12 @@ extension ReturnMemoDedupExtension on AppDatabase {
         survivor ??= rows.first;
         for (final r in rows) {
           if (identical(r, survivor)) continue;
+          if (r['global_id'] != null &&
+              rows.any((o) =>
+                  o['global_id'] != null &&
+                  o['global_id'] != r['global_id'])) {
+            continue;
+          }
           final id = r['id'] as int;
           // Capture the safe before deletion so we can recalc its
           // balance (the deleted row had been mistakenly contributing).
@@ -114,6 +126,7 @@ extension ReturnMemoDedupExtension on AppDatabase {
             'DELETE FROM safe_transactions WHERE id = ?',
             [Variable.withInt(id).value],
           );
+          markTablesUpdated({safeTransactions});
           deleted++;
           debugPrint('[RETURN-MEMO-DEDUP] deleted memo id=$id '
               '(survivor=${survivor['id']} key=${entry.key})');

@@ -25,7 +25,11 @@
     },
     {
       "file": "lib/services/api/sales_payment_rejection.dart",
-      "value": "'مبلغ التحصيل يتجاوز المتبقي على الفاتورة.'"
+      "value": "'مبلغ $what يتجاوز المتبقي على الفاتورة.'"
+    },
+    {
+      "file": "lib/services/api/sales_payment_rejection.dart",
+      "value": "supplier ? 'السداد' : 'التحصيل';"
     }
   ],
   "risk": "medium",

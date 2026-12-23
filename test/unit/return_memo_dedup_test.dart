@@ -173,6 +173,70 @@ void main() {
       expect(await db.mergeDuplicateReturnMemos(), 1);
       expect(await db.mergeDuplicateReturnMemos(), 0);
     });
+
+    test('partial returns of one invoice are kept; only the row without an '
+        'id is a duplicate', () async {
+      for (final (voucher, amount, gid) in [
+        ('PRET-LOC-5', 45.0, null),
+        ('PRET-5', 45.0, 'gid-ret-1'),
+        ('PRET-6', 105.0, 'gid-ret-2'),
+      ]) {
+        await db.into(db.safeTransactions).insert(
+              SafeTransactionsCompanion.insert(
+                voucherNumber: voucher,
+                safeId: safeLocalId,
+                transactionType: 'memo',
+                category: 'purchase_return_balance',
+                amount: amount,
+                balanceAfter: 0.0,
+                referenceType: const Value('purchase_return'),
+                referenceId: const Value(5),
+                partyId: Value(supplierId),
+                globalId: Value(gid),
+              ),
+            );
+      }
+      expect(await db.dryRunDuplicateReturnMemos(), 1);
+      expect(await db.mergeDuplicateReturnMemos(), 1);
+      expect(await db.dryRunDuplicateReturnMemos(), 0);
+      final kept = await db.select(db.safeTransactions).get();
+      expect(kept.map((t) => t.voucherNumber), ['PRET-5', 'PRET-6']);
+    });
+  });
+
+  group('SafeTransactionSyncStrategy: safe balance', () {
+    test('a return memo moves no cash', () async {
+      final strategy = SafeTransactionSyncStrategy(db);
+      Map<String, Object?> row(int id, String type, String category,
+              String refType, double amount) =>
+          {
+            'id': id,
+            'voucherNumber': 'V-$id',
+            'safeId': safeServerId,
+            'transactionType': type,
+            'category': category,
+            'amount': amount,
+            'balanceAfter': 0.0,
+            'referenceType': refType,
+            'referenceId': 7,
+            'partyId': supplierId,
+            'globalId': 'gid-$id',
+            'createdAt': DateTime(2026, 9, 1).toIso8601String(),
+          };
+      await strategy.syncFromJson({
+        'transactions': [
+          row(9001, 'receipt', 'sales', 'sales_invoice', 300),
+          row(9002, 'memo', 'sales_return_balance', 'sales_return', 40),
+          row(9003, 'memo', 'sales_return_balance_reverse',
+              'sales_return_reverse', 40),
+          row(9004, 'memo', 'sales_return_balance_reverse',
+              'sales_return_reverse', 25),
+        ],
+      });
+      expect(await db.select(db.safeTransactions).get(), hasLength(4),
+          reason: 'two reversals on one invoice are two rows');
+      expect((await db.getSafeById(safeServerId))!.balance, 300);
+    });
   });
 
   group('SafeTransactionSyncStrategy: return-memo dedup '

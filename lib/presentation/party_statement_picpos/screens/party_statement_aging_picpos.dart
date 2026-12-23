@@ -15,7 +15,8 @@ mixin _StatementAgingMixin on _StatementTabsMixin {
       supplier: false,
     );
 
-    final order = [tr('لم يحن'), tr('١—٣٠'), tr('٣١—٦٠'), tr('فوق ٦٠')];
+    // المفاتيحُ ثابتةٌ والترجمةُ عند العرض (`_bucketLabel`).
+    const order = PartyOpenInvoiceRow.buckets;
     final sums = {for (final b in order) b: 0.0};
     final counts = {for (final b in order) b: 0};
     for (final o in open) {
@@ -36,7 +37,7 @@ mixin _StatementAgingMixin on _StatementTabsMixin {
           },
           label: i == 0
               ? tr('مستحق لم يحن')
-              : tr('{p0} يوماً', {'p0': order[i]}),
+              : tr('{p0} يوماً', {'p0': _bucketLabel(order[i])}),
           value: _money(sums[order[i]]!),
           tint: _bucketTint(order[i]),
           vs: tr('{p0} من القائم', {
@@ -84,7 +85,7 @@ mixin _StatementAgingMixin on _StatementTabsMixin {
                 tint: _bucketTint(b),
                 label: b == 'لم يحن'
                     ? tr('لم يحن استحقاقه')
-                    : tr('متأخر {b} يوماً', {'b': b}),
+                    : tr('متأخر {b} يوماً', {'b': _bucketLabel(b)}),
                 sub: _count(counts[b]!, tr('فاتورة')),
                 value: sums[b]!,
                 caption: _pct(_ratio(sums[b]!, total)),

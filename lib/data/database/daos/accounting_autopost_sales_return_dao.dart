@@ -163,20 +163,12 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
         (returnEventId != null && returnEventId.isNotEmpty)
         ? returnEventId
         : returnAmount.toStringAsFixed(AppConstants.decimalPlaces);
-    // WP8: stable SHA-256 key — String.hashCode is not portable across runtimes.
-    final returnKey = JournalEntryGid.stableKey(
-      documentType: 'sales_return',
-      documentGlobalId: originalInvoice.globalId ?? 'invid${originalInvoice.id}',
-      role: eventDiscriminator,
-    );
     // Deterministic JE globalId — used BOTH as the dedup guard and as the
     // journal_entries.globalId (UNIQUE). Distinct return events → distinct gid
     // → distinct JE; a true retry → identical gid → clean idempotent skip.
-    final saleretSourceGid =
-        '${originalInvoice.globalId ?? 'invid${originalInvoice.id}'}rk$returnKey';
     final jeGid = JournalEntryGid.computeAndLog(
       sourceType: JournalEntryGid.sourceSalesReturn,
-      sourceGid: saleretSourceGid,
+      sourceGid: _salesReturnSourceGid(originalInvoice, eventDiscriminator),
       verb: 'post',
       invId: originalInvoice.id,
     );
@@ -472,3 +464,15 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
 /// تقريبٌ بدقة العملة (نفسُ دقّة كاتب القيد)؛ مصدرُ التقريب الوحيد لساقَي الصافي والضريبة.
 double _roundSalesReturnMoney(double v) =>
     double.parse(v.toStringAsFixed(AppConstants.decimalPlaces));
+
+/// مصدرُ معرّف قيد المرتجع: الأصلُ + مفتاحُ الحدث (سندُ `SRET-N`).
+/// WP8: stable SHA-256 key — String.hashCode is not portable across runtimes.
+String _salesReturnSourceGid(SalesInvoiceData original, String event) {
+  final source = original.globalId ?? 'invid${original.id}';
+  final key = JournalEntryGid.stableKey(
+    documentType: 'sales_return',
+    documentGlobalId: source,
+    role: event,
+  );
+  return '${source}rk$key';
+}

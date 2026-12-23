@@ -46,6 +46,10 @@ void main() {
     cashier = await q.user(QaRole.cashier);
     admin = await q.user(QaRole.admin);
     await q.grant(admin, PermissionCodes.voidPaidInvoice);
+    // هذه الاختبارات عن نقاط الولاء لا الصلاحيات: دور «كاشير» الافتراضي بيعٌ
+    // فقط، فيُمنح المرتجع والاستبدال هنا صراحةً.
+    await q.grant(cashier, PermissionCodes.posReturn);
+    await q.grant(cashier, PermissionCodes.posExchange);
     await q.openShift(cashier, opening: 100);
     cust = await q.addCustomer('عميل ولاء');
   });

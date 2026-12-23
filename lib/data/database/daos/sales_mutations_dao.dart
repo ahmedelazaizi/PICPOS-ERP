@@ -1182,21 +1182,8 @@ extension SalesMutationsDao on AppDatabase {
     int invoiceId,
     double newPaid,
   ) async {
-    // Fetch the invoice to get its total for status calculation
-    final invoice = await (select(
-      salesInvoices,
-    )..where((i) => i.id.equals(invoiceId))).getSingleOrNull();
-
-    String newStatus = 'pending';
-    if (invoice != null) {
-      if (newPaid >= invoice.total) {
-        newStatus = 'paid';
-      } else if (newPaid > 0) {
-        newStatus = 'partial';
-      }
-    }
-
-    await _writeSalesInvoicePaid(invoiceId, newPaid, status: newStatus);
+    await _writeSalesInvoicePaid(invoiceId, newPaid);
+    await refreshInvoicePaymentStatus(invoiceId, supplier: false);
     await resignSalesInvoice(invoiceId);
   }
 
@@ -1223,16 +1210,14 @@ extension SalesMutationsDao on AppDatabase {
   /// شيءٌ لم يكن يُفقَد قبل العمود.
   Future<void> _writeSalesInvoicePaid(
     int invoiceId,
-    double newPaid, {
-    String? status,
-  }) async {
+    double newPaid,
+  ) async {
     final allocated = await getPaymentAllocationsTotal(invoiceId);
     final base = newPaid - allocated;
     await (update(salesInvoices)..where((i) => i.id.equals(invoiceId))).write(
       SalesInvoicesCompanion(
         paid: Value(newPaid),
         paidUnallocated: Value(base < 0 ? 0 : base),
-        status: status == null ? const Value.absent() : Value(status),
       ),
     );
     // الولاء 1-ب: السدادُ الكاملُ يحرّر نقاطَ الفاتورة المعلّقة (idempotent).
@@ -1308,8 +1293,8 @@ extension SalesMutationsDao on AppDatabase {
       if (amount <= 0 || settledAtBooking <= 0) {
         throw StateError('PAYMENT_NOT_POSITIVE: يجب أن يكون مبلغ التحصيل أكبر من صفر.');
       }
-      final remaining = invoice.total - invoice.paid;
-      if (settledAtBooking > remaining) {
+      if (await exceedsOpenRemaining(invoiceId, settledAtBooking,
+          supplier: false)) {
         throw StateError(
           'PAYMENT_EXCEEDS_REMAINING: مبلغ التحصيل يتجاوز المتبقي على الفاتورة.',
         );
@@ -1335,12 +1320,11 @@ extension SalesMutationsDao on AppDatabase {
       );
 
       final newPaid = invoice.paid + settledAtBooking;
-      final newRemaining = invoice.total - newPaid;
-      final newStatus = newRemaining <= 0 ? 'paid' : 'partial';
 
       // v175 — تحصيلٌ **بلا تخصيص**، فالقاعدةُ تزيد بنفس المبلغ:
       // `base' = newPaid − Σ = (paid + amount) − Σ = base + amount`.
-      await _writeSalesInvoicePaid(invoiceId, newPaid, status: newStatus);
+      await _writeSalesInvoicePaid(invoiceId, newPaid);
+      await refreshInvoicePaymentStatus(invoiceId, supplier: false);
       await resignSalesInvoice(invoiceId);
       // Post the MONEY via the receipt path: Dr Safe / Cr Customer-AR + safe
       // balance + parties.balance + balanced JE. Thread the SAME globalId so the

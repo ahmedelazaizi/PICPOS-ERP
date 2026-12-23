@@ -398,7 +398,7 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
       throw StateError('لا يمكن أن يُنقص التحصيل المدفوع المسجل مسبقاً.');
     }
     final delta = amount - invoice.paid;
-    if (amount > invoice.total) {
+    if (await db.exceedsOpenRemaining(invoiceId, delta, supplier: false)) {
       throw StateError(
         'PAYMENT_EXCEEDS_REMAINING: مبلغ التحصيل يتجاوز المتبقي على الفاتورة.',
       );

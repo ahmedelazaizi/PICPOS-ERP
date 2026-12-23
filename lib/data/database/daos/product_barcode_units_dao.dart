@@ -125,6 +125,7 @@ extension ProductBarcodeUnitsDao on AppDatabase {
       'UPDATE products SET scale_plu_number = NULL WHERE id = ?',
       [productId],
     );
+    markTablesUpdated({products});
     _productSearchCache.clear();
   }
 

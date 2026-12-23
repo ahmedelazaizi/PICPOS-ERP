@@ -48,8 +48,8 @@ class PaymentAllocationSyncStrategy extends SyncStrategy {
     }
 
     // Recalculate paid amount for every affected sales invoice so that
-    // the "remaining" column (= total - paid) reflects the latest receipts
-    // without waiting for a manual refresh.
+    // the open remaining and the status (one rule, `OpenInvoiceBalance`)
+    // reflect the latest receipts without waiting for a manual refresh.
     //
     // ═══ 🔴 v175: قاعدةٌ زائدَ المجموع — لا المجموعُ وحدَه ═══
     //

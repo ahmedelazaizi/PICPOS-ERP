@@ -465,6 +465,7 @@ class PartyOpenInvoiceRow {
     required this.total,
     required this.paid,
     required this.daysLate,
+    this.openRemaining,
   });
 
   final int invoiceId;
@@ -483,16 +484,23 @@ class PartyOpenInvoiceRow {
   /// وقصُّها في الاستعلام يُفقدها بلا رجعة.
   final int daysLate;
 
-  double get remaining => total - paid;
+  /// «المتبقي المفتوح» كما حسبه [OpenInvoiceBalance.openInvoicesSql] — بعد
+  /// المرتجع وفرق التقريب. الفراغُ يعني فاتورةً بلا مرتجع.
+  final double? openRemaining;
+
+  double get remaining => openRemaining ?? total - paid;
 
   bool get overdue => daysLate > 0;
 
+  /// مفاتيحُ [bucket] بترتيبها. **ثابتةٌ لا تُترجَم** — الترجمةُ عند العرض.
+  static const buckets = ['لم يحن', '١—٣٠', '٣١—٦٠', 'فوق ٦٠'];
+
   /// شريحةُ العمر — نفسُ حدود تقرير التقادم كي لا يختلف رقمان لنفس الفاتورة.
   String get bucket {
-    if (daysLate <= 0) return 'لم يحن';
-    if (daysLate <= 30) return '١—٣٠';
-    if (daysLate <= 60) return '٣١—٦٠';
-    return 'فوق ٦٠';
+    if (daysLate <= 0) return buckets[0];
+    if (daysLate <= 30) return buckets[1];
+    if (daysLate <= 60) return buckets[2];
+    return buckets[3];
   }
 }
 

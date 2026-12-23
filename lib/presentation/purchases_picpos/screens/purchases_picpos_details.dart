@@ -22,6 +22,8 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
     final purchaseAccount = purchaseAccountId == null
         ? null
         : await db.getAccountById(purchaseAccountId);
+    final openRemaining =
+        await db.getInvoiceOpenRemaining(invoice.id!, supplier: true);
 
     if (!mounted) return;
 
@@ -73,7 +75,7 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
                   ),
                   detailRow(
                     tr('المتبقي'),
-                    '${(invoice.total - invoice.paid).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+                    '${openRemaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                   ),
                   const Divider(height: 24),
                   Text(

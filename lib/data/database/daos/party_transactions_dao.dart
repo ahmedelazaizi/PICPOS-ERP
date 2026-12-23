@@ -38,7 +38,7 @@ extension PartyTransactionsDao on AppDatabase {
         ..where(
           (i) =>
               (i.customerId.equals(partyId) |
-                  CustomExpression<bool>(cash ? nc : '0')) &
+                  CustomExpression<bool>(cash ? nc : sqlBool(false))) &
               i.isDeleted.equals(false) &
               i.status.isNotIn(const ['voided', 'cancelled']) &
               i.invoiceDate.isBetween(Variable(from), Variable(to)),
@@ -139,7 +139,8 @@ extension PartyTransactionsDao on AppDatabase {
           innerJoin(safes, safes.id.equalsExp(safeTransactions.safeId)),
         ])..where(
           (safeTransactions.partyId.equals(partyId) |
-                  CustomExpression<bool>(cash ? rc('safe_transactions') : '0')) &
+                  CustomExpression<bool>(
+                      cash ? rc('safe_transactions') : sqlBool(false))) &
               safeTransactions.deletedAt.isNull() &
               safeTransactions.createdAt.isBetween(
                 Variable(from),
@@ -241,6 +242,13 @@ extension PartyTransactionsDao on AppDatabase {
             referenceType: 'sales_return_balance',
           ),
         );
+        continue;
+      }
+
+      // AR-1: the mirror of the memo above, for a cancelled return.
+      final reversal = returnReversalEntries(t, isCustomer: party.isCustomer);
+      if (reversal != null) {
+        entries.addAll(reversal);
         continue;
       }
 
@@ -538,7 +546,7 @@ extension PartyTransactionsDao on AppDatabase {
       ).getSingle();
 
       final pastSalesReturnMemos = await customSelect(
-        "SELECT COALESCE(SUM(t.amount), 0) as amt FROM safe_transactions t WHERE t.party_id = ? AND t.deleted_at IS NULL AND ((t.transaction_type = 'memo' AND t.category = 'sales_return_balance') OR (t.transaction_type = 'payment' AND t.category = 'sales_return' AND t.reference_type = 'sales_return')) AND t.created_at < ? $branchOfMemoSafe",
+        "SELECT COALESCE(SUM(CASE WHEN t.category = 'sales_return_balance_reverse' THEN -t.amount ELSE t.amount END), 0) as amt FROM safe_transactions t WHERE t.party_id = ? AND t.deleted_at IS NULL AND ((t.transaction_type = 'memo' AND t.category IN ('sales_return_balance', 'sales_return_balance_reverse')) OR (t.transaction_type = 'payment' AND t.category = 'sales_return' AND t.reference_type = 'sales_return')) AND t.created_at < ? $branchOfMemoSafe",
         variables: [
           Variable(partyId),
           dateVar(from),

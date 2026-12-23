@@ -26,6 +26,7 @@ import 'api_handler_base.dart';
 import 'server_purchase_totals.dart';
 import 'server_purchase_return_totals.dart';
 import 'server_totals_guard.dart' show totalsMismatchResponse;
+import 'sales_payment_rejection.dart' show salesPaymentRejectionFor;
 
 part 'api_purchase_return_cap.dart';
 part 'api_purchase_handler_helpers.dart';
@@ -1335,11 +1336,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
     } on PermissionDeniedException catch (e) {
       return errorResponse(e.message, statusCode: 403);
     } catch (e, st) {
-      debugPrint('[API] postPurchasePayment error: $e\n$st');
-      final stackLines = st.toString().split('\n').take(10).join(' | ');
-      unawaited(DiagnosticLogger.log('API-PURCHASE-PAYMENT',
-          '❌ error: $e\nstack: $stackLines'));
-      return ApiErrors.fail(e, 'Failed to record purchase payment', st: st);
+      return _purchasePaymentFailure(e, st);
     }
   }
 

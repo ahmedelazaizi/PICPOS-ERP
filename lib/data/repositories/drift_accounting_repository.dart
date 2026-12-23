@@ -608,7 +608,14 @@ class DriftAccountingRepository implements IAccountingRepository {
   @override
   Future<void> updateEntityStatus(String table, int id, String status, {String column = 'status'}) async {
     final query = 'UPDATE $table SET $column = ? WHERE id = ?';
-    await _db.customStatement(query, [status, id]);
+    await _db.customUpdate(
+      query,
+      variables: [Variable<String>(status), Variable<int>(id)],
+      updates: {
+        for (final t in _db.allTables)
+          if (t.actualTableName == table) t,
+      },
+    );
   }
 
   @override
