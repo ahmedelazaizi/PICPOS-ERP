@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/i18n/locale_provider.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/presentation/screens/first_run/first_run_self_check_screen.dart';
+import 'package:picpos_erp/presentation/screens/first_run/first_run_restart.dart';
 import 'package:picpos_erp/presentation/screens/first_run/provisioning_providers.dart';
 import 'package:picpos_erp/services/deployment/self_check.dart';
 
@@ -56,6 +57,7 @@ Future<_FakeActions> _pump(
   required bool dark,
   VoidCallback? onPassed,
   VoidCallback? onRestart,
+  Future<void> Function()? restartAction,
 }) async {
   useLocale(english: english);
   final actions = _FakeActions();
@@ -67,6 +69,8 @@ Future<_FakeActions> _pump(
       userLocaleProvider.overrideWith(FakeLocaleNotifier.new),
       selfCheckRunnerProvider.overrideWithValue(runner),
       provisioningActionsProvider.overrideWithValue(actions),
+      if (restartAction != null)
+        firstRunRestartProvider.overrideWithValue(restartAction),
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
@@ -157,4 +161,21 @@ void main() {
       });
     }
   }
+
+  testWidgets('زر إعادة التشغيل الافتراضي يستدعي مسار إعادة التشغيل المحقون',
+      (tester) async {
+    var restarts = 0;
+    final runner = _FakeRunner(_tokenLost());
+    await _pump(tester, runner,
+        english: false,
+        dark: false,
+        restartAction: () async => restarts++);
+    await tester.tap(find.byKey(const Key('self_check_reprovision')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('reprovision_confirm')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('self_check_restart')));
+    await tester.pump();
+    expect(restarts, 1);
+  });
 }

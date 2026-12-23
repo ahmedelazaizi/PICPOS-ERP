@@ -57,6 +57,8 @@ extension _MainScreenNavigation on _MainScreenState {
   /// من قائمةٍ أخرى. والتاباتُ تضيف عملاً ثالثاً (‏الفتحَ والإخلاء) — فنسخُه
   /// سبعاً كان يُنتج شريطاً يتناقض مع المحتوى.
   void _activateScreenImpl(int screenIndex) {
+    if (screenIndex == _tabs.active) return;
+
     // قرارُ مالكٍ 2026-10-30: الشريطُ مخفيّ + سلّةُ البيع غير فارغة ⇒ منعٌ
     // (لا خيارَ متابعة). مع الشريط الظاهر لا يتغيّر شيء.
     if (screenIndex != _tabs.active &&
@@ -85,7 +87,6 @@ extension _MainScreenNavigation on _MainScreenState {
     // كانت وحدَها تفعل هذا.
     appShellNestedNavigatorKey.currentState?.popUntil((route) => route.isFirst);
 
-    if (_tabs.active == screenIndex) return;
     _navigationHistory.add(_tabs.active);
 
     // ⚠️ **والإخلاءُ يُعلَن.** السقفُ يُغلق تاباً لم يطلب أحدٌ إغلاقَه؛
@@ -254,6 +255,7 @@ extension _MainScreenNavigation on _MainScreenState {
     // شاشةٌ متّسخةٌ (مثل مصمّم القاعة) تسأل قبل أن يهدمها الإغلاقُ (E-1).
     final registry = ref.read(dirtyScreensRegistryProvider);
     if (!await registry.confirmCloseScreen(screenIndex) || !mounted) return;
+    if (!await _closeInvoiceFormForTab(screenIndex, registry) || !mounted) return;
 
     if (screenIndex == AppScreen.pos.value) {
       final cartState = ref.read(cartControllerProvider);
