@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/app_main_screen.dart';
 import 'package:picpos_erp/core/config/app_config.dart';
 import 'package:picpos_erp/core/config/business_profile_provider.dart';
@@ -268,6 +269,26 @@ void main() {
     await expectBack(
         AppScreen.dashboard.value, _salesCreate, 'تنقّل والنموذج مفتوح');
     expect(_tabs(tester), contains(_sales));
+
+    // ٧ — إعادة اختيار التاب النشط لا تسقط الفاتورة ولا تعرض تأكيداً.
+    await _openFormFromList(tester, container, _sales);
+    await _addLine(tester);
+    await _open(tester, container, _salesCreate);
+    expect(_form, findsOneWidget, reason: 'النقر على النشط يجب أن يكون بلا أثر');
+    expect(find.byKey(const Key('picpos_invoice_discard_confirm')), findsNothing);
+
+    // ٨ — X يسأل عن البنود: الإلغاء يبقي التاب والنموذج، والتأكيد يغلقهما.
+    await tester.tap(find.byIcon(PhosphorIconsBold.x).first);
+    await _settle(tester);
+    await _tap(tester, find.byKey(const Key('picpos_invoice_discard_stay')));
+    expect(_form, findsOneWidget);
+    expect(_tabs(tester), contains(_salesCreate));
+    await tester.tap(find.byIcon(PhosphorIconsBold.x).first);
+    await _settle(tester);
+    await _tap(tester, find.byKey(const Key('picpos_invoice_discard_confirm')));
+    await _settle(tester);
+    expect(_form, findsNothing);
+    expect(_tabs(tester), isNot(contains(_salesCreate)));
 
     await _tearDownShell(tester);
   });

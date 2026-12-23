@@ -2,7 +2,7 @@
 // login, after a networked setup finished. Reads the RUNNING system and shows
 // each item PASS / FAIL / not required. A blocking FAIL forbids the login and
 // offers "retry" and "re-provision this device".
-import 'dart:io' show exit;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +14,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import 'provisioning_providers.dart';
 import 'reprovision_confirm_dialog.dart';
 import 'widgets/first_run_callout.dart';
+import 'first_run_restart.dart';
 
 String selfCheckLabel(SelfCheckId id) => switch (id) {
       SelfCheckId.record => tr('سجل الجهاز'),
@@ -111,7 +112,8 @@ class _FirstRunSelfCheckScreenState
           const SizedBox(height: 16),
           FilledButton.icon(
             key: const Key('self_check_restart'),
-            onPressed: widget.onRestart ?? () => exit(0),
+            onPressed: widget.onRestart ??
+                () => unawaited(ref.read(firstRunRestartProvider)()),
             icon: const Icon(Icons.restart_alt),
             label: Text(tr('إعادة التشغيل الآن')),
           ),

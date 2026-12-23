@@ -1,6 +1,20 @@
 part of 'app_main_screen.dart';
 
 extension _MainScreenChildTabs on _MainScreenState {
+  Future<bool> _closeInvoiceFormForTab(
+    int index,
+    DirtyScreensRegistry registry,
+  ) async {
+    if (index != AppScreen.salesInvoiceCreate.value &&
+        index != AppScreen.purchaseInvoiceCreate.value) return true;
+    final navigator = appShellNestedNavigatorKey.currentState;
+    if (navigator?.canPop() != true) return true;
+    if (!await registry.confirmCloseScreen(kInvoiceFormDirtyScreenIndex) ||
+        !mounted) return false;
+    navigator?.popUntil((route) => route.isFirst);
+    return true;
+  }
+
   int? _listChildParentFor(int index) => switch (AppScreen.fromValue(index)) {
     AppScreen.salesInvoiceCreate => AppScreen.salesInvoices.value,
     AppScreen.purchaseInvoiceCreate => AppScreen.purchases.value,

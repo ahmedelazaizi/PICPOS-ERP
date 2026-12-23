@@ -5,7 +5,7 @@
 // Allowed only for a user with `settings_edit`, and ONLINE for a client / mirror
 // (their pairing must be re-issued by the main). The decision is passed in
 // ([allowed], [offlineBlocked]) so the widget is testable without providers.
-import 'dart:io' show exit;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +17,7 @@ import '../../../data/providers/providers.dart';
 import '../../../services/network_service.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../screens/first_run/provisioning_providers.dart';
+import '../../screens/first_run/first_run_restart.dart';
 import '../../screens/first_run/reprovision_confirm_dialog.dart';
 import 'offline_login_mode_tile.dart';
 
@@ -121,7 +122,8 @@ class _DeviceReprovisionTileState extends ConsumerState<DeviceReprovisionTile> {
             const SizedBox(height: 8),
             FilledButton.icon(
               key: const Key('device_reprovision_restart'),
-              onPressed: widget.onRestart ?? () => exit(0),
+              onPressed: widget.onRestart ??
+                  () => unawaited(ref.read(firstRunRestartProvider)()),
               icon: const Icon(Icons.restart_alt),
               label: Text(tr('إعادة التشغيل الآن')),
             ),
