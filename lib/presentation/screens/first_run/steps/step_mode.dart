@@ -1,4 +1,5 @@
-// الخطوة ١ — طريقة التشغيل: اللغة + ثلاثُ بطاقات + «خيارات متقدمة» (المرآة).
+// الخطوة ١ — طريقة التشغيل: اللغة والمظهر + ثلاثُ بطاقات + «خيارات متقدمة»
+// (المرآة).
 //
 // سطرُ التفعيل «يمكن التفعيل لاحقًا من الإعدادات › حول» (العنوان ووصفه)
 // يظهر في صفحة النجاح فقط، بقرار مالك النظام.
@@ -35,6 +36,14 @@ class StepMode extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final path = ref.watch(firstRunControllerProvider.select((s) => s.draft.path));
+    // الشاشةُ الأمُّ تُعيد البناءَ بـ`const StepMode()` فلا يصل التغييرُ إلى هنا:
+    // اللغةُ تُراقَب في هذه الودجت كي تتبدّل نصوصُها فوراً.
+    ref.watch(userLocaleProvider);
+    final isDark = isEffectivelyDark(
+      ref.watch(themeModeProvider),
+      MediaQuery.platformBrightnessOf(context),
+    );
+    final theme = ref.read(themeModeProvider.notifier);
     final ctl = ref.read(firstRunControllerProvider.notifier);
     final isEnglish = I18nCatalog.activeLocale.languageCode == 'en';
     const icons = {
@@ -51,19 +60,42 @@ class StepMode extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: 8,
+          spacing: 32,
+          runSpacing: 8,
           children: [
-            ChoiceChip(
-              key: const Key('first_run_lang_ar'),
-              label: const Text('العربية'),
-              selected: !isEnglish,
-              onSelected: (_) => setFirstRunLanguage(ref, 'ar'),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  key: const Key('first_run_lang_ar'),
+                  label: const Text('العربية'),
+                  selected: !isEnglish,
+                  onSelected: (_) => setFirstRunLanguage(ref, 'ar'),
+                ),
+                ChoiceChip(
+                  key: const Key('first_run_lang_en'),
+                  label: const Text('English'),
+                  selected: isEnglish,
+                  onSelected: (_) => setFirstRunLanguage(ref, 'en'),
+                ),
+              ],
             ),
-            ChoiceChip(
-              key: const Key('first_run_lang_en'),
-              label: const Text('English'),
-              selected: isEnglish,
-              onSelected: (_) => setFirstRunLanguage(ref, 'en'),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  key: const Key('first_run_theme_light'),
+                  label: Text(tr('فاتح')),
+                  selected: !isDark,
+                  onSelected: (_) => theme.setMode(ThemeMode.light),
+                ),
+                ChoiceChip(
+                  key: const Key('first_run_theme_dark'),
+                  label: Text(tr('داكن')),
+                  selected: isDark,
+                  onSelected: (_) => theme.setMode(ThemeMode.dark),
+                ),
+              ],
             ),
           ],
         ),

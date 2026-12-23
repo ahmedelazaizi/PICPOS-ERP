@@ -36,7 +36,6 @@
 - أغراض بلا اسم عربي في شاشة الربط: 14 (تُعرض بمفتاحها).
 
 ## ملاحظات التوليد
-- الشاشة dashboard: التسمية في الكتالوج "Dashboard" ليست عربية
 - شاشات الكتالوج بلا بطاقة لأن لا باقة PicPos تبلغها (مستبدَلة أو متقاعدة في screen_registry.dart): parties، hr، stockRequisitions، distribution، cycleCounting، syncConflicts، auditDashboard
 
 ## السيناريوهات وبطاقاتها (كتالوج التصميم §1)

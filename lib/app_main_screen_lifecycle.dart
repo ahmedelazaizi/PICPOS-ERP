@@ -39,35 +39,26 @@ extension _MainScreenLifecycle on _MainScreenState {
   }
 
   Future<void> initializeDefaultScreen() async {
-    final db = ref.read(databaseProvider);
     final authState = ref.read(authProvider);
     final allowedIndices = await ref.read(userAllowedScreensProvider.future);
 
     debugPrint(
-      '[NAV] _initDefaultScreen: userDefault='
-      '${authState.user?.defaultScreen}, allowed=$allowedIndices, '
+      '[NAV] _initDefaultScreen: allowed=$allowedIndices, '
       'userId=${authState.user?.id}',
     );
     await DiagnosticLogger.log(
       'NAV',
       'init: userId=${authState.user?.id} '
           'username=${authState.user?.username} '
-          'defaultScreen=${authState.user?.defaultScreen} '
           'allowedIndices=$allowedIndices '
           'userHasNavigatedManually=$_userHasNavigatedManually',
     );
 
-    // 1. Per-user default screen (set in user management)
-    // (ScreenId.name · المفاتيح القديمة · فهرس رقمي) ثم الإعداد العام، ثم
-    // التحقق من المسموح — كلّه في المحلّل الخالص.
-    final userDefault = authState.user?.defaultScreen;
-    final globalDefault = (userDefault != null && userDefault.isNotEmpty)
-        ? null
-        : await db.getSettingValue('default_home_screen');
+    // الشاشةُ الرئيسية لمن يراها، وإلا البيعُ السريع، وإلا أولُ مسموح. يمرّ
+    // من هنا البدءُ وإعادةُ الحلّ كلاهما.
     final targetScreenIndex = resolveDefaultScreenIndex(
-      userDefault,
       allowedIndices,
-      globalDefault: globalDefault,
+      homeHidden: authState.hidesHomeScreen,
     );
 
     // ⚠️ **بالفهرس المطلق لا بموضعٍ في قائمة.** الحسابُ السابقُ كان
@@ -87,7 +78,6 @@ extension _MainScreenLifecycle on _MainScreenState {
     );
 
     // Cache for re-entry detection
-    _lastDefaultScreenApplied = userDefault;
     _lastAllowedIndicesApplied = List.of(allowedIndices);
 
     if (isAllowed && mounted && !_userHasNavigatedManually) {

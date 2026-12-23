@@ -154,7 +154,7 @@ extension DatabaseSeederPermissions on AppDatabase {
       // DASHBOARD
       {
         'code': 'dashboard_access',
-        'name': 'الوصول للوحة التحكم',
+        'name': 'الوصول للشاشة الرئيسية',
         'category': 'dashboard',
       },
       {

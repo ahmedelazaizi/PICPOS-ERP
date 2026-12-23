@@ -142,7 +142,6 @@ import '../../widgets/settings/activation_dialog.dart';
 import '../../../services/license_service.dart';
 import '../../../core/config/app_config.dart';
 import 'developer_tools_picpos_screen.dart';
-import '../../../core/navigation/screen_id.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../services/network_service.dart';
 import '../../../services/sync_service.dart';

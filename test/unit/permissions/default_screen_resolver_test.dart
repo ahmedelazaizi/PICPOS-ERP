@@ -1,11 +1,9 @@
-// P2 (2026-10-18) — محلِّل «الشاشة الافتراضية» عند الدخول.
+// HOME-1 (3) — الشاشة الأولى بعد الدخول، ومحلِّلُ القيم المخزَّنة للعرض.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/navigation/default_screen_resolver.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 
 void main() {
-  const allowed = [0, 1, 3, 4, 8, 17, 9];
-
   group('parseStoredScreen', () {
     test('ScreenId.name', () {
       expect(parseStoredScreen('salesInvoices'), 17);
@@ -40,44 +38,33 @@ void main() {
   });
 
   group('resolveDefaultScreenIndex', () {
-    test('قيمةٌ مسموحة تُطبَّق', () {
-      expect(resolveDefaultScreenIndex('salesInvoices', allowed), 17);
-      expect(resolveDefaultScreenIndex('tables', allowed), 3);
-      expect(resolveDefaultScreenIndex('0', allowed), 0);
-    });
+    final cases = <(String, List<int>, int?)>[
+      ('مدير: له الرئيسية', [0, 1, 3, 4, 8, 17], 0),
+      ('له الرئيسية دون البيع', [0, 8], 0),
+      ('بلا صلاحية الرئيسية ⇒ البيع السريع', [1, 4, 8], 1),
+      ('البيع السريع ولو لم يكن أوّلَ القائمة', [3, 1], 1),
+      ('بلا رئيسية ولا بيع ⇒ أوّلُ مسموح', [8, 4], 8),
+      ('لا شاشاتِ ⇒ null (B-7)', [], null),
+    ];
+    for (final (name, allowed, expected) in cases) {
+      test(name, () {
+        expect(resolveDefaultScreenIndex(allowed), expected);
+      });
+    }
 
-    test('قيمةٌ غيرُ مسموحة ⇒ البيع السريع', () {
-      expect(resolveDefaultScreenIndex('treasury', allowed), 1);
-    });
-
-    test('بلا بيع سريع ⇒ أولُ مسموح', () {
-      expect(resolveDefaultScreenIndex('treasury', [8, 4]), 8);
-    });
-
-    test('لا مسموح إطلاقاً ⇒ null (لا شاشةَ غيرَ مسموحة) — B-7', () {
-      expect(resolveDefaultScreenIndex('treasury', const []), isNull);
-      expect(resolveDefaultScreenIndex(null, const [], globalDefault: '0'),
-          isNull);
-      expect(resolveDefaultScreenIndex('0', const []), isNull);
-    });
-
-    test('قيمةُ مستخدمٍ غيرُ مفهومة ⇒ بيعٌ سريع لا الإعدادُ العام', () {
-      expect(
-          resolveDefaultScreenIndex('garbage', allowed, globalDefault: '8'), 1);
-    });
-
-    test('لا قيمةَ للمستخدم ⇒ الإعدادُ العام ثم البيع السريع', () {
-      expect(resolveDefaultScreenIndex(null, allowed, globalDefault: '8'), 8);
-      expect(resolveDefaultScreenIndex('', allowed, globalDefault: '8'), 8);
-      expect(resolveDefaultScreenIndex(null, allowed), 1);
-      expect(resolveDefaultScreenIndex(null, allowed, globalDefault: '99'), 1);
-    });
-
-    test('النتيجةُ ضمن المسموح دائماً', () {
-      for (final s in [null, '', 'pos', 'x', '3', '99', 'floorPlanDesigner']) {
-        expect(allowed, contains(resolveDefaultScreenIndex(s, allowed)));
-        expect(resolveDefaultScreenIndex(s, const <int>[]), isNull);
-      }
-    });
+    final hidden = <(String, List<int>, int?)>[
+      ('الرئيسيةُ مخفيّة ⇒ البيع السريع', [0, 1, 4], 1),
+      ('مخفيّةٌ ولا بيعَ ⇒ أوّلُ مسموحٍ غيرِ مخفيّ', [0, 4, 8], 4),
+      ('مخفيّةٌ ولا غيرَها ⇒ السلوكُ القائم', [0], 0),
+      ('مخفيّةٌ ولا شاشاتِ ⇒ null', [], null),
+    ];
+    for (final (name, allowed, expected) in hidden) {
+      test(name, () {
+        expect(
+          resolveDefaultScreenIndex(allowed, homeHidden: true),
+          expected,
+        );
+      });
+    }
   });
 }

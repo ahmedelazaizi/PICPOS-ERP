@@ -52,7 +52,7 @@ class _AuthNotifier extends AuthNotifier {
       passwordSalt: '',
       displayName: 'مدير النظام',
       roleId: role.id,
-      // شاشةُ البدء فرعيّةٌ عمداً: تُقلع 96 بنموذجها بلا فتحٍ من القائمة.
+      // قيمةٌ مخزَّنةٌ لا تغيّر شاشةَ البدء (HOME-1): من له الرئيسيةُ يقلع عليها.
       defaultScreen: '${AppScreen.salesInvoiceCreate.value}',
       isLocked: false,
       isActive: true,
@@ -218,7 +218,11 @@ void main() {
       expect(_tabs(tester), isNot(contains(create)), reason: scenario);
     }
 
-    // ٠ — 96 شاشةُ بدءٍ: حفظٌ منها ينتهي إلى الاستعلام بلا سؤالِ «تجاهل».
+    expect(_active(tester), AppScreen.dashboard.value);
+
+    // ٠ — 96 بلا فتحِ قائمتها أوّلاً: حفظٌ منها ينتهي إلى الاستعلام بلا سؤالِ
+    // «تجاهل».
+    await _open(tester, container, _salesCreate);
     expect(_active(tester), _salesCreate);
     expect(_form, findsOneWidget);
     await _addLine(tester);

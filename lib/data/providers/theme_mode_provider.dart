@@ -6,8 +6,8 @@ import '../../services/theme_service.dart';
 final themeServiceProvider = Provider<ThemeService>((ref) => ThemeService());
 
 /// الوضع المحمَّل قبل `runApp` (يُتجاوَز في `main`) كي يُرسم أول إطار بالوضع
-/// المحفوظ بلا وميض فاتح. الافتراضي `system` = نفس افتراض [ThemeService].
-final initialThemeModeProvider = Provider<ThemeMode>((ref) => ThemeMode.system);
+/// المحفوظ بلا وميض. الافتراضي `light` = نفس افتراض [ThemeService].
+final initialThemeModeProvider = Provider<ThemeMode>((ref) => ThemeMode.light);
 
 /// الوضع الفعلي المعروض: `system` يتبع سطوع المنصّة.
 bool isEffectivelyDark(ThemeMode mode, Brightness platformBrightness) =>

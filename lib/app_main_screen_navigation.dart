@@ -57,6 +57,9 @@ extension _MainScreenNavigation on _MainScreenState {
   /// من قائمةٍ أخرى. والتاباتُ تضيف عملاً ثالثاً (‏الفتحَ والإخلاء) — فنسخُه
   /// سبعاً كان يُنتج شريطاً يتناقض مع المحتوى.
   void _activateScreenImpl(int screenIndex) {
+    // كلُّ نداءٍ هنا بفعلِ المستخدم (قائمة، تاب، بحث): بعده لا تُعاد الشاشةُ
+    // الأولى فوق اختياره.
+    _userHasNavigatedManually = true;
     if (screenIndex == _tabs.active) return;
 
     // قرارُ مالكٍ 2026-10-30: الشريطُ مخفيّ + سلّةُ البيع غير فارغة ⇒ منعٌ
@@ -327,21 +330,20 @@ extension _MainScreenNavigation on _MainScreenState {
     final allowedScreensAsync = ref.watch(userAllowedScreensProvider);
     final authState = ref.watch(authProvider);
 
-    // Re-apply the per-user default screen when either the auth'd user's
-    // `defaultScreen` or the allowed-indices list changes AFTER the first
-    // paint. This covers the case where a client login triggers a background
-    // user refresh that arrives *after* the initial `_initDefaultScreen()`
-    // has already run with stale data.
+    // Re-apply the first screen when the allowed-indices list changes AFTER the
+    // first paint. This covers the case where a client login triggers a
+    // background user refresh that arrives *after* the initial
+    // `_initDefaultScreen()` has already run with stale data.
+    // «وضع المدير» المؤقّت ليس دخولاً: لا يسحب الكاشيرَ من شاشته.
     if (allowedScreensAsync.hasValue) {
       final current = allowedScreensAsync.value!;
-      final userDefault = authState.user?.defaultScreen;
-      final defaultChanged = _lastDefaultScreenApplied != userDefault;
       final allowedChanged =
           _lastAllowedIndicesApplied == null ||
           !_listsEqual(_lastAllowedIndicesApplied!, current);
       if (!_userHasNavigatedManually &&
           authState.isAuthenticated &&
-          (defaultChanged || allowedChanged)) {
+          !authState.isElevated &&
+          allowedChanged) {
         // Defer to avoid calling setState during build
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _initDefaultScreen();

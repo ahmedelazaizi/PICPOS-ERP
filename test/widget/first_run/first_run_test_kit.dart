@@ -12,6 +12,7 @@ import 'package:picpos_erp/core/i18n/locale_provider.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/providers/theme_mode_provider.dart';
 import 'package:picpos_erp/presentation/screens/first_run/first_run_draft_store.dart';
 import 'package:picpos_erp/presentation/screens/first_run/first_run_providers.dart';
 import 'package:picpos_erp/presentation/screens/first_run/first_run_setup_screen.dart';
@@ -427,6 +428,7 @@ class FirstRunHarness {
     MemorySettings? settings,
     RecordingPersistence? persistence,
     FakeProbe? probe,
+    this.extraOverrides = const [],
   }) : settings = settings ?? MemorySettings(),
        persistence = persistence ?? RecordingPersistence(),
        probe = probe ?? FakeProbe() {
@@ -438,6 +440,7 @@ class FirstRunHarness {
   }
 
   final MemorySettings settings;
+  final List<Override> extraOverrides;
   final RecordingPersistence persistence;
   final FakeProbe probe;
   final List<String> events = [];
@@ -478,6 +481,7 @@ class FirstRunHarness {
     firstRunLocalAddressesProvider.overrideWith(
       (ref) async => const ['192.168.1.20'],
     ),
+    ...extraOverrides,
   ];
 
   Future<void> pump(
@@ -490,12 +494,21 @@ class FirstRunHarness {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: overrides,
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-          home: FirstRunSetupScreen(
+        overrides: [
+          ...overrides,
+          initialThemeModeProvider.overrideWithValue(
+            dark ? ThemeMode.dark : ThemeMode.light,
+          ),
+        ],
+        // الوضعُ من المزوّد كما في `main.dart`: زرُّ الخطوة الأولى يغيّره.
+        child: Consumer(
+          builder: (context, ref, home) => MaterialApp(
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: ref.watch(themeModeProvider),
+            home: home,
+          ),
+          child: FirstRunSetupScreen(
             onStart: () => started = true,
             onRestart: () => restarted = true,
           ),

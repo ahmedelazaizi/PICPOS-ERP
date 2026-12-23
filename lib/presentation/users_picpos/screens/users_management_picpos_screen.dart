@@ -38,7 +38,6 @@ import '../../../core/widgets/shimmer_loading.dart';
 
 import '../../../data/providers/providers.dart';
 import '../../widgets/enhanced_components.dart';
-import '../../shared_widgets/default_screen_dropdown.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/dialogs/app_confirm_dialog.dart';
 import '../../screens/settings/widgets/add_user_dialog.dart';
@@ -331,12 +330,6 @@ class _UsersManagementPicposScreenState
             branchLabel,
             context.picposMuted,
           ),
-          const SizedBox(height: 6),
-          _userMetaLine(
-            PhosphorIconsBold.house,
-            tr('الشاشة الافتراضية: {p0}', {'p0': defaultScreenLabel(user.defaultScreen)}),
-            context.picposMuted,
-          ),
           const Spacer(),
           Row(
             children: [
@@ -545,7 +538,7 @@ class _UsersManagementPicposScreenState
   /// حوارُ «الدور والإعدادات» — يحمل **جسمَ الطيّ السابق حرفيّاً**.
   ///
   /// لم يُعد بناؤه: محرّرُ الدور فيه حارسُ المسؤول الجذر (Spec 061) وحدُّ
-  /// الخصم والشاشةُ الافتراضية، وإعادةُ كتابتها كانت ستُسقط حارساً بصمت.
+  /// الخصم، وإعادةُ كتابتها كانت ستُسقط حارساً بصمت.
   void _showUserSettingsDialog(UserWithRole userWithRole, List<Role> roles) {
     final user = userWithRole.user;
     showDialog<void>(
@@ -608,27 +601,6 @@ class _UsersManagementPicposScreenState
                             ? null
                             : (roleId) => _updateUserRole(user.id, roleId),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Default Screen
-                     Text(
-                      tr('الشاشة الافتراضية:'),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    DefaultScreenDropdown(
-                      roleId: user.roleId,
-                      value: user.defaultScreen,
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(PhosphorIconsLight.monitor),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                      ),
-                      onChanged: (screen) =>
-                          _updateDefaultScreen(user.id, screen),
                     ),
                     const SizedBox(height: 16),
 
@@ -795,50 +767,6 @@ class _UsersManagementPicposScreenState
 
     if (!mounted) return;
     AppToast.show(context, tr('تم تحديث الدور'), type: ToastType.success);
-  }
-
-  Future<void> _updateDefaultScreen(int userId, String? screen) async {
-    if (screen == null) return;
-    // Route through interceptor in client mode
-    final intercepted = await ClientWriteInterceptor.updateUser(userId, {
-      'defaultScreen': screen,
-    });
-    if (!intercepted) {
-      final authRepo = ref.read(authRepositoryProvider);
-      // Get current user to preserve other info or use a dedicated method
-      final userWithRole = await authRepo.getUserById(userId);
-      if (userWithRole != null) {
-        await authRepo.updateUserInfo(
-          userId: userId,
-          displayName: userWithRole.user.displayName,
-          roleId: userWithRole.user.roleId,
-          maxDiscountPercent: userWithRole.user.maxDiscountPercent,
-          discountLimitIsPercent: userWithRole.user.discountLimitIsPercent,
-          cardCode: userWithRole.user.cardCode,
-          defaultScreen: screen,
-        );
-      }
-    }
-    // #Forensic Log: Default screen change
-    try {
-      final auth = ref.read(authProvider);
-      final logger = ref.read(activityLoggerProvider);
-      await logger.logUserEdit(
-        auth.user?.id ?? 0,
-        auth.user?.displayName ?? '',
-        'User#$userId',
-        tr('تغيير الشاشة الافتراضية'),
-        newValue: screen,
-      );
-    } catch (e) {
-      debugPrint('[ActivityLog] Error: $e');
-    }
-    if (!mounted) return;
-    AppToast.show(
-      context,
-      tr('تم تحديث الشاشة الافتراضية'),
-      type: ToastType.success,
-    );
   }
 
   Future<void> _updateMaxDiscount(int userId, String value) async {

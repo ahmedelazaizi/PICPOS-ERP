@@ -252,8 +252,8 @@ class GuidedTourService {
   /// Dashboard tour steps
   static List<TourStep> get dashboardTour => [
     const TourStep(
-      title: 'مرحباً بك في لوحة التحكم',
-      description: 'هذه هي لوحة التحكم الرئيسية. هنا ستجد ملخصاً سريعاً لأداء عملك اليومي والشهري.',
+      title: 'مرحباً بك في الشاشة الرئيسية',
+      description: 'هذه هي الشاشة الرئيسية. هنا ستجد ملخصاً سريعاً لأداء عملك اليومي والشهري.',
       icon: Icons.dashboard,
     ),
     const TourStep(

@@ -180,6 +180,10 @@ class AuthState {
     return roleName.contains('كاشير') || roleName.contains('cashier');
   }
 
+  /// الكاشيرُ غيرُ المدير لا يرى «الشاشة الرئيسية»: لا في القائمة الجانبية ولا
+  /// شاشةً أولى بعد الدخول.
+  bool get hidesHomeScreen => isCashier && !isAdmin;
+
   bool get isSessionExpired {
     if (loginTime == null || !isAuthenticated) return true;
     return DateTime.now().difference(loginTime!) > sessionTimeout;
@@ -690,11 +694,11 @@ const kPicPosLegacyHrLabel = 'الحضور والرواتب';
 
 final _kNavItemDefsShared = [
   // ═══════════════════════════════════════════
-  // 🏠 Dashboard
+  // 🏠 الشاشة الرئيسية
   // ═══════════════════════════════════════════
   // كانت permission: null (رابط ميت لشاشة ممنوعة)؛ دلوقتي screenPermissionMap
   // بيربطها بـ dashboard_access فلازم عنصر القائمة يتحكم بنفس الكود.
-  const NavItemDef(icon: PhosphorIconsBold.house, label: 'Dashboard', permission: PermissionCodes.dashboardAccess, index: 0, section: 'Dashboard', group: 'home'),
+  const NavItemDef(icon: PhosphorIconsBold.house, label: 'الشاشة الرئيسية', permission: PermissionCodes.dashboardAccess, index: 0, section: 'الشاشة الرئيسية', group: 'home'),
   ...kPicPosFinanceNavItems,
 
   // ═══════════════════════════════════════════
@@ -977,7 +981,7 @@ final userNavItemsProvider = FutureProvider<List<NavItemDef>>((ref) async {
     eInvoicePlatform: activePlatform,
     flavorAllowed: allowedScreenIds,
     brandVisible: navItemVisibleForBrand,
-    hideDashboard: authState.isCashier && !authState.isAdmin,
+    hideDashboard: authState.hidesHomeScreen,
   ));
   debugPrint('[NAV] ✅ total allowed nav items: ${allowedItems.length} / ${allNavItems.length}');
   return allowedItems;
