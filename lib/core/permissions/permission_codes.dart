@@ -191,7 +191,7 @@ class PermissionCodes {
   /// إضافة صنف للسلة
   static const String posAddProduct = 'pos_add_product';
 
-  /// الوصول للوحة التحكم
+  /// الوصول للشاشة الرئيسية
   static const String dashboardAccess = 'dashboard_access';
 
   /// الوصول لتطبيق الإدارة السحابي بعد تفعيله للمستخدم
@@ -1116,7 +1116,7 @@ class PermissionCodes {
     {'code': posAddProduct, 'name': tr('إضافة صنف للسلة'), 'category': 'pos'},
     {
       'code': dashboardAccess,
-      'name': tr('الوصول للوحة التحكم'),
+      'name': tr('الوصول للشاشة الرئيسية'),
       'category': 'dashboard',
     },
     {
@@ -1907,7 +1907,7 @@ class PermissionCodes {
   /// All category names in Arabic
   static Map<String, String> get categoryNames => {
     'pos': tr('البيع السريع'),
-    'dashboard': tr('لوحة التحكم'),
+    'dashboard': tr('الشاشة الرئيسية'),
     'inventory': tr('المخزون'),
     'products': tr('المنتجات'),
     'categories': tr('التصنيفات'),

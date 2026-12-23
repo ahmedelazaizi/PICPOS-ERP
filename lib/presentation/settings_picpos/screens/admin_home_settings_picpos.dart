@@ -8,7 +8,7 @@
 part of 'settings_picpos_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ADMIN PASSWORD & HOME SCREEN — Settings sub-widgets
+// ADMIN PASSWORD — Settings sub-widgets
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// Admin Password Setting for invoice deletion authorization
@@ -147,112 +147,6 @@ class _AdminPasswordSettingState extends ConsumerState<_AdminPasswordSetting> {
       subtitle:  Text(tr('تغيير كلمة السر المطلوبة لحذف الفواتير')),
       trailing: const Icon(PhosphorIconsBold.caretLeft),
       onTap: _showChangePasswordDialog,
-    );
-  }
-}
-
-/// UI to select the default home screen on login
-class _DefaultHomeScreenSelector extends ConsumerStatefulWidget {
-  const _DefaultHomeScreenSelector();
-
-  @override
-  ConsumerState<_DefaultHomeScreenSelector> createState() =>
-      _DefaultHomeScreenSelectorState();
-}
-
-class _DefaultHomeScreenSelectorState
-    extends ConsumerState<_DefaultHomeScreenSelector> {
-  int? _selectedHomeScreenIndex;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCurrentSetting();
-  }
-
-  Future<void> _loadCurrentSetting() async {
-    final settingsRepo = ref.read(settingsRepositoryProvider);
-    final val = await settingsRepo.getSetting('default_home_screen');
-    if (mounted) {
-      setState(() {
-        _selectedHomeScreenIndex = val != null
-            ? int.tryParse(val)
-            : 1; // Default to POS (1)
-        _loading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) return const SizedBox.shrink();
-
-    // Get all screens allowed by the current flavor
-    final flavorScreenIds = AppConfig.allowedScreenIds;
-
-    // Define screen names mapping (must match main.dart allScreens)
-    final screenNames = {
-      ScreenId.dashboard: 'Dashboard',
-      ScreenId.pos: tr('البيع السريع (POS)'),
-      ScreenId.offers: tr('العروض (Offers)'),
-      ScreenId.tables: tr('الطاولات (Tables)'),
-      ScreenId.products: tr('الأصناف (Products)'),
-      ScreenId.categories: tr('التصنيفات (Categories)'),
-      ScreenId.parties: tr('العملاء والموردين'),
-      ScreenId.inventory: tr('أرصدة المخزون'),
-      ScreenId.purchases: tr('فواتير المشتريات'),
-      ScreenId.treasury: tr('الخزينة (Treasury)'),
-      ScreenId.reports: tr('التقارير (Reports)'),
-      ScreenId.settings: tr('الإعدادات (Settings)'),
-      ScreenId.branches: tr('إدارة الفروع'),
-      ScreenId.kitchen: tr('شاشة المطبخ (KDS)'),
-      ScreenId.analytics: tr('تحليلات المبيعات'),
-      ScreenId.hr: tr('شؤون الموظفين (HR)'),
-      ScreenId.salesInvoices: tr('فواتير المبيعات'),
-      ScreenId.quotations: tr('عروض الأسعار'),
-      ScreenId.activityLog: tr('سجل العمليات (Audit)'),
-      ScreenId.inventoryBonds: tr('سند إدخال'),
-      ScreenId.stockTransfer: tr('التحويل المخزني'),
-      ScreenId.inventoryIssueBond: tr('سند إخراج'),
-      ScreenId.itemCard: tr('بطاقة الصنف'),
-      ScreenId.warehousesLocations: tr('إدارة المستودعات والمواقع'),
-      ScreenId.warehouseCard: tr('بطاقة المستودع'),
-      ScreenId.scalePlu: tr('ميزان التسعير'),
-      ScreenId.eInvoice: tr('الفوترة الإلكترونية'),
-      ScreenId.loyalty: tr('نقاط الولاء'),
-      ScreenId.distribution: tr('التوزيع والمناديب'),
-    };
-
-    return ListTile(
-      leading: const Icon(PhosphorIconsBold.houseLine, color: AppColors.info),
-      title:  Text(tr('الشاشة الرئيسية الافتراضية')),
-      subtitle:  Text(tr('اختر الشاشة التي تفتح تلقائياً عند تسجيل الدخول')),
-      trailing: DropdownButton<int>(
-        value: _selectedHomeScreenIndex,
-        underline: const SizedBox.shrink(),
-        items: flavorScreenIds.map((screenId) {
-          return DropdownMenuItem<int>(
-            value: screenId.navigationIndex,
-            child: Text(screenNames[screenId] ?? tr('شاشة مجهولة ({p0})', {'p0': screenId.navigationIndex})),
-          );
-        }).toList(),
-        onChanged: (newVal) async {
-          if (newVal != null) {
-            setState(() => _selectedHomeScreenIndex = newVal);
-            await ref
-                .read(settingsRepositoryProvider)
-                .saveSetting('default_home_screen', newVal.toString());
-            if (context.mounted) {
-              AppToast.show(
-                context,
-                tr('تم حفظ الشاشة الافتراضية بنجاح'),
-                type: ToastType.success,
-              );
-            }
-          }
-        },
-      ),
     );
   }
 }

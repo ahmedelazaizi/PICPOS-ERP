@@ -53,7 +53,7 @@ void main() {
       final a = _container();
       await a.read(themeModeProvider.notifier).setMode(ThemeMode.dark);
       final b = _container();
-      expect(b.read(themeModeProvider), ThemeMode.system);
+      expect(b.read(themeModeProvider), ThemeMode.light);
       await b.read(themeModeProvider.notifier).init();
       expect(b.read(themeModeProvider), ThemeMode.dark);
     });

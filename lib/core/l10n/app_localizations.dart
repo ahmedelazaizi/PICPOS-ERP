@@ -27,7 +27,7 @@ class AppLocalizations {
   static Map<String, Map<String, String>> get _localizedValues => {
     'ar': {
       'app_name': Brand.nameAr,
-      'dashboard': tr('لوحة التحكم'),
+      'dashboard': tr('الشاشة الرئيسية'),
       'products': tr('الأصناف'),
       'sales': tr('المبيعات'),
       'purchases': tr('المشتريات'),
@@ -62,7 +62,7 @@ class AppLocalizations {
     },
     'en': {
       'app_name': Brand.name,
-      'dashboard': 'Dashboard',
+      'dashboard': 'Home',
       'products': 'Products',
       'sales': 'Sales',
       'purchases': 'Purchases',

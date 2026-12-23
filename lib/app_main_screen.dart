@@ -158,7 +158,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WindowListener {
   ScreenTabs _tabs = ScreenTabs.of(AppScreen.dashboard.value);
   final List<int> _navigationHistory = [];
   bool _userHasNavigatedManually = false;
-  String? _lastDefaultScreenApplied;
   List<int>? _lastAllowedIndicesApplied;
   List<ScreenConfig>? _allScreensCache;
   final Map<int, FocusScopeNode> _tabFocusScopes = {};

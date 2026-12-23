@@ -522,9 +522,9 @@ category	pos	name=البيع السريع	icon=58398/PhosphorBold/phosphor_flutt
 53	pos_low_stock_alert	تنبيه نقص المخزون
 54	pos_table_select	اختيار طاولة
 55	pos_grid_toggle	تكبير/تصغير السلة
-category	dashboard	name=لوحة التحكم	icon=57680/PhosphorBold/phosphor_flutter	color=4283072744
+category	dashboard	name=الشاشة الرئيسية	icon=57680/PhosphorBold/phosphor_flutter	color=4283072744
 ## category[dashboard].permissions (10)
-0	dashboard_access	الوصول للوحة التحكم
+0	dashboard_access	الوصول للشاشة الرئيسية
 1	mobile_admin_access	الوصول لتطبيق الإدارة
 2	dashboard_sales_today	عرض مبيعات اليوم
 3	dashboard_sales_total	عرض إجمالي المبيعات
@@ -1256,7 +1256,7 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 44	46	pos_customer_select	اختيار عميل	pos
 45	47	pos_item_minus	نقص كمية صنف	pos
 46	48	pos_item_plus	زيادة كمية صنف	pos
-47	49	dashboard_access	الوصول للوحة التحكم	dashboard
+47	49	dashboard_access	الوصول للشاشة الرئيسية	dashboard
 48	50	mobile_admin_access	الوصول لتطبيق الإدارة	dashboard
 49	51	dashboard_sales_today	عرض مبيعات اليوم	dashboard
 50	52	dashboard_sales_total	عرض إجمالي المبيعات	dashboard

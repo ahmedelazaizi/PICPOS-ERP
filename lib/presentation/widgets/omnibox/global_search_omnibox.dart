@@ -115,7 +115,7 @@ class _SearchOverlayState extends ConsumerState<_SearchOverlay> {
     
     // Quick static search for screens (can be expanded via GlobalSearchService later)
     final allScreens = [
-      {'title': 'Dashboard', 'screenIndex': 0, 'icon': PhosphorIconsBold.house},
+      {'title': tr('الشاشة الرئيسية'), 'screenIndex': 0, 'icon': PhosphorIconsBold.house},
       {'title': tr('البيع السريع (الكاشير)'), 'screenIndex': 1, 'icon': PhosphorIconsBold.shoppingCart},
       {'title': tr('إدارة المبيعات والفواتير'), 'screenIndex': 16, 'icon': PhosphorIconsBold.fileText},
       {'title': tr('المشتريات'), 'screenIndex': 8, 'icon': PhosphorIconsBold.receipt},

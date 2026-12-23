@@ -259,15 +259,15 @@ const List<PermissionEntry> kPermissionEntriesPart2 = [
     screen: null,
     screenNameAr: null,
     actionNameAr: null,
-    nameAr: 'الوصول للوحة التحكم',
-    nameEn: 'Access Dashboard',
+    nameAr: 'الوصول للشاشة الرئيسية',
+    nameEn: 'Access Home',
     category: 'dashboard',
     inMasterList: true,
     confidence: MappingConfidence.none,
     suggestedRef: null,
     masterOrder: 59,
     doc:
-        'الوصول للوحة التحكم',
+        'الوصول للشاشة الرئيسية',
   ),
   PermissionEntry(
     key: 'UNMAPPED.57',

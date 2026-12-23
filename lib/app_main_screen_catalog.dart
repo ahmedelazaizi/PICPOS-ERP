@@ -8,7 +8,7 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => DashboardPicposScreen(
           onNavigate: (index) => _navigateToScreen(index),
         ),
-        label: 'Dashboard',
+        label: tr('الشاشة الرئيسية'),
         icon: PhosphorIconsBold.house,
       ),
       ScreenConfig(

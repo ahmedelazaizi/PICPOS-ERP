@@ -157,7 +157,7 @@ class PicPosScreenScaffoldDashboard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
              PicPosPageHeader(
-              title: tr('لوحة القيادة'),
+              title: tr('الشاشة الرئيسية'),
               subtitle: tr('نظرة عامة على العمليات والتنبيهات والاختصارات'),
               icon: PhosphorIconsBold.gauge,
             ),

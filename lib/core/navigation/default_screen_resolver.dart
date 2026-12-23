@@ -1,8 +1,13 @@
 // lib/core/navigation/default_screen_resolver.dart
 //
-// «الشاشة الافتراضية» للمستخدم عند الدخول — محلِّلٌ خالصٌ بلا Flutter.
+// الشاشةُ الأولى بعد الدخول — محلِّلٌ خالصٌ بلا Flutter.
 //
-// المخزَّن في `users.default_screen` نصٌّ. الصيغةُ الجديدة `ScreenId.name`
+// قرارُ مالك النظام (HOME-1): من يرى الشاشةَ الرئيسية يفتح عليها دائماً،
+// و«الكاشير على البيع السريع»،
+// و`users.default_screen` و`default_home_screen` لا يغيّران ذلك. القيمتان
+// باقيتان في القاعدة والمزامنة، و[parseStoredScreen] يقرأهما للعرض فقط.
+//
+// المخزَّن نصٌّ. الصيغةُ الجديدة `ScreenId.name`
 // (مثل `salesInvoices`). والقيمُ القديمةُ تُفهم كلُّها:
 //   • المفاتيحُ الخمسة القديمة `pos|dashboard|tables|products|inventory`
 //     — وهي أسماءُ `ScreenId` نفسِها بنفس الفهارس (1·0·3·4·8)، فلا جدولَ
@@ -21,26 +26,22 @@ int? parseStoredScreen(String? stored) {
   return int.tryParse(v);
 }
 
-/// الفهرسُ الذي يُفتح عند الدخول.
+/// الفهرسُ الذي يُفتح عند الدخول من بين [allowed].
 ///
-/// الترتيب: قيمةُ المستخدم (أو [globalDefault] — إعدادُ `default_home_screen`
-/// — حين لا قيمةَ للمستخدم) ← البيعُ السريع ← أولُ شاشةٍ مسموحة ← 0.
-/// والنتيجةُ **ضمن [allowed] دائماً**؛ و`null` إن كانت [allowed] فارغةً
-/// (مستخدمٌ لا يفتح أيَّ شاشة ⇒ تعرض الشاشةُ الرئيسيةُ حالةَ «لا شاشات»، لا
-/// لوحةَ تحكّمٍ غيرَ مسموحة) — B-7.
-int? resolveDefaultScreenIndex(
-  String? stored,
-  List<int> allowed, {
-  String? globalDefault,
-}) {
-  // قيمةٌ مخزَّنةٌ غيرُ مفهومة ⇒ البيعُ السريع (كالسلوك القديم)، لا الإعدادُ
-  // العامّ: هذا الأخيرُ لمن لم يختر شيئاً أصلاً.
-  final hasStored = stored != null && stored.trim().isNotEmpty;
-  final target =
-      hasStored ? parseStoredScreen(stored) : parseStoredScreen(globalDefault);
-  if (target != null && allowed.contains(target)) return target;
-  if (allowed.contains(ScreenId.pos.navigationIndex)) {
-    return ScreenId.pos.navigationIndex;
+/// الترتيب: الشاشةُ الرئيسية ← البيعُ السريع ← أولُ شاشةٍ مسموحة.
+/// و[homeHidden] (الرئيسيةُ مخفيّةٌ عن المستخدم في القائمة الجانبية) يُسقطها من
+/// الترتيب، إلا إن لم يُسمَح له بغيرها.
+/// و`null` إن كانت [allowed] فارغةً (مستخدمٌ لا يفتح أيَّ شاشة ⇒ حالةُ «لا
+/// شاشات»، لا شاشةً غيرَ مسموحة) — B-7.
+int? resolveDefaultScreenIndex(List<int> allowed, {bool homeHidden = false}) {
+  final home = ScreenId.dashboard.navigationIndex;
+  final shown = [
+    for (final i in allowed)
+      if (!homeHidden || i != home) i,
+  ];
+  final candidates = shown.isEmpty ? allowed : shown;
+  for (final id in const [ScreenId.dashboard, ScreenId.pos]) {
+    if (candidates.contains(id.navigationIndex)) return id.navigationIndex;
   }
-  return allowed.isNotEmpty ? allowed.first : null;
+  return candidates.isNotEmpty ? candidates.first : null;
 }

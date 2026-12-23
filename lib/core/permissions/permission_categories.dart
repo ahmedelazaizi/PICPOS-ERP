@@ -8,6 +8,13 @@ import 'permission_codes.dart';
 import 'warehouse_permission_codes.dart';
 import 'mirror_permission_codes.dart';
 
+/// الاسمُ المعروض لصلاحيةٍ خُزِّنت باسم [stored]: القواعدُ القائمةُ تحمل اسمَ
+/// الشاشة الرئيسية القديم ولا هجرةَ تُبدّله.
+String permissionDisplayName(String code, String stored) =>
+    code == PermissionCodes.dashboardAccess
+    ? tr('الوصول للشاشة الرئيسية')
+    : stored;
+
 /// الفئاتُ التي يعرضها محرّرُ الأدوار فعلاً. [permissionCategories] هي الخريطةُ
 /// الكاملة (مصدرُ «قابلية المنح» للاختبارات الحارسة). v201: حُذفت الحجوزات
 /// وأكوادُها (schema_201_spec_v2 §8) فلا إخفاءَ بعدُ.
@@ -78,11 +85,11 @@ Map<String, PermissionCategory> get permissionCategories => {
     },
   ),
   'dashboard':  PermissionCategory(
-    name: tr('لوحة التحكم'),
+    name: tr('الشاشة الرئيسية'),
     icon: PhosphorIconsBold.chartBar,
     color: AppColors.info,
     permissions: {
-      PermissionCodes.dashboardAccess: tr('الوصول للوحة التحكم'),
+      PermissionCodes.dashboardAccess: tr('الوصول للشاشة الرئيسية'),
       PermissionCodes.mobileAdminAccess: tr('الوصول لتطبيق الإدارة'),
       PermissionCodes.dashboardSalesToday: tr('عرض مبيعات اليوم'),
       PermissionCodes.dashboardSalesTotal: tr('عرض إجمالي المبيعات'),

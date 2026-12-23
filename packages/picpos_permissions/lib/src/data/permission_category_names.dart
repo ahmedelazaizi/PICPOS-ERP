@@ -1,7 +1,7 @@
 // SOURCE OF TRUTH: category key -> Arabic display name (ordered).
 const Map<String, String> kPermissionCategoryNames = {
   'pos': 'البيع السريع',
-  'dashboard': 'لوحة التحكم',
+  'dashboard': 'الشاشة الرئيسية',
   'inventory': 'المخزون',
   'products': 'المنتجات',
   'categories': 'التصنيفات',

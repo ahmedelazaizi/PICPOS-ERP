@@ -51,6 +51,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/permissions/permission_categories.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -256,7 +257,7 @@ class _PermissionsMatrixDialogState
       out.add(_PendingChange(
         to: e.value,
         roleName: role.name,
-        permName: perm.name,
+        permName: permissionDisplayName(perm.code, perm.name),
         risky: PermissionCodes.criticalFinancialOps.contains(perm.code),
       ));
     }
@@ -599,7 +600,7 @@ class _PermissionsMatrixDialogState
                 children: [
                   Expanded(
                     child: Text(
-                      p.name,
+                      permissionDisplayName(p.code, p.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

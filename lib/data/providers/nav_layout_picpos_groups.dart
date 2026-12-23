@@ -26,7 +26,7 @@ const _repsLabel = 'إدارة المندوبين';
 /// ⚠️ الترتيبُ المعروضُ لا يُقرأ من هنا بل من أوّل ظهورٍ لكلّ مفتاحٍ في
 /// `kAllNavItemDefs` — فهذه تسميةٌ وأيقونةٌ فحسب.
 const kNavGroupDefsPicPos = <NavGroupDef>[
-  NavGroupDef('home', 'Dashboard', PhosphorIconsBold.house),
+  NavGroupDef('home', 'الشاشة الرئيسية', PhosphorIconsBold.house),
   NavGroupDef('sales', 'المبيعات', PhosphorIconsBold.shoppingCart),
   // S3.1 — بعد «المبيعات» مباشرةً (أوّلُ بنودها الفهرس 78 وهو آخرُ المبيعات).
   NavGroupDef(kPicPosRepsGroup, _repsLabel, PhosphorIconsBold.truck),

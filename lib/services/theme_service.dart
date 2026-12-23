@@ -12,20 +12,20 @@ class ThemeService {
   }
 
   /// Load theme mode from SharedPreferences
-  /// Defaults to [ThemeMode.system] if no value is found or on error
+  /// Defaults to [ThemeMode.light] if no value is found or on error
   Future<ThemeMode> getThemeMode() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final themeString = prefs.getString(_themeModeKey);
 
-      if (themeString == null) return ThemeMode.system;
+      if (themeString == null) return ThemeMode.light;
 
       return ThemeMode.values.firstWhere(
         (e) => e.name == themeString,
-        orElse: () => ThemeMode.system,
+        orElse: () => ThemeMode.light,
       );
     } catch (e) {
-      return ThemeMode.system;
+      return ThemeMode.light;
     }
   }
 }

@@ -68,7 +68,6 @@ extension _SettingsPicposCoreSections on _SettingsPicposScreenState {
                       const _IndustryModeToggle(),
                       const _CurrencySelector(),
                        const UserLanguageSelector(),
-                      const _DefaultHomeScreenSelector(),
                     ],
                   ),
                 ),
