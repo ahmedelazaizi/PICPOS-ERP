@@ -1,7 +1,7 @@
 // نصوصُ طلب العرض من شاشة البيع: واحدةٌ للزرّ وللباركود.
 import '../../../core/constants/app_constants.dart';
 import '../../../core/i18n/tr.dart';
-import '../../../data/database/database.dart' show Offer;
+import '../../../domain/repositories/offers_repository.dart' show Offer;
 import 'cart_controller.dart';
 
 /// سببُ رفض [offer]، أو `null` إن أُضيف.

@@ -12,7 +12,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/pos_customer_receipt_rules.dart';
 import '../../pos/providers/cart_controller.dart';
-import '../../treasury_picpos/widgets/receipt_dialog_pos_mode.dart';
+import '../../../services/pos_receipt_mode.dart';
 import '../../treasury_picpos/widgets/receipt_voucher_dialog_picpos.dart';
 import '../../widgets/permission_guard.dart';
 import 'picpos_pos_text.dart';

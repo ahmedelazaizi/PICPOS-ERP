@@ -36,7 +36,7 @@ import '../../widgets/permission_guard.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
 import 'receipt_dialog_allocations.dart';
-import 'receipt_dialog_pos_mode.dart';
+import '../../../services/pos_receipt_mode.dart';
 import 'receipt_dialog_print.dart';
 import '../../../services/voucher_allocation_save.dart';
 

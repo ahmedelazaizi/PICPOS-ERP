@@ -1,6 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../data/database/database.dart' show Offer;
+import '../../../domain/repositories/offers_repository.dart' show Offer;
 import '../../../domain/entities/cart_item_entity.dart';
 import '../widgets/modifier_selection_dialog.dart';
 

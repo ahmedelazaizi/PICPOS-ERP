@@ -1,8 +1,8 @@
 // تخصيص حوار سند القبض حين يُفتح من البيع السريع (`pos_customer_receipt`).
-import '../../../data/database/database.dart';
-import '../../../domain/repositories/treasury_repository.dart';
-import '../../../services/client_write_interceptor.dart';
-import '../../../services/pos_customer_receipt_rules.dart';
+import '../data/database/database.dart';
+import '../domain/repositories/treasury_repository.dart';
+import 'client_write_interceptor.dart';
+import 'pos_customer_receipt_rules.dart';
 
 class ReceiptPosMode {
   const ReceiptPosMode({

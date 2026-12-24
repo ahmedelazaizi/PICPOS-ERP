@@ -1103,10 +1103,23 @@ void main() {
         productName: 'Tea',
         productCode: 'T1',
         unitPrice: 10.0,
-        customPrice: 8.0,
       );
       expect(result.length, 1);
       expect(result[0].quantity, 2.0);
+    });
+
+    test('keeps a different explicit price on its own line', () {
+      final result = useCase.execute(
+        currentCart: [existingItem],
+        productId: 1,
+        productName: 'Tea',
+        productCode: 'T1',
+        unitPrice: 10.0,
+        customPrice: 8.0,
+      );
+      expect(result.length, 2);
+      expect(result[0].quantity, 1.0);
+      expect(result[1].effectivePrice, 8.0);
     });
   });
 

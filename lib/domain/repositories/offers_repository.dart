@@ -1,5 +1,7 @@
 import '../../data/database/database.dart';
 
+export '../../data/database/database.dart' show Offer;
+
 abstract class IOffersRepository {
   Stream<List<Offer>> watchOffers();
   Stream<List<Offer>> watchActiveOffers();

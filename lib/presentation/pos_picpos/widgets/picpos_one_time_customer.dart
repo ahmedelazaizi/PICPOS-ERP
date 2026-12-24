@@ -44,6 +44,10 @@ Future<void> editPicPosOneTimeCustomer(
       );
 }
 
+/// الأزرقُ الأساسيُّ لا يتباين على الأرضيّة الداكنة (2.5:1) فيُستعمل الأفتح.
+Color _accent(BuildContext context) =>
+    context.picposIsDark ? AppColors.primaryLight : AppColors.primary;
+
 /// خانة «اسم العميل» الظاهرة في ترويسة السلّة.
 class PicPosOneTimeCustomerField extends ConsumerWidget {
   const PicPosOneTimeCustomerField({super.key, this.onEdited});
@@ -67,7 +71,7 @@ class PicPosOneTimeCustomerField extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.primary),
+          border: Border.all(color: _accent(context)),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Column(
@@ -77,8 +81,8 @@ class PicPosOneTimeCustomerField extends ConsumerWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(PhosphorIconsBold.pencilSimple,
-                    size: IconScale.micro, color: AppColors.primary),
+                Icon(PhosphorIconsBold.pencilSimple,
+                    size: IconScale.micro, color: _accent(context)),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(tr('اسم العميل'),
@@ -93,7 +97,7 @@ class PicPosOneTimeCustomerField extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: PicPosText.v(context, FontScale.caption,
-                  color: hasName ? AppColors.primary : context.picposMuted),
+                  color: hasName ? _accent(context) : context.picposMuted),
             ),
           ],
         ),
@@ -121,7 +125,7 @@ class PicPosOneTimeCustomerButton extends ConsumerWidget {
       icon: Icon(
         hasName ? PhosphorIconsBold.userCheck : PhosphorIconsBold.pencilSimple,
         size: 15,
-        color: hasName ? AppColors.primary : context.picposMuted,
+        color: hasName ? _accent(context) : context.picposMuted,
       ),
       onPressed: () => editPicPosOneTimeCustomer(context, ref),
     );
