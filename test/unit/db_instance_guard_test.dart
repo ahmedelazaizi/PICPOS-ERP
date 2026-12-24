@@ -13,7 +13,7 @@ void main() {
       dbPath = '${dir.path}${Platform.pathSeparator}app.db';
     });
     tearDown(() async {
-      await releaseDbInstanceForTests();
+      await releaseDbInstance();
       if (dir.existsSync()) dir.deleteSync(recursive: true);
     });
 

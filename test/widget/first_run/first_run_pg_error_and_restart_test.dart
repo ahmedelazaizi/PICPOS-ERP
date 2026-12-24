@@ -163,24 +163,27 @@ void main() {
   });
 
   group('ترتيبُ إعادة التشغيل', () {
-    test('إغلاقُ القاعدة ثمّ النسخةُ الجديدةُ ثمّ الإنهاء', () async {
+    test('إغلاقُ القاعدة ثمّ تحريرُ القفل ثمّ النسخةُ الجديدةُ ثمّ الإنهاء',
+        () async {
       final order = <String>[];
       await relaunchAfterCleanClose(
         closeDatabase: () async {
           order.add('close');
           return true;
         },
+        releaseInstanceLock: () async => order.add('release'),
         spawn: () async => order.add('spawn'),
         quit: () async => order.add('quit'),
       );
-      expect(order, ['close', 'spawn', 'quit']);
+      expect(order, ['close', 'release', 'spawn', 'quit']);
     });
 
-    test('إغلاقٌ غيرُ نظيف ⇒ لا نسخةَ ثانيةً ولا إنهاء', () async {
+    test('إغلاقٌ غيرُ نظيف ⇒ القفلُ باقٍ ولا نسخةَ ثانيةً ولا إنهاء', () async {
       final order = <String>[];
       await expectLater(
         relaunchAfterCleanClose(
           closeDatabase: () async => false,
+          releaseInstanceLock: () async => order.add('release'),
           spawn: () async => order.add('spawn'),
           quit: () async => order.add('quit'),
         ),
@@ -194,6 +197,7 @@ void main() {
       await expectLater(
         relaunchAfterCleanClose(
           closeDatabase: () async => true,
+          releaseInstanceLock: () async {},
           spawn: () async => throw StateError('no exe'),
           quit: () async => quit = true,
         ),
