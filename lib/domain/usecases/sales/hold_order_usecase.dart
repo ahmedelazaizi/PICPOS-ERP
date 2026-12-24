@@ -154,6 +154,10 @@ class HoldOrderUseCase {
                 selectedUnitId: meta['unitId'] as int?,
                 selectedUnitName: meta['unitName'] as String?,
                 quantityInBase: (meta['quantityInBase'] as double?) ?? 1.0,
+                offerId: meta['offerId'] as int?,
+                offerBasePrice: meta['offerBase'] as double?,
+                offerGift: meta['offerGift'] == true,
+                offerRequested: (meta['offerRequested'] as int?) ?? 0,
               ),
             );
           }
@@ -247,6 +251,7 @@ String? _serializeCartItemMeta(CartItemEntity item) {
   final hasMoneyMeta = item.discountPercent != 0 ||
       item.taxRate != 0 ||
       item.selectedUnitId != null ||
+      item.offerId != null ||
       item.quantityInBase != 1;
   if (item.modifiers.isEmpty &&
       (item.itemNote == null || item.itemNote!.isEmpty) &&
@@ -261,6 +266,10 @@ String? _serializeCartItemMeta(CartItemEntity item) {
   if (item.taxRate != 0) data['taxRate'] = item.taxRate;
   if (item.selectedUnitId != null) data['unitId'] = item.selectedUnitId;
   if (item.selectedUnitName != null) data['unitName'] = item.selectedUnitName;
+  if (item.offerId != null) data['offerId'] = item.offerId;
+  if (item.offerBasePrice != null) data['offerBase'] = item.offerBasePrice;
+  if (item.offerGift) data['offerGift'] = true;
+  if (item.offerRequested > 0) data['offerRequested'] = item.offerRequested;
   if (item.quantityInBase != 1) data['quantityInBase'] = item.quantityInBase;
   if (item.itemNote != null && item.itemNote!.isNotEmpty) {
     data['itemNote'] = item.itemNote;
@@ -310,6 +319,10 @@ Map<String, dynamic> _deserializeCartItemMeta(String? note) {
     result['unitId'] = data['unitId'] as int?;
     result['unitName'] = data['unitName'] as String?;
     result['quantityInBase'] = (data['quantityInBase'] as num?)?.toDouble();
+    result['offerId'] = data['offerId'] as int?;
+    result['offerBase'] = (data['offerBase'] as num?)?.toDouble();
+    result['offerGift'] = data['offerGift'];
+    result['offerRequested'] = data['offerRequested'] as int?;
     if (data['modifiers'] != null) {
       result['modifiers'] = (data['modifiers'] as List).map<SelectedModifier>((m) {
         final map = m as Map<String, dynamic>;

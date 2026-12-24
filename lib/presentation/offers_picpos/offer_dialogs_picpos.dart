@@ -694,32 +694,28 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                         // فدوسة تانية كانت بتحفظ العرض مرتين.
                         setDialogState(() => isLoading = true);
 
-                        // دفاع في العمق: عرض حزمة سعره ≥ مجموع أسعار بيع أصنافه
-                        // بيرفع الأسعار بدل ما يخفّضها. الحارس الحقيقي عند
-                        // التطبيق (`CartPricingService`) لأن `salePrice` ممكن
-                        // ينزل على جهاز تاني بعد الحفظ — ده هنا عشان نمسك
-                        // غلطة الكتابة وقت ما الموظف لسه شايف الشاشة.
-                        if (selectedOfferType == 'bundle') {
-                          final productRepo = ref.read(productRepositoryProvider);
-                          double normalTotal = 0;
-                          for (final item in selectedItems) {
-                            final p = await productRepo
-                                .getProductById(item['productId'] as int);
-                            if (p == null) continue;
-                            normalTotal +=
-                                p.salePrice * (item['quantity'] as double);
-                          }
-                          if (!ctx.mounted) return;
-                          if (normalTotal > 0 && price >= normalTotal) {
-                            // فك القفل: العرض ما اتحفظش والموظف محتاج يعدّل السعر.
-                            setDialogState(() => isLoading = false);
-                            AppToast.show(
-                              ctx,
-                              tr('سعر العرض ({price}) أعلى من أو يساوي مجموع أسعار بيع الأصناف ({normalTotal}) — العرض بهذا السعر سيرفع الأسعار بدل خفضها.', {'price': price, 'normalTotal': normalTotal}),
-                              type: ToastType.warning,
-                            );
-                            return;
-                          }
+                        final inputError = await _offerDraftError(
+                          ref.read(productRepositoryProvider),
+                          selectedItems,
+                          type: selectedOfferType,
+                          price: price,
+                          discount: discountController,
+                          buyQty: buyQtyController,
+                          getQty: getQtyController,
+                          minQty: minQtyController,
+                          maxUses: maxUsesController,
+                          timeStart: timeStartController,
+                          timeEnd: timeEndController,
+                          startDate: startDate,
+                          endDate: endDate,
+                        );
+                        if (!ctx.mounted) return;
+                        if (inputError != null) {
+                          // فك القفل: العرض ما اتحفظش والموظف محتاج يعدّل.
+                          setDialogState(() => isLoading = false);
+                          AppToast.show(ctx, inputError,
+                              type: ToastType.warning);
+                          return;
                         }
 
                         try {
@@ -753,14 +749,10 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                   int.tryParse(maxUsesController.text),
                                 ),
                                 timeStart: Value(
-                                  timeStartController.text.isEmpty
-                                      ? null
-                                      : timeStartController.text,
+                                  normalizeOfferTime(timeStartController.text),
                                 ),
                                 timeEnd: Value(
-                                  timeEndController.text.isEmpty
-                                      ? null
-                                      : timeEndController.text,
+                                  normalizeOfferTime(timeEndController.text),
                                 ),
                                 isGlobal: Value(selectedBranchIds.isEmpty),
                                 branchIds: Value(
@@ -821,14 +813,10 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
                                   int.tryParse(maxUsesController.text),
                                 ),
                                 timeStart: Value(
-                                  timeStartController.text.isEmpty
-                                      ? null
-                                      : timeStartController.text,
+                                  normalizeOfferTime(timeStartController.text),
                                 ),
                                 timeEnd: Value(
-                                  timeEndController.text.isEmpty
-                                      ? null
-                                      : timeEndController.text,
+                                  normalizeOfferTime(timeEndController.text),
                                 ),
                                 isGlobal: selectedBranchIds.isEmpty,
                                 branchIds: Value(

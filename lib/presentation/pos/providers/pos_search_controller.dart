@@ -18,6 +18,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/scale_barcode_handler.dart';
 import 'cart_controller.dart';
+import 'cart_offer_messages.dart';
 
 // Spec 116 — diagnostic breadcrumbs قبل كل عملية حساسة في barcode chain.
 // لو حدث crash native، آخر سطر [BARCODE-STEP] في diagnostic.log يُحدّد
@@ -496,19 +497,7 @@ class PosSearchController extends Notifier<PosSearchState> {
           } else {
             _playErrorBeep();
             state = state.copyWith(
-              error: switch (outcome) {
-                ApplyOfferOutcome.alreadyInCart => tr(
-                  'العرض "{p0}" مضاف بالفعل إلى السلة.',
-                  {'p0': offer.name},
-                ),
-                ApplyOfferOutcome.notADiscount => tr(
-                  'العرض "{p0}" سعره أعلى من مجموع أسعار بيع أصنافه — اترفض عشان ما يرفعش الأسعار. راجع سعر العرض.',
-                  {'p0': offer.name},
-                ),
-                _ => tr('تعذّر تطبيق العرض "{p0}" — تأكد من أصناف العرض.', {
-                  'p0': offer.name,
-                }),
-              },
+              error: offerRefusalMessage(offer, outcome),
               errorKind: BarcodeSearchErrorKind.general,
               searchResults: [],
             );

@@ -729,6 +729,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         entityId: invoice.id,
         description: 'مرتجع فاتورة ${invoice.invoiceNumber}',
         amount: totalReturn,
+        newValue: returnVoucherNumber,
       );
     }));
 

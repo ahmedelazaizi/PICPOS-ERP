@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_logger.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/utils/number_utils.dart';
 import '../../../data/providers/providers.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/models/offer_bundle_pricing.dart';
 import '../../data/mappers/product_mapper.dart';
 
 /// Request payload for offering matching
@@ -191,43 +189,13 @@ class CartPricingService {
     required List<double> unitPrices,
     required List<double> maxUnitPrices,
     required double target,
-  }) {
-    final step = 1 / math.pow(10, AppConstants.decimalPlaces);
-
-    double residual = target;
-    for (var i = 0; i < quantities.length; i++) {
-      residual -= unitPrices[i] * quantities[i];
-    }
-
-    // الأصغر كمية الأول: خطوتها على المجموع (`q × 0.001`) هي الأنعم، فبتقدر
-    // تمتصّ باقي ما كانتش الكميات الأكبر هتوصله.
-    final order = List<int>.generate(quantities.length, (i) => i)
-      ..sort((a, b) => quantities[a].compareTo(quantities[b]));
-
-    for (final i in order) {
-      if (residual.abs() < step / 2) break;
-      final qty = quantities[i];
-      if (qty <= 0) continue;
-
-      final steps = (residual / (qty * step)).round();
-      if (steps == 0) continue;
-
-      // العرض المفروض يخفّض: التصحيح ممنوع يطلّع السعر فوق سعر البيع ولا
-      // ينزّله تحت الصفر.
-      final adjusted = NumberUtils.clamp(
-        NumberUtils.roundCurrency(unitPrices[i] + steps * step),
-        0,
-        maxUnitPrices[i],
+  }) =>
+      settleOfferRemainder(
+        quantities: quantities,
+        unitPrices: unitPrices,
+        maxUnitPrices: maxUnitPrices,
+        target: target,
       );
-      final delta = adjusted - unitPrices[i];
-      if (delta == 0) continue;
-
-      final next = residual - delta * qty;
-      if (next.abs() >= residual.abs()) continue; // ما تبوّظش اللي كان أحسن
-      unitPrices[i] = adjusted;
-      residual = next;
-    }
-  }
 
   void _reject(
     void Function(OfferRejection)? onRejected,

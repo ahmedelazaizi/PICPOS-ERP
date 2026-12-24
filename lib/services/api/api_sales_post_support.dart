@@ -26,6 +26,19 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
         await db.exceedsOpenRemaining(invoiceId, amount, supplier: false);
   }
 
+  /// خاتمةُ حفظ البيعة داخل معاملتها: عدّادُ استخدام العروض ثمّ التوقيع.
+  /// الخادمُ يعدّ الأطقمَ بنفسه من سطور الفاتورة.
+  Future<void> _sealSale(int id, Map<String, dynamic> data,
+      List<SalesInvoiceItemsCompanion> items) async {
+    if (data['saleType'] != 'return') {
+      final sold = await (db.select(db.salesInvoices)
+            ..where((s) => s.id.equals(id)))
+          .getSingle();
+      await recordServerOfferUses(db, data, items, at: sold.invoiceDate);
+    }
+    await db.resignSalesInvoice(id);
+  }
+
   /// H7: طلبان متزامنان بالـ`globalId` نفسه يمرّان معاً من فحص التكرار (قبل المعاملة)؛ الخاسر
   /// يصطدم بالفهرس الفريد (SQLite 2067 / PG 23505) رغم أن الفاتورة محفوظة. نُرجع نجاحاً
   /// `duplicate: true` كالإعادة المتأخرة بدل 500 كاذب. `null` = ليس هذه الحالة.

@@ -118,6 +118,9 @@ class PermissionEnforcementRegistry {
     PermissionCodes.posKeyboard,
     PermissionCodes.posLowStockAlert,
     PermissionCodes.posNotifications,
+    // OFFERS-3: زرُّ «العروض» قائمٌ في PicPos وغيرُ محروسٍ بهذا الكود: لا يحمله
+    // افتراضياً إلا مدير النظام، والكاشيرُ الأساسيّ يبيع العروض. حراستُه تنتظر
+    // قرارَ منح الكود للأدوار.
     PermissionCodes.posOffers,
     PermissionCodes.posTableBill,
     PermissionCodes.posTableSelect,

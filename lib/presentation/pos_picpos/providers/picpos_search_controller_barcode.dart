@@ -265,19 +265,7 @@ extension PicposSearchBarcode on PicposSearchController {
           } else {
             _playErrorBeep();
             state = state.copyWith(
-              error: switch (outcome) {
-                ApplyOfferOutcome.alreadyInCart => tr(
-                  'العرض "{p0}" مضاف بالفعل إلى السلة.',
-                  {'p0': offer.name},
-                ),
-                ApplyOfferOutcome.notADiscount => tr(
-                  'العرض "{p0}" سعره أعلى من مجموع أسعار بيع أصنافه — اترفض عشان ما يرفعش الأسعار. راجع سعر العرض.',
-                  {'p0': offer.name},
-                ),
-                _ => tr('تعذّر تطبيق العرض "{p0}" — تأكد من أصناف العرض.', {
-                  'p0': offer.name,
-                }),
-              },
+              error: offerRefusalMessage(offer, outcome),
               errorKind: PicposBarcodeSearchErrorKind.general,
               searchResults: [],
             );

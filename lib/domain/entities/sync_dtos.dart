@@ -13,6 +13,8 @@ class SyncSaleItem {
   // to the server, createSalesInvoice defaults it to 1.0 and under-decrements
   // physical stock on every non-base-unit (carton/box) sale.
   final double quantityInBase;
+  // The offer that priced the line: tells the server which offer to recompute.
+  final int? offerId;
 
   SyncSaleItem({
     required this.productId,
@@ -25,6 +27,7 @@ class SyncSaleItem {
     this.note,
     required this.costPrice,
     this.quantityInBase = 1.0,
+    this.offerId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -38,6 +41,7 @@ class SyncSaleItem {
     'note': note,
     'costPrice': costPrice,
     'quantityInBase': quantityInBase,
+    'offerId': ?offerId,
   };
 }
 

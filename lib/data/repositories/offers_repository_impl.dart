@@ -34,7 +34,13 @@ class OffersRepositoryImpl implements IOffersRepository {
   @override
   Future<bool> updateOffer(Offer offer) async {
     await _db.requireAmbientPermission(PermissionCodes.offersEdit, 'تعديل عرض');
-    final result = await _db.transaction(() async => _db.update(_db.offers).replace(offer));
+    final result = await _db.transaction(() async {
+      // العدّادُ يتغيّر بالبيع بينما النموذجُ مفتوح؛ لا يُكتَب فوقه بنسخةٍ قديمة.
+      final current = await _db.getOfferById(offer.id);
+      return _db.update(_db.offers).replace(current == null
+          ? offer
+          : offer.copyWith(currentUses: current.currentUses));
+    });
     _db.markTablesUpdated({_db.offers});
     return result;
   }

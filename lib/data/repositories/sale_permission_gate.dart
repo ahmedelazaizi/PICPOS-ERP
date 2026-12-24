@@ -9,8 +9,9 @@
 //
 //  * خصمُ سطرٍ أو فاتورة (نسبةً أو مبلغاً) ⇒ `pos_discount`.
 //  * سعرُ سطرٍ يخالف سعرَ الكتالوج (أيَّ مستوى سعرٍ للصنف أو سعرَ وحدةٍ له)
-//    ⇒ `pos_price_edit`. وليس تعديلاً يدوياً: سعرُ العرض **التلقائي**
-//    (سطرٌ ملاحظتُه «عرض:»)، وإضافاتُ المعدِّلات، وأسعارُ عرض السعر المحوَّل.
+//    ⇒ `pos_price_edit`. وليس تعديلاً يدوياً: سعرُ عرضٍ ساري (يُعاد حسابُه من
+//    القاعدة في `offer_price_verifier.dart`؛ الملاحظةُ لا تُصدَّق)، وإضافاتُ
+//    المعدِّلات، وأسعارُ عرض السعر المحوَّل.
 //  * مرتجعٌ بلا فاتورة (saleType=return) ⇒ `pos_return` أو `pos_exchange`
 //    (شقُّ مردودِ الاستبدال بلا فاتورة يمرّ من هنا بصلاحية الاستبدال).
 //
@@ -23,12 +24,12 @@
 // مدير النظام يتجاوز كما في كلّ فحصٍ شقيق (`userHasPermission`).
 import 'package:drift/drift.dart';
 
-import '../../core/i18n/tr.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../../services/manager_approval_ledger.dart';
 import '../database/database.dart';
+import 'offer_price_verifier.dart';
 
 /// رمزُ الخطأ الموحَّد لرفض الصلاحية في طبقة الخدمة.
 const String kPermissionDeniedCode = 'permission_denied';
@@ -45,18 +46,6 @@ String? permissionDeniedCodeOf(String? error) {
 }
 
 const double _priceTolerance = 0.011;
-
-// tr() يُقرأ هنا لا داخل startsWith (i18n_runtime_safety_test)؛ البادئةُ تتبع لغةَ الواجهة التي كتبت الملاحظة.
-String _localizedOfferPrefix() {
-  final prefix = tr('عرض:');
-  return prefix;
-}
-
-/// هل [note] ملاحظةُ سطرِ عرضٍ **تلقائيّ**؟ (انظر `isOfferLineNote` في الواجهة؛
-/// المنسوخُ هنا كي لا تستورد طبقةُ البيانات من الواجهة.)
-bool _isAutoOfferNote(String? note) =>
-    note != null &&
-    (note.startsWith('عرض:') || note.startsWith(_localizedOfferPrefix()));
 
 class SalePermissionGate {
   SalePermissionGate(this._db);
@@ -184,8 +173,10 @@ class SalePermissionGate {
     List<QuotationItem> quotationItems = const [];
     final qid = r.quotationId;
     if (qid != null) quotationItems = await _db.getQuotationItems(qid);
-    for (final item in r.items) {
-      if (_isAutoOfferNote(item.note)) continue; // سعرُ عرضٍ تلقائيّ.
+    final offers = await verifyOfferLines(
+        _db, [for (final i in r.items) OfferSaleLine.ofCart(i)]);
+    for (final (index, item) in r.items.indexed) {
+      if (offers.verified.contains(index)) continue; // سعرُ عرضٍ ساري.
       if (await _isCustom(item, quotationItems)) return true;
     }
     return false;
@@ -203,19 +194,23 @@ class SalePermissionGate {
       0,
       (s, m) => s + m.extraPrice,
     );
+    // مستوىً غيرُ مضبوطٍ (0) ليس سعرَ كتالوج: بدونه يمرّ كلُّ صنفٍ بسعر صفر.
     final base = <double>[
       product.salePrice,
-      product.wholesalePrice,
-      product.priceTalabat,
-      product.priceCareem,
-      product.priceAshyae,
+      for (final level in [
+        product.wholesalePrice,
+        product.priceTalabat,
+        product.priceCareem,
+        product.priceAshyae,
+      ])
+        if (level > 0) level,
     ];
     final candidates = <double>[
       for (final b in base) b * factor,
       for (final b in base) b,
     ];
     for (final u in await _unitPrices(item.productId)) {
-      candidates.add(u);
+      if (u > 0) candidates.add(u);
     }
     for (final qi in quotationItems) {
       if (qi.productId == item.productId) candidates.add(qi.unitPrice);

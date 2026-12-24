@@ -37,6 +37,20 @@ class CartItemEntity {
   /// whatever [taxRate] or the company default say (`effectiveItemTaxRate`).
   final bool taxExempt;
 
+  /// The offer that priced this line (`null` = no offer).
+  final int? offerId;
+
+  /// Price per unit before an AUTOMATIC offer changed it; re-evaluating the
+  /// cart restores this, not the catalog price.
+  final double? offerBasePrice;
+
+  /// A free line the cart added itself; re-evaluation removes it.
+  final bool offerGift;
+
+  /// How many sets of [offerId] the cashier asked for by name (0 = the cart
+  /// found the offer itself). Asked-for sets are priced before the others.
+  final int offerRequested;
+
   const CartItemEntity({
     required this.productId,
     this.categoryId,
@@ -58,6 +72,10 @@ class CartItemEntity {
     this.selectedUnitName,
     this.quantityInBase = 1.0,
     this.taxExempt = false,
+    this.offerId,
+    this.offerBasePrice,
+    this.offerGift = false,
+    this.offerRequested = 0,
   });
 
   /// Effective price per unit
@@ -109,12 +127,18 @@ class CartItemEntity {
     String? selectedUnitName,
     double? quantityInBase,
     bool? taxExempt,
+    int? offerId,
+    double? offerBasePrice,
+    bool? offerGift,
+    int? offerRequested,
     // `x ?? this.x` معناها إن `null` = «ما تغيّرش»، فمفيش طريقة تمسح ملاحظة
     // اتكتبت غلط: الكاشير يمسحها ويحفظ وهي تفضل مكتوبة وتتطبع على تذكرة
     // المطبخ. العلمين دول المخرج الوحيد. القيمة الافتراضية `false` =
     // سلوك النهاردة بالحرف لكل المواضع التانية في المنتجين.
     bool clearNote = false,
     bool clearItemNote = false,
+    // Detaches the line from its offer (the price is left to the caller).
+    bool clearOffer = false,
   }) {
     return CartItemEntity(
       productId: productId ?? this.productId,
@@ -137,6 +161,11 @@ class CartItemEntity {
       selectedUnitName: selectedUnitName ?? this.selectedUnitName,
       quantityInBase: quantityInBase ?? this.quantityInBase,
       taxExempt: taxExempt ?? this.taxExempt,
+      offerId: clearOffer ? null : (offerId ?? this.offerId),
+      offerBasePrice:
+          clearOffer ? null : (offerBasePrice ?? this.offerBasePrice),
+      offerGift: !clearOffer && (offerGift ?? this.offerGift),
+      offerRequested: clearOffer ? 0 : (offerRequested ?? this.offerRequested),
     );
   }
 
