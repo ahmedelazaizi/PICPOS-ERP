@@ -77,9 +77,21 @@ Future<bool> claimDbInstance(
   return false;
 }
 
-/// للاختبارات: يحرّر ما أخذته [claimDbInstance].
-Future<void> releaseDbInstanceForTests() async {
+/// يحرّر القفل الذي أخذته [claimDbInstance] والعمليةُ ما زالت حية، ولا يرمي.
+/// لإعادة التشغيل: بعد إغلاق القاعدة وقبل تشغيل النسخة الجديدة، كي لا تنتظر
+/// الجديدةُ خروجَ القديمة. `unlock` صريحٌ قبل `close`: ويندوز قد يؤخّر تحرير
+/// قفلٍ أُغلق مقبضُه بلا فكّ.
+Future<void> releaseDbInstance() async {
   final h = _held;
   _held = null;
-  await h?.close();
+  if (h == null) return;
+  try {
+    try {
+      await h.unlock();
+    } finally {
+      await h.close();
+    }
+  } on FileSystemException catch (e) {
+    debugPrint('[SingleInstance] release failed: $e');
+  }
 }

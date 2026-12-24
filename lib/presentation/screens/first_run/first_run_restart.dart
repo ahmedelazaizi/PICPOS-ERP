@@ -1,7 +1,7 @@
-// «إعادة التشغيل الآن» في صفحة النجاح: إغلاقٌ نظيفٌ للقاعدة، ثمّ نسخةٌ جديدةٌ
-// منفصلةٌ من البرنامج، ثمّ إنهاءُ هذه. والترتيبُ مقصود: لا تُقلع النسخةُ الجديدةُ
-// والقاعدةُ ما زالت مفتوحة. وقفلُ النسخة الواحدة (`claimDbInstance`) يتحرّر بانتهاء
-// هذه العملية، والنسخةُ الجديدةُ تعيد محاولةَ أخذه قرابةَ ثانيتين.
+// «إعادة التشغيل الآن»: إغلاقٌ نظيفٌ للقاعدة، ثمّ تحريرُ قفل النسخة الواحدة، ثمّ
+// نسخةٌ جديدةٌ منفصلةٌ من البرنامج، ثمّ إنهاءُ هذه. والترتيبُ مقصود: لا تُقلع
+// النسخةُ الجديدةُ والقاعدةُ ما زالت مفتوحة، ولا تنتظر خروجَ هذه العملية لتأخذ
+// القفل (محاولاتُها قرابةَ ثانيتين، وخروجُ القديمة على جهازٍ محمّلٍ أبطأ).
 library;
 
 import 'dart:io';
@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../../core/config/db_instance_guard.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/app_shutdown.dart';
 import '../../../services/network_service.dart';
@@ -24,14 +25,20 @@ class FirstRunRelaunchFailed implements Exception {
 }
 
 /// الترتيبُ وحدَه: قاعدةٌ لم تُغلق نظيفةً ⇒ لا نسخةَ ثانيةً ولا إنهاء.
+///
+/// إن فشل [spawn] بقيت هذه العمليةُ حيّةً **بلا قفل** عمداً: قاعدتُها أُغلقت ولا
+/// تُفتح ثانيةً (drift يرفض إعادة الفتح)، فلا كاتبَ يُحمى منه؛ وإعادةُ أخذه تحجب
+/// النسخةَ التي يفتحها المستخدمُ يدوياً بالشاشة نفسها.
 Future<void> relaunchAfterCleanClose({
   required Future<bool> Function() closeDatabase,
+  required Future<void> Function() releaseInstanceLock,
   required Future<void> Function() spawn,
   required Future<void> Function() quit,
 }) async {
   if (!await closeDatabase()) {
     throw StateError('First-run database shutdown failed');
   }
+  await releaseInstanceLock();
   try {
     await spawn();
   } catch (e) {
@@ -62,6 +69,7 @@ final firstRunRestartProvider = Provider<Future<void> Function()>((ref) {
   return () => relaunchAfterCleanClose(
         closeDatabase: () => closeDatabaseForExit(db,
             stopIncoming: NetworkService.instance.dispose),
+        releaseInstanceLock: releaseDbInstance,
         spawn: ref.read(firstRunSpawnProvider),
         quit: ref.read(firstRunQuitProvider),
       );
