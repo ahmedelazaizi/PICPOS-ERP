@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../pos_picpos/widgets/picpos_pos_text.dart';
@@ -357,7 +358,7 @@ class _PosPreviousInvoicesDialogState
         ],
       ),
       subtitle: Text(
-        '${userMap[invoice.userId] ?? ''} | ${invoice.createdAt.hour}:${invoice.createdAt.minute.toString().padLeft(2, '0')} - ${invoice.paymentMethod}',
+        '${userMap[invoice.userId] ?? ''} | ${formatClock(invoice.createdAt)} - ${invoice.paymentMethod}',
         style: const TextStyle(fontSize: FontScale.caption),
       ),
       trailing: Row(

@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
@@ -97,8 +98,7 @@ class _PicposCashierClosingDialogState
   /// closes (recording any variance).
   Widget _buildShiftPicker(PosClosingState closingState) {
     String fmt(DateTime d) {
-      final m = d.minute.toString().padLeft(2, '0');
-      return '${d.day}/${d.month} ${d.hour}:$m';
+      return '${d.day}/${d.month} ${formatClock(d)}';
     }
 
     return Padding(
@@ -431,7 +431,7 @@ class _PicposCashierClosingDialogState
     final expensesStart = a.shiftStartTime;
     final shiftTimeText = expensesStart == null
         ? tr('بدون وقت بدء مسجل')
-        : tr('بدأت الساعة {p0} — الآن {p1}', {'p0': _hhmm(expensesStart), 'p1': _hhmm(DateTime.now())});
+        : tr('بدأت الساعة {p0} — الآن {p1}', {'p0': formatClock(expensesStart), 'p1': formatClock(DateTime.now())});
 
     return Card(
       // PicPos chrome: بطاقة مسطحة بحدود بدل ظل Material الافتراضي —
@@ -744,12 +744,6 @@ class _PicposCashierClosingDialogState
         ),
       ),
     );
-  }
-
-  String _hhmm(DateTime dt) {
-    final h = dt.hour.toString().padLeft(2, '0');
-    final m = dt.minute.toString().padLeft(2, '0');
-    return '$h:$m';
   }
 
   Widget _statChip(String label, String value, IconData icon) {

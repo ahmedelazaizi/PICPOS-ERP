@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' as printing_pkg;
@@ -314,7 +315,7 @@ class ThermalReceiptGenerator {
                   style: pw.TextStyle(font: _arabicFont, fontSize: 10),
                 ),
                 pw.Text(
-                  'الوقت: ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+                  'الوقت: ${formatClock(date, arabic: true)}',
                   style: pw.TextStyle(font: _arabicFont, fontSize: 10),
                 ),
               ],
@@ -652,7 +653,7 @@ class ThermalReceiptGenerator {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(
-                'الوقت: ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+                'الوقت: ${formatClock(date, arabic: true)}',
                 style: pw.TextStyle(font: _arabicFont, fontSize: 8),
               ),
             ],
@@ -1228,7 +1229,7 @@ class ThermalReceiptGenerator {
               pw.Divider(thickness: 0.5),
               pw.Text('تقرير إغلاق الوردية', style: bold),
               pw.Text(
-                '${now.day}/${now.month}/${now.year} ${now.hour}:${now.minute}',
+                '${now.day}/${now.month}/${now.year} ${formatClock(now, arabic: true)}',
                 style: small,
               ),
               if (employeeName != null)

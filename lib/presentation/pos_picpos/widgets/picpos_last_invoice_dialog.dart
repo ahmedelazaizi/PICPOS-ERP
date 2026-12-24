@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import '../../../core/design_system/type_scale.dart';
@@ -66,9 +67,7 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
         if (invoice == null) return _empty(context);
 
         final t = invoice.createdAt;
-        final time =
-            '${t.hour.toString().padLeft(2, '0')}:'
-            '${t.minute.toString().padLeft(2, '0')}';
+        final time = formatClock(t);
 
         return AlertDialog(
           title: Row(

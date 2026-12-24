@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/data/database/database.dart' as db;
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
@@ -305,6 +306,20 @@ void main() {
       onCloseShift: () {},
       onSwitchUser: () {},
     );
+
+    testWidgets('ساعةُ الشريط تتبع «الوقت القصير» في ويندوز', (tester) async {
+      addTearDown(() => debugShortTimePattern = null);
+      debugShortTimePattern = 'h:mm tt';
+      await _pump(tester, bar(), _overrides(), width: 1200, height: 64);
+      expect(
+          find.textContaining(RegExp(r'^\d{1,2}:\d\d:\d\d [صم]$')),
+          findsOneWidget);
+      // تغيّرُ الإعداد يظهر في النبضة التالية بلا إعادة فتح الشاشة.
+      debugShortTimePattern = 'HH:mm';
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining(RegExp(r'^\d\d:\d\d:\d\d$')), findsOneWidget);
+      await _dispose(tester);
+    });
 
     testWidgets('«فواتير معلقة» تتبع أزرار التعليق', (tester) async {
       await _pump(tester, bar(), _overrides(), width: 1200, height: 64);

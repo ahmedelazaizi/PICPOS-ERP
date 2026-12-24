@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
@@ -88,7 +89,7 @@ class _LegacyTokenSectionState extends State<LegacyTokenSection> {
                   title: Text(a.name.isEmpty ? a.deviceId : a.name),
                   subtitle: Text(
                     '${a.deviceId} · ${a.ip} · ${a.userAgent}\n'
-                    '${tr('آخر ظهور')}: ${a.lastSeen?.toLocal().toString().split('.').first ?? '-'}',
+                    '${tr('آخر ظهور')}: ${a.lastSeen == null ? '-' : formatDateClock(a.lastSeen!.toLocal())}',
                   ),
                   isThreeLine: true,
                   trailing: Text(tr('مقبول {p0} · مرفوض {p1}',

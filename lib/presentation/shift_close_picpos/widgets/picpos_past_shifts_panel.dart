@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
@@ -345,8 +346,6 @@ class _ShiftTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOpen = shift.status != 'closed';
     final variance = shift.variance ?? 0;
-    final fmt = DateFormat('yyyy-MM-dd HH:mm');
-
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -378,8 +377,8 @@ class _ShiftTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${fmt.format(shift.startTime)}'
-                    '${shift.endTime != null ? '  ←  ${fmt.format(shift.endTime!)}' : ''}',
+                    '${formatDateClock(shift.startTime)}'
+                    '${shift.endTime != null ? '  ←  ${formatDateClock(shift.endTime!)}' : ''}',
                     style: TextStyle(
                         fontSize: FontScale.micro, color: context.picposMuted),
                   ),
@@ -455,8 +454,6 @@ class _ShiftReportDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('yyyy-MM-dd HH:mm');
-
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
@@ -513,11 +510,11 @@ class _ShiftReportDialog extends StatelessWidget {
                       _Meta(label: tr('الكاشير'), value: shift.userName),
                       _Meta(
                           label: tr('البداية'),
-                          value: fmt.format(shift.startTime)),
+                          value: formatDateClock(shift.startTime)),
                       _Meta(
                         label: tr('النهاية'),
                         value: shift.endTime != null
-                            ? fmt.format(shift.endTime!)
+                            ? formatDateClock(shift.endTime!)
                             : '—',
                       ),
                       _Meta(

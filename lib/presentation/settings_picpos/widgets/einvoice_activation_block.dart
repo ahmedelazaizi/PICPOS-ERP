@@ -10,6 +10,7 @@
 //
 // ⚠️ **جهازُ العميل**: التفعيلُ يتمّ من المضيف/الخادم؛ مسارُ الإعدادات في
 // الخادم يحجب هذه المفاتيحَ عمداً، فالأزرارُ معطّلةٌ ويُشرح السبب.
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -171,9 +172,7 @@ class _EInvoiceActivationBlockState
   }
 
   String _fmt(DateTime d) {
-    final l = d.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}';
+    return formatDateClock(d.toLocal());
   }
 
   @override

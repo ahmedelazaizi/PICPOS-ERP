@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -248,7 +249,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
           _Ticker(
             interval: const Duration(seconds: 1),
             builder: (_, now) => Text(
-              '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}',
+              formatClock(now, seconds: true),
               style: const TextStyle(
                 color: Colors.white38,
                 fontSize: FontScale.title,
