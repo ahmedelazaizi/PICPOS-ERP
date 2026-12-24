@@ -1,4 +1,5 @@
 // ignore_for_file: avoid_dynamic_calls
+import 'package:picpos_erp/core/utils/time_display.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/tax/tax_rate_policy.dart';
 import '../../core/utils/file_utils.dart';
@@ -97,8 +98,7 @@ List<List<String>> reportContextRows({
   rows.add(['الفرع: $branchLabel']);
   rows.add([
     'تاريخ التصدير: ${_d(generatedAt)} '
-        '${generatedAt.hour.toString().padLeft(2, '0')}:'
-        '${generatedAt.minute.toString().padLeft(2, '0')}'
+        '${formatClock(generatedAt, arabic: true)}'
   ]);
   rows.add(['']);
 

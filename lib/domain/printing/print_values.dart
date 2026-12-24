@@ -14,12 +14,14 @@
 // ولا `package:pdf` هنا ولا `package:flutter`: يحرسه
 // `test/structural/template_document_has_no_ui_deps_test.dart`.
 
+import 'package:picpos_erp/core/utils/time_display.dart';
 import '../entities/shift_closing_snapshot.dart';
 import 'company_identity.dart';
 import 'amount_in_words.dart';
 import 'cash_tender_tag.dart';
 import 'party_statement_snapshot.dart';
 import 'tax_breakdown.dart';
+export '../../core/utils/time_display.dart' show formatClock;
 
 /// ملاحظاتُ الإيصال (الوسمُ سطراً).
 String? receiptNotesText(String? notes, String locale) =>
@@ -268,8 +270,7 @@ String? resolveKnownContentValue(String type, PrintPayload p) {
     case 'date':
       return '${p.date.day}/${p.date.month}/${p.date.year}';
     case 'time':
-      return '${p.date.hour.toString().padLeft(2, '0')}:'
-          '${p.date.minute.toString().padLeft(2, '0')}';
+      return formatClock(p.date, arabic: p.locale != 'en');
     case 'customer_name':
     case 'customer':
       return p.customerName ?? '';

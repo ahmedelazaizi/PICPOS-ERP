@@ -1,5 +1,6 @@
 // J4 (الجزء ٢) — تسمياتُ قيم الحضور والإجازات المخزَّنة وألوانُها، وتنسيقُ
 // الأوقات والدقائق. كلُّ نصٍّ عبر `tr`، وأسماءُ الأنواع المبذورة بتسمية رمزها.
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
@@ -97,8 +98,11 @@ Color leaveRequestStatusColor(BuildContext context, String status) =>
     };
 
 /// `HH:mm`، أو `—`.
-String hrTime(DateTime? d) => d == null
-    ? '—'
+String hrTime(DateTime? d) => d == null ? '—' : formatClock(d);
+
+/// قيمةُ حقل الإدخال — `HH:mm` دائماً لأنّ الحقلَ يُقرأ بها.
+String hrInputTime(DateTime? d) => d == null
+    ? ''
     : '${d.hour.toString().padLeft(2, '0')}:'
         '${d.minute.toString().padLeft(2, '0')}';
 
@@ -133,10 +137,10 @@ const kHrWeekOrder = [
   DateTime.friday,
 ];
 
-/// `09:00 – 17:00` للورديّة، مع علامة اليوم التالي إن عبرت منتصف الليل.
+/// `09:00 – 17:00` (أو بنظام ١٢ ساعة) للورديّة، مع علامة اليوم التالي إن عبرت منتصف الليل.
 String shiftTimesLabel(WorkShift s) {
-  final base = '${WorkShift.formatMinute(s.startMinute)} – '
-      '${WorkShift.formatMinute(s.endMinute)}';
+  String clock(int minute) => formatClock(DateTime(2000, 1, 1, 0, minute));
+  final base = '${clock(s.startMinute)} – ${clock(s.endMinute)}';
   return s.crossesMidnight ? '$base (+1)' : base;
 }
 

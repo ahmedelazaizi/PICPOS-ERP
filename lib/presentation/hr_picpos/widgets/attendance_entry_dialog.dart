@@ -54,9 +54,9 @@ class AttendanceEntryDialog extends ConsumerStatefulWidget {
 class _AttendanceEntryDialogState extends ConsumerState<AttendanceEntryDialog> {
   late final AttendanceRecord? _record = widget.current?.record;
   late final _in = TextEditingController(
-      text: _record?.checkIn == null ? '' : hrTime(_record!.checkIn));
+      text: hrInputTime(_record?.checkIn));
   late final _out = TextEditingController(
-      text: _record?.checkOut == null ? '' : hrTime(_record!.checkOut));
+      text: hrInputTime(_record?.checkOut));
   final _reason = TextEditingController();
   late bool _nextDay = (widget.current?.shift?.crossesMidnight ?? false) ||
       (_record?.checkOut != null &&

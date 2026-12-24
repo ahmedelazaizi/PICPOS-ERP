@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -274,7 +275,7 @@ class ThermalReceiptGenerator extends BaseGenerator {
         _thermalRow(font, invoiceNumber, 'رقم الفاتورة'),
         _thermalRow(
           font,
-          '${date.day}/${date.month}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+          '${date.day}/${date.month}/${date.year} ${formatClock(date, arabic: true)}',
           'التاريخ',
         ),
         if (salesType != null) _thermalRow(font, salesType, 'نوع البيع'),

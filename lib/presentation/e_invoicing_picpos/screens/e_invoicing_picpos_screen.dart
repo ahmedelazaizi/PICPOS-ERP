@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/design_system/typography.dart';
 // شاشةُ «الفوترة الإلكترونية» بهويّة PicPos — على تصميم
@@ -70,7 +71,6 @@ part 'e_invoicing_picpos_screen_widgets.dart';
 
 final _money = NumberFormat('#,##0.00', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
-final _stamp = DateFormat('yyyy-MM-dd HH:mm');
 
 const _ok = AppColors.success;
 const _warn = AppColors.warning;
@@ -880,7 +880,7 @@ class _EInvoicingPicposScreenState
                   Text(
                     r.lastCheckedAt == null
                         ? '—'
-                        : _stamp.format(r.lastCheckedAt!),
+                        : formatDateClock(r.lastCheckedAt!),
                     style: TextStyle(
                         fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
@@ -890,7 +890,7 @@ class _EInvoicingPicposScreenState
                   Text(
                     r.submittedAt == null
                         ? tr('لم تُرسَل')
-                        : _stamp.format(r.submittedAt!),
+                        : formatDateClock(r.submittedAt!),
                     style: TextStyle(
                         fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
@@ -1453,7 +1453,7 @@ class _EInvoicingPicposScreenState
                   padding: const EdgeInsets.only(top: 3),
                   child: Text(
                     '${who == 'system' ? 'النظام' : who}'
-                    '${changedAt == null ? '' : ' · ${_stamp.format(changedAt)}'}',
+                    '${changedAt == null ? '' : ' · ${formatDateClock(changedAt)}'}',
                     style: TextStyle(
                         fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,

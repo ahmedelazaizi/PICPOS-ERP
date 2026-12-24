@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import '../../core/design_system/type_scale.dart';
 import 'stranded_outbox_banner.dart';
@@ -172,7 +173,7 @@ class _SyncManagementDialogState extends ConsumerState<SyncManagementDialog> {
 
   String _formatTime(DateTime? time) {
     if (time == null) return tr('أبداً');
-    return '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+    return formatClock(time);
   }
 }
 
@@ -555,7 +556,7 @@ class _ConflictsTab extends StatelessWidget {
   String _formatDate(DateTime? time) {
     if (time == null) return '';
     return '${time.day}/${time.month} '
-        '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+        '${formatClock(time)}';
   }
 }
 
@@ -675,5 +676,5 @@ class _DeltaPullTabState extends State<_DeltaPullTab> {
 
   String _formatDate(DateTime time) =>
       '${time.day}/${time.month} '
-      '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+      '${formatClock(time)}';
 }

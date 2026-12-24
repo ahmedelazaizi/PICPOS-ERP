@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'dart:async';
 
 import 'package:picpos_erp/core/i18n/tr.dart';
@@ -5,7 +6,6 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design_system/type_scale.dart';
@@ -52,7 +52,7 @@ String linkedDevicesSectionKeywords() => tr(
 );
 
 String _fmt(DateTime? t) =>
-    t == null ? '—' : DateFormat('yyyy-MM-dd HH:mm').format(t);
+    t == null ? '—' : formatDateClock(t);
 
 /// Kinds shown in their own app card only (cashier / warehouse): the general
 /// list skips them so one device never sits in two lists with two revoke buttons.

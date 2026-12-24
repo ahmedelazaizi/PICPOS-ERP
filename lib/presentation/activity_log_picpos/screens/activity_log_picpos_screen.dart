@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // منطق منسوخ أصلاً من activity_log_screen.dart وتوابعه (حُذفت في
 // الموجة 3) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً.

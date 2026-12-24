@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -170,7 +171,7 @@ class ThermalVoucherGenerator {
             _thermalRow(arabicFont, voucherNumber, 'رقم السند'),
             _thermalRow(
               arabicFont,
-              '${date.day}/${date.month}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+              '${date.day}/${date.month}/${date.year} ${formatClock(date, arabic: true)}',
               'التاريخ',
             ),
             if (safeName != null) _thermalRow(arabicFont, safeName, 'الخزينة'),
@@ -438,7 +439,7 @@ class ThermalVoucherGenerator {
             _thermalRow(arabicFont, originalInvoiceNumber, 'الفاتورة الأصلية'),
             _thermalRow(
               arabicFont,
-              '${date.day}/${date.month}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+              '${date.day}/${date.month}/${date.year} ${formatClock(date, arabic: true)}',
               'التاريخ',
             ),
             if (customerName != null)

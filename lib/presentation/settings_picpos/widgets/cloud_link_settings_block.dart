@@ -1,8 +1,8 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -145,6 +145,6 @@ class _CloudLinkSettingsBlockState
 String cloudLinkStatusLine(CloudLinkView v) {
   final last = v.lastSyncAt == null
       ? tr('لم تتم بعد')
-      : DateFormat('yyyy-MM-dd HH:mm').format(v.lastSyncAt!);
+      : formatDateClock(v.lastSyncAt!);
   return tr('آخر مزامنة: {t}', {'t': last});
 }

@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // جدولُ حركات المخزون بهويّة PicPos — **فوركٌ بقرار المالك 2026-08-22**.
 //
@@ -389,8 +390,7 @@ class _StockMovementRow extends StatelessWidget {
     final isIn = m.quantity > 0;
     final dateText =
         '${m.createdAt.day}/${m.createdAt.month}/${m.createdAt.year}';
-    final timeText =
-        '${m.createdAt.hour.toString().padLeft(2, '0')}:${m.createdAt.minute.toString().padLeft(2, '0')}';
+    final timeText = formatClock(m.createdAt);
 
     return Container(
       height: _kRowHeight,

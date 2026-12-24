@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import '../../core/design_system/type_scale.dart';
@@ -413,7 +414,7 @@ class _TimelineItemState extends State<_TimelineItem> {
                   children: [
                     // Time
                     Text(
-                      '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}',
+                      formatClock(log.createdAt),
                       style: TextStyle(
                         fontSize: FontScale.micro,
                         color: _isHovered ? color : context.picposMuted,
