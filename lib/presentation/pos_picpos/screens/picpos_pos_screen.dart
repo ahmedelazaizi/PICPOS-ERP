@@ -30,6 +30,7 @@ import '../../widgets/permission_guard.dart'
 import '../../pos/widgets/pos_opening_balance_dialog.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/entities/product_entity.dart';
+import '../widgets/picpos_offers_button.dart';
 import '../widgets/picpos_payment_methods.dart';
 import '../widgets/picpos_one_time_customer.dart'
     show posCashCustomerIdProvider;
@@ -476,11 +477,19 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
         color: context.picposCard,
         border: Border.all(color: context.picposHairline),
       ),
-      child: PosProductSelectionPanel(
-        barcodeController: barcodeController,
-        barcodeFocus: barcodeFocus,
-        onSearchBarcode: _searchBarcode,
-        onProductTap: _handleProductTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PicPosOffersButton(onClosed: _refocusScanner),
+          Expanded(
+            child: PosProductSelectionPanel(
+              barcodeController: barcodeController,
+              barcodeFocus: barcodeFocus,
+              onSearchBarcode: _searchBarcode,
+              onProductTap: _handleProductTap,
+            ),
+          ),
+        ],
       ),
     );
   }

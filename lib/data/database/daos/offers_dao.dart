@@ -238,11 +238,20 @@ extension OffersDao on AppDatabase {
   }
 
   /// Increment offer usage counter
-  Future<void> incrementOfferUses(int offerId) async {
-    await customStatement(
-      'UPDATE offers SET current_uses = current_uses + 1 WHERE id = ?',
-      [offerId],
+  Future<void> incrementOfferUses(int offerId, {int by = 1}) async {
+    // زيادةٌ ذرّيّةٌ تعمل على SQLite وPostgreSQL معاً.
+    await (update(offers)..where((o) => o.id.equals(offerId))).write(
+      OffersCompanion.custom(
+        currentUses: offers.currentUses + Constant(by),
+      ),
     );
+  }
+
+  /// يزيد عدّادَ كلّ عرضٍ بعدد أطقمه في فاتورةٍ محفوظة (الطقمُ استخدام).
+  Future<void> recordOfferUses(Map<int, int> setsByOffer) async {
+    for (final MapEntry(key: id, value: sets) in setsByOffer.entries) {
+      await incrementOfferUses(id, by: sets);
+    }
   }
 
   /// Reset offer usage counter

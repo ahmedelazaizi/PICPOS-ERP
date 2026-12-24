@@ -21,6 +21,17 @@ Future<({QaWorld q, QaCatalog cat, QaUser cashier})> _fresh() async {
   return (q: q, cat: cat, cashier: cashier);
 }
 
+/// عرضٌ ساري في القاعدة؛ يعيد معرّفَه.
+Future<int> _offer(QaWorld q, String type, int productId,
+    {double price = 1, double? discount, int? buy, int? get}) async {
+  final id = await q.db.into(q.db.offers).insert(OffersCompanion.insert(
+      name: 'عرض', offerPrice: price, offerType: Value(type),
+      discountValue: Value(discount), buyQuantity: Value(buy), getQuantity: Value(get)));
+  await q.db.into(q.db.offerItems).insert(
+      OfferItemsCompanion.insert(offerId: id, productId: productId, quantity: 1));
+  return id;
+}
+
 Future<SaleResult> _sale(
   QaWorld q,
   QaUser u,
@@ -110,16 +121,26 @@ void main() {
       expect((await _sale(f.q, f.cashier, items)).isFailure, isTrue);
     });
 
-    test('خصمٌ تلقائيّ للعرض (سطر ملاحظته «عرض:») لا يُحجب بلا pos_discount', () async {
+    test('خصمٌ تلقائيّ لعرضٍ ساري لا يُحجب بلا pos_discount؛ والملاحظةُ وحدَها لا تُصدَّق', () async {
       final f = await _fresh();
       addTearDown(f.q.dispose);
+      final season = await _offer(f.q, 'percentage', f.cat.a, discount: 30);
+      final gift = await _offer(f.q, 'buy_x_get_y', f.cat.b, buy: 2, get: 1);
       final offer = CartItemEntity(
           productId: f.cat.a, productName: 'p', productCode: 'c', quantity: 1,
-          unitPrice: 100, customPrice: 70, note: 'عرض: خصم الموسم (-30%)');
+          unitPrice: 100, customPrice: 70, note: 'عرض: خصم الموسم (-30%)', offerId: season);
       final free = CartItemEntity(
           productId: f.cat.b, productName: 'p', productCode: 'c', quantity: 1,
-          unitPrice: 80, customPrice: 0, note: 'عرض: اشترِ ٢ واحصل ١ (مجاني)');
-      final r = await _sale(f.q, f.cashier, [offer, free]);
+          unitPrice: 80, customPrice: 0, note: 'عرض: اشترِ ٢ واحصل ١ (مجاني)', offerId: gift);
+      for (final forged in [
+        [offer.copyWith(clearOffer: true)],
+        [free.copyWith(clearOffer: true), f.q.line(f.cat.b, 2, 80)],
+        [free], // مجانيٌّ بلا الكمية المدفوعة
+      ]) {
+        final denied = await _sale(f.q, f.cashier, forged);
+        expect(permissionDeniedCodeOf(denied.errorMessage), PermissionCodes.posPriceEdit);
+      }
+      final r = await _sale(f.q, f.cashier, [offer, free, f.q.line(f.cat.b, 2, 80)]);
       expect(r.isSuccess, isTrue, reason: r.errorMessage);
     });
 
@@ -132,9 +153,9 @@ void main() {
   });
 
   group('DEFECT-002 — pos_price_edit في الخدمة', () {
-    CartItemEntity priced(int p, double unit, double? custom, {String? note}) => CartItemEntity(
+    CartItemEntity priced(int p, double unit, double? custom, {String? note, int? offerId}) => CartItemEntity(
         productId: p, productName: 'p', productCode: 'c', quantity: 1,
-        unitPrice: unit, customPrice: custom, note: note);
+        unitPrice: unit, customPrice: custom, note: note, offerId: offerId);
 
     test('سعر يخالف الكتالوج مرفوض بلا أثر؛ سعر الكتالوج ومستوى الجملة وسعر العرض لا يُحجَبون', () async {
       final f = await _fresh();
@@ -152,8 +173,12 @@ void main() {
       expect((await _sale(f.q, f.cashier, [priced(f.cat.a, 100, 100)])).isSuccess, isTrue);
       expect((await _sale(f.q, f.cashier, [priced(f.cat.a, 100, 80)])).isSuccess, isTrue,
           reason: 'مستوى سعر الجملة سعرُ كتالوج');
-      expect((await _sale(f.q, f.cashier, [priced(f.cat.a, 100, 55, note: 'عرض: عرض سعر ثابت')])).isSuccess, isTrue,
-          reason: 'سعر العرض التلقائي');
+      final noteOnly = await _sale(f.q, f.cashier, [priced(f.cat.a, 100, 55, note: 'عرض: عرض سعر ثابت')]);
+      expect(permissionDeniedCodeOf(noteOnly.errorMessage), PermissionCodes.posPriceEdit,
+          reason: 'ملاحظةٌ بلا عرضٍ ساري');
+      final fixed = await _offer(f.q, 'bundle', f.cat.a, price: 55);
+      expect((await _sale(f.q, f.cashier, [priced(f.cat.a, 100, 55, note: 'عرض: عرض سعر ثابت', offerId: fixed)])).isSuccess, isTrue,
+          reason: 'سعر عرضٍ ساري');
     });
 
     test('مسموح: بعد المنح، ومدير النظام، وبموافقة مسؤول يملك pos_price_edit', () async {

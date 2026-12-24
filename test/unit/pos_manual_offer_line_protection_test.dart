@@ -4,7 +4,9 @@
 //
 // السلة بتفرّق بين نوعين من سطور العروض:
 //   • `عرض:`         — اتطبّق تلقائياً، والجولة الجاية بتصفّره وتعيد حسابه.
-//   • `عرض (يدوي):`  — الكاشير/المدير طبّقه بإيده، **ومفروض ما يتلمسش**.
+//   • طلب الكاشير للعرض بالاسم (`offerRequested`) — **ومفروض ما يتلمسش**.
+//     (OFFERS-3: الملاحظة بقت «عرض: الاسم» زي التلقائي؛ العلامة هي الحقل
+//     مش نص «عرض (يدوي):». السعر المحمي هو نفسه.)
 //
 // `isAutoApplied` (cart_controller.dart:522-530) بيعلن القرار ده صراحةً
 // (يدوي ⇒ اتركه)، و`cartQtyMap` (:640) بيعلنه تاني (السطور اليدوية مش مؤهّلة
@@ -222,7 +224,7 @@ void main() {
       // ما كمّلتش (كلها async)، فالحالة دي هي المدخل الصافي.
       final pre = lines();
       expect(pre.length, 2, reason: 'تجهيزة: لازم سطرين منفصلين مش سطر مدموج');
-      expect(pre[0].note, startsWith('عرض (يدوي):'),
+      expect(pre[0].note, 'عرض: خصم المدير',
           reason: 'تجهيزة: السطر الأول لازم يكون سطر عرض يدوي');
       expect(pre[0].price, closeTo(manualOfferPrice, 0.0005),
           reason: 'تجهيزة: السطر اليدوي اتسعّر بسعر العرض اليدوي');
@@ -251,7 +253,7 @@ void main() {
 
       // ده أخطر من السعر: لو الملاحظة اتحوّلت لـ`عرض:` فالجولة الجاية
       // هتعتبر السطر تلقائي وترجّعه لسعر الأساس ⇒ الخصم يضيع نهائياً.
-      expect(lines()[0].note, startsWith('عرض (يدوي):'),
+      expect(lines()[0].note, 'عرض: خصم المدير',
           reason: 'السطر اليدوي اتصنّف تلقائي ⇒ الجولة الجاية هتصفّره');
     });
 
@@ -264,7 +266,7 @@ void main() {
       await _settle();
 
       final manual = lines()[0];
-      expect(manual.note, startsWith('عرض (يدوي):'));
+      expect(manual.note, 'عرض: خصم المدير');
       expect(manual.price, closeTo(manualOfferPrice, 0.0005),
           reason: 'الجولة التانية رجّعت السطر لسعر الأساس — الخصم اتمسح');
     });
@@ -319,7 +321,7 @@ void main() {
           reason: 'الضابط: الحلقة لازم تكون اشتغلت وكتبت فعلاً');
 
       final manual = lines()[0];
-      expect(manual.note, startsWith('عرض (يدوي):'));
+      expect(manual.note, 'عرض: خصم المدير');
       expect(manual.price, closeTo(manualOfferPrice, 0.0005),
           reason: 'إعادة حساب الأسعار رجّعت السطر اليدوي لسعر الأساس');
     });
@@ -422,7 +424,7 @@ void main() {
           .items
           .firstWhere((i) => i.productName == 'شاي');
 
-      expect(tea.note, startsWith('عرض (يدوي):'),
+      expect(tea.note, 'عرض: خصم المدير',
           reason: 'العرض النسبي حوّل السطر اليدوي لتلقائي');
       expect(tea.effectivePrice, closeTo(manualOfferPrice, 0.0005),
           reason: 'العرض النسبي ضرب ٢٠٪ فوق الخصم اليدوي — خصم على خصم');
@@ -446,7 +448,7 @@ void main() {
           .read(cartControllerProvider)
           .items
           .firstWhere((i) => i.productName == 'شاي');
-      expect(before.note, startsWith('عرض (يدوي):'), reason: 'تجهيزة');
+      expect(before.note, 'عرض: خصم المدير', reason: 'تجهيزة');
 
       final holdNum = await cart.holdOrder();
       expect(holdNum, isNotNull, reason: 'تجهيزة: الطلب اتعلّق');
@@ -464,7 +466,7 @@ void main() {
 
       expect(after.effectivePrice, closeTo(manualOfferPrice, 0.0005),
           reason: 'تجهيزة: السعر بيتحفظ أصلاً — المشكلة في الملاحظة');
-      expect(after.note, startsWith('عرض (يدوي):'),
+      expect(after.note, 'عرض: خصم المدير',
           reason: 'السطر رجع بملاحظة فاضية ⇒ بقى سطر أساس عادي، '
               'وكل حماية الفلاتر الستة اتهدّت');
     });

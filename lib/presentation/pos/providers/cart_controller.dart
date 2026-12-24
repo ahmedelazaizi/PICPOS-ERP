@@ -6,10 +6,11 @@ import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/usecases/sales/sales_usecases.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/product_entity.dart';
+import '../../../domain/models/offer_bundle_pricing.dart';
+import '../../../domain/models/offer_rules.dart';
 import '../../../domain/repositories/offers_repository.dart';
 import '../../../domain/repositories/i_products_repository.dart';
 import '../../../core/logging/app_logger.dart';
-import '../../../core/utils/number_utils.dart';
 import '../../../services/invoice_generator.dart';
 import '../../../domain/usecases/sales/hold_order_usecase.dart';
 import '../../../application/services/cart_pricing_service.dart';
@@ -21,6 +22,7 @@ import 'checkout_controller.dart';
 export 'cart_invoice_discount.dart';
 export 'cart_note_helpers.dart';
 export 'cart_return_lines.dart';
+part 'cart_offer_appliers.dart';
 
 /// نتيجة [CartController.applyOffer].
 ///
@@ -30,17 +32,33 @@ export 'cart_return_lines.dart';
 /// «العرض مضاف بالفعل» حتى لو السبب مختلف تماماً. الكاشير بيقف قدام شاشة
 /// بتقول حاجة غلط، أو ما بتقولش حاجة أصلاً.
 enum ApplyOfferOutcome {
-  /// اتضاف للسلة فعلاً.
+  /// اتضاف للسلة فعلاً (الطلب التاني لنفس العرض بيزوّد طقم).
   added,
 
-  /// نفس العرض مضاف يدوياً قبل كده.
-  alreadyInCart,
+  /// موقوف.
+  inactive,
+
+  /// تاريخ بدايته لسه ما جاش.
+  notStarted,
+
+  /// عدّى تاريخ نهايته.
+  expired,
+
+  /// برّه ساعاته اليومية.
+  outsideHours,
+
+  /// بلغ الحد الأقصى للاستخدام، محسوباً معه اللي في السلة.
+  exhausted,
 
   /// العرض من غير أصناف صالحة للتسعير.
   noItems,
 
   /// سعر العرض ≥ مجموع أسعار بيع أصنافه — عرض مقلوب، اترفض.
   notADiscount,
+
+  /// لا تُرجَع: الطلبُ المكرَّر يزيد طقماً. باقيةٌ لأن الحوارَ المجمَّد
+  /// `pos_offers_dialog.dart` يذكرها.
+  alreadyInCart,
 }
 
 class CartState {
@@ -378,27 +396,8 @@ class CartController extends Notifier<CartState> {
 
   /// Resolve the effective sale price based on the current customer's price level.
   /// Falls back to salePrice if the specific price is 0 or unset.
-  static double resolveProductPrice(ProductEntity product, String level) {
-    double resolved;
-    switch (level) {
-      case 'wholesale':
-        resolved = product.wholesalePrice;
-        break;
-      case 'talabat':
-        resolved = product.priceTalabat;
-        break;
-      case 'careem':
-        resolved = product.priceCareem;
-        break;
-      case 'ashyae':
-        resolved = product.priceAshyae;
-        break;
-      default:
-        resolved = product.salePrice;
-    }
-    // Fall back to salePrice if the resolved price is 0 (unset)
-    return resolved > 0 ? resolved : product.salePrice;
-  }
+  static double resolveProductPrice(ProductEntity product, String level) =>
+      productPriceAtLevel(product, level);
 
   double _resolvePrice(ProductEntity product) {
     return resolveProductPrice(product, state.priceLevel);
@@ -408,9 +407,13 @@ class CartController extends Notifier<CartState> {
     if (index < 0 || index >= state.items.length) return;
     final item = state.items[index];
     final oldPrice = item.effectivePrice;
+    final wasOffer = isAutoOfferLine(item);
 
     final updatedItems = _updatePriceUseCase.execute(
-      currentCart: state.items,
+      // السعرُ اليدويُّ يفكّ السطرَ من عرضه؛ بقيّةُ الطقم يُعاد حسابُها أدناه.
+      currentCart: wasOffer
+          ? ([...state.items]..[index] = detachOffer(item))
+          : state.items,
       index: index,
       newPrice: newPrice,
     );
@@ -424,6 +427,7 @@ class CartController extends Notifier<CartState> {
         newPrice * item.quantity,
       );
     }
+    if (wasOffer) _tryAutoApplyOffers();
   }
 
   /// ⛔ `toggleItemType` اتشالت مع «وضع الاستبدال» — كانت بتخزّن كمية سالبة
@@ -434,6 +438,15 @@ class CartController extends Notifier<CartState> {
   /// If called while already running, schedules a re-run after completion.
   bool _pendingAutoApply = false;
   int _autoApplyGeneration = 0; // tracks which snapshot we started with
+
+  Future<void>? _offersRun;
+
+  /// ينتظر الجولةَ الشغّالة وكلَّ إعادةٍ مجدولةٍ بعدها.
+  Future<void> _offersSettled() async {
+    while (_isApplyingOffers) {
+      await _offersRun;
+    }
+  }
 
   void _tryAutoApplyOffers() {
     if (_isApplyingOffers) {
@@ -449,7 +462,7 @@ class CartController extends Notifier<CartState> {
     }
     _isApplyingOffers = true;
     _pendingAutoApply = false;
-    _autoApplyOffers().whenComplete(() {
+    _offersRun = _autoApplyOffers().whenComplete(() {
       _isApplyingOffers = false;
       if (_pendingAutoApply) {
         _pendingAutoApply = false;
@@ -501,85 +514,86 @@ class CartController extends Notifier<CartState> {
       if (state.hasReturnLines) return;
       final snapshotItems = List<CartItemEntity>.from(snapshotRef);
 
-      // Classify: auto-applied items have 'عرض:' prefix; manual have 'عرض (يدوي):'
-      bool isAutoApplied(String? n) {
-        if (n == null) return false;
-        // الترتيب مقصود: اليدوي يتفحص الأول. البادئتين مش متداخلتين
-        // (`'عرض (يدوي):'` ما بيبدأش بـ`'عرض:'`) فالترتيب مش شرط للصحة،
-        // لكنه بيخلّي «اليدوي يفوز» مقروء في الكود.
-        if (n.startsWith(kManualOfferNotePrefix)) return false; // manual — keep
-        if (n.startsWith(kAutoOfferNotePrefix)) return true; // auto — reset
-        return false;
-      }
+      // المخصومُ تلقائياً يعود لسعره السابق (بكميته)، والمجانيُّ الذي أضافته
+      // الجولةُ السابقة يُحذَف كي لا يصير مدفوعاً؛ اليدويُّ لا يُلمَس.
+      final baseItems = stripAutoOffers(snapshotItems);
+      final requested = requestedOfferSets(snapshotItems);
 
-      // Reset auto-applied items to their base (unitPrice) instead of stripping them.
-      // This preserves quantities so adding more of an offer-discounted product
-      // never loses previously-added units.
-      // (copyWith cannot set note=null, so we reconstruct the entity without it.)
-      final baseItems = snapshotItems.map((i) {
-        if (!isAutoApplied(i.note)) return i;
-        return CartItemEntity(
-          productId: i.productId,
-          categoryId: i.categoryId,
-          productName: i.productName,
-          productCode: i.productCode,
-          barcode: i.barcode,
-          quantity: i.quantity,
-          unitPrice: i.unitPrice,
-          customPrice: i.unitPrice, // restore base price
-          discountPercent: i.discountPercent,
-          taxRate: i.taxRate,
-          taxAmount: i.taxAmount,
-          itemNote: i.itemNote, // keep cashier's manual note
-          isSoldByWeight: i.isSoldByWeight,
-          itemType: i.itemType,
-          modifiers: i.modifiers,
-          selectedUnitId: i.selectedUnitId,
-          selectedUnitName: i.selectedUnitName,
-          quantityInBase: i.quantityInBase,
-          taxExempt: i.taxExempt,
-          // note omitted → defaults to null (offer note cleared)
-        );
-      }).toList();
-
-      // 2) Fetch active offers with date + time-window filtering
-      final activeOffers = await offersRepo.getActiveOffers();
+      // 2) Fetch active offers with date + time-window filtering. ترتيبٌ ثابتٌ
+      // بالمعرّف: النتيجةُ لا تتبع ترتيبَ القراءة ولا ترتيبَ المسح.
+      final activeOffers = [...await offersRepo.getActiveOffers()]
+        ..sort((a, b) => a.id.compareTo(b.id));
       debugPrint('[AutoApplyOffers] baseItems=${baseItems.length}, activeOffers=${activeOffers.length}');
 
       // Check if generation is stale (a newer auto-apply was triggered)
       if (generation != _autoApplyGeneration) return;
       if (_cartChangedSince(snapshotRef)) return;
 
-      if (activeOffers.isEmpty) {
-        final hadAutoItems = snapshotItems.any((i) => isAutoApplied(i.note));
-        if (hadAutoItems) {
-          state = state.copyWith(items: baseItems);
-        }
-        return;
-      }
+      final hadOfferLines = snapshotItems.any(isAutoOfferLine);
+      if (activeOffers.isEmpty && !hadOfferLines) return;
 
       final List<CartItemEntity> resultItems = List.from(baseItems);
-      final Set<int> appliedOfferIds = {};
+      int usesLeft(Offer offer) =>
+          offer.maxUses == null ? 1 << 30 : offer.maxUses! - offer.currentUses;
+
+      // المطلوبُ بالاسم أوّلاً: عرضٌ آخرُ يشترك معه في صنفٍ لا يكسر أطقمَه.
+      // وبترتيب المعرّف كي لا تتبع النتيجةُ ترتيبَ الطلب.
+      final byId = requested.entries.toList()
+        ..sort((a, b) => a.key.compareTo(b.key));
+      for (final MapEntry(key: id, value: sets) in byId) {
+        final db = ref.read(databaseProvider);
+        final offer = await db.getOfferById(id);
+        if (offer == null || offer.offerType != 'bundle') continue;
+        final now = DateTime.now();
+        if (offerStatus(offer,
+                now: now, withinTimeWindow: isOfferWithinHours(offer, now)) !=
+            OfferStatus.live) {
+          continue;
+        }
+        final left = usesLeft(offer);
+        await _applyBundleOffer(
+          productRepo,
+          offer,
+          await db.getOfferItems(id),
+          resultItems,
+          priceLevel: state.priceLevel,
+          maxSets: sets < left ? sets : left,
+          requested: sets,
+        );
+      }
 
       for (final offer in activeOffers) {
         // Time window check
         if (!offersRepo.isOfferWithinTimeWindow(offer)) continue;
         // Usage limit check
-        if (offer.maxUses != null && offer.currentUses >= offer.maxUses!) continue;
+        if (usesLeft(offer) <= 0) continue;
 
         switch (offer.offerType) {
           case 'bundle':
-            await _applyBundleOffer(offersRepo, productRepo, offer, resultItems, appliedOfferIds);
-            break;
+            // أطقمُ العرض نفسِه من المسح تنضمّ إلى المطلوب بالاسم في عددٍ واحد.
+            if (requested.containsKey(offer.id)) {
+              final released =
+                  stripAutoOffers(resultItems, offerId: offer.id);
+              resultItems
+                ..clear()
+                ..addAll(released);
+            }
+            await _applyBundleOffer(
+              productRepo,
+              offer,
+              await offersRepo.getOfferItems(offer.id),
+              resultItems,
+              priceLevel: state.priceLevel,
+              maxSets: usesLeft(offer),
+              requested: requested[offer.id] ?? 0,
+            );
           case 'buy_x_get_y':
-            await _applyBuyXGetYOffer(offersRepo, productRepo, offer, resultItems, appliedOfferIds);
-            break;
+            await _applyBuyXGetYOffer(offersRepo, productRepo, offer,
+                resultItems, maxSets: usesLeft(offer));
           case 'percentage':
-            await _applyPercentageOffer(offersRepo, productRepo, offer, resultItems, appliedOfferIds);
-            break;
+            await _applyPercentageOffer(offersRepo, offer, resultItems);
           case 'fixed_discount':
-            await _applyFixedDiscountOffer(offersRepo, productRepo, offer, resultItems, appliedOfferIds);
-            break;
+            await _applyFixedDiscountOffer(offersRepo, offer, resultItems);
         }
       }
 
@@ -602,232 +616,6 @@ class CartController extends Notifier<CartState> {
       debugPrint('[AutoApplyOffers] Stack: $st');
       AppLogger.instance.warning('Auto-apply offers error: $e');
     }
-  }
-
-  /// Bundle offer: all offer items must be in cart with ≥ required qty.
-  /// Adjusts prices proportionally to reach the bundle price.
-  Future<void> _applyBundleOffer(
-    IOffersRepository offersRepo,
-    IProductRepository productRepo,
-    Offer offer,
-    List<CartItemEntity> items,
-    Set<int> appliedOfferIds,
-  ) async {
-    final offerItems = await offersRepo.getOfferItems(offer.id);
-    if (offerItems.isEmpty) return;
-
-    // Build qty map of base cart items (excluding any offer items)
-    final cartQtyMap = <int, double>{};
-    for (final item in items) {
-      if (isOfferLineNote(item.note)) continue;
-      cartQtyMap[item.productId] = (cartQtyMap[item.productId] ?? 0) + item.quantity;
-    }
-
-    // Check if all offer items exist in cart with sufficient qty
-    int multiplier = 999999;
-    for (final oi in offerItems) {
-      final cartQty = cartQtyMap[oi.productId] ?? 0;
-      if (cartQty < oi.quantity) return; // Not enough — can't apply
-      final times = (cartQty / oi.quantity).floor();
-      if (times < multiplier) multiplier = times;
-    }
-    if (multiplier <= 0) return;
-
-    // Calculate normal total price for one set.
-    // الأصناف بتتجاب **مرة واحدة**: الكود القديم كان بينده `getProductById`
-    // مرتين لكل صنف (مرة للمجموع ومرة للتطبيق) جوّه دالة أصلاً بتستنى.
-    double totalNormalPrice = 0;
-    final resolved = <({OfferItem oi, ProductEntity product})>[];
-    for (final oi in offerItems) {
-      final product = await productRepo.getProductById(oi.productId);
-      if (product == null) continue; // صنف مش موجود → سطوره ما بتتلمسش خالص
-      totalNormalPrice += product.salePrice * oi.quantity;
-      resolved.add((oi: oi, product: product));
-    }
-    if (totalNormalPrice <= 0 || offer.offerPrice >= totalNormalPrice) return;
-
-    final factor = offer.offerPrice / totalNormalPrice;
-
-    // المسار ده كان بيكتب `salePrice * factor` **خام** — لا تقريب لدقة العملة
-    // ولا توزيع للباقي. يعني انحراف الـ٩٫٩٩٩ اللي اتصلح في المسار اليدوي كان
-    // لسه حيّ هنا، والمسار ده هو اللي بيتاخد لما الكاشير يسحب أصناف الحزمة
-    // بدل ما يدوس على كارت العرض — أي الحالة الأشيع.
-    //
-    // المجموع المستهدف = سعر العرض × عدد الأطقم، لأن كل طقم بيتحاسب بسعر العرض.
-    final quantities =
-        resolved.map((r) => r.oi.quantity * multiplier).toList();
-    final unitPrices = resolved
-        .map((r) => NumberUtils.roundCurrency(r.product.salePrice * factor))
-        .toList();
-    CartPricingService.settleBundleRemainder(
-      quantities: quantities,
-      unitPrices: unitPrices,
-      maxUnitPrices: resolved.map((r) => r.product.salePrice).toList(),
-      target: offer.offerPrice * multiplier,
-    );
-
-    // Apply proportional price to matching cart items
-    for (var r = 0; r < resolved.length; r++) {
-      final oi = resolved[r].oi;
-      final offerUnitPrice = unitPrices[r];
-      final totalOfferQty = quantities[r];
-
-      // Find matching cart items and adjust their price
-      double remaining = totalOfferQty;
-      for (int i = 0; i < items.length && remaining > 0; i++) {
-        final item = items[i];
-        if (item.productId != oi.productId) continue;
-        if (isOfferLineNote(item.note)) continue;
-
-        if (item.quantity <= remaining) {
-          // Entire item at offer price
-          items[i] = item.copyWith(
-            customPrice: offerUnitPrice,
-            note: tr('عرض: {p0}{p1}', {'p0': offer.name, 'p1': multiplier > 1 ? ' x$multiplier' : ''}),
-          );
-          remaining -= item.quantity;
-        } else {
-          // Split: part at offer, part at regular
-          items[i] = item.copyWith(quantity: remaining, customPrice: offerUnitPrice,
-            note: tr('عرض: {p0}{p1}', {'p0': offer.name, 'p1': multiplier > 1 ? ' x$multiplier' : ''}),
-          );
-          items.insert(i + 1, item.copyWith(quantity: item.quantity - remaining));
-          remaining = 0;
-        }
-      }
-    }
-    appliedOfferIds.add(offer.id);
-  }
-
-  /// Buy X Get Y: if product qty >= buyQuantity, add getQuantity free items.
-  Future<void> _applyBuyXGetYOffer(
-    IOffersRepository offersRepo,
-    IProductRepository productRepo,
-    Offer offer,
-    List<CartItemEntity> items,
-    Set<int> appliedOfferIds,
-  ) async {
-    if (offer.buyQuantity == null || offer.getQuantity == null) return;
-    final offerItems = await offersRepo.getOfferItems(offer.id);
-    if (offerItems.isEmpty) return;
-
-    for (final oi in offerItems) {
-      // Count quantity of this product in cart (base items only)
-      double cartQty = 0;
-      for (final item in items) {
-        if (item.productId == oi.productId && !isOfferLineNote(item.note)) {
-          cartQty += item.quantity;
-        }
-      }
-
-      final sets = (cartQty / offer.buyQuantity!).floor();
-      if (sets <= 0) continue;
-      final freeQty = sets * offer.getQuantity!;
-
-      final product = await productRepo.getProductById(oi.productId);
-      if (product == null) continue;
-
-      // Add free items
-      items.add(CartItemEntity(
-        productId: product.id,
-        categoryId: product.categoryId,
-        productName: product.name,
-        productCode: product.code,
-        barcode: product.barcode,
-        unitPrice: product.salePrice,
-        quantity: freeQty.toDouble(),
-        customPrice: 0, // Free!
-        taxExempt: product.taxExempt,
-        isSoldByWeight: product.isSoldByWeight,
-        note: tr('عرض: {p0} (مجاني)', {'p0': offer.name}),
-      ));
-      appliedOfferIds.add(offer.id);
-    }
-  }
-
-  /// Percentage discount: apply % off to matching products/categories.
-  Future<void> _applyPercentageOffer(
-    IOffersRepository offersRepo,
-    IProductRepository productRepo,
-    Offer offer,
-    List<CartItemEntity> items,
-    Set<int> appliedOfferIds,
-  ) async {
-    if (offer.discountValue == null || offer.discountValue! <= 0) return;
-    final discountFactor = 1 - (offer.discountValue! / 100);
-
-    bool applied = false;
-    for (int i = 0; i < items.length; i++) {
-      final item = items[i];
-      if (isOfferLineNote(item.note)) continue;
-
-      bool matches = false;
-      // Category match
-      if (offer.categoryId != null && item.categoryId == offer.categoryId) {
-        matches = true;
-      }
-      // Product-level match via offer items
-      if (!matches) {
-        final offerItems = await offersRepo.getOfferItems(offer.id);
-        if (offerItems.any((oi) => oi.productId == item.productId)) {
-          matches = true;
-        }
-      }
-      // Min quantity check
-      if (matches && offer.minQuantity != null && item.quantity < offer.minQuantity!) {
-        matches = false;
-      }
-
-      if (matches) {
-        items[i] = item.copyWith(
-          customPrice: item.effectivePrice * discountFactor,
-          note: tr('عرض: {p0} (-{p1}%)', {'p0': offer.name, 'p1': offer.discountValue!.toStringAsFixed(0)}),
-        );
-        applied = true;
-      }
-    }
-    if (applied) appliedOfferIds.add(offer.id);
-  }
-
-  /// Fixed discount: subtract a fixed amount from matching product prices.
-  Future<void> _applyFixedDiscountOffer(
-    IOffersRepository offersRepo,
-    IProductRepository productRepo,
-    Offer offer,
-    List<CartItemEntity> items,
-    Set<int> appliedOfferIds,
-  ) async {
-    if (offer.discountValue == null || offer.discountValue! <= 0) return;
-
-    bool applied = false;
-    for (int i = 0; i < items.length; i++) {
-      final item = items[i];
-      if (isOfferLineNote(item.note)) continue;
-
-      bool matches = false;
-      if (offer.categoryId != null && item.categoryId == offer.categoryId) {
-        matches = true;
-      }
-      if (!matches) {
-        final offerItems = await offersRepo.getOfferItems(offer.id);
-        if (offerItems.any((oi) => oi.productId == item.productId)) {
-          matches = true;
-        }
-      }
-      if (matches && offer.minQuantity != null && item.quantity < offer.minQuantity!) {
-        matches = false;
-      }
-
-      if (matches) {
-        final newPrice = (item.effectivePrice - offer.discountValue!).clamp(0.0, double.infinity);
-        items[i] = item.copyWith(
-          customPrice: newPrice,
-          note: tr('عرض: {p0} (-{p1})', {'p0': offer.name, 'p1': offer.discountValue!.toStringAsFixed(AppConstants.decimalPlaces)}),
-        );
-        applied = true;
-      }
-    }
-    if (applied) appliedOfferIds.add(offer.id);
   }
 
   /// نقطة نداء يدوية للتطبيق التلقائي للعروض.
@@ -875,31 +663,47 @@ class CartController extends Notifier<CartState> {
     state = state.copyWith(items: updatedItems);
   }
 
+  /// يطلب الكاشيرُ [offer] بالاسم (زرُّ «العروض» أو باركود العرض): تُضاف أصنافُ
+  /// طقمٍ واحد، والطلبُ الثاني لنفس العرض يزيد طقماً. التسعيرُ في
+  /// [_autoApplyOffers] وحدَها، كالمسح تماماً.
   Future<ApplyOfferOutcome> applyOffer(Offer offer) async {
-    // P5 (Issue #5): Idempotent guard — if this exact offer was already added
-    // manually, refuse to add it again. Without this, every press of the
-    // offer card produced another set of items in the cart, silently
-    // doubling/tripling the discount the cashier intended.
-    final manualNote = tr('عرض (يدوي): {p0}', {'p0': offer.name});
-    final alreadyApplied = state.items.any((i) => i.note == manualNote);
-    if (alreadyApplied) {
-      debugPrint('[applyOffer] offer "${offer.name}" already in cart — skipping duplicate manual add');
-      return ApplyOfferOutcome.alreadyInCart;
+    // مسحُ باركود العرض لا يتجاوز إيقافَه ولا تاريخَه ولا وقتَه ولا حدَّه.
+    final now = DateTime.now();
+    final refusal = switch (offerStatus(offer,
+        now: now, withinTimeWindow: isOfferWithinHours(offer, now))) {
+      OfferStatus.live => null,
+      OfferStatus.inactive => ApplyOfferOutcome.inactive,
+      OfferStatus.notStarted => ApplyOfferOutcome.notStarted,
+      OfferStatus.expired => ApplyOfferOutcome.expired,
+      OfferStatus.exhausted => ApplyOfferOutcome.exhausted,
+      OfferStatus.outsideHours => ApplyOfferOutcome.outsideHours,
+    };
+    if (refusal != null) return refusal;
+    // «سعر العرض» سعرُ الباقة وحدَها؛ بقيّةُ الأنواع تُضاف أصنافُها بسعرها
+    // والجولةُ التلقائيّة تطبّق قاعدتَها.
+    if (offer.offerType != 'bundle') return _addOfferItems(offer);
+
+    await _offersSettled();
+    final inCart = offerInCart(state.items, offer).sets;
+    if (offer.maxUses != null &&
+        offer.currentUses + inCart >= offer.maxUses!) {
+      return ApplyOfferOutcome.exhausted;
     }
 
-    final cartPricingService = ref.read(cartPricingServiceProvider);
-
     OfferRejection? rejection;
-    final pricedItems = await cartPricingService.calculateOfferItems(
-      ApplyOfferRequest(offer: offer),
-      onRejected: (r) => rejection = r,
-    );
-    if (pricedItems.isEmpty) {
-      debugPrint('[applyOffer] offer "${offer.name}" produced 0 priced items — '
+    final pricedItems = await ref
+        .read(cartPricingServiceProvider)
+        .calculateOfferItems(
+          ApplyOfferRequest(offer: offer),
+          onRejected: (r) => rejection = r,
+        );
+    final itemCount =
+        (await ref.read(databaseProvider).getOfferItems(offer.id)).length;
+    if (pricedItems.isEmpty || pricedItems.length < itemCount) {
+      debugPrint('[applyOffer] offer "${offer.name}" refused — '
           'reason=${rejection?.reason}');
       // الفرق بين «مقلوب» و«فاضي» لازم يوصل للواجهة: الأول غلطة في بيانات
-      // العرض محتاجة تصليح، والتاني عرض ناقص. رسالة واحدة عامة كانت بتخلّي
-      // الاتنين شكلهم واحد قدام الكاشير.
+      // العرض محتاجة تصليح، والتاني عرض ناقص.
       return rejection?.reason == OfferRejectionReason.notADiscount
           ? ApplyOfferOutcome.notADiscount
           : ApplyOfferOutcome.noItems;
@@ -915,29 +719,57 @@ class CartController extends Notifier<CartState> {
         .map((p) => p.id)
         .toSet();
 
-    // Batch-add all offer items atomically (no per-item auto-apply)
+    final requested = (requestedOfferSets(state.items)[offer.id] ?? 0) + 1;
     final newItems = <CartItemEntity>[];
     for (final pricedItem in pricedItems) {
       final product = pricedItem.product;
+      final base = _resolvePrice(product);
       newItems.add(CartItemEntity(
         productId: product.id,
         categoryId: product.categoryId,
         productName: product.name,
         productCode: product.code,
         barcode: product.barcode,
-        unitPrice: product.salePrice,
+        unitPrice: base,
         quantity: pricedItem.quantity,
         customPrice: pricedItem.customPrice,
         taxRate: exemptIds.contains(product.id) ? 0 : product.taxRate,
         taxExempt: exemptIds.contains(product.id),
         isSoldByWeight: product.isSoldByWeight,
-        note: manualNote,
+        note: tr('عرض: {p0}{p1}', {'p0': offer.name, 'p1': ''}),
+        offerId: offer.id,
+        offerBasePrice: base,
+        offerRequested: requested,
       ));
     }
 
-    // Add all items at once — no auto-apply since items are already priced
+    // Add all items at once, then let the one engine price the whole cart.
     state = state.copyWith(items: [...state.items, ...newItems]);
+    ref.read(checkoutControllerProvider.notifier).clearError();
+    _tryAutoApplyOffers();
+    await _offersSettled();
     return ApplyOfferOutcome.added;
+  }
+
+  /// أصنافُ عرضٍ من غير نوع الباقة بالكمية التي تستوفي شرطَه.
+  Future<ApplyOfferOutcome> _addOfferItems(Offer offer) async {
+    final offerItems =
+        await ref.read(offersRepositoryProvider).getOfferItems(offer.id);
+    final productRepo = ref.read(productRepositoryProvider);
+    var added = false;
+    for (final oi in offerItems) {
+      final product = await productRepo.getProductById(oi.productId);
+      if (product == null) continue;
+      final required = offer.offerType == 'buy_x_get_y'
+          ? (offer.buyQuantity ?? 0)
+          : (offer.minQuantity ?? 0);
+      final before = state.items;
+      addItem(product,
+          quantity: oi.quantity < required ? required.toDouble() : oi.quantity);
+      added = added || !identical(before, state.items);
+    }
+    await _offersSettled();
+    return added ? ApplyOfferOutcome.added : ApplyOfferOutcome.noItems;
   }
 
   void removeFromCart(int index) {
@@ -1072,14 +904,21 @@ class CartController extends Notifier<CartState> {
     for (int i = 0; i < updatedItems.length; i++) {
       final item = updatedItems[i];
       
-      // Skip items that are part of an offer (notes starting with 'عرض:')
-      if (isOfferLineNote(item.note)) continue;
+      if (isManualOfferLine(item) || item.offerGift) continue;
       
       // Fetch fresh product info to get prices for all levels
       final product = await productRepo.getProductById(item.productId);
       if (product == null) continue;
 
       final newPrice = resolveProductPrice(product, state.priceLevel);
+      if (isAutoOfferLine(item)) {
+        // سعرُ الأساس وحدَه يتبع المستوى؛ الجولةُ أدناه تعيد تسعيرَ العرض عليه.
+        if (item.quantityInBase != 1) continue;
+        updatedItems[i] =
+            item.copyWith(unitPrice: newPrice, offerBasePrice: newPrice);
+        changed = true;
+        continue;
+      }
       if (item.unitPrice != newPrice || item.customPrice != newPrice) {
         updatedItems[i] = item.copyWith(
           unitPrice: newPrice,
@@ -1145,14 +984,17 @@ class CartController extends Notifier<CartState> {
     // فاضي. من غير `clearNote` كان بيفضل بالمعدِّلات القديمة رغم إن
     // `modifiers` بقت فاضية، فالمطبوع بيقول غير اللي في السلة.
     final composed = composeCartItemNote(modifiers, item.itemNote);
+    final wasOffer = isOfferLine(item);
     final updatedItems = List<CartItemEntity>.from(state.items);
     updatedItems[index] = item.copyWith(
       modifiers: modifiers,
       note: composed,
       clearNote: composed == null,
       customPrice: newCustomPrice,
+      clearOffer: true,
     );
     state = state.copyWith(items: updatedItems);
+    if (wasOffer) _tryAutoApplyOffers();
   }
 
   /// Update manual note for a specific cart item
@@ -1162,12 +1004,18 @@ class CartController extends Notifier<CartState> {
 
     final composed = composeCartItemNote(item.modifiers, note);
     final updatedItems = List<CartItemEntity>.from(state.items);
-    updatedItems[index] = item.copyWith(
+    var updated = item.copyWith(
       itemNote: note,
       clearItemNote: note == null || note.isEmpty,
       note: composed,
       clearNote: composed == null,
     );
+    // ملاحظةُ الكاشير لا تمحو اسمَ العرض: بدونه يُخصَم السطرُ مرّتين.
+    if (isOfferLine(item) && isOfferLineNote(item.note)) {
+      updated = updated.copyWith(
+          note: composeOfferLineNote(item.note!.split(' | ').first, updated));
+    }
+    updatedItems[index] = updated;
     state = state.copyWith(items: updatedItems);
   }
 
@@ -1184,13 +1032,16 @@ class CartController extends Notifier<CartState> {
     final item = state.items[index];
 
     final updatedItems = List<CartItemEntity>.from(state.items);
-    updatedItems[index] = item.copyWith(
+    // الوحدةُ الجديدةُ لها سعرُها: يُفَكّ العرضُ ثمّ يُعاد تقييمُه عليها.
+    final base = isOfferLine(item) ? detachOffer(item) : item;
+    updatedItems[index] = base.copyWith(
       selectedUnitId: unitId,
       selectedUnitName: unitName,
       quantityInBase: quantityInBase,
       customPrice: unitSalePrice,
     );
     state = state.copyWith(items: updatedItems);
+    _tryAutoApplyOffers();
 
     _logAction(
       'unit_change',
@@ -1241,6 +1092,8 @@ class CartController extends Notifier<CartState> {
         invoiceDiscountAmount: response.discountAmount,
       );
     }
+    // العرضُ قد انتهى أو تغيّر سعرُه أثناء التعليق.
+    if (response != null) _tryAutoApplyOffers();
   }
 
   Future<void> loadFromQuotation(

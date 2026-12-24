@@ -123,6 +123,8 @@ void main() {
         ScreenId.suppliers,
         // قرار المالك 2026-09-28: التصنيع ظاهر في كل النطاقات ومحكوم بالصلاحية.
         ScreenId.manufacturing,
+        // طلبُ العميل OFFERS-1: العروضُ في «لايت».
+        ScreenId.offers,
       ]) {
         expect(screens, contains(inScope),
             reason: '$inScope جوّه نطاق lite المعلن');
@@ -135,7 +137,6 @@ void main() {
         ScreenId.branches,
         ScreenId.regions,
         ScreenId.chartOfAccounts,
-        ScreenId.offers,
       ]) {
         expect(screens, isNot(contains(outOfScope)),
             reason: '$outOfScope برّه نطاق lite — نقطة بيع + مخازن + صناديق + تقارير');

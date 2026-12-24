@@ -24,7 +24,7 @@ void main() {
         unitPrice: price,
         discountPercent: discount,
         quantityInBase: inBase,
-        autoPriced: auto,
+        offerVerified: auto,
       );
 
   List<GuardViolation> run(
@@ -71,15 +71,17 @@ void main() {
           isEmpty);
     });
 
-    test('relaxed (handler mode): automatic offer price above cost passes, below cost is refused',
+    test('relaxed (handler mode): a verified offer price passes, an unverified one is refused',
         () {
-      // DEFECT-002: a below-catalog price is only automatic when the line note
-      // is an offer («عرض:») — `auto: true`; a bare 75 is a manual reduction.
+      // DEFECT-002: a below-catalog price is only automatic when the server
+      // recomputed it from a live offer; a bare 75 is a manual reduction.
       expect(run([line(price: 75, auto: true)]), isEmpty);
       final manual = run([line(price: 75)]);
       expect(manual.single.kind, GuardViolationKind.priceBelowCatalog);
       expect(manual.single.requiredPermission, PermissionCodes.posPriceEdit);
-      final v = run([line(price: 50, auto: true)]);
+      // The offer price is the owner's decision, even below cost.
+      expect(run([line(price: 50, auto: true)]), isEmpty);
+      final v = run([line(price: 50)]);
       expect(v.single.kind, GuardViolationKind.priceBelowCost);
       expect(
           run([line(price: 50)],

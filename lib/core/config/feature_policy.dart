@@ -118,7 +118,8 @@ class FeaturePolicy {
     // شرطُ هذا الفتح: بدونه يُشغّل وحدةَ الطاولات على كلّ تنصيبات lite.
     reservationsEnabled: true,
     scaleEnabled: false,
-    offersEnabled: false,
+    // طلبُ العميل OFFERS-1: شاشةُ العروض في «لايت»، محروسةً بصلاحياتها.
+    offersEnabled: true,
     branchesEnabled: false,
     hrEnabled: false,
     posEnabled: true,

@@ -89,11 +89,13 @@ void main() {
       expect(lite, isNot(contains(ScreenId.financePerformance)));
       expect(lite, contains(ScreenId.manufacturing));
       expect(lite, contains(ScreenId.quotations));
+      expect(lite, contains(ScreenId.offers), reason: 'الخصومات والعروض');
       final full = ScreenRegistry.forProfile(BusinessProfile.unified).toSet();
       for (final id in [
         ScreenId.financePerformance,
         ScreenId.manufacturing,
         ScreenId.quotations,
+        ScreenId.offers,
       ]) {
         expect(full, contains(id), reason: id.name);
       }
@@ -111,6 +113,7 @@ void main() {
       expect(menu, isNot(contains(ScreenId.financePerformance.navigationIndex)));
       expect(menu, contains(ScreenId.manufacturing.navigationIndex));
       expect(menu, contains(ScreenId.quotations.navigationIndex));
+      expect(menu, contains(ScreenId.offers.navigationIndex));
       final allowed = selectAllowedScreenIndexes(
         navItems: kAllNavItemDefs,
         permissions: const {},

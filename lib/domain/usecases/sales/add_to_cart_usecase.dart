@@ -54,32 +54,33 @@ class AddToCartUseCase {
       // سطرُ المرتجع بلا فاتورة (`returned`) لا يستقبل بيعاً: دمجُ وحدةِ بيعٍ
       // فيه كان سيقلبها مرتجعاً (بند ٤).
       (item) =>
-          item.productId == productId && item.itemType != CartItemType.returned,
+          item.productId == productId &&
+          item.itemType != CartItemType.returned &&
+          !item.offerGift &&
+          !(item.note?.startsWith('عرض (يدوي):') ?? false),
     );
 
     // Don't merge if: sold by weight (unless mergeWeight), forced new entry, or price differs.
-    // Exception 1: always merge when the existing item was auto-discounted by an offer
-    // (note starts with 'عرض:'), so that adding more units doesn't create a competing
-    // full-price line that later gets stripped by auto-apply, losing quantity.
-    // Exception 2: also merge when existing item is a manually applied offer
-    // (note starts with 'عرض (يدوي):') — user explicitly added from the offers dialog
-    // and then continues tapping from the product grid.
-    final existingNote = existingIndex >= 0 ? currentCart[existingIndex].note : null;
-    final existingIsAutoDiscount = existingNote?.startsWith('عرض:') ?? false;
-    final existingIsManualOffer = existingNote?.startsWith('عرض (يدوي):') ?? false;
-    final existingIsAnyOffer = existingIsAutoDiscount || existingIsManualOffer;
+    // Exception: merge at the base price into a line an offer priced. The cart re-evaluates
+    // its offers right after every add: complete sets keep the offer price and the
+    // extra units go back to the normal price, whatever the scan order was.
+    final existing = existingIndex >= 0 ? currentCart[existingIndex] : null;
+    final mergesIntoOffer = existing != null &&
+        (existing.offerBasePrice != null ||
+            (existing.note?.startsWith('عرض:') ?? false)) &&
+        customPrice == (existing.offerBasePrice ?? existing.unitPrice);
     final shouldMerge =
         existingIndex >= 0 &&
         (!isSoldByWeight || mergeWeight) &&
         !forceNewEntry &&
         (customPrice == null ||
             customPrice == currentCart[existingIndex].effectivePrice ||
-            existingIsAnyOffer);
+            mergesIntoOffer);
 
     if (shouldMerge) {
       // Update existing item quantity (not for weight-based products)
-      final existing = currentCart[existingIndex];
-      final updated = existing.copyWith(quantity: existing.quantity + quantity);
+      final target = currentCart[existingIndex];
+      final updated = target.copyWith(quantity: target.quantity + quantity);
 
       return [
         ...currentCart.sublist(0, existingIndex),

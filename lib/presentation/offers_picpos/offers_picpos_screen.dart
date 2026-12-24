@@ -25,6 +25,7 @@ import '../../data/providers/providers.dart';
 import '../../domain/repositories/offers_repository.dart';
 import '../../domain/repositories/i_products_repository.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/models/offer_rules.dart';
 import '../../services/invoice_generator.dart';
 import 'package:drift/drift.dart' hide Column;
 import '../../core/constants/app_constants.dart';
@@ -40,6 +41,7 @@ import 'offer_full_page_picpos.dart';
 // ── Part files (mixin-based extraction) ─────────────────────────────────
 part 'offer_cards_picpos.dart';
 part 'offer_dialogs_picpos.dart';
+part 'offer_draft_check_picpos.dart';
 
 /// زرُّ «إضافة عرض» بهويّة PicPos.
 ///
@@ -134,17 +136,21 @@ class _OffersPicPosScreenState extends ConsumerState<OffersPicPosScreen>
     }
   }
 
+  /// حالةُ العرض الآن — منها البطاقةُ والعدّاداتُ والترشيح.
+  @override
+  OfferStatus statusOf(Offer offer) {
+    final now = DateTime.now();
+    return offerStatus(offer,
+        now: now, withinTimeWindow: isOfferWithinHours(offer, now));
+  }
+
   /// الترشيحُ كلُّه في موضعٍ واحد — تقرأه العدّاداتُ والشبكةُ معاً فلا
   /// يفترقان.
   List<Offer> _visible(List<Offer> all) {
-    final now = DateTime.now();
     var offers = all;
     if (_showActiveOnly) {
-      offers = offers.where((o) {
-        if (!o.isActive) return false;
-        if (o.endDate != null && o.endDate!.isBefore(now)) return false;
-        return true;
-      }).toList();
+      offers =
+          offers.where((o) => statusOf(o) == OfferStatus.live).toList();
     }
     final q = _searchController.text.trim().toLowerCase();
     if (q.isNotEmpty) {
@@ -171,14 +177,15 @@ class _OffersPicPosScreenState extends ConsumerState<OffersPicPosScreen>
           // ⚠️ العدّاداتُ تُقاس من الصفوف لا تُخترَع: «المنتهية» تُحسب
           //    بتاريخٍ فعليٍّ مضى، و«الموقوفة» بعلَمها — لا بفرقٍ حسابيّ
           //    يبدو صحيحاً ويكذب عند تداخل الحالتين.
-          final now = DateTime.now();
           final active = all
-              .where((o) =>
-                  o.isActive &&
-                  (o.endDate == null || !o.endDate!.isBefore(now)))
+              .where((o) => statusOf(o) == OfferStatus.live)
               .length;
+          final today = DateTime.now();
           final expired = all
-              .where((o) => o.endDate != null && o.endDate!.isBefore(now))
+              .where((o) =>
+                  o.endDate != null &&
+                  o.endDate!.isBefore(
+                      DateTime(today.year, today.month, today.day)))
               .length;
           final paused = all.where((o) => !o.isActive).length;
 

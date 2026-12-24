@@ -151,28 +151,17 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
   String offerTypeLabel(String type);
   Color offerTypeColor(String type);
   void showEditOfferDialog(BuildContext context, IOffersRepository repo, Offer offer);
+  OfferStatus statusOf(Offer offer);
 
   Widget buildOfferCard(Offer offer, IOffersRepository repo, IProductRepository productRepo) {
-    final now = DateTime.now();
-    final isExpired = offer.endDate != null && offer.endDate!.isBefore(now);
-    final isNotStarted =
-        offer.startDate != null && offer.startDate!.isAfter(now);
-
-    String statusText;
-    Color statusColor;
-    if (!offer.isActive) {
-      statusText = tr('غير فعال');
-      statusColor = context.picposMuted;
-    } else if (isExpired) {
-      statusText = tr('منتهي');
-      statusColor = AppColors.error;
-    } else if (isNotStarted) {
-      statusText = tr('لم يبدأ');
-      statusColor = AppColors.info;
-    } else {
-      statusText = tr('فعال');
-      statusColor = AppColors.success;
-    }
+    final (statusText, statusColor) = switch (statusOf(offer)) {
+      OfferStatus.inactive => (tr('غير فعال'), context.picposMuted),
+      OfferStatus.expired => (tr('منتهي'), AppColors.error),
+      OfferStatus.notStarted => (tr('لم يبدأ'), AppColors.info),
+      OfferStatus.exhausted => (tr('بلغ حد الاستخدام'), AppColors.error),
+      OfferStatus.outsideHours => (tr('خارج ساعات العرض'), AppColors.warning),
+      OfferStatus.live => (tr('فعال'), AppColors.success),
+    };
 
     return Card(
       elevation: 2,

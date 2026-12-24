@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../pos/providers/cart_note_helpers.dart';
 import 'picpos_pos_text.dart';
 
 /// مظهرُ سطرِ **المرتجع بلا فاتورة** في جدول السلّة (بند ٤).
@@ -51,6 +52,29 @@ class PicPosLineName extends StatelessWidget {
               ? PicPosText.readableOn(context, AppColors.error)
               : null),
     );
+    final offer = offerLineLabel(item);
+    if (!isReturnLine(item) && offer != null) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DefaultTextStyle.merge(
+              style: const TextStyle(height: 1.2), child: name),
+          Text(
+            offer,
+            key: const ValueKey('offer-line-label'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // يتبع مقياسَ نصّ الأصناف كاسم الصنف فوقه.
+            style: PicPosText.l(
+              context,
+              FontScale.micro * fontSize / FontScale.bodySmall,
+              color: PicPosText.readableOn(context, AppColors.warning),
+            ).copyWith(height: 1.2),
+          ),
+        ],
+      );
+    }
     if (!isReturnLine(item)) return name;
     return Row(
       children: [

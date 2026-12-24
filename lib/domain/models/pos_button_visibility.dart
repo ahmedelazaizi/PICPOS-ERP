@@ -254,8 +254,8 @@ const kPosButtons = <PosButtonSpec>[
   PosButtonSpec(
     id: PosButton.offers,
     labelAr: 'زر العروض',
-    group: PosButtonGroup.topBar,
-    layouts: {PosLayout.classic},
+    group: PosButtonGroup.cart,
+    layouts: {PosLayout.picpos, PosLayout.classic},
     settingKey: 'show_offers_button_pos',
     shortcuts: ['F3 (Classic)'],
   ),

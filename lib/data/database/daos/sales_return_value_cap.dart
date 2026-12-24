@@ -2,6 +2,7 @@
 // `server_return_exchange_guard.dart` والمستودع `ReturnsRepositoryImpl`).
 // ملفٌّ عاديّ (ليس `part`) فلا يزيد بايتاً على ملفات قاعدة البيانات المسقَّفة.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
@@ -69,12 +70,15 @@ class ReturnInvoiceLock {
 
 /// مستنداتُ المردود (`sale_type='return'`) المرتبطة بـ[original] عبر `notes`.
 Future<List<SalesInvoiceData>> linkedReturnDocs(
-    AppDatabase db, SalesInvoiceData original) async {
+    AppDatabase db, SalesInvoiceData original,
+    {bool includeVoided = false}) async {
   final gid = original.globalId;
   final rows = await (db.select(db.salesInvoices)
         ..where((s) =>
             s.saleType.equals('return') &
-            s.isDeleted.equals(false) &
+            (includeVoided
+                ? const Constant(true)
+                : s.isDeleted.equals(false)) &
             s.notes.like('Return for invoice #%') &
             (s.notes.like('%#${original.id}%') |
                 (gid == null || gid.isEmpty
@@ -131,6 +135,17 @@ extension SalesReturnValueCap on AppDatabase {
       final f = i.quantityInBase > 0 ? i.quantityInBase : 1.0;
       soldBase[i.productId] = (soldBase[i.productId] ?? 0) + i.quantity * f;
     }
+    double valueOf(Map<int, double> quantities) => calculateReturnRefundTotal(
+          lines: [
+            for (final i in items)
+              (id: i.id, quantity: i.quantity, lineTotal: i.total),
+          ],
+          invoiceTotal: original.total,
+          invoiceDeliveryFee: original.deliveryFee,
+          returnQuantities: quantities,
+          decimalPlaces: AppConstants.decimalPlaces,
+        );
+
     // كسرُ كلِّ صنفٍ المرتجَع يُوزَّع على أسطره بالتساوي النسبيّ.
     final quantities = <int, double>{};
     for (final i in items) {
@@ -140,15 +155,113 @@ extension SalesReturnValueCap on AppDatabase {
       final fraction = qty / sold > 1 ? 1.0 : qty / sold;
       quantities[i.id] = i.quantity * fraction;
     }
-    return calculateReturnRefundTotal(
-      lines: [
-        for (final i in items)
-          (id: i.id, quantity: i.quantity, lineTotal: i.total),
-      ],
-      invoiceTotal: original.total,
-      invoiceDeliveryFee: original.deliveryFee,
-      returnQuantities: quantities,
-      decimalPlaces: AppConstants.decimalPlaces,
-    );
+    final estimate = valueOf(quantities);
+
+    // صنفٌ على سطرين بسعرين (وحدةٌ في عرضٍ ووحدةٌ مفردة): الحركةُ لا تقول من
+    // أيّهما رجع، والتقديرُ يخطئ بفرق السعرين — يحجب مرتجعاً مشروعاً أو يردّ
+    // أكثر ممّا دُفع، حتى بعد رجوع كلّ الوحدات (السطرُ الأغلى أُرجِع مرّتين).
+    // فتُقرأ القيمةُ المسجَّلةُ لكلّ مرتجع.
+    if (!_soldAtTwoPrices(items, net.keys.toSet())) return estimate;
+    final recorded = await _recordedReturnValue(original);
+    if (recorded == null) return estimate;
+    final cheapest = valueOf(_cheapestFirst(items, net));
+    return recorded > cheapest ? recorded : cheapest;
+  }
+
+  double _baseFactor(SalesInvoiceItem i) =>
+      i.quantityInBase > 0 ? i.quantityInBase : 1.0;
+
+  /// قيمةُ وحدة الأساس في السطر.
+  double _unitValue(SalesInvoiceItem i) =>
+      i.quantity > 0 ? i.total / (i.quantity * _baseFactor(i)) : 0;
+
+  bool _soldAtTwoPrices(List<SalesInvoiceItem> items, Set<int> products) {
+    final first = <int, double>{};
+    for (final i in items) {
+      if (!products.contains(i.productId)) continue;
+      final value = _unitValue(i);
+      if ((value - first.putIfAbsent(i.productId, () => value)).abs() >=
+          0.0005) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// الكميّاتُ المرتجعة موزّعةً على أرخص أسطر كلّ صنفٍ أوّلاً (الحدُّ الأدنى لقيمتها).
+  Map<int, double> _cheapestFirst(
+      List<SalesInvoiceItem> items, Map<int, double> net) {
+    final left = {...net};
+    final out = <int, double>{};
+    for (final i in [...items]
+      ..sort((a, b) => _unitValue(a).compareTo(_unitValue(b)))) {
+      final want = left[i.productId] ?? 0;
+      final sold = i.quantity * _baseFactor(i);
+      if (want <= 0 || sold <= 0) continue;
+      final taken = want < sold ? want : sold;
+      out[i.id] = taken / _baseFactor(i);
+      left[i.productId] = want - taken;
+    }
+    return out;
+  }
+
+  /// قيمةُ مرتجعات الاستمارة **الحيّة** على الفاتورة، من مصدرين أيُّهما أكبر:
+  ///  * سجلُّ العمليات `refund`: قيمةُ البضاعة لكلّ مرتجع (لا ينقصها خصمُ نقاط
+  ///    الولاء ولا دمجُ مذكّرات الذمّة).
+  ///  * صفوفُ الخزنة (نقدٌ وبنكٌ وتسويةُ ذمّة) إن حُذف السجلُّ القديم.
+  /// الملغى (`cancel_return`) والمعكوس (`sales_return_reversed`) مستثنيان.
+  /// `null` إن لم يبقَ ما يُقرأ.
+  Future<double?> _recordedReturnValue(SalesInvoiceData original) async {
+    final logs = await (select(activityLogs)
+          ..where((l) =>
+              l.entityType.equals('invoice') &
+              l.entityId.equals(original.id) &
+              l.action.isIn(
+                  const ['refund', 'cancel_return', 'sales_return_reversed']))
+          ..orderBy([(l) => OrderingTerm.asc(l.id)]))
+        .get();
+    // `cancel_return` يُكتب أيضاً لإلغاء **مستند** مرتجع، وذاك لا يمسّ مرتجعاتِ
+    // الاستمارة. فمتى وُجد مستندٌ (ولو ملغى) لا يُسقَط شيء: التشدّدُ أسلم.
+    final cancelsForm = logs.any((l) => l.action == 'cancel_return') &&
+        (await linkedReturnDocs(this, original, includeVoided: true)).isEmpty;
+    final live = <ActivityLog>[];
+    final reversed = <String>{};
+    var cancelled = false;
+    for (final l in logs) {
+      if (l.action == 'cancel_return') {
+        if (!cancelsForm) continue;
+        cancelled = true;
+        live.clear();
+      } else if (l.action == 'sales_return_reversed') {
+        reversed.add((jsonDecode(l.newValue!) as Map)['returnVoucher'] as String);
+      } else {
+        live.add(l);
+      }
+    }
+    // سجلٌّ قديمٌ بلا رقم سندٍ لا يقول أهو المعكوس: تكفي حينها صفوفُ الخزنة.
+    final logsUsable =
+        reversed.isEmpty || live.every((l) => l.newValue != null);
+    final logged = logsUsable
+        ? live
+            .where((l) => !reversed.contains(l.newValue))
+            .fold<double>(0, (s, l) => s + (l.amount ?? 0))
+        : 0.0;
+    // الإلغاءُ الكامل يُبقي صفوفَ الصرف القديمة، فلا تُجمَع بعده.
+    final paidOut = cancelled ? 0.0 : await _paidOut(original.id, reversed);
+    final value = logged > paidOut ? logged : paidOut;
+    return value > 0 ? value : null;
+  }
+
+  Future<double> _paidOut(int invoiceId, Set<String> reversed) async {
+    final rows = await (select(safeTransactions)
+          ..where((t) =>
+              t.referenceType.equals('sales_return') &
+              t.referenceId.equals(invoiceId) &
+              t.category.isIn(const ['sales_return', 'sales_return_balance']) &
+              t.deletedAt.isNull()))
+        .get();
+    return rows
+        .where((t) => !reversed.contains(t.voucherNumber))
+        .fold<double>(0, (s, t) => s + t.amount);
   }
 }

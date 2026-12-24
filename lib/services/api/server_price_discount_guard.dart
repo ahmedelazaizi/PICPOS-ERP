@@ -6,12 +6,11 @@
 // (no DB, no I/O); [enforceSalePriceDiscountPolicy] loads the facts and answers
 // 403 + a critical audit event.
 //
-// ⚠️ Price source: the UI also sells at offer prices and customer price levels
-// that the server cannot reproduce with confidence. So the handler runs in the
-// relaxed mode (`strictCatalogPrice: false`): a sale line is refused only when it
-// is BELOW COST (or a no-invoice return price differs from the catalog) without
-// the permission. Strict mode (any price ≠ catalog) is kept for callers that can
-// prove no offer applies.
+// ⚠️ Price source: an offer price is accepted only when the server recomputes it
+// from its own live offer (`offer_price_verifier.dart`); a line note proves
+// nothing. The handler runs in the relaxed mode (`strictCatalogPrice: false`): a
+// price ABOVE the lowest catalog level is not refused. Strict mode refuses any
+// price ≠ catalog.
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -19,23 +18,19 @@ import 'package:flutter/foundation.dart';
 import 'package:shelf/shelf.dart';
 
 import '../../core/permissions/permission_codes.dart';
-import '../../core/i18n/tr.dart';
 import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
+import '../../data/repositories/offer_price_verifier.dart';
 import '../../domain/models/quick_sale_policy.dart';
 import '../audit_log.dart';
+import '../clock/client_instant.dart';
+import '../clock/clock_skew.dart' show parseClockSample;
 import 'approval_proof.dart';
 import 'api_request_branch.dart';
 import 'api_user_context.dart';
 
 /// Tolerance for comparing prices (rounding), in currency units.
 const double kPriceTolerance = 0.011;
-
-// tr() يُقرأ في متغيّر لا داخل startsWith (i18n_runtime_safety_test)؛ البادئةُ تتبع لغةَ الواجهة.
-String _localizedOfferPrefix() {
-  final prefix = tr('عرض:');
-  return prefix;
-}
 
 /// Tolerance for comparing discount percentages.
 const double kDiscountPercentTolerance = 0.05;
@@ -47,7 +42,7 @@ enum GuardViolationKind {
   lineDiscountOverCap,
   invoiceDiscountOverCap,
   // DEFECT-001/002: any discount without `pos_discount`; a price below every
-  // catalog level without `pos_price_edit` (offer lines are automatic).
+  // catalog level without `pos_price_edit` (verified offer lines excepted).
   discountNotPermitted,
   priceBelowCatalog,
   // Returns against an original invoice (server_return_exchange_guard.dart).
@@ -65,11 +60,11 @@ class GuardLine {
     required this.unitPrice,
     required this.discountPercent,
     this.quantityInBase = 1,
-    this.autoPriced = false,
+    this.offerVerified = false,
   });
 
-  /// The line note marks an AUTOMATIC offer price («عرض:») — not a manual edit.
-  final bool autoPriced;
+  /// The server recomputed this price from a live offer — not a manual edit.
+  final bool offerVerified;
 
   final int productId;
   final double quantity;
@@ -184,7 +179,7 @@ List<GuardViolation> evaluateSalePriceDiscount({
       }
       continue;
     }
-    if (canEditPrice || onCatalog) continue;
+    if (canEditPrice || onCatalog || l.offerVerified) continue;
     final factor = l.quantityInBase > 0 ? l.quantityInBase : 1.0;
     final cost = p.costPrice * factor;
     if (strictCatalogPrice) {
@@ -201,9 +196,8 @@ List<GuardViolation> evaluateSalePriceDiscount({
         productId: l.productId,
         requiredPermission: PermissionCodes.posPriceEdit,
       ));
-    } else if (!l.autoPriced) {
-      // DEFECT-002: a price BELOW every catalog level is a manual reduction
-      // unless an automatic offer set it. (Above-catalog prices — modifier
+    } else {
+      // DEFECT-002: a price BELOW every catalog level is a manual reduction. (Above-catalog prices — modifier
       // add-ons — are not a loss and stay allowed in the relaxed mode.)
       final catalog = [
         ...p.unitPrices,
@@ -283,6 +277,48 @@ List<GuardViolation> evaluateSalePriceDiscount({
   return out;
 }
 
+/// The parsed sale [items] with the offer id each payload line claims; the claim
+/// only says which offer [verifyOfferLines] must recompute.
+List<OfferSaleLine> saleOfferLines(
+  Map<String, dynamic> data,
+  List<SalesInvoiceItemsCompanion> items,
+) {
+  final raw = data['items'];
+  return [
+    for (final (index, i) in items.indexed)
+      OfferSaleLine(
+        productId: i.productId.value,
+        quantity: i.quantity.value,
+        unitPrice: i.unitPrice.value,
+        quantityInBase: i.quantityInBase.present ? i.quantityInBase.value : 1,
+        offerId: raw is List && index < raw.length && raw[index] is Map
+            ? int.tryParse('${(raw[index] as Map)['offerId']}')
+            : null,
+      ),
+  ];
+}
+
+/// Counts the offers of a saved sale (one set = one use) at its own time [at];
+/// call it inside the sale's transaction.
+Future<void> recordServerOfferUses(
+  AppDatabase db,
+  Map<String, dynamic> data,
+  List<SalesInvoiceItemsCompanion> items, {
+  required DateTime at,
+}) =>
+    db.recordSaleOfferUses(saleOfferLines(data, items), at: at);
+
+/// The moment the invoice will carry (same rule as `postSale`): a sale made
+/// offline is judged by the offers of its own time.
+DateTime saleInstantOf(Request request, Map<String, dynamic> data) =>
+    resolveClientInstant(
+      data['invoiceDate'],
+      serverNow: DateTime.now(),
+      clientClock: parseClockSample(request.headers),
+      offlineQueued: request.headers['x-idempotency-key'] != null ||
+          request.headers['x-offline-queued'] == '1',
+    ).instant;
+
 /// Loads the facts, evaluates, and returns a 403 [Response] (after a critical
 /// audit event) when the sale breaks the policy; `null` when it may proceed.
 /// A valid `X-Approval-Proof` for the violated permission clears it for a
@@ -345,18 +381,19 @@ Future<Response?> enforceSalePriceDiscountPolicy(
       };
 
   num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
+  final offers = data['saleType'] == 'return'
+      ? OfferVerification.none
+      : await verifyOfferLines(db, saleOfferLines(data, items),
+          at: saleInstantOf(request, data), enforceUsageLimit: false);
   final lines = [
-    for (final i in items)
+    for (final (index, i) in items.indexed)
       GuardLine(
         productId: i.productId.value,
         quantity: i.quantity.value,
         unitPrice: i.unitPrice.value,
         discountPercent: i.discount.present ? i.discount.value : 0,
         quantityInBase: i.quantityInBase.present ? i.quantityInBase.value : 1,
-        autoPriced: i.note.present &&
-            i.note.value != null &&
-            (i.note.value!.startsWith('عرض:') ||
-                i.note.value!.startsWith(_localizedOfferPrefix())),
+        offerVerified: offers.verified.contains(index),
       ),
   ];
   final isReturn = data['saleType'] == 'return';

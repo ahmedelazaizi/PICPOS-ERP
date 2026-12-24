@@ -26,12 +26,14 @@ void main() {
   // PicPos-lite صار فرقاً ثالثاً متعمَّداً عن [lite] — بجانب المطبخ
   // والإضافات. ([lite] ثابتٌ يتيمٌ يحذفه ع-3 مع هذا الاختبار أو يُعاد
   // تعريفُ القاعدة بقيمٍ حرفية.)
-  test('الفرقُ محصورٌ في ثلاثةِ أعلامٍ — لا شيءَ آخرَ انزلق', () {
+  // والعروضُ فرقٌ رابع: طلبُ العميل ظهورَ شاشة العروض في PicPos (كانون الأوّل 2026).
+  test('الفرقُ محصورٌ في أربعةِ أعلامٍ — لا شيءَ آخرَ انزلق', () {
     expect(
       FeaturePolicy.lite.copyWith(
         kitchenEnabled: true,
         modifiersEnabled: true,
         reservationsEnabled: true,
+        offersEnabled: true,
       ),
       FeaturePolicy.litePicpos,
     );

@@ -364,7 +364,7 @@ class ApiSalesHandler extends ApiHandlerBase {
         // Accounting — no try/catch: failure MUST rollback the whole transaction.
         // R1: ONE entry, AFTER the recipe materials were consumed.
         await _postSaleJournalAfterConsumption(id, clientCostCenterId);
-        await db.resignSalesInvoice(id);
+        await _sealSale(id, data, items);
         return id;
       });
 
@@ -1169,7 +1169,7 @@ class ApiSalesHandler extends ApiHandlerBase {
     // المحاسبة — بلا `try/catch`: فشلُها يُرجِع الاستبدالَ كلَّه.
     // R1: ONE entry, AFTER the consumption above.
     await _postSaleJournalAfterConsumption(saleId, clientCostCenterId);
-    await db.resignSalesInvoice(saleId);
+    await _sealSale(saleId, sale, items);
     return saleId;
   }
 

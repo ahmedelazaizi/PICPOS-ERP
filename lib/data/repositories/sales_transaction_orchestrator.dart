@@ -10,9 +10,11 @@ import '../../domain/models/sales_return_refund_split.dart';
 import '../../domain/models/distribution_model.dart' show RepStamp;
 import '../../domain/models/quick_sale_policy.dart';
 import '../../domain/repositories/sales_repository.dart';
+import 'offer_price_verifier.dart';
 import 'sale_credit_party_guard.dart';
 import 'sale_permission_gate.dart';
 import 'sale_server_verdict.dart';
+import 'sales_sync_items.dart';
 import 'client_sale_numbering.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/utils/financial_utils.dart';
@@ -321,6 +323,10 @@ class SalesTransactionOrchestrator {
         source: source,
       );
 
+      if (!isReturn) {
+        await _db.recordCartOfferUses(items);
+      }
+
       // Fetch the generated invoice record
       final invoice = await (_db.select(_db.salesInvoices)
             ..where((s) => s.id.equals(invoiceId)))
@@ -501,25 +507,7 @@ class SalesTransactionOrchestrator {
               ..where((s) => s.id.equals(invoiceId)))
             .getSingleOrNull();
         if (invoice != null) {
-          final syncItems = <SyncSaleItem>[];
-          for (final item in items) {
-            final itemSubtotal =
-                (item.customPrice ?? item.unitPrice) * item.quantity;
-            final itemDiscount = itemSubtotal * (item.discountPercent / 100);
-            final product = await _db.getProductById(item.productId);
-            syncItems.add(SyncSaleItem(
-              productId: item.productId,
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
-              discount: item.discountPercent,
-              taxRate: 0,
-              taxAmount: item.taxAmount,
-              total: itemSubtotal - itemDiscount + item.taxAmount,
-              note: item.note,
-              costPrice: product?.costPrice ?? 0,
-              quantityInBase: item.quantityInBase,
-            ));
-          }
+          final syncItems = await buildNonPosSyncItems(_db, items);
           // Look up cashier identity for server-side user resolution
           // (same pattern as completeSalesTransaction lines 286-293).
           String? createdByUsername;
@@ -737,7 +725,7 @@ class SalesTransactionOrchestrator {
         syncItems.add(SyncSaleItem(
           productId: item.productId,
           quantity: item.quantity,
-          unitPrice: item.unitPrice,
+          unitPrice: item.customPrice ?? item.unitPrice, // السعر المباع
           discount: item.discountPercent,
           taxRate: perLineRate[i],
           taxAmount: lineTax,
@@ -745,6 +733,7 @@ class SalesTransactionOrchestrator {
           note: item.note, // POS-6 FIX: Include item notes
           costPrice: product?.costPrice ?? 0, // M-07 FIX: Use actual WAC cost price
           quantityInBase: item.quantityInBase,
+          offerId: item.offerId,
         ));
       }
     }
@@ -1201,6 +1190,9 @@ class SalesTransactionOrchestrator {
           ),
           items: itemCompanions,
         );
+        if (!isReturn) {
+          await _db.recordCartOfferUses(request.items);
+        }
         if (request.revenueAccountId != null) {
           await _db.setSalesInvoiceRevenueAccountId(
               localInvoiceId, request.revenueAccountId);

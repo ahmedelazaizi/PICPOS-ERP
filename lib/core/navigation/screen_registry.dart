@@ -355,9 +355,15 @@ class ScreenRegistry {
 
   /// PicPos-only widening of `lite`: adds the PLU scale-export screen.
   ///
+  /// و«العروض» (طلبُ العميل OFFERS-1).
+  ///
   /// UralCash's `lite` (above) MUST stay byte-unchanged — this is a
   /// brand-gated ADDITION, not a replacement. See `forProfile` below.
-  static const List<ScreenId> litePicpos = [...lite, ScreenId.scalePlu];
+  static const List<ScreenId> litePicpos = [
+    ...lite,
+    ScreenId.scalePlu,
+    ScreenId.offers,
+  ];
 
   /// PicPos-only widening of `restaurant` (و`cafe` لأنه اسمٌ آخرُ له).
   ///

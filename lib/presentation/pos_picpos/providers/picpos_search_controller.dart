@@ -43,6 +43,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../pos/services/scale_barcode_handler.dart';
 import '../../pos/providers/cart_controller.dart';
+import '../../pos/providers/cart_offer_messages.dart';
 
 // Spec 116 — diagnostic breadcrumbs قبل كل عملية حساسة في barcode chain.
 // لو حدث crash native، آخر سطر [BARCODE-STEP] في diagnostic.log يُحدّد
