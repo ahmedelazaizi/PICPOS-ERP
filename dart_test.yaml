@@ -27,3 +27,6 @@ tags:
   # The tests skip themselves unless Platform.isWindows and PICPOS_GOLDENS=1, so the
   # tag only names the group; see test/widget/first_run/golden/first_run_goldens_test.dart.
   golden: {}
+  # A wall clock limit inside the file (SAL-020: a 150-line invoice saved in < 3 s). Names the group only:
+  # tool/qa/run_full_gate.ps1 runs it alone with -j 1.
+  timing: {}
