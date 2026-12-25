@@ -57,7 +57,10 @@ typedef VoucherAllocationInput = ({
 
 /// AR-1 — **التعريفُ الواحدُ لـ«المتبقي المفتوح» على فاتورة**:
 ///
-///     max(0, total − paid − returned − rounding)
+///     max(0, total − paid − returned on account − rounding)
+///
+/// والمطروحُ من المرتجع ما نزل على حساب الطرف وحدَه (RET-1). وما رُدّ نقداً حرّك
+/// الخزنةَ لا الذمّة: لو طُرح لنقص المفتوحُ عن الرصيد متى ارتدّ الشيكُ الذي سدّدها.
 ///
 /// والمحذوفُ والملغى والمرتجَعُ كاملاً ومستندُ المرتجع نفسُه ليست ديناً. يقرؤه
 /// توزيعُ السندات وسقفُ السداد وحالةُ الفاتورة بعده وتحريرُ نقاط الولاء وأعمارُ
@@ -66,10 +69,10 @@ typedef VoucherAllocationInput = ({
 extension OpenInvoiceBalance on AppDatabase {
   /// استعلامٌ فرعيٌّ بلا متغيّرات: كلُّ أعمدة الفاتورة + `open_remaining`.
   ///
-  /// المرتجعُ **شاملُ الضريبة** كما أنقص رصيدَ الطرف: صفوفُ `safe_transactions`
-  /// المرجعيّة ناقصاً صفوفَ عكسها (`*_return_reverse`)، ومعها في البيع
-  /// مستنداتُ المرتجع المرتبطة بالأصل. عكسُ مرتجع البيع الملغى يكتبه
-  /// [recordCancelledSalesReturns].
+  /// المرتجعُ **شاملُ الضريبة** كما أنقص رصيدَ الطرف: صفوفُ تسوية الرصيد
+  /// (`*_return_balance`) في `safe_transactions` ناقصاً صفوفَ عكسها، ومعها في
+  /// البيع مستنداتُ المرتجع المرتبطة بالأصل ناقصاً ما دُفع منها. عكسُ مرتجع
+  /// البيع الملغى يكتبه [recordCancelledSalesReturns].
   String openInvoicesSql({required bool supplier}) {
     final returns = supplier
         ? '''
@@ -78,6 +81,8 @@ extension OpenInvoiceBalance on AppDatabase {
                           THEN amount ELSE -amount END) AS amount
           FROM safe_transactions
           WHERE reference_type IN ('purchase_return', 'purchase_return_reverse')
+            AND category IN ('purchase_return_balance',
+                             'purchase_return_balance_reverse')
             AND deleted_at IS NULL
           GROUP BY reference_id'''
         : '''
@@ -87,9 +92,11 @@ extension OpenInvoiceBalance on AppDatabase {
                         THEN amount ELSE -amount END AS amount
             FROM safe_transactions
             WHERE reference_type IN ('sales_return', 'sales_return_reverse')
+              AND category IN ('sales_return_balance',
+                               'sales_return_balance_reverse')
               AND deleted_at IS NULL
             UNION ALL
-            SELECT link.orig_id AS invoice_id, link.doc_total AS amount
+            SELECT link.orig_id AS invoice_id, link.doc_on_account AS amount
             FROM ($_salesReturnDocLinkSql) link
           ) parts GROUP BY invoice_id''';
     final rounding =

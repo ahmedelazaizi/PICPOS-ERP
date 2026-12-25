@@ -20,6 +20,7 @@ extension PurchaseVoidDao on AppDatabase {
       if (invoice.status == 'voided') {
         throw Exception('الفاتورة ملغية بالفعل');
       }
+      await assertNoStandingPurchaseReturn(invoiceId);
 
       // 062 (D1-004): voidPaidInvoice gate for purchase invoices.
       final isPaidInFull = invoice.paid >= invoice.total - 0.01;

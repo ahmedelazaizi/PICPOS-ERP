@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/permissions/permission_codes.dart';
+import '../../domain/models/purchase_line_discount.dart';
 import '../database/database.dart';
 import 'purchase_zero_cost_policy.dart' show assertPurchaseCostsAllowed;
 
@@ -58,6 +59,39 @@ class PurchaseCostPolicy {
     return costs;
   }
 
+  /// The costs [invoiceId] already carries: as stored (net of discounts, rounded
+  /// per unit), and as the edit screen shows and sends them back, before
+  /// discounts and from the exact line net. 3 pieces at 10.000 are 3.333 and
+  /// 3.333333.
+  Future<List<PurchaseCostLine>> _invoiceCosts(int invoiceId) async {
+    final items =
+        await (db.select(db.purchaseInvoiceItems)
+              ..where((i) => i.invoiceId.equals(invoiceId))
+              ..orderBy([(i) => OrderingTerm.asc(i.id)]))
+            .get();
+    final invoice = await db.getPurchaseInvoiceById(invoiceId);
+    final shown = resolvePurchaseLineGross(
+      netPerLine: [
+        for (final i in items)
+          storedPurchaseLineNet(
+            quantity: i.quantity,
+            unitCost: i.unitCost,
+            total: i.total,
+            taxAmount: i.taxAmount,
+          ),
+      ],
+      explicitDiscountPerLine: [for (final i in items) i.discount],
+      documentDiscount: invoice?.discount ?? 0,
+    );
+    return [
+      for (var n = 0; n < items.length; n++) ...[
+        (productId: items[n].productId, unitCost: items[n].unitCost),
+        if (items[n].quantity > 0)
+          (productId: items[n].productId, unitCost: shown[n] / items[n].quantity),
+      ],
+    ];
+  }
+
   Future<void> enforce(
     int? actorId,
     List<PurchaseCostLine> lines, {
@@ -76,10 +110,8 @@ class PurchaseCostPolicy {
       sourceOrderId: sourceOrderId,
     );
     final original = invoiceId == null
-        ? const <PurchaseInvoiceItem>[]
-        : await (db.select(
-            db.purchaseInvoiceItems,
-          )..where((i) => i.invoiceId.equals(invoiceId))).get();
+        ? const <PurchaseCostLine>[]
+        : await _invoiceCosts(invoiceId);
     for (final line in lines) {
       final oldCosts = original
           .where((i) => i.productId == line.productId)

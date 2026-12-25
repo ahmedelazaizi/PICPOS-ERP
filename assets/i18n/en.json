@@ -2404,6 +2404,7 @@
   "لا تغيير: الفاتورة كما هي بإجمالي {p0}": "No change: the invoice is as it was, total {p0}",
   "حُفظت بيانات الفاتورة، ومبالغها كما هي بإجمالي {p0}": "Invoice details saved; its amounts are as they were, total {p0}",
   "التوزيع ({p0}) يتجاوز مبلغ السند ({p1}).": "Distribution ({p0}) exceeds the voucher amount ({p1}).",
+  "على هذه الفاتورة مرتجع مشتريات قائم، فلا تُعدَّل ولا تُلغى ولا تُحذف. ألغِ المرتجع أولاً من شاشة «مرتجع المشتريات» ثم أعد المحاولة.": "This invoice has a standing purchase return, so it cannot be edited, voided or deleted. Cancel the return first from the Purchase Returns screen, then try again.",
   "لا يمكن تغيير مورد الفاتورة: سُدِّد منها {p0} بسند أو شيك باسم موردها الحالي.": "The supplier of this invoice cannot be changed: {p0} of it was settled by a voucher or cheque in the name of its current supplier.",
   "لا يمكن حفظ التعديل: سُدِّد من الفاتورة {p0} بسند أو شيك، فلا يقل إجماليها ولا المدفوع عن ذلك. لتخفيض قيمتها سجّل مرتجع مشتريات.": "The edit cannot be saved: {p0} of this invoice was settled by a voucher or cheque, so neither its total nor the paid amount can be lower. To reduce its value, record a purchase return.",
   "التوزيع اختياريّ — وما لا يُوزَّع يبقى على حساب الطرف.": "Allocation is optional — anything not allocated remains on the party's account.",

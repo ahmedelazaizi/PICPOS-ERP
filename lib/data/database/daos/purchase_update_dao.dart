@@ -146,6 +146,7 @@ extension PurchaseUpdateDao on AppDatabase {
             );
         return PurchaseEditOutcome.textOnly;
       }
+      await assertNoStandingPurchaseReturn(invoiceId);
 
       // Audit breadcrumb — editing an already-posted (locked) invoice reverses
       // and re-posts the GL entry, so it is worth a persistent trail even

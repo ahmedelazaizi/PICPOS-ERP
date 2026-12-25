@@ -11,7 +11,7 @@
 part of '../database.dart';
 
 /// الجزءُ المشترَك الوحيدُ الذي يربط مستندَ المرتجع (‏`sale_type='return'`)
-/// بفاتورته الأصلية: `(doc_id, doc_total, orig_id)`؛ عبر `original_invoice_id`
+/// بفاتورته الأصلية: `(doc_id, doc_total, doc_on_account, orig_id)`؛ عبر `original_invoice_id`
 /// المحلّي أو رابط الملاحظة القديم (global ID أولاً ثمّ الرقم).
 ///
 /// ⚠️ مصدرٌ واحدٌ لا نسختان: [SalesDao.getReturnedAmountsForInvoices] يجمع منه
@@ -20,10 +20,11 @@ part of '../database.dart';
 /// وتكلفتُه من أخرى. الحلُّ بالمعرّف العالميّ أوّلاً ثمّ بالرقم (انظر
 /// `return_original_link.dart`)، والمحذوفُ ناعماً خارجَه.
 const String _salesReturnDocLinkSql = '''
-SELECT r.id AS doc_id, r.total AS doc_total,
+SELECT r.id AS doc_id, r.total AS doc_total, r.on_account AS doc_on_account,
        COALESCE(orig.id, r.original_id, r.legacy_id) AS orig_id
 FROM (
   SELECT id, total, original_invoice_id AS original_id,
+    total - paid - COALESCE(rounding_adjustment, 0) AS on_account,
     CAST(SUBSTR(notes, INSTR(notes, '#') + 1) AS INTEGER) AS legacy_id,
     CASE WHEN INSTR(notes, '|gid:') > 0
          THEN SUBSTR(notes, INSTR(notes, '|gid:') + 5) END AS orig_gid

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/repositories/purchases_repository.dart';
 import '../../domain/models/purchase_return_settlement.dart';
 import '../database/database.dart';
+import '../database/daos/purchase_return_reversal.dart';
 import '../../domain/entities/invoice_entity.dart';
 import '../../services/accounting_service.dart';
 import '../../services/client_write_interceptor.dart';
@@ -454,6 +455,8 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     if (invoice.status == 'voided') {
       throw Exception('الفاتورة ملغية بالفعل');
     }
+    // The host's own check, before anything is sent or marked here.
+    if (isClientMode) await _db.assertNoStandingPurchaseReturn(invoiceId);
 
     // R9 — mint ONE deterministic globalId for this void's reversal JE, and
     // thread the SAME value into the server submit (client/mirror) or the
@@ -1303,8 +1306,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       await _db.recalculateProductWAC(item.productId);
     }
 
-    // 2) Recompute the original gross / balance / cash split exactly the
-    //    way _processPurchaseReturnBody computed it for the original post.
+    // 2) The balance / cash split the standing returns posted.
     double oldVatReturn = 0;
     for (final item in oldReturnItems) {
       if (item.returnQuantity <= 0) continue;
@@ -1313,17 +1315,12 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
             item.taxAmount * (item.returnQuantity / item.originalQuantity);
       }
     }
-    // ونفسُ الصيغة في العكس — وإلّا عاد ما لم يُخصَم.
-    final oldSettlement = resolvePurchaseReturnSettlement(
-      returnNet: oldTotalReturnAmount,
-      returnVat: oldVatReturn,
-      invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+    final (ap: oldBalanceCorrection, cash: oldCashReturn) =
+        await _db.purchaseReturnToReverse(
+      invoice,
+      net: oldTotalReturnAmount,
+      vat: oldVatReturn,
     );
-    // ignore: unused_local_variable
-    final oldGrossReturn = oldSettlement.gross;
-    final oldBalanceCorrection = oldSettlement.apPortion;
-    final oldCashReturn = oldSettlement.cashPortion;
 
     final reverseVoucher =
         'PRET-REV-${invoice.id}-${DateTime.now().millisecondsSinceEpoch}';

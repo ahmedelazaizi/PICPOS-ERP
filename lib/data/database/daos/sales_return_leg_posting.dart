@@ -55,9 +55,13 @@ extension SalesReturnLegPosting on AppDatabase {
     // finished-unit cost — N1).
     final pm = ret.paymentMethod;
     final isSplit = pm == 'multiple' || pm == 'mixed';
-    final cashRefund = pm == 'cash' ? ret.paid : (isSplit ? ret.cashPaid : 0.0);
     final bankRefund =
         isBankPaymentMethod(pm) ? ret.paid : (isSplit ? ret.bankPaid : 0.0);
+    // Every other method is refunded from the drawer (_recordSalesReceipt): a
+    // credit sale a voucher settled has credit here and a cash refund.
+    final cashRefund = isSplit
+        ? ret.cashPaid
+        : (isBankPaymentMethod(pm) || pm == 'click' ? 0.0 : ret.paid);
     // P-0 (v4§8-و): ساق كليك (الفرد: كامل المدفوع؛ المختلط: الشق المخزَّن).
     final clickRefund = pm == 'click' ? ret.paid : (isSplit ? ret.clickPaid : 0.0);
     final shortfall = await createdReturnShortfall(ret);

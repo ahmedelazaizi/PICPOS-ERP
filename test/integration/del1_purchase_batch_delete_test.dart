@@ -205,6 +205,30 @@ void main() {
     await _close(tester, b, container);
   });
 
+  testWidgets(
+      'RET-1: an invoice with a standing return is counted among the refused, '
+      'also for a holder of the permission', (tester) async {
+    final b = await _pumped(tester, () async {
+      final b = await _Books.create(mayVoidPaid: true);
+      await b.v.returnUnits(b.paid, 4);
+      return b;
+    });
+    final safe = await _pumped(tester, b.safe);
+    final container =
+        await _batchDelete(tester, b, [b.paid.invoiceId, b.unpaid]);
+
+    expect(find.textContaining('حُذف 1 ورُفض حذف 1'), findsOneWidget);
+    expect(find.textContaining('ألغِ المرتجع أولاً'), findsOneWidget);
+    expect(find.text('تم حذف الفواتير المحددة بنجاح'), findsNothing);
+    await _pumped(tester, () async {
+      expect(await b.status(b.paid.invoiceId), 'partial_return');
+      expect(await b.status(b.unpaid), 'voided');
+      expect(await b.supplier(), (0.0, 0.0));
+      expect(await b.safe(), safe);
+    });
+    await _close(tester, b, container);
+  });
+
   for (final allowed in [true, false]) {
     test('DELETE /api/purchases/<id> checks the session user: '
         '${allowed ? 'a holder voids a paid invoice' : 'others get 403'}',

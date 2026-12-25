@@ -42,6 +42,23 @@ class PurchaseEditBlockedException implements Exception {
   String toString() => message;
 }
 
+/// رمزُ رفضِ تعديل فاتورة شراءٍ عليها مرتجعٌ قائم أو إلغائها. يصنّفه الصندوقُ
+/// الصادر رفضاً نهائيّاً، فلا يُقرأ 409 «موجودٌ سلفاً».
+const kPurchaseHasReturnCode = 'PURCHASE_HAS_RETURN';
+
+/// رفضُ تعديل فاتورة شراءٍ أو إلغائها أو حذفها وعليها مرتجعٌ قائم: كلٌّ منها
+/// يعكس كمّيّةَ الفاتورة كلَّها، والمرتجَعُ منها خرج من قبل.
+class PurchaseHasReturnException implements Exception {
+  PurchaseHasReturnException()
+      : message = tr(
+          'على هذه الفاتورة مرتجع مشتريات قائم، فلا تُعدَّل ولا تُلغى ولا تُحذف. ألغِ المرتجع أولاً من شاشة «مرتجع المشتريات» ثم أعد المحاولة.',
+        );
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
 /// سطرُ فاتورةِ مشترياتٍ للمقارنة — مخزَّناً أو وارداً. الكمّيّةُ والتكلفةُ
 /// بوحدة الأساس. [taxAmount] بـ`null` ⇒ لم يُرسَل مبلغ.
 class PurchaseEditLine {

@@ -1,6 +1,38 @@
 part of 'api_purchase_handler.dart';
 
 extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
+  /// RET-1: what the supplier gives back in cash for a return: the safe and its
+  /// row, not `parties.balance`. The return's entry debits cash alone here, and
+  /// `createSafeTransaction` would lower the supplier's balance once more.
+  Future<void> _receiveSupplierRefund(
+      PurchaseInvoiceData invoice, String voucher, double amount) async {
+    if (amount <= 0) return;
+    final safe = await db.getDefaultSafeByType(
+        isBankPaymentMethod(invoice.paymentMethod) ? 'bank' : 'cash');
+    if (safe == null) return;
+    await db.accountingDao
+        .validateFinancialPeriod(DateTime.now(), operation: 'حركة خزينة');
+    await db.adjustSafeBalance(safe.id, amount);
+    await db.into(db.safeTransactions).insert(SafeTransactionsCompanion.insert(
+          voucherNumber: voucher,
+          safeId: safe.id,
+          transactionType: 'receipt',
+          category: 'purchase_return',
+          amount: amount,
+          balanceAfter: safe.balance + amount,
+          referenceType: const Value('purchase_return'),
+          referenceId: Value(invoice.id),
+          partyId: Value(invoice.supplierId),
+          description: Value(
+              'استرداد نقدي مرتجع مشتريات فاتورة ${invoice.invoiceNumber}'),
+        ));
+  }
+
+  /// RET-1: 409 with a code, so the outbox does not take it for a duplicate.
+  Response _hasReturnResponse(PurchaseHasReturnException e) => jsonResponse(
+      {'error': e.message, 'code': kPurchaseHasReturnCode},
+      statusCode: 409);
+
   /// AR-1: a payment above what is still open is a 422 the client drops; any
   /// other failure of [ApiPurchaseHandler.postPurchasePayment] is logged.
   Response _purchasePaymentFailure(Object e, StackTrace st) {
