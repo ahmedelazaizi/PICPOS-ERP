@@ -1,4 +1,5 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'dart:ui' as ui;
@@ -501,9 +502,7 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  DateFormat(
-                                    'yyyy-MM-dd HH:mm',
-                                  ).format(quotation.quotationDate),
+                                  formatDateClock(quotation.quotationDate),
                                   style: const TextStyle(fontSize: FontScale.caption),
                                 ),
                               ],

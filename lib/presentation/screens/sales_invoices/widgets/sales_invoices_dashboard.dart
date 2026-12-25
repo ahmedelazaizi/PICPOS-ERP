@@ -1,4 +1,5 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -354,7 +355,7 @@ class _InvoicesDataSource extends DataTableSource {
           ),
         ),
         DataCell(
-          Text(intl.DateFormat('yyyy/MM/dd HH:mm').format(inv.createdAt)),
+          Text(formatDateClock(inv.createdAt, datePattern: 'yyyy/MM/dd')),
         ),
         // Feature 004 — branch chip column. Hidden when invoice has no
         // branch link (legacy data); same colour-per-branch convention as

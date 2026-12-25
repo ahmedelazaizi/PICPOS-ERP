@@ -11,6 +11,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show StringExpressionOperators;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
+import 'package:picpos_erp/core/edition/license_claims.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/permission_grant_mode.dart';
 import 'package:picpos_erp/services/api/approval_proof.dart';
@@ -99,6 +101,9 @@ void main() {
 
   test('قيد يومية بمنح مشروط: رفض بعبارة الموافقة، ثم تنفيذ واحد بالإثبات',
       () async {
+    // القيد اليدوي في «الكاملة» فقط (LITE-1)؛ هنا يُختبر المنح المشروط لا الإصدار.
+    EffectiveEdition.debugOverride = kEditionFull;
+    addTearDown(() => EffectiveEdition.debugOverride = null);
     final accounts = await co.db.select(co.db.accounts).get();
     final leaves = accounts
         .where((a) => !accounts.any((child) => child.parentId == a.id))

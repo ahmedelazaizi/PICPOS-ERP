@@ -433,7 +433,7 @@ class TreasuryMovementRowPicpos extends StatelessWidget {
           SizedBox(
             width: 130,
             child: Text(
-              '$sign ${NumberFormat('#,##0.00', 'ar').format(amount)}',
+              '$sign ${NumberFormat.decimalPatternDigits(locale: 'ar', decimalDigits: AppConstants.decimalPlaces).format(amount)}',
               textAlign: TextAlign.end,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

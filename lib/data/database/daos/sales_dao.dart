@@ -108,6 +108,9 @@ class SalesInvoiceSummary {
   final double totalReturns;
   final double refunded;
 
+  /// المتبقي على العملاء: Σ المفتوح ([OpenInvoiceBalance.openInvoicesSql]).
+  final double totalRemaining;
+
   /// عددُ الفواتير المدفوعةِ بالكامل في نفس المدى والنطاق.
   ///
   /// الثلاثةُ تُحسَب في **نفس** استعلام الإجماليات، ومجموعُها
@@ -126,6 +129,7 @@ class SalesInvoiceSummary {
     required this.totalAmount,
     required this.totalPaid,
     required this.totalReturns,
+    required this.totalRemaining,
     this.refunded = 0,
     this.paidCount = 0,
     this.partialCount = 0,
@@ -134,9 +138,6 @@ class SalesInvoiceSummary {
 
   /// البند 2 — «صافي المبيعات» الذي طلبه العميل صراحةً.
   double get netSales => totalAmount - totalReturns;
-
-  /// المتبقي على العملاء = الإجمالي − المحصّل − المرتجعات.
-  double get totalRemaining => totalAmount - totalPaid - totalReturns + refunded;
 }
 
 /// Extension for Sales-related database operations
@@ -1041,6 +1042,7 @@ extension SalesDao on AppDatabase {
     List<int>? warehouseIds,
     int? branchId,
     int? costCenterId,
+    Set<String> settlements = const {},
   }) async {
     final start = DateTime(from.year, from.month, from.day);
     final endExclusive = DateTime(to.year, to.month, to.day + 1);
@@ -1076,22 +1078,17 @@ extension SalesDao on AppDatabase {
         'AND invoice_date >= ? AND invoice_date < ?'
         '$whFilter$brFilter$ccFilter';
 
-    // عدّاداتُ الحالة في **نفس** الاستعلام لا في ثلاثةٍ بعده: الشرائحُ في
-    // شريط الترشيح تعرضها، ولو حُسبت من الصفحة المحمَّلة (سقفُها ٥٠٠ صفّ)
-    // لأعطت عدداً أقلَّ من الحقيقة بلا ما يشي بذلك.
-    //
-    // والحدُّ `paid >= total` لا `paid == total`: دفعةٌ زائدةٌ بقروشٍ
-    // (تقريبُ ضريبةٍ أو تحصيلٌ مدوَّر) تجعل الفاتورةَ مدفوعةً لا «جزئيّة».
-    // ونفسُ ترتيب `_applyFilters` — مدفوعٌ أوّلاً ثمّ جزئيٌّ ثمّ غيرُ مدفوع —
-    // كي لا تُعَدَّ فاتورةٌ في خانتين.
+    // العدّاداتُ من SQL لا من الصفحة المحمَّلة (سقفُها ٥٠٠)، على كلّ النطاق؛
+    // و[settlements] (شرائحُ المرشِّح) تحصر المبالغَ والعددَ.
+    final counts = await countBySettlement(scope, vars, supplier: false);
+    final shown = settlements.isEmpty
+        ? scope
+        : '$scope${settlementFilterSql('id', settlements, supplier: false)}';
     final sales = await customSelect(
       'SELECT COUNT(*) AS n, '
       'COALESCE(SUM(total), 0) AS total, '
-      'COALESCE(SUM(paid), 0) AS paid, '
-      'SUM(CASE WHEN paid >= total THEN 1 ELSE 0 END) AS n_paid, '
-      'SUM(CASE WHEN paid > 0 AND paid < total THEN 1 ELSE 0 END) AS n_partial, '
-      'SUM(CASE WHEN paid <= 0 THEN 1 ELSE 0 END) AS n_unpaid '
-      'FROM sales_invoices WHERE $scope',
+      'COALESCE(SUM(paid), 0) AS paid '
+      'FROM sales_invoices WHERE $shown',
       variables: vars,
       readsFrom: {salesInvoices},
     ).getSingle();
@@ -1188,11 +1185,15 @@ extension SalesDao on AppDatabase {
       invoiceCount: (sales.data['n'] as num?)?.toInt() ?? 0,
       totalAmount: total,
       totalPaid: paid,
-      totalReturns: returned,
-      refunded: await refundedIn(scope, vars),
-      paidCount: (sales.data['n_paid'] as num?)?.toInt() ?? 0,
-      partialCount: (sales.data['n_partial'] as num?)?.toInt() ?? 0,
-      unpaidCount: (sales.data['n_unpaid'] as num?)?.toInt() ?? 0,
+      // بالشريحة: مرتجعاتُ الفواتير المعروضة، لا مرتجعاتُ النافذة.
+      totalReturns: settlements.isEmpty
+          ? returned
+          : await salesReturnedOfInvoices(shown, vars),
+      totalRemaining: await sumOpenRemaining(shown, vars, supplier: false),
+      refunded: await refundedIn(shown, vars),
+      paidCount: counts.paid,
+      partialCount: counts.partial,
+      unpaidCount: counts.unpaid,
     );
   }
 

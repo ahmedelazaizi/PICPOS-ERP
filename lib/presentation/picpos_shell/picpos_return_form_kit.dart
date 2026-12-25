@@ -27,6 +27,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../assistant_picpos/assistant_fab.dart' show kAssistantFabClearance;
 import 'picpos_surface.dart';
 
 /// مبلغٌ بدقّة العملة.
@@ -1003,7 +1004,8 @@ class PicPosReturnActionBar extends StatelessWidget {
       builder: (context, c) {
         final pad = c.maxWidth >= 960 ? 20.0 : 12.0;
         return Container(
-          padding: EdgeInsetsDirectional.fromSTEB(pad, 10, pad, 10),
+          padding: EdgeInsetsDirectional.fromSTEB(
+              pad, 10, kAssistantFabClearance, 10),
           decoration: BoxDecoration(
             color: theme.cardColor,
             border: Border(top: BorderSide(color: theme.dividerColor)),
@@ -1086,9 +1088,7 @@ class PicPosReturnActionBar extends StatelessWidget {
                 OutlinedButton.icon(
                   key: const Key('picpos_return_back'),
                   onPressed: busy ? null : onBack,
-                  // نفسُ علاج `PicPosPageHeader`: `arrow_back` يحمل
-                  // `matchTextDirection` فينقلب مع الاتجاه وحدَه (→ في RTL
-                  // و← في LTR) بلا فرعٍ يدويٍّ على `Directionality`.
+                  // `arrow_back` ينقلب مع الاتجاه وحدَه.
                   icon: const Icon(Icons.arrow_back, size: 15),
                   label: Text(
                     tr('رجوع'),

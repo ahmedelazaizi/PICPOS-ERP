@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../../core/utils/time_display.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/logging/diagnostic_logger.dart';
@@ -33,7 +34,6 @@ class _PurchaseReturnsReportScreenState extends ConsumerState<PurchaseReturnsRep
 
   bool _isLoading = false;
   List<PurchaseInvoiceData> _returns = [];
-  final _dateFormat = DateFormat('yyyy-MM-dd HH:mm');
   final _currencyFormat = NumberFormat.currency(symbol: '', decimalDigits: AppConstants.decimalPlaces);
   Map<int, String> _supplierNames = {};
   int? _selectedRegionId; // Feature 017
@@ -322,7 +322,7 @@ class _PurchaseReturnsReportScreenState extends ConsumerState<PurchaseReturnsRep
                                             return DataRow(
                                               cells: [
                                                 DataCell(Text(r.invoiceNumber)),
-                                                DataCell(Text(_dateFormat.format(r.invoiceDate))),
+                                                DataCell(Text(formatDateClock(r.invoiceDate))),
                                                 DataCell(Text(_supplierNames[r.supplierId] ?? tr('مورد #{p0}', {'p0': r.supplierId}))),
                                                 DataCell(Text(_currencyFormat.format(r.total.abs()))),
                                                 DataCell(
@@ -367,7 +367,7 @@ class _PurchaseReturnsReportScreenState extends ConsumerState<PurchaseReturnsRep
         headers: [tr('رقم المرجع'), tr('التاريخ'), tr('المورد'), tr('المبلغ')],
         rows: _returns.map<List<dynamic>>((r) => [
           r.invoiceNumber,
-          _dateFormat.format(r.invoiceDate),
+          formatDateClock(r.invoiceDate),
           _supplierNames[r.supplierId] ?? tr('مورد'),
           r.total.abs(),
         ]).toList(),

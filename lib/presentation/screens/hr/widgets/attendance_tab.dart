@@ -1,5 +1,6 @@
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -86,7 +87,6 @@ class _AttendanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final att = record.attendance;
     final emp = record.employee;
-    final timeFormat = DateFormat('hh:mm a');
 
     return Card(
       child: ListTile(
@@ -115,7 +115,7 @@ class _AttendanceCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                timeFormat.format(att.checkIn!),
+                formatClock(att.checkIn!),
                 style: const TextStyle(fontSize: FontScale.caption),
               ),
             ],
@@ -128,7 +128,7 @@ class _AttendanceCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                timeFormat.format(att.checkOut!),
+                formatClock(att.checkOut!),
                 style: const TextStyle(fontSize: FontScale.caption),
               ),
             ],

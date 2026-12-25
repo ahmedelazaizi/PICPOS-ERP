@@ -1,4 +1,5 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'dart:convert';
@@ -520,7 +521,7 @@ class InvoicePreviewDialog extends StatelessWidget {
       case 'invoice_number': return 'R-1234';
       case 'order_number': return '5678';
       case 'date': return intl.DateFormat('yyyy/MM/dd').format(now);
-      case 'time': return intl.DateFormat('HH:mm').format(now);
+      case 'time': return formatClock(now);
       case 'invoice_type_label': return tr('مبيعات');
       case 'customer_name': return tr('عميل نقدي');
       case 'customer_phone': return '01012345678';

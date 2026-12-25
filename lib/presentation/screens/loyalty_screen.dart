@@ -1,8 +1,8 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:intl/intl.dart';
 import 'package:drift/drift.dart' show Value, OrderingTerm;
 import '../../core/design_system/type_scale.dart';
 import '../../data/providers/loyalty_providers.dart';

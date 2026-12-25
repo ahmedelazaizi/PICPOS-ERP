@@ -47,6 +47,11 @@ const String kAssistantFabPrefsKey = 'assistant_fab_position';
 /// هامشُ الزرّ عن الحافّة.
 const double kAssistantFabMargin = 12;
 
+/// ما يحجزه شريطُ أفعالٍ سفليٌّ في **نهايته** كي لا يقع زرُّه تحت الزرّ العائم في
+/// موضعه الافتراضيّ.
+const double kAssistantFabClearance =
+    kAssistantMinTarget + 2 * kAssistantFabMargin;
+
 /// موضعُ الزرّ: حافةٌ أفقيّة ([atEnd]: النهاية؛ وإلّا البداية) ونسبةُ ارتفاعٍ
 /// [y] في 0..1 (0 أعلى المدى، 1 أسفلُه).
 class AssistantFabPos {

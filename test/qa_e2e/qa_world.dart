@@ -204,6 +204,12 @@ class QaWorld {
 
   Future<void> grant(QaUser u, String code) => w.grant(code, forUser: u.id);
 
+  /// دور «كاشير» الافتراضي بيعٌ فقط (قرار المالك 2026-12-16): اختبارات منطق
+  /// المرتجع/الاستبدال تمنح الصلاحيتين صراحةً، كما يفعل المدير من شاشة الأدوار.
+  Future<void> grantReturns(QaUser u) async {
+    await grant(u, PermissionCodes.posReturn);
+    await grant(u, PermissionCodes.posExchange);
+  }
   Future<void> revoke(QaUser u, String code) async {
     final p = await (db.select(db.permissions)
           ..where((x) => x.code.equals(code))

@@ -7,15 +7,12 @@
 //
 // ⚠️ **وهذا الملفُّ ليس نسخةً من توأمِ المبيعات** — يقيس ما تباعد فيه:
 //
-//  ‏١) **العدُّ على عمود `status` لا على `paid >= total`.** مرشِّحُ الشاشة
-//     (`_applyFilters`) يقارن `inv.status` المشتقَّ من العمود عبر
-//     `InvoiceEntity._mapStatus`. فلو عُدَّ بالمبلغ — كما في المبيعات —
-//     لأعطت الشريحةُ عدداً لا يطابق ما تُظهره حين تُنقَر: عدّادٌ يكذب على
-//     مرشِّحه. وهذا هو الاختبارُ الحاسم في هذا الملفّ.
+//  ‏١) **العدُّ من المتبقي المفتوح لا من عمود `status`** (FROZ-2): صفرٌ ⇒
+//     مدفوع، موجبٌ دُفع منها شيءٌ ⇒ جزئي، وإلّا غير مدفوع — وهو ما تعرضه
+//     الشارةُ ويرشّح به `_applyFilters`. فالعدّادُ لا يكذب على مرشِّحه.
 //
-//  ‏٢) **«غيرُ المسدَّد» يُعَدُّ بالنفي** — حالةُ الافتراض في `_mapStatus`.
-//     فأيُّ `status` مجهولٍ أو فارغٍ يقع فيها، ولا يسقط صفٌّ من العدّ وهو
-//     معروضٌ في القائمة.
+//  ‏٢) **حالةٌ مجهولةٌ أو فارغةٌ لا تُسقط الصفَّ من العدّ.** والملغاةُ
+//     والمسودةُ وحدَهما خارجَ الشرائح.
 //
 //  ‏٣) **المرتجعاتُ تُنسَب لنافذةِ الفاتورة الأصليّة** لا لتاريخِ المرتجع —
 //     لأن `_applyFilters` يجمعها هكذا بالضبط، فلو نُسبت لتاريخِ حدوثها
@@ -91,40 +88,33 @@ void main() {
               'الثلاثة — التداخلُ يعُدُّ صفّاً مرّتين والفجوةُ تُخفيه');
     });
 
-    test('العدُّ يتبع عمودَ status لا مقدارَ الدفع', () async {
-      // ⭐ الاختبارُ الحاسم: فاتورةٌ **مسدَّدةٌ بالكامل مبلغاً** لكنّ عمودَها
-      // ما زال `pending` (وهي حالةٌ واقعيّة: دفعةٌ سُجِّلت ولم تُحدَّث الحالة،
-      // أو صفٌّ وصل من مزامنةٍ قبل تحديث حالته). المرشِّحُ يضعها في «غير
-      // مدفوع» لأنه يقرأ العمود — فليضعها العدّادُ هناك أيضاً.
-      //
-      // ولو نُسخ شرطُ المبيعات (`paid >= total`) لعُدَّت «مدفوعة»، فتُظهر
-      // الشريحةُ «مدفوع 1» ثمّ لا تُخرج شيئاً عند النقر.
+    test('العدُّ يتبع المتبقيَ المفتوح لا عمودَ status', () async {
+      // ⭐ الاختبارُ الحاسم: عمودٌ متخلِّفٌ عن المال في الاتجاهين. مسدَّدةٌ
+      // بالكامل وعمودُها `pending` (المفتوح 0 ⇒ مدفوع)، وأخرى لم يُدفع منها
+      // شيءٌ وعمودُها `paid` (المفتوح 100 و paid = 0 ⇒ غير مدفوع).
       await seedInvoice(total: 100, paid: 100, status: 'pending');
+      await seedInvoice(total: 100, paid: 0, status: 'paid');
 
       final s = await summarize();
 
-      expect(s.unpaidCount, 1,
-          reason: 'العمودُ `pending` ⇒ الشريحةُ «غير مدفوع» — كما يرشِّح '
-              '_applyFilters بالضبط');
-      expect(s.paidCount, 0,
-          reason: 'المبلغُ مكتملٌ لكنّ الحالةَ ليست `paid` — والعدُّ يتبع '
-              'ما يتبعه المرشِّح');
+      expect(s.paidCount, 1, reason: 'المفتوحُ صفر');
+      expect(s.unpaidCount, 1, reason: 'المفتوحُ كاملٌ ولم يُدفع شيء');
+      expect(s.partialCount, 0);
     });
 
     test('حالةٌ مجهولةٌ تقع في «غير مدفوع» ولا تسقط من العدّ', () async {
-      // `_mapStatus` تُرجع `pending` في حالة الافتراض، فالعدُّ بالنفي.
+      // لم يُدفع منها شيءٌ ⇒ المفتوحُ كاملٌ مهما كان نصُّ العمود.
       await seedInvoice(total: 100, paid: 0, status: 'weird_unknown_state');
       await seedInvoice(total: 100, paid: 0, status: '');
 
       final s = await summarize();
 
       expect(s.unpaidCount, 2,
-          reason: 'العدُّ بالنفي لا بالإثبات — وإلّا سقط صفٌّ من الثلاثة '
-              'وهو معروضٌ في القائمة');
+          reason: 'وإلّا سقط صفٌّ من الثلاثة وهو معروضٌ في القائمة');
       expect(s.invoiceCount, 2);
     });
 
-    test('completed تُعَدُّ مدفوعةً — نفسُ ما تفعله _mapStatus', () async {
+    test('completed المسدَّدةُ تُعَدُّ مدفوعةً', () async {
       await seedInvoice(total: 100, paid: 100, status: 'completed');
 
       final s = await summarize();
@@ -133,9 +123,10 @@ void main() {
       expect(s.unpaidCount, 0);
     });
 
-    test('الملغيُّ والمرتجَعُ لا يُعَدّان في أيٍّ من الثلاثة', () async {
-      // ولا يُظهرهما أيُّ مرشِّح كذلك — فالمجموعُ هنا **أقلُّ** من الكلّيّ،
-      // وذلك صحيحٌ لا نقص.
+    test('الملغاةُ والمسودةُ خارجَ الشرائح؛ والمرتجَعةُ تتبع مفتوحَها', () async {
+      // المرتجَعةُ كلّياً لا دينَ عليها (المفتوح 0 ⇒ مدفوع). والمرتجَعةُ
+      // جزئياً ‏100 − 50 = 50 ودُفع منها ⇒ جزئي. والملغاةُ والمسودةُ لا تُعَدّان،
+      // فالمجموعُ **أقلُّ** من الكلّيّ.
       await seedInvoice(total: 100, paid: 0, status: 'cancelled');
       await seedInvoice(total: 100, paid: 100, status: 'returned');
       await seedInvoice(total: 100, paid: 50, status: 'partial_return');
@@ -144,11 +135,9 @@ void main() {
       final s = await summarize();
 
       expect(s.invoiceCount, 4);
-      expect(s.paidCount, 0);
-      expect(s.partialCount, 0);
+      expect(s.paidCount, 1);
+      expect(s.partialCount, 1);
       expect(s.unpaidCount, 0);
-      expect(s.paidCount + s.partialCount + s.unpaidCount,
-          lessThanOrEqualTo(s.invoiceCount));
     });
 
     test('لا فواتيرَ ⇒ أصفارٌ لا أخطاء', () async {
@@ -179,9 +168,30 @@ void main() {
           );
     }
 
+    /// صفُّ تسوية الرصيد كما يكتبه مسارُ المرتجع: ما نزل على حساب المورّد.
+    /// المتبقي المفتوح يطرحه وحدَه؛ حركةُ المخزون بلا هذا الصفّ لا تُنقص ديناً.
+    Future<void> seedOnAccount(int invoiceId, double amount) async {
+      final safeId = await db
+          .into(db.safes)
+          .insert(SafesCompanion.insert(name: 'صندوق الاختبار'));
+      await db.into(db.safeTransactions).insert(
+            SafeTransactionsCompanion.insert(
+              voucherNumber: 'PRET-$invoiceId',
+              safeId: safeId,
+              transactionType: 'memo',
+              category: 'purchase_return_balance',
+              amount: amount,
+              balanceAfter: 0,
+              referenceType: const Value('purchase_return'),
+              referenceId: Value(invoiceId),
+            ),
+          );
+    }
+
     test('المتبقي = الإجمالي − المسدَّد − المرتجعات', () async {
       final id = await seedInvoice(total: 1000, paid: 400);
       await seedReturn(id, 2, 50); // ‏١٠٠ مرتجعاً
+      await seedOnAccount(id, 100); // كلُّها على الحساب ⇒ 1000 − 400 − 100
 
       final s = await summarize();
 

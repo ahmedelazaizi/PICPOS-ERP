@@ -9,11 +9,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/entities/party_entity.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
-final _currFmt = NumberFormat('#,##0.00');
+// خاناتُ العملة، لا خانتان ثابتتان.
+NumberFormat get _currFmt =>
+    NumberFormat.decimalPatternDigits(decimalDigits: AppConstants.decimalPlaces);
 
 /// U-08: Credit Limit Warning Banner
 /// Shows a prominent banner when the selected customer has exceeded their credit limit.

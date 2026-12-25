@@ -86,9 +86,13 @@ class SalesInvoiceItemsTable extends StatelessWidget {
 /// كتلةُ المجاميع (فرعي/خصم/ضريبة/إجمالي/مدفوع/متبقٍّ) — تختفي كاملةً بلا
 /// أرقام المبيعات (AUTHZ-002).
 class SalesInvoiceTotalsBlock extends StatelessWidget {
-  const SalesInvoiceTotalsBlock({super.key, required this.invoice});
+  const SalesInvoiceTotalsBlock(
+      {super.key, required this.invoice, this.openRemaining});
 
   final InvoiceEntity invoice;
+
+  /// رقمُ عمود «المتبقي» في القائمة (`getInvoiceOpenRemaining`).
+  final double? openRemaining;
 
   Widget _row(String label, double value,
       {Color? color, bool emphasize = false}) {
@@ -111,7 +115,7 @@ class SalesInvoiceTotalsBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final remaining = invoice.total - invoice.paid;
+    final remaining = openRemaining ?? invoice.total - invoice.paid;
     return PermissionGuard.allOf(
       allOf: kSalesFiguresCodes,
       child: Align(

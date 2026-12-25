@@ -123,7 +123,8 @@ class _BranchPerformanceScreenState
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat('#,##0.00', uiLocaleCode);
+    final fmt = NumberFormat.decimalPatternDigits(
+        locale: uiLocaleCode, decimalDigits: AppConstants.decimalPlaces);
     final fmtInt = NumberFormat('#,##0', uiLocaleCode);
     final dateFmt = DateFormat('yyyy/MM/dd', uiLocaleCode);
 

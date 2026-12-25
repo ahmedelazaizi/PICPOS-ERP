@@ -8,6 +8,7 @@ import '../../../core/navigation/screen_id.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/invoice_entity.dart';
 import '../../../domain/models/purchase_doc.dart';
+import '../../../domain/models/sales_invoice_net_settlement.dart';
 
 /// إجمالياتُ **الفترة السابقة** لفواتير المشتريات — نافذةٌ بنفس الطول تسبق
 /// المدى المختار مباشرةً وتُقاس بنفس المرشِّحات.
@@ -49,10 +50,9 @@ class PurchaseInvoicesScreenState {
   final int? selectedCostCenterId;
   final Set<int> selectedInvoices;
 
-  // returnedAmounts[invoiceId] = total purchase-return value (computed
-  // from stock_movements with reference_type='purchase_return'). Used
-  // to adjust each row's remaining and to surface "إجمالي المرتجعات".
+  /// معرّفُ الفاتورة ← قيمةُ مرتجعِها كلِّه، و← المتبقي المفتوح عليها.
   final Map<int, double> returnedAmounts;
+  final Map<int, double> openRemaining;
 
   // Summaries
   final double totalAmount;
@@ -102,6 +102,7 @@ class PurchaseInvoicesScreenState {
     this.branchNames = const {},
     this.costCenterNames = const {},
     this.returnedAmounts = const {},
+    this.openRemaining = const {},
     this.isLoading = true,
     this.dateRange,
     this.statusFilter = 'all',
@@ -135,6 +136,7 @@ class PurchaseInvoicesScreenState {
     Map<int, String>? branchNames,
     Map<int, String>? costCenterNames,
     Map<int, double>? returnedAmounts,
+    Map<int, double>? openRemaining,
     bool? isLoading,
     DateTimeRange? dateRange,
     /// ‏`true` ⇒ امسح المدى. وعَلَمٌ صريحٌ لا `null` لأن `null` في
@@ -176,6 +178,7 @@ class PurchaseInvoicesScreenState {
       branchNames: branchNames ?? this.branchNames,
       costCenterNames: costCenterNames ?? this.costCenterNames,
       returnedAmounts: returnedAmounts ?? this.returnedAmounts,
+      openRemaining: openRemaining ?? this.openRemaining,
       isLoading: isLoading ?? this.isLoading,
       dateRange: clearDateRange ? null : (dateRange ?? this.dateRange),
       statusFilter: statusFilter ?? this.statusFilter,
@@ -209,6 +212,7 @@ class PurchaseInvoicesScreenState {
 class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
   Timer? _debounce;
   bool _disposed = false;
+  int _totalsSeq = 0;
 
   @override
   PurchaseInvoicesScreenState build() {
@@ -325,11 +329,7 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
         clearPostedInvoiceIds: true,
       );
 
-      // Pull purchase-return amounts for every loaded invoice. Source is
-      // stock_movements with reference_type='purchase_return' (see
-      // PurchaseDao.getPurchaseReturnedAmountsForInvoices). Done after
-      // the main load so the table renders quickly even on slow disks;
-      // the second setState retriggers _applyFilters with the new map.
+      // المرتجعاتُ والمتبقي بعد التحميل الأوّل كي تُرسَم القائمةُ سريعاً.
       try {
         final ids = invoices
             .where((inv) => inv.id != null)
@@ -339,12 +339,15 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
           final db = ref.read(databaseProvider);
           final returned =
               await db.getPurchaseReturnedAmountsForInvoices(ids);
+          final open =
+              await db.getOpenRemainingForInvoices(ids, supplier: true);
           if (!_disposed) {
-            state = state.copyWith(returnedAmounts: returned);
+            state = state.copyWith(
+                returnedAmounts: returned, openRemaining: open);
           }
         }
       } catch (e) {
-        // Non-fatal — list still works, just without returns adjustment.
+        // Non-fatal — rows show «—» for the remaining.
       }
 
       // وحالةُ الترحيل: تُقرأ من **الأستاذ نفسِه** لا من `isLocked` التي
@@ -464,17 +467,13 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
     }
 
     // Status filter
-    if (state.statusFilter == 'paid') {
-      filtered = filtered.where((InvoiceEntity inv) => inv.status == InvoiceStatus.paid).toList();
-    } else if (state.statusFilter == 'partial') {
-      filtered = filtered.where((InvoiceEntity inv) => inv.status == InvoiceStatus.partial).toList();
-    } else if (state.statusFilter == 'unpaid') {
-      filtered = filtered.where((InvoiceEntity inv) => inv.status == InvoiceStatus.pending).toList();
+    if (state.statusFilter != 'all') {
+      filtered = filtered
+          .where((inv) =>
+              invoiceInSettlements(inv, _picked, state.openRemaining))
+          .toList();
     }
 
-    // Calculate summaries — subtract any purchase-return amount from
-    // each invoice's remaining so the dashboard total reflects refunds
-    // received, not just payments made.
     final totalAmount = filtered.fold(0.0, (double sum, InvoiceEntity inv) => sum + inv.total);
     final totalPaid = filtered.fold(0.0, (double sum, InvoiceEntity inv) => sum + inv.paid);
     final totalReturned = filtered.fold(
@@ -482,7 +481,8 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
       (double sum, InvoiceEntity inv) =>
           sum + (state.returnedAmounts[inv.id] ?? 0.0),
     );
-    final totalRemaining = totalAmount - totalPaid - totalReturned;
+    final totalRemaining = filtered.fold(
+        0.0, (double sum, inv) => sum + (state.openRemaining[inv.id] ?? 0.0));
     final invoiceCount = filtered.length;
 
     // القائمةُ المعروضةُ: فواتيرُ وأوامرُ معاً مرتّبةً بالأحدث.
@@ -504,6 +504,7 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
       totalRemaining: totalRemaining,
       totalReturns: totalReturned,
       invoiceCount: invoiceCount,
+      statusCounts: state.dateRange == null ? const {} : null,
       hasMore: filtered.length > state.displayLimit,
     );
 
@@ -593,6 +594,7 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
   /// ولا تُربَط بصندوق البحث عمداً: البحثُ تضييقٌ للمعروض، وإعادةُ الاستعلام
   /// مع كلّ حرفٍ كانت استعلاماً لكلّ ضغطةِ مفتاح.
   Future<void> _refreshSummaryTotals() async {
+    final seq = ++_totalsSeq;
     if (_disposed) return;
     final range = state.dateRange;
     if (range == null) return;
@@ -607,8 +609,9 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
             : null,
         branchId: state.selectedBranchId,
         costCenterId: state.selectedCostCenterId,
+        settlements: _picked,
       );
-      if (_disposed) return;
+      if (_disposed || seq != _totalsSeq) return;
       state = state.copyWith(
         totalAmount: summary.totalAmount,
         totalPaid: summary.totalPaid,
@@ -630,6 +633,9 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
     }
   }
 
+  Set<String> get _picked =>
+      state.statusFilter == 'all' ? const {} : {state.statusFilter};
+
   /// إجمالياتُ الفترة السابقة — نافذةٌ **بنفس الطول** تسبق المدى المختار
   /// مباشرةً وبنفس المرشِّحات، كي تكون المقارنةُ على المقدار لا على المدى.
   ///
@@ -638,6 +644,7 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
   /// الشارة.
   Future<void> _refreshPreviousPeriod(DateTimeRange range) async {
     if (_disposed) return;
+    final seq = _totalsSeq;
     try {
       final startDay =
           DateTime(range.start.year, range.start.month, range.start.day);
@@ -663,8 +670,9 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
             : null,
         branchId: state.selectedBranchId,
         costCenterId: state.selectedCostCenterId,
+        settlements: _picked,
       );
-      if (_disposed) return;
+      if (_disposed || seq != _totalsSeq) return;
       state = state.copyWith(
         previousPeriod: PurchasePreviousPeriod(
           totalAmount: summary.totalAmount,

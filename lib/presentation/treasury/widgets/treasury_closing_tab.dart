@@ -247,7 +247,7 @@ class _SafeClosingCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${NumberFormat('#,##0.00', 'ar').format(safe.balance)} ${AppConstants.currencySymbolEn}',
+                      '${NumberFormat.decimalPatternDigits(locale: 'ar', decimalDigits: AppConstants.decimalPlaces).format(safe.balance)} ${AppConstants.currencySymbolEn}',
                       style: TextStyle(
                         fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.bold,

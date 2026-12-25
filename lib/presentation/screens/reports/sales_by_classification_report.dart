@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/time_display.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
@@ -550,8 +551,6 @@ class _SalesByClassificationReportState
           'return': PhosphorIconsBold.arrowUUpLeft,
         };
 
-        final dateFormat = DateFormat('MM/dd HH:mm');
-
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -713,13 +712,14 @@ class _SalesByClassificationReportState
                                   String dateStr = '';
                                   final rawDate = inv.invoiceDate;
                                   if (rawDate is int) {
-                                    dateStr = dateFormat.format(
+                                    dateStr = formatDateClock(
                                       DateTime.fromMillisecondsSinceEpoch(
                                         rawDate * 1000,
                                       ),
+                                      datePattern: 'MM/dd',
                                     );
                                   } else if (rawDate is DateTime) {
-                                    dateStr = dateFormat.format(rawDate);
+                                    dateStr = formatDateClock(rawDate, datePattern: 'MM/dd');
                                   }
 
                                   // Payment method label — المصدرُ الواحد.
