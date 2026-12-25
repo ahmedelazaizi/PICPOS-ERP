@@ -1,5 +1,6 @@
 ﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/permissions/permission_codes.dart';
+import '../../services/client_write_interceptor.dart' show UnsentVoucher;
 import '../../services/server_proxy.dart';
 import '../../services/delta_pull_service.dart';
 import '../database/sync_interceptor.dart';
@@ -111,6 +112,7 @@ final shiftRecoveryCloseProvider = Provider((ref) {
       throw StateError('permission_denied');
     }
     if (SyncInterceptor.isClientMode) {
+      await UnsentVoucher.beforeClose(shift.id, direct: true);
       await ServerProxy.instance.post('/api/shifts/force-close', {
         'shiftGlobalId': shift.globalId,
         'actualCash': actualCash,

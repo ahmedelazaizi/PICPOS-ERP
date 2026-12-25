@@ -276,7 +276,7 @@ class _CwiCoreSupport {
               _db!, payload['allocations'] as List? ?? const [])) {
         throw const _BehindItsInvoice();
       }
-      ClientAllocationWire.sending(tableName, payload);
+      ClientAllocationWire.sending(tableName, operation, payload);
       final result = await serverCall(idempotencyKey);
       _refreshAfterWrite();
       return result;
@@ -421,7 +421,7 @@ class _CwiCoreSupport {
               _db!, payload['allocations'] as List? ?? const [])) {
         throw const _BehindItsInvoice();
       }
-      ClientAllocationWire.sending(tableName, payload);
+      ClientAllocationWire.sending(tableName, operation, payload);
       await serverCall(idempotencyKey);
       _refreshAfterWrite();
       return true;

@@ -21,6 +21,9 @@ class RecordingMain {
   /// Paths refused with this reason (403).
   final refuses = <String, String>{};
 
+  /// Refuses (422) the requests it says yes to.
+  bool Function(String path, Map<String, dynamic> body)? refusesIf;
+
   /// Paths answered only once their completer completes.
   final holds = <String, Completer<void>>{};
 
@@ -48,6 +51,13 @@ class RecordingMain {
           ..statusCode = 403
           ..headers.contentType = ContentType.json
           ..write(jsonEncode({'error': reason}));
+        return req.response.close();
+      }
+      if (refusesIf?.call(path, body) ?? false) {
+        req.response
+          ..statusCode = 422
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'error': 'refused'}));
         return req.response.close();
       }
       final asked = [

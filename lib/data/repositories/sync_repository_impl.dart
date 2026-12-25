@@ -288,9 +288,22 @@ class SyncRepositoryImpl implements ISyncRepository {
   }
 
   @override
-  Future<void> deleteItem(int id) async {
-    await (_db.delete(_db.syncOutbox)..where((t) => t.id.equals(id))).go();
-  }
+  Future<void> deleteItem(int id) => _db.transaction(() async {
+        final item = await (_db.select(_db.syncOutbox)
+              ..where((t) => t.id.equals(id)))
+            .getSingleOrNull();
+        if (item == null) return;
+        await (_db.delete(_db.syncOutbox)..where((t) => t.id.equals(id))).go();
+        if (item.targetTable != 'vouchers' || item.status == 'synced') return;
+        // LAN-3: سندُ القبض المصفوف كتب صفّاً محلّياً مؤقّتاً (`CACHE-`) يظهر في
+        // كشف العميل ودرج الورديّة. لن يصل المضيفَ، فيزول معه. والسندُ الذي سُحب
+        // من المضيف يحمل رقمَه فلا يُمَسّ.
+        await (_db.delete(_db.safeTransactions)
+              ..where((t) =>
+                  t.globalId.equals(item.recordId) &
+                  t.voucherNumber.like('CACHE-%')))
+            .go();
+      });
 
   @override
   Future<int> retryAllDeadLetterItems() async {
