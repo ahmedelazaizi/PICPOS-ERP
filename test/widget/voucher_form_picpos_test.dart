@@ -227,8 +227,6 @@ void main() {
       await pickParty(tester, 'شركة النور');
       await tester.enterText(find.byKey(const Key('voucher_amount')), '700');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('voucher_allocation_toggle')));
-      await tester.pumpAndSettle();
 
       expect(find.text('INV-1042'), findsOneWidget);
       await tester.tap(find.text('الباقي'));
@@ -247,8 +245,6 @@ void main() {
       await pickParty(tester, 'شركة النور');
       await tester.enterText(find.byKey(const Key('voucher_amount')), '100');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('voucher_allocation_toggle')));
-      await tester.pumpAndSettle();
       await tester.enterText(
           find.byKey(const Key('voucher_alloc_sales#11')), '500');
       await tester.pumpAndSettle();
@@ -265,6 +261,9 @@ void main() {
       await pump(tester, invoices: _invoices);
       await pickParty(tester, 'شركة النور');
       await tester.enterText(find.byKey(const Key('voucher_amount')), '700');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('تصفير'));
+      await tester.tap(find.text('تصفير'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('مراجعة واعتماد'));
       await tester.pumpAndSettle();

@@ -19,13 +19,18 @@ import '../../../services/client_write_interceptor.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../core/utils/uuid_v7.dart';
 import 'customer_refund_section_picpos.dart';
+import 'receipt_dialog_allocations.dart';
+import 'safe_shortfall_dialog.dart';
+import '../../../services/voucher_allocation_save.dart';
 
 import 'package:picpos_erp/l10n/app_localizations.dart';
 import '../../../../../../core/constants/app_constants.dart';
 
 class PaymentVoucherDialogPicpos extends ConsumerStatefulWidget {
   final Party? initialParty;
-  const PaymentVoucherDialogPicpos({super.key, this.initialParty});
+  /// فاتورةُ شراءٍ تُسدَّد أوّلاً: زرُّ «سداد» في صفّها.
+  final int? invoiceId;
+  const PaymentVoucherDialogPicpos({super.key, this.initialParty, this.invoiceId});
 
   @override
   ConsumerState<PaymentVoucherDialogPicpos> createState() =>
@@ -33,6 +38,7 @@ class PaymentVoucherDialogPicpos extends ConsumerStatefulWidget {
 }
 
 class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialogPicpos> {
+  late final _allocations = ReceiptDialogAllocations(widget.invoiceId);
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
   final searchController = TextEditingController();
@@ -47,6 +53,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
   final refundReasonController = TextEditingController();
   double? refundAvailable;
   bool get _refund => category == kCustomerRefundCategory;
+  bool get _allocatable => category == 'supplier_payment';
   bool get _refundBlocked => _refund && customerRefundBlocked(available: refundAvailable, amountText: amountController.text, reason: refundReasonController.text);
 
   Future<void> _loadPartyCurrency(Party? party) async {
@@ -590,6 +597,10 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                   keyboardType: TextInputType.number,
                   onChanged: (_) => setState(() {}),
                 ),
+                if (!_refund && selectedParty?.isSupplier == true)
+                  ReceiptDialogAllocationSection(partyId: selectedParty!.id,
+                    amount: double.tryParse(amountController.text) ?? 0,
+                    allocations: _allocations, allocatable: _allocatable, supplier: true),
                 const SizedBox(height: 16),
 
                 if (_showForeignFields) ...[
@@ -784,6 +795,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
   @override
   void dispose() {
+    _allocations.dispose();
     amountController.dispose();
     descriptionController.dispose();
     searchController.dispose();
@@ -856,37 +868,19 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
     // A4: Negative balance warning (soft) instead of hard block
     if (paymentMethod != 'check' && selectedSafe!.balance < amount) {
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title:  Row(
-            children: [
-              const Icon(PhosphorIconsBold.warning, color: Colors.orange),
-              const SizedBox(width: 8),
-              Text(tr('تنبيه: رصيد الخزينة لا يكفي')),
-            ],
-          ),
-          content: Text(
-            tr('رصيد الخزينة الحالي: {p0}\nالمبلغ المطلوب: {p1}\n\nسيصبح الرصيد سالباً. هل تريد المتابعة؟', {'p0': selectedSafe!.balance.toStringAsFixed(AppConstants.decimalPlaces), 'p1': amount.toStringAsFixed(AppConstants.decimalPlaces)}),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child:  Text(tr('إلغاء')),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-              onPressed: () => Navigator.pop(ctx, true),
-              child:  Text(tr('متابعة')),
-            ),
-          ],
-        ),
-      );
-      if (proceed != true) return;
+      final proceed = await confirmSafeShortfall(context, balance: selectedSafe!.balance, amount: amount);
+      if (!proceed) return;
     }
 
     try {
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
+      ReceiptAllocationSave? allocation;
+      if (_allocatable && selectedParty!.isSupplier && !ref.read(isClientModeProvider)) {
+        allocation = await prepareSupplierAllocations(ref, _allocations,
+            partyId: selectedParty!.id, safeId: selectedSafe?.id, amount: amount, method: paymentMethod);
+      }
+      final allocationDb = allocation?.allocations.isNotEmpty == true ? ref.read(databaseProvider) : null;
+      final cheques = <AllocationCheque>[];
       final voucherNumber = await ref.read(paymentNumberAllocatorProvider)();
 
       String description = descriptionController.text.isEmpty
@@ -956,6 +950,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
       }
 
       // Item 4: auto-forward cheques to commercial papers (dual-write server + local, shared globalId; pre-registered cheques only get a history note).
+      final sourceVoucherId = voucherRowId;
       if (paymentMethod == 'check') {
         try {
           final cpRepo = ref.read(commercialPapersRepositoryProvider);
@@ -974,6 +969,11 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
             if (preExisting.isNotEmpty) {
               // Non-fatal: the voucher is saved; the note is diagnostic only.
               final existing = preExisting.first;
+              // شيكُ مورّدٍ آخر أنقص رصيدَ ذاك المورّد، فلا يسدّد فواتيرَ هذا.
+              if (existing.partyId == selectedParty?.id) {
+                cheques.add((paperGid: existing.globalId ?? 'cp-id-${existing.id}', amount: existing.amount));
+                if (voucherRowId == 0) voucherRowId = existing.id;
+              }
               final note =
                   tr('استُخدمت في سند صرف {voucherNumber} لـ {selectedPartyName}', {'voucherNumber': voucherNumber, 'selectedPartyName': selectedPartyName});
               try {
@@ -1019,8 +1019,8 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
               notes: paperNotes,
               globalId: perCheckGlobalId,
             );
-            await cpRepo.createPaper(
-              sourceVoucherId: voucherRowId > 0 ? voucherRowId : null,
+            final paperId = await cpRepo.createPaper(
+              sourceVoucherId: sourceVoucherId > 0 ? sourceVoucherId : null,
               paperNumber: num,
               type: 'cheque',
               direction: 'issued',
@@ -1032,12 +1032,20 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
               notes: paperNotes,
               globalId: perCheckGlobalId,
             );
+            cheques.add((paperGid: perCheckGlobalId, amount: paperAmount));
+            if (voucherRowId == 0) voucherRowId = paperId;
           }
         } catch (e) {
           if (context.mounted) {
             AppToast.show(context, tr('خطأ في الأوراق التجارية: {e}', {'e': e}), type: ToastType.error);
           }
         }
+      }
+
+      // شيكاتٌ لم يُكتَب منها شيء لا تسدّد فاتورة.
+      if (allocationDb != null && voucherRowId > 0 && (paymentMethod != 'check' || cheques.isNotEmpty)) {
+        final saved = allocation!.withVoucherRowId(voucherRowId, voucherNumber: voucherNumber, cheques: cheques);
+        if (!await finishReceiptDialogAllocations(context.mounted ? context : null, allocationDb, saved)) return;
       }
 
       final user = ref.read(authProvider).user;

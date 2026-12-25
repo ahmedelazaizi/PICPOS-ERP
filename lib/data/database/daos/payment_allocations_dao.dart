@@ -348,7 +348,8 @@ extension PaymentAllocationsDao on AppDatabase {
         await resignPurchaseInvoice(invoiceId);
       }
 
-      markTablesUpdated({payments, paymentAllocations, salesInvoices});
+      markTablesUpdated(
+          {payments, paymentAllocations, salesInvoices, purchaseInvoices});
       return paymentId;
     });
   }
@@ -448,5 +449,127 @@ extension PaymentAllocationsDao on AppDatabase {
           .write(PurchaseInvoicesCompanion(paid: Value(newPaid)));
       await refreshInvoicePaymentStatus(a.invoiceId, supplier: true);
     }
+  }
+}
+
+/// معرّفُ دفعة التوزيع التي حملها شيكٌ بعينه: مشتقٌّ من معرّف ورقته، فارتدادُه
+/// يعرف فواتيرَه بلا عمودٍ جديد.
+String chequeAllocationGid(String paperGid) => 'chq-alloc-$paperGid';
+
+/// PAY-1 — ارتدادُ الشيك يعيد رصيدَ الطرف، فيعود معه المتبقي على الفواتير التي
+/// سدّدها؛ وإعادةُ إيداعه تسدّدها ثانيةً.
+///
+/// السندُ الأقدمُ من هذا الربط لا دفعةَ له بهذا المعرّف فلا يُمَسّ.
+extension ChequeAllocationsDao on AppDatabase {
+  Future<PaymentData?> _chequeAllocationPayment(String paperGid,
+          {required bool reversed}) =>
+      (select(payments)
+            ..where((p) =>
+                p.globalId.equals(chequeAllocationGid(paperGid)) &
+                p.isDeleted.equals(reversed)))
+          .getSingleOrNull();
+
+  Future<List<PaymentAllocationData>> _allocationsOf(int paymentId) =>
+      (select(paymentAllocations)
+            ..where((a) => a.paymentId.equals(paymentId))
+            ..orderBy([(a) => OrderingTerm.asc(a.id)]))
+          .get();
+
+  Future<void> _insertAllocation(int paymentId, VoucherAllocationInput a) =>
+      into(paymentAllocations).insert(PaymentAllocationsCompanion.insert(
+        paymentId: paymentId,
+        invoiceType: a.invoiceType,
+        invoiceId: a.invoiceId,
+        allocatedAmount: a.amount,
+        globalId: Value(UuidV7.generate()),
+      ));
+
+  Future<void> _resignInvoice(VoucherAllocationInput a) =>
+      a.invoiceType == 'purchase'
+          ? resignPurchaseInvoice(a.invoiceId)
+          : resignSalesInvoice(a.invoiceId);
+
+  Future<void> _setPaymentReversed(int paymentId, bool reversed) async {
+    final now = DateTime.now();
+    await (update(payments)..where((p) => p.id.equals(paymentId)))
+        .write(PaymentsCompanion(
+      isDeleted: Value(reversed),
+      deletedAt: Value(reversed ? now : null),
+      updatedAt: Value(now),
+    ));
+  }
+
+  /// يعكس توزيعَ الشيك [paperGid] بصفوفٍ سالبة، فيبقى
+  /// `paid = paid_unallocated + Σ payment_allocations` هنا وعند كلّ جهازٍ يسحب
+  /// الصفوف. والتكرارُ لا يعكس مرّتين: الدفعةُ تُوسَم معكوسة.
+  Future<void> reverseChequeAllocations(String paperGid) =>
+      transaction(() async {
+        final payment =
+            await _chequeAllocationPayment(paperGid, reversed: false);
+        if (payment == null) return;
+        final net = <(String, int), double>{};
+        for (final a in await _allocationsOf(payment.id)) {
+          net.update((a.invoiceType, a.invoiceId), (v) => v + a.allocatedAmount,
+              ifAbsent: () => a.allocatedAmount);
+        }
+        for (final MapEntry(key: (type, id), :value) in net.entries) {
+          final amount = FinancialUtils.round(value);
+          if (amount <= 0) continue;
+          final row = (invoiceType: type, invoiceId: id, amount: -amount);
+          await _insertAllocation(payment.id, row);
+          await _lowerInvoicePaid(row);
+          await _resignInvoice(row);
+        }
+        await _setPaymentReversed(payment.id, true);
+      });
+
+  /// يعيد توزيعَ شيكٍ أُعيد إيداعُه على فواتيره نفسِها، بقدر ما بقي مفتوحاً منها.
+  Future<void> reapplyChequeAllocations(String paperGid) =>
+      transaction(() async {
+        final payment = await _chequeAllocationPayment(paperGid, reversed: true);
+        if (payment == null) return;
+        // آخرُ عكسٍ لكلّ فاتورة هو ما كان الشيكُ يسدّده منها.
+        final reversedNow = <(String, int), double>{
+          for (final a in await _allocationsOf(payment.id))
+            if (a.allocatedAmount < 0)
+              (a.invoiceType, a.invoiceId): -a.allocatedAmount,
+        };
+        for (final MapEntry(key: (type, id), :value) in reversedNow.entries) {
+          final open =
+              await getInvoiceOpenRemaining(id, supplier: type == 'purchase');
+          final amount = value < open ? value : open;
+          if (amount <= 0) continue;
+          final row = (invoiceType: type, invoiceId: id, amount: amount);
+          await _insertAllocation(payment.id, row);
+          await _advanceInvoicePaid(row);
+          await _resignInvoice(row);
+        }
+        await _setPaymentReversed(payment.id, false);
+      });
+
+  /// [a] بمبلغٍ سالب: يُنقص مسدَّدَ الفاتورة ولا ينزل به تحت الصفر.
+  Future<void> _lowerInvoicePaid(VoucherAllocationInput a) async {
+    final supplier = a.invoiceType == 'purchase';
+    double lowered(double paid) {
+      final next = FinancialUtils.round(paid + a.amount);
+      return next < 0 ? 0 : next;
+    }
+
+    if (supplier) {
+      final query = select(purchaseInvoices)
+        ..where((i) => i.id.equals(a.invoiceId));
+      final inv = await query.getSingleOrNull();
+      if (inv == null) return;
+      await (update(purchaseInvoices)..where((i) => i.id.equals(a.invoiceId)))
+          .write(PurchaseInvoicesCompanion(paid: Value(lowered(inv.paid))));
+    } else {
+      final query = select(salesInvoices)
+        ..where((i) => i.id.equals(a.invoiceId));
+      final inv = await query.getSingleOrNull();
+      if (inv == null) return;
+      await (update(salesInvoices)..where((i) => i.id.equals(a.invoiceId)))
+          .write(SalesInvoicesCompanion(paid: Value(lowered(inv.paid))));
+    }
+    await refreshInvoicePaymentStatus(a.invoiceId, supplier: supplier);
   }
 }

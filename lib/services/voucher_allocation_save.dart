@@ -1,8 +1,13 @@
 import '../core/i18n/tr.dart';
+import '../core/utils/financial_utils.dart';
 import '../data/database/database.dart';
 import '../domain/repositories/treasury_repository.dart';
 import '../presentation/treasury_picpos/screens/voucher_allocation_guard.dart';
 
+/// شيكٌ من شيكات السند: معرّفُ ورقته ومبلغُه.
+typedef AllocationCheque = ({String paperGid, double amount});
+
+/// توزيعُ سندٍ حُفظ — قبضاً من عميل، أو صرفاً لمورد حين [supplier].
 class ReceiptAllocationSave {
   const ReceiptAllocationSave({
     required this.voucherRowId,
@@ -14,8 +19,12 @@ class ReceiptAllocationSave {
     required this.partyId,
     required this.userId,
     required this.allocations,
+    this.supplier = false,
+    this.cheques = const [],
   });
 
+  /// الصفُّ الذي كُتب على هذا الجهاز: السندُ، أو ورقةُ الشيك الصادر (سندُه بلا
+  /// صفّ). صفرٌ يعني أنّ المضيف هو من كتب، فلا يُوزَّع شيء هنا.
   final int voucherRowId;
   final String voucherNumber;
   final DateTime date;
@@ -25,17 +34,50 @@ class ReceiptAllocationSave {
   final int? partyId;
   final int? userId;
   final List<VoucherAllocationGuardRow> allocations;
+  final bool supplier;
+
+  /// شيكاتُ السند؛ لكلٍّ دفعةُ توزيعٍ باسمه كي يعيد ارتدادُه ما سدّده هو وحدَه.
+  final List<AllocationCheque> cheques;
 
   VoucherAllocationPreflightRequest get preflight => VoucherAllocationPreflightRequest(
-    voucherAmount: amount, partyId: partyId, forSupplier: false,
+    voucherAmount: amount, partyId: partyId, forSupplier: supplier,
     allocations: allocations,
   );
 
-  ReceiptAllocationSave withVoucherRowId(int id) => ReceiptAllocationSave(
-    voucherRowId: id, voucherNumber: voucherNumber, date: date,
-    amount: amount, method: method, safeId: safeId, partyId: partyId,
-    userId: userId, allocations: allocations,
+  ReceiptAllocationSave withVoucherRowId(int id,
+      {String? voucherNumber, List<AllocationCheque>? cheques}) => ReceiptAllocationSave(
+    voucherRowId: id, voucherNumber: voucherNumber ?? this.voucherNumber,
+    date: date, amount: amount, method: method, safeId: safeId,
+    partyId: partyId, userId: userId, allocations: allocations,
+    supplier: supplier, cheques: cheques ?? this.cheques,
   );
+
+  /// الدفعاتُ التي تُكتَب: واحدةٌ للسند، أو واحدةٌ لكلّ شيكٍ بترتيب الشيكات.
+  List<({String? gid, double amount, List<VoucherAllocationGuardRow> rows})>
+      get payments {
+    if (cheques.isEmpty) return [(gid: null, amount: amount, rows: allocations)];
+    final due = [
+      for (final a in allocations) FinancialUtils.toMinorUnits(a.amount),
+    ];
+    final parts = <({String? gid, double amount, List<VoucherAllocationGuardRow> rows})>[];
+    for (final cheque in cheques) {
+      var left = FinancialUtils.toMinorUnits(cheque.amount);
+      final rows = <VoucherAllocationGuardRow>[];
+      for (var i = 0; i < due.length && left > 0; i++) {
+        final taken = due[i] < left ? due[i] : left;
+        if (taken <= 0) continue;
+        rows.add((invoiceType: allocations[i].invoiceType,
+            invoiceId: allocations[i].invoiceId,
+            amount: FinancialUtils.fromMinorUnits(taken)));
+        due[i] -= taken;
+        left -= taken;
+      }
+      if (rows.isEmpty) continue;
+      parts.add((gid: chequeAllocationGid(cheque.paperGid),
+          amount: cheque.amount, rows: rows));
+    }
+    return parts;
+  }
 }
 
 Future<void> preflightReceiptAllocations(
@@ -59,16 +101,24 @@ Future<void> preflightReceiptAllocations(
 Future<void> recordReceiptAllocations(
     AppDatabase db, ReceiptAllocationSave request) async {
   if (request.voucherRowId <= 0 || request.allocations.isEmpty) return;
-  await db.recordVoucherAllocations(
-    paymentNumber: request.voucherNumber,
-    paymentDate: request.date,
-    amount: request.amount,
-    paymentMethod: request.method,
-    safeId: request.safeId,
-    paymentType: 'receipt',
-    partyId: request.partyId,
-    userId: request.userId,
-    notes: tr('توزيع سند القبض {voucherNumber}', {'voucherNumber': request.voucherNumber}),
-    allocations: request.allocations,
-  );
+  final parts = request.payments;
+  await db.transaction(() async {
+    for (var i = 0; i < parts.length; i++) {
+      await db.recordVoucherAllocations(
+        paymentNumber: i == 0 ? request.voucherNumber : '${request.voucherNumber}-${i + 1}',
+        paymentDate: request.date,
+        amount: parts[i].amount,
+        paymentMethod: request.method,
+        safeId: request.safeId,
+        paymentType: request.supplier ? 'payment' : 'receipt',
+        partyId: request.partyId,
+        userId: request.userId,
+        notes: request.supplier
+            ? tr('توزيع سند الصرف')
+            : tr('توزيع سند القبض {voucherNumber}', {'voucherNumber': request.voucherNumber}),
+        globalId: parts[i].gid,
+        allocations: parts[i].rows,
+      );
+    }
+  });
 }

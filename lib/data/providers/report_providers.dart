@@ -4,6 +4,7 @@
 // call ref.read(databaseProvider) directly.
 // =======================================================================
 
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart';
 
@@ -30,10 +31,29 @@ final vatReconciliationProvider = FutureProvider.family<
 /// Parameters record for arAgingReportProvider
 typedef ArAgingParams = ({DateTime asOfDate, bool customersOnly});
 
+/// عدّادٌ يتقدّم مع كلّ كتابةٍ تغيّر متبقي الفواتير أو رصيد طرف، على نمط
+/// `dashboardDataChangeProvider`: الشاشةُ المفتوحةُ تُعيد القراءةَ بلا إغلاق.
+///
+/// ⚠️ `autoDispose` هنا وعند كلّ من يراقبه: اشتراكٌ يبقى موقوفاً بلا مستمعٍ
+/// يعلّق `db.close()`.
+final openBalanceChangeProvider = StreamProvider.autoDispose<int>((ref) {
+  final db = ref.watch(databaseProvider);
+  var tick = 0;
+  return db
+      .tableUpdates(TableUpdateQuery.onAllTables([
+        db.salesInvoices,
+        db.purchaseInvoices,
+        db.safeTransactions,
+        db.parties,
+      ]))
+      .map((_) => ++tick);
+});
+
 /// Provides AR or AP aging rows for a given as-of date.
 final arAgingReportProvider =
-    FutureProvider.family<List<ArAgingRow>, ArAgingParams>(
+    FutureProvider.autoDispose.family<List<ArAgingRow>, ArAgingParams>(
   (ref, params) async {
+    ref.watch(openBalanceChangeProvider);
     final db = ref.watch(databaseProvider);
     // الحصر بيتحل **هنا** لا في `params` بقصد: ArAgingParams عبارة عن record،
     // و`Set<int>` في Dart بيتقارن بالهوية لا بالمحتوى — فحطّه في مفتاح

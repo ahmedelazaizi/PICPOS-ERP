@@ -40,8 +40,8 @@ import '../dialogs/add_party_dialog_picpos.dart';
 // على لبنات `picpos_shell` بدل الشاشة الواحدة. وشاشةُ UralCash تبقى بلا مساس
 // وتُفتَح من مساراتها هي.
 import '../../party_statement_picpos/screens/party_statement_picpos_screen.dart';
-import '../../treasury/widgets/receipt_voucher_dialog.dart';
-import '../../treasury/widgets/payment_voucher_dialog.dart';
+import '../../treasury_picpos/widgets/receipt_voucher_dialog_picpos.dart';
+import '../../treasury_picpos/widgets/payment_voucher_dialog_picpos.dart';
 import '../../screens/parties/party_data_gate.dart';
 import '../../screens/parties/party_dialogs.dart';
 import '../../screens/parties/party_groups_screen.dart';
@@ -496,9 +496,9 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
         context: context,
         builder: (context) {
           if (party.isSupplier && !party.isCustomer) {
-            return PaymentVoucherDialog(initialParty: party);
+            return PaymentVoucherDialogPicpos(initialParty: party);
           } else {
-            return ReceiptVoucherDialog(initialParty: party);
+            return ReceiptVoucherDialogPicpos(initialParty: party);
           }
         },
       ).then((_) => unawaited(DiagnosticLogger.log(

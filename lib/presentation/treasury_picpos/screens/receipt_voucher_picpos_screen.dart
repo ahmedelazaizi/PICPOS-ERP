@@ -100,13 +100,11 @@ class _ReceiptVoucherPicposScreenState
     final costCenters =
         ref.watch(_costCentersProvider).value ?? const <CostCenter>[];
 
-    final invoices = _partyId == null
-        ? const <VoucherInvoiceOption>[]
-        : ref
-                .watch(voucherOpenInvoicesProvider(
-                    (partyId: _partyId!, supplier: false)))
-                .value ??
-            const <VoucherInvoiceOption>[];
+    final networkClient = ref.watch(isClientModeProvider);
+    final invoices = _partyId == null || networkClient
+        ? null
+        : ref.watch(voucherOpenInvoicesProvider(
+            (partyId: _partyId!, supplier: false)));
     // E2/E3 — الدليلُ ودفاترُ السندات. والمفتاحُ يتبع تحميلَهما: الاستمارةُ
     // تقرأ الافتراضيَّ في `initState` فتُبنى ثانيةً حين يصلان.
     final accounts = ref.watch(voucherAccountOptionsProvider).value ??
@@ -144,7 +142,9 @@ class _ReceiptVoucherPicposScreenState
         costCenters: [
           for (final c in costCenters) (id: c.id, name: c.name),
         ],
-        openInvoices: invoices,
+        openInvoices: invoices?.value ?? const [],
+        invoicesReady: invoices?.hasValue ?? true,
+        networkClient: networkClient,
         busy: _busy,
         onPartyPicked: (id) => setState(() => _partyId = id),
         onCancel: _finish,
@@ -304,12 +304,13 @@ userId: ref.read(authProvider).user?.id,
       await stampVoucherBookLeaf(db, v, voucherRowId);
       if (v.bookId != null) ref.invalidate(voucherBookOptionsProvider);
 
-      if (v.method == 'check') {
-        await _createCheques(v, voucherNumber, voucherRowId);
-      }
+      final cheques = v.method == 'check'
+          ? await _createCheques(v, voucherNumber, voucherRowId)
+          : const <AllocationCheque>[];
 
-      await _recordAllocations(v, voucherNumber, netAmount, voucherRowId,
-          docSafeId, interceptedByServer: intercepted != null);
+      final allocationError = await _recordAllocations(
+          v, voucherNumber, netAmount, voucherRowId, docSafeId, cheques,
+          interceptedByServer: intercepted != null);
 
       final user = ref.read(authProvider).user;
       await ref.read(activityLogRepositoryProvider).logActivity(
@@ -325,7 +326,11 @@ userId: ref.read(authProvider).user?.id,
         unawaited(openDrawerAfterCashVoucher(ref, context));
       }
       if (!mounted) return;
-      _toast(tr('تم حفظ سند القبض'), ToastType.success);
+      if (allocationError == null) {
+        _toast(tr('تم حفظ سند القبض'), ToastType.success);
+      } else {
+        _toast(allocationError, ToastType.error);
+      }
       _finish();
     } catch (e) {
       _toast(tr('خطأ في الحفظ: {e}', {'e': e}), ToastType.error);
@@ -352,12 +357,13 @@ userId: ref.read(authProvider).user?.id,
   }
 
   /// 🔴 **بمبلغِ كلِّ شيكٍ كما كُتب** — لا قسمةً بالتساوي.
-  Future<void> _createCheques(
+  Future<List<AllocationCheque>> _createCheques(
     VoucherSubmission v,
     String voucherNumber,
     int voucherRowId,
   ) async {
     final cpRepo = ref.read(commercialPapersRepositoryProvider);
+    final written = <AllocationCheque>[];
     for (final c in v.cheques) {
       final gid = UuidV7.generate();
       final dueDate =
@@ -400,6 +406,7 @@ userId: ref.read(authProvider).user?.id,
         notes: notes,
         globalId: gid,
       );
+      written.add((paperGid: gid, amount: c.amount));
       // E-fix ٢ (v186) — الساحبُ في عموده لا في الملاحظة وحدَها.
       if (c.drawerAccountId != null || c.drawer.isNotEmpty) {
         await cpRepo.setPaperDrawer(paperId,
@@ -420,44 +427,57 @@ userId: ref.read(authProvider).user?.id,
         );
       }
     }
+    return written;
   }
 
-  Future<void> _recordAllocations(
+  /// يعيد نصَّ الخطأ إن حُفظ السندُ وتعذّر توزيعُه: الاستمارةُ تُجدَّد في
+  /// الحالين، فإعادةُ «اعتماد» على سندٍ محفوظ تكتبه مرّتين.
+  Future<String?> _recordAllocations(
     VoucherSubmission v,
     String voucherNumber,
     double netAmount,
     int voucherRowId,
-    int docSafeId, {
+    int docSafeId,
+    List<AllocationCheque> cheques, {
     required bool interceptedByServer,
   }) async {
-    if (v.allocations.isEmpty) return;
+    if (v.partyId == null) return null;
     if (interceptedByServer) {
       // ⚠️ راجع رأسَ الملفّ: المعرّفاتُ المحلّيّةُ تتصادم مع معرّفات الخادم.
       _toast(
         tr('حُفظ السندُ على الخادم — والتوزيعُ على الفواتير لا يُسجَّل من جهازٍ عميل.'),
         ToastType.info,
       );
-      return;
+      return null;
     }
-    await recordReceiptAllocations(
-      ref.read(databaseProvider),
-      ReceiptAllocationSave(
-          voucherRowId: voucherRowId,
-          voucherNumber: voucherNumber,
-          date: v.date,
-          amount: netAmount,
-          method: v.method,
-          safeId: docSafeId,
-          partyId: v.partyId,
-          userId: ref.read(authProvider).user?.id,
-          allocations: v.allocations,
-      ),
-    );
+    if (v.allocations.isEmpty) return null;
+    try {
+      await recordReceiptAllocations(
+        ref.read(databaseProvider),
+        ReceiptAllocationSave(
+            voucherRowId: voucherRowId,
+            voucherNumber: voucherNumber,
+            date: v.date,
+            amount: netAmount,
+            method: v.method,
+            safeId: docSafeId,
+            partyId: v.partyId,
+            userId: ref.read(authProvider).user?.id,
+            allocations: v.allocations,
+            cheques: cheques,
+        ),
+      );
+      return null;
+    } catch (e) {
+      return tr('حُفظ السند لكن تعذّر توزيع الفواتير: {p0}', {'p0': e});
+    }
   }
 
   /// يُغلق الاستمارةَ إن كانت مدفوعةً، وإلّا يُجدّدُها نظيفةً.
   void _finish() {
     if (!mounted) return;
+    _partyId = null;
+    ref.invalidate(voucherOpenInvoicesProvider);
     if (finishVoucherSave(context)) setState(() => _formEpoch++);
   }
 

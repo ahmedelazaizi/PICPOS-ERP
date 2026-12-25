@@ -50,6 +50,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart' show fileUtils;
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/report_providers.dart' show openBalanceChangeProvider;
 import '../../../data/providers/screen_navigation_provider.dart';
 // «عرض المستند» يُعاد على **نفس** خريطة «المستند المصدر» في اليومية العامة:
 // المفرداتُ واحدةٌ (`sales_invoice` · `safe_transaction` · `commercial_paper` …)
@@ -78,8 +79,8 @@ import '../../picpos_shell/picpos_status_board.dart';
 import '../../picpos_shell/picpos_surface.dart';
 // حوارا الخزينة القائمان — «تحصيل» و«سداد» في التصميم. يُعادان استعمالاً لا
 // نسخاً: هما مسارُ المال الوحيدُ الذي يكتب في الخزنة والذمّة والقيد.
-import '../../treasury/widgets/payment_voucher_dialog.dart';
-import '../../treasury/widgets/receipt_voucher_dialog.dart';
+import '../../treasury_picpos/widgets/payment_voucher_dialog_picpos.dart';
+import '../../treasury_picpos/widgets/receipt_voucher_dialog_picpos.dart';
 
 part 'party_statement_tabs_picpos.dart';
 part 'party_statement_ledger_picpos.dart';
@@ -438,6 +439,28 @@ class _PartyStatementPicposScreenState
   @override
   void openColumnPicker() => unawaited(_pickColumns());
 
+  /// رصيدُ الطرف ومجموعُ متبقّي فواتيره عند آخر قراءة.
+  (double, double)? _lastDebt;
+
+  /// كتابةٌ على فاتورةٍ أو سندٍ من شاشةٍ أخرى أو جهازٍ آخر: يُعاد التحميلُ حين
+  /// يتحرّك دينُ هذا الطرف وحدَه، فلا يومض الكشفُ مع كلّ بيعٍ لغيره. والمتبقي
+  /// يُقاس مع الرصيد لأنّ التوزيعَ يُكتَب بعد السند ولا يغيّر الرصيد.
+  Future<void> _refreshIfDebtMoved() async {
+    final id = _partyId;
+    if (id == null) return;
+    final repo = ref.read(partiesRepositoryProvider);
+    final fresh = await repo.getPartyById(id);
+    final open =
+        await repo.getPartyOpenInvoices(partyId: id, supplier: isSupplier);
+    if (!mounted || fresh == null || id != _partyId) return;
+    final debt =
+        (fresh.balance, open.fold<double>(0, (s, o) => s + o.remaining));
+    if (debt == _lastDebt) return;
+    _lastDebt = debt;
+    _party = fresh;
+    reloadTabs();
+  }
+
   void _remember(String tabId, _TabData data) {
     if (!mounted) return;
     if (_loaded[tabId]?.badge == data.badge) return;
@@ -449,6 +472,8 @@ class _PartyStatementPicposScreenState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(openBalanceChangeProvider,
+        (_, _) => unawaited(_refreshIfDebtMoved()));
     final label = widget.isSupplier ? tr('مورد') : tr('عميل');
     final name = _party?.name ?? widget.partyName;
     final hasParty = _partyId != null && _party != null;

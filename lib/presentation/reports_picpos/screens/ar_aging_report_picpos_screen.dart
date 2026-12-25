@@ -184,6 +184,8 @@ class _ArAgingReportPicposScreenState
       ),
       bodyPadding: EdgeInsets.zero,
       body: currentAsync.when(
+        // إعادةُ القراءة بعد سندٍ تُبقي الأرقامَ ظاهرةً حتى تصل الجديدة.
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
           child: Padding(
