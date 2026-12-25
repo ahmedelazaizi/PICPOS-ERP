@@ -23,6 +23,9 @@ class PurchaseInvoiceSummary {
   /// إجمالي مرتجعات المشتريات لفواتيرِ **هذه** النافذة والنطاق.
   final double totalReturns;
 
+  /// المتبقي للموردين: Σ المفتوح ([OpenInvoiceBalance.openInvoicesSql]).
+  final double totalRemaining;
+
   /// عددُ الفواتير المسدَّدةِ بالكامل.
   ///
   /// ⚠️ والعدُّ على عمود `status` لا على `paid >= total` — بخلاف المبيعات.
@@ -49,12 +52,9 @@ class PurchaseInvoiceSummary {
     required this.totalAmount,
     required this.totalPaid,
     required this.totalReturns,
+    required this.totalRemaining,
     this.paidCount = 0,
     this.partialCount = 0,
     this.unpaidCount = 0,
   });
-
-  /// المتبقي = الإجمالي − المدفوع − المرتجعات. نفسُ معادلةِ `_applyFilters`
-  /// حرفاً بحرف كي لا تخالف البطاقةُ مجموعَ الصفوف.
-  double get totalRemaining => totalAmount - totalPaid - totalReturns;
 }

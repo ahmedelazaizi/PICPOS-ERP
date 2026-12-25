@@ -210,6 +210,7 @@ class InvoiceEntity {
       case 'partial':
         return InvoiceStatus.partial;
       case 'cancelled':
+      case 'voided':
         return InvoiceStatus.cancelled;
       case 'draft':
         return InvoiceStatus.draft;

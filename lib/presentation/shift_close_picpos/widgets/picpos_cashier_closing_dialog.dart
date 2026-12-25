@@ -696,15 +696,15 @@ class _PicposCashierClosingDialogState
                 // و-2: سطران مستقلّان خارج المبيعات والمردودات.
                 if (a.paymentCorrectionCount > 0)
                   _statChip(tr('تصحيح طريقة دفع'),
-                      '${a.paymentCorrectionCount} · ${a.paymentCorrectionAmount.toStringAsFixed(2)}',
+                      '${a.paymentCorrectionCount} · ${a.paymentCorrectionAmount.toStringAsFixed(AppConstants.decimalPlaces)}',
                       PhosphorIconsBold.arrowsLeftRight),
                 if (a.sameShiftCorrectiveReturnCount > 0)
                   _statChip(tr('مردود تصحيحي في الوردية نفسها'),
-                      '${a.sameShiftCorrectiveReturnCount} · ${a.sameShiftCorrectiveReturnValue.toStringAsFixed(2)}',
+                      '${a.sameShiftCorrectiveReturnCount} · ${a.sameShiftCorrectiveReturnValue.toStringAsFixed(AppConstants.decimalPlaces)}',
                       PhosphorIconsBold.arrowUUpLeft),
                 if (a.expenseReversalCount > 0)
                   _statChip(tr('عكس مصروف'),
-                      '${a.expenseReversalCount} · ${(a.expenseReversalCash + a.expenseReversalBank + a.expenseReversalClick).toStringAsFixed(2)}',
+                      '${a.expenseReversalCount} · ${(a.expenseReversalCash + a.expenseReversalBank + a.expenseReversalClick).toStringAsFixed(AppConstants.decimalPlaces)}',
                       PhosphorIconsBold.arrowUUpLeft),
                 _statChip(tr('سندات قبض'), '${a.receiptCount}',
                     PhosphorIconsBold.arrowDown),
@@ -887,7 +887,7 @@ class _PicposCashierClosingDialogState
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textAlign: TextAlign.center,
             decoration: InputDecoration(
-              hintText: '0.00',
+              hintText: 0.toStringAsFixed(AppConstants.decimalPlaces),
               suffixText: AppConstants.currencySymbol,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               isDense: true,
@@ -1258,7 +1258,7 @@ class _PicposCashierClosingDialogState
                   Text(tr('تحذير محاسبي')),
                 ]),
                 content: Text(
-                  tr('تم إغلاق الوردية بنجاح، لكن لم يُسجَّل قيد فرق الخزينة ({p0}).\nتأكد من إعداد حسابات فائض/عجز الخزينة في الربط المحاسبي.', {'p0': finalState.varianceJeWarning!.toStringAsFixed(2)}),
+                  tr('تم إغلاق الوردية بنجاح، لكن لم يُسجَّل قيد فرق الخزينة ({p0}).\nتأكد من إعداد حسابات فائض/عجز الخزينة في الربط المحاسبي.', {'p0': finalState.varianceJeWarning!.toStringAsFixed(AppConstants.decimalPlaces)}),
                 ),
                 actions: [
                   ElevatedButton(

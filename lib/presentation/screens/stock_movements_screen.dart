@@ -1,4 +1,5 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -32,7 +33,6 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
   int? _selectedWarehouseId; // U-02: Warehouse filter
   final _searchController = TextEditingController();
   final _dateFormat = DateFormat('yyyy/MM/dd');
-  final _timeFormat = DateFormat('HH:mm');
 
   // Feature 058: one-time guard for the no-branch-assigned inline notice.
   bool _noBranchNoticeShown = false;
@@ -329,7 +329,6 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
     if (_lastFilteredMovements.isEmpty) return;
     try {
       final df = DateFormat('yyyy-MM-dd');
-      final tf = DateFormat('HH:mm');
       final buf = StringBuffer();
       // BOM for Excel Arabic support
       buf.write('\uFEFF');
@@ -354,7 +353,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
             .replaceAll(',', ' ')
             .replaceAll('\n', ' ');
         buf.writeln(
-          '${df.format(m.createdAt)},${tf.format(m.createdAt)},$typeLabel,$productName,$warehouseName,${m.quantity},${m.unitCost},${m.balanceAfter},$ref,$notes',
+          '${df.format(m.createdAt)},${formatClock(m.createdAt)},$typeLabel,$productName,$warehouseName,${m.quantity},${m.unitCost},${m.balanceAfter},$ref,$notes',
         );
       }
       final dir = await DataDir.documents();

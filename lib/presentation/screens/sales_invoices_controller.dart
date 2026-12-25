@@ -7,6 +7,7 @@ import '../../../core/config/business_profile_provider.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/inventory_repository.dart';
 import '../../../domain/entities/invoice_entity.dart';
+import '../../../domain/models/sales_invoice_net_settlement.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../services/network_service.dart';
 import '../../services/offline_sync_worker.dart';
@@ -56,11 +57,9 @@ class SalesInvoicesScreenState {
   final Map<int, int?> warehouseBranchId;
   final Map<int, String> branchNames;
   final Map<int, String> costCenterNames;
-  // returnedAmounts[invoiceId] = total returned for this invoice (sum of
-  // safe_transactions tagged with referenceType='sales_return'). Used to
-  // subtract the refund value from each row's "المتبقي" so a partially
-  // returned invoice doesn't keep showing its original outstanding amount.
+  /// معرّفُ الفاتورة ← قيمةُ مرتجعِها كلِّه، و← المتبقي المفتوح عليها.
   final Map<int, double> returnedAmounts;
+  final Map<int, double> openRemaining;
   final bool isLoading;
   final DateTimeRange? dateRange;
   // Issue 8 — multi-select status. Empty set == "all" (no filter applied).
@@ -108,6 +107,7 @@ class SalesInvoicesScreenState {
     this.branchNames = const {},
     this.costCenterNames = const {},
     this.returnedAmounts = const {},
+    this.openRemaining = const {},
     this.isLoading = true,
     this.dateRange,
     this.statusFilters = const {},
@@ -138,6 +138,7 @@ class SalesInvoicesScreenState {
     Map<int, String>? branchNames,
     Map<int, String>? costCenterNames,
     Map<int, double>? returnedAmounts,
+    Map<int, double>? openRemaining,
     bool? isLoading,
     DateTimeRange? dateRange,
     /// ‏`true` ⇒ امسح المدى. وعَلَمٌ صريحٌ لا `null` لأن `null` في
@@ -175,6 +176,7 @@ class SalesInvoicesScreenState {
       branchNames: branchNames ?? this.branchNames,
       costCenterNames: costCenterNames ?? this.costCenterNames,
       returnedAmounts: returnedAmounts ?? this.returnedAmounts,
+      openRemaining: openRemaining ?? this.openRemaining,
       isLoading: isLoading ?? this.isLoading,
       dateRange: clearDateRange ? null : (dateRange ?? this.dateRange),
       statusFilters: statusFilters ?? this.statusFilters,
@@ -234,6 +236,7 @@ bool invoiceDateInRange(DateTime invoiceDate, DateTimeRange range) {
 class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
   Timer? _debounce;
   bool _disposed = false;
+  int _totalsSeq = 0;
   // Cluster 025 / Issue 6: keep the customer-name lookup live so newly
   // pull-synced parties replace the "عميل #N" placeholder without the user
   // having to refresh. Previously the controller called `.first` once and
@@ -497,13 +500,8 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
         isLoading: false,
       );
 
-      // Pull returned amounts for ALL loaded invoices — not just those
-      // with a returned/partial_return status. The original status flip
-      // is best-effort (legacy data, late server flips, manual edits)
-      // so an invoice can have refund records without the badge. The
-      // DAO query is keyed on referenceId / notes so non-matching rows
-      // simply return nothing and the cost stays low even with a long
-      // history.
+      // ALL loaded invoices, not only returned statuses: the status flip is
+      // best-effort, so refund records can exist without the badge.
       try {
         final allIds = invoices
             .where((inv) => inv.id != null)
@@ -512,8 +510,11 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
         if (allIds.isNotEmpty) {
           final db = ref.read(databaseProvider);
           final returned = await db.getReturnedAmountsForInvoices(allIds);
+          final open = await db.getOpenRemainingForInvoices(allIds,
+              supplier: false);
           if (!_disposed) {
-            state = state.copyWith(returnedAmounts: returned);
+            state = state.copyWith(
+                returnedAmounts: returned, openRemaining: open);
           }
         }
       } catch (e) {
@@ -610,15 +611,15 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
 
     // Status filter — multi-select OR. Empty set = no filter.
     if (state.statusFilters.isNotEmpty) {
-      filtered = filtered.where((inv) {
-        if (state.statusFilters.contains('paid') &&
-            inv.status == InvoiceStatus.paid) return true;
-        if (state.statusFilters.contains('partial') &&
-            inv.status == InvoiceStatus.partial) return true;
-        if (state.statusFilters.contains('unpaid') &&
-            inv.status == InvoiceStatus.pending) return true;
-        return false;
-      }).toList();
+      filtered = filtered
+          .where((inv) => state.statusFilters.contains(invoiceSettlementKey(
+              salesInvoiceSettlementStatus(
+                  status: inv.status,
+                  total: inv.total,
+                  paid: inv.paid,
+                  returned: state.returnedAmounts[inv.id] ?? 0.0,
+                  openRemaining: state.openRemaining[inv.id]))))
+          .toList();
     }
 
     // Cluster 025 / Issue 3: optional per-client receive-order sort.
@@ -638,18 +639,15 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
       });
     }
 
-    // Calculate summaries — subtract any returned amount from each invoice's
-    // remaining so the dashboard total reflects refunds, not just payments.
     final totalAmount = filtered.fold(0.0, (sum, inv) => sum + inv.total);
     final totalPaid = filtered.fold(0.0, (sum, inv) => sum + inv.paid);
     final totalReturned = filtered.fold(
       0.0,
       (sum, inv) => sum + (state.returnedAmounts[inv.id] ?? 0.0),
     );
-    // المتبقي = الإجمالي − المحصل من الفواتير − المرتجعات. Receipt vouchers
-    // intentionally don't reduce المتبقي because they may not be linked to
-    // a specific invoice in this filter — including them would over-credit.
-    final totalRemaining = totalAmount - totalPaid - totalReturned;
+    // Unallocated receipt vouchers don't reduce it: they belong to no invoice.
+    final totalRemaining = filtered.fold(
+        0.0, (sum, inv) => sum + (state.openRemaining[inv.id] ?? 0.0));
     final invoiceCount = filtered.length;
 
     state = state.copyWith(
@@ -659,6 +657,8 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
       totalRemaining: totalRemaining,
       totalReturns: totalReturned,
       invoiceCount: invoiceCount,
+      // العدّاداتُ من SQL مع مدىً فقط؛ وبلا مدىً لا يبقى عدّادُ مدىً سابق.
+      statusCounts: state.dateRange == null ? const {} : null,
       hasMore: filtered.length > state.displayLimit,
     );
 
@@ -688,6 +688,7 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
   /// client-side narrowing of what's displayed, and re-querying per keystroke
   /// would be a query per character.
   Future<void> _refreshSummaryTotals() async {
+    final seq = ++_totalsSeq;
     if (_disposed) return;
     final range = state.dateRange;
     if (range == null) return;
@@ -705,8 +706,9 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
             : null,
         branchId: state.selectedBranchId,
         costCenterId: state.selectedCostCenterId,
+        settlements: state.statusFilters,
       );
-      if (_disposed) return;
+      if (_disposed || seq != _totalsSeq) return;
       state = state.copyWith(
         totalAmount: summary.totalAmount,
         totalPaid: summary.totalPaid,
@@ -739,6 +741,7 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
     ({DateTime start, DateTime endExclusive}) window,
   ) async {
     if (_disposed) return;
+    final seq = _totalsSeq;
     try {
       final db = ref.read(databaseProvider);
       final lengthDays = window.endExclusive.difference(window.start).inDays;
@@ -760,8 +763,9 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
             : null,
         branchId: state.selectedBranchId,
         costCenterId: state.selectedCostCenterId,
+        settlements: state.statusFilters,
       );
-      if (_disposed) return;
+      if (_disposed || seq != _totalsSeq) return;
 
       // «المحصّل» يجب أن يُقاس بنفس تعريفه في الفترة الحاليّة — مدفوعاتٌ +
       // سنداتُ قبض. ولو قورنت مدفوعاتٌ وحدَها بمدفوعاتٍ وسنداتٍ لظهر هبوطٌ

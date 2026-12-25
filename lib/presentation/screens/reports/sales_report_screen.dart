@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../../core/utils/time_display.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
@@ -52,10 +53,10 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
   /// «المرتجع» و«المتبقي» في الجدول والتصدير، وهو **نفسُ** ما بُنيت منه
   /// بطاقةُ «إجمالي المبيعات» الصافية.
   Map<int, double> _returnedAmounts = const {};
+  Map<int, double> _openRemaining = const {};
 
   /// FS-16: مرتجعٌ معروضٌ بلا قيدٍ محلّيّ ⇒ ربحُه تقديريّ، وتعلنه البطاقة.
   bool _profitEstimated = false;
-  final _dateFormat = DateFormat('yyyy-MM-dd HH:mm');
   final _currencyFormat = NumberFormat.currency(symbol: '', decimalDigits: AppConstants.decimalPlaces);
   int? _selectedUserId;
   String? _selectedPaymentMethod;
@@ -280,9 +281,13 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
         prevAnalytics,
         _applyLocalFilters(prevInvoices),
       );
+      // عمودُ «المتبقي» في الجدول والتصدير: المفتوحُ لا طرحُ المرتجع كلِّه.
+      final open = await ref.read(databaseProvider).getOpenRemainingForInvoices(
+          [for (final i in filtered) i.id], supplier: false);
       if (!mounted) return;
 
       setState(() {
+        _openRemaining = open;
         _analytics = current.net;
         _previousAnalytics = previous.net;
         _returnedAmounts = current.returned;
@@ -777,14 +782,10 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                                   DataColumn(label: Text(tr('طريقة الدفع'))),
                                 ],
                                 rows: _invoices.map((s) {
-                                  // نفسُ حساب شاشة الفواتير حرفياً
-                                  // (`sales_invoices_table`): المرتجعُ يقلّل
-                                  // المستحقَّ، والسالبُ يعني أننا مدينون
-                                  // للعميل. الشاشتان تختلفان في هذا الرقم
-                                  // كانتا، وهو أصلُ البلاغ.
                                   final returned =
                                       _returnedAmounts[s.id] ?? 0.0;
-                                  final remaining = s.total - s.paid - returned;
+                                  // نفسُ رقمِ صفِّ شاشة الفواتير.
+                                  final remaining = _openRemaining[s.id] ?? 0.0;
                                   return DataRow(
                                     cells: [
                                       DataCell(
@@ -802,7 +803,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                                         ),
                                       ),
                                       DataCell(
-                                        Text(_dateFormat.format(s.invoiceDate)),
+                                        Text(formatDateClock(s.invoiceDate)),
                                       ),
                                       DataCell(
                                         Text(
@@ -945,7 +946,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                       children: [
                         _MetaField(
                           label: tr('التاريخ'),
-                          value: _dateFormat.format(invoice.invoiceDate),
+                          value: formatDateClock(invoice.invoiceDate),
                         ),
                         _MetaField(
                           label: tr('العميل'),
@@ -1194,13 +1195,13 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
           .map<List<dynamic>>(
             (SalesInvoiceData s) => [
               s.invoiceNumber,
-              _dateFormat.format(s.invoiceDate),
+              formatDateClock(s.invoiceDate),
               _customerLabel(s),
               _warehouseNames[s.warehouseId] ?? tr('غير محدد'),
               s.total,
               s.paid,
               _returnedAmounts[s.id] ?? 0.0,
-              s.total - s.paid - (_returnedAmounts[s.id] ?? 0.0),
+              _openRemaining[s.id] ?? 0.0,
               // الخريطةُ الثنائية كانت تطبع كلَّ ما ليس نقدياً «آجل»: البطاقةُ
               // والتحويلُ والكليكُ والمتعدّد. فالمحاسبُ يقرأ الملفَّ فيرى
               // مبيعاتِ البطاقات ديوناً على العملاء. و`_paymentLabel` قائمةٌ

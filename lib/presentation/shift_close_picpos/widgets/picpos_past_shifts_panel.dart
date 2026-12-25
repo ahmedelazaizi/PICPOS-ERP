@@ -44,7 +44,7 @@ class PicposPastShiftsPanel extends ConsumerStatefulWidget {
 
 class _PicposPastShiftsPanelState
     extends ConsumerState<PicposPastShiftsPanel> {
-  static final _dateFormat = DateFormat('yyyy-MM-dd HH:mm');
+  static final _dateFormat = DateFormat('yyyy-MM-dd');
 
   DateTimeRange _range = DateTimeRange(
     start: DateTime.now().subtract(const Duration(days: 7)),
@@ -255,9 +255,9 @@ class _PicposPastShiftsPanelState
                 onPressed: _pickRange,
                 icon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
                 label: Text(
-                  '${_dateFormat.format(_range.start).split(' ').first}'
+                  '${_dateFormat.format(_range.start)}'
                   '  ←  '
-                  '${_dateFormat.format(_range.end).split(' ').first}',
+                  '${_dateFormat.format(_range.end)}',
                 ),
               ),
             ),

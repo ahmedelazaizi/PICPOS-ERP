@@ -58,11 +58,13 @@ void main() {
     return id;
   }
 
-  Future<int> linkedReturn(int originalId, double total) async {
+  // [refunded]: ما رُدّ نقداً من المستند (`paid`)؛ والباقي ينزل من ذمّة الأصل.
+  Future<int> linkedReturn(int originalId, double total,
+      {double? refunded}) async {
     final id = await invoice(
       number: 'SRET',
       total: total,
-      paid: total,
+      paid: refunded ?? total,
       saleType: 'return',
       // Deliberately use the persisted original_invoice_id path used by
       // quick-return documents, not the older notes-based server link.
@@ -106,7 +108,9 @@ void main() {
       paymentMethod: 'credit',
     );
     await setStatus(original, 'partial_return');
-    await linkedReturn(original, 5);
+    // لم يُقبض من الأصل شيء، فلا نقدَ يُردّ: الخمسةُ كلُّها على الحساب،
+    // والمتبقي = 10 − 0 مقبوض − 5 = 5.
+    await linkedReturn(original, 5, refunded: 0);
 
     final result = await summary();
     expect(result.totalRemaining, 5.000);

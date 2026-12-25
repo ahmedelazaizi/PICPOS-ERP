@@ -119,6 +119,8 @@ class PurchasesInvoicesTable extends ConsumerWidget {
         purchaseInvoicesControllerProvider.select((s) => s.selectedInvoices));
     final returnedAmounts = ref.watch(
         purchaseInvoicesControllerProvider.select((s) => s.returnedAmounts));
+    final openRemaining = ref.watch(
+        purchaseInvoicesControllerProvider.select((s) => s.openRemaining));
     final warehouseNames = ref.watch(
         purchaseInvoicesControllerProvider.select((s) => s.warehouseNames));
     final warehouseBranchId = ref.watch(
@@ -212,6 +214,7 @@ class PurchasesInvoicesTable extends ConsumerWidget {
                       if (id != null) notifier.toggleSelection(id);
                     },
                     returnedAmount: returnedAmounts[invoice.id] ?? 0.0,
+                    remaining: openRemaining[invoice.id],
                     posted: postedIds?.contains(invoice.id),
 
                     supplierNames: supplierNames,
@@ -326,6 +329,7 @@ class _PurInvoiceCard extends StatelessWidget {
     required this.selected,
     required this.onToggleSelect,
     required this.returnedAmount,
+    required this.remaining,
     required this.posted,
     required this.supplierNames,
     required this.warehouseNames,
@@ -342,6 +346,9 @@ class _PurInvoiceCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onToggleSelect;
   final double returnedAmount;
+
+  /// المتبقي المفتوح؛ `null` ⇒ لم يُقرأ.
+  final double? remaining;
 
   /// هل لهذه الفاتورة قيدٌ مُرحَّلٌ في الأستاذ؟ `null` ⇒ **لم يُعرَف بعد**.
   final bool? posted;
@@ -368,11 +375,12 @@ class _PurInvoiceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = _purMuted(context);
 
-    // المرتجعُ يخفض المستحقَّ للمورد، فيُطرَح من المتبقي المعروض. وسالبٌ يعني
-    // أن المرتجعَ تجاوز غيرَ المسدَّد فالمورّدُ مدينٌ لنا بالفرق — لونٌ مختلف.
-    final remaining = invoice.total - invoice.paid - returnedAmount;
-    final isPaid = invoice.status == InvoiceStatus.paid;
-    final isPartial = invoice.status == InvoiceStatus.partial;
+    final shownStatus = invoiceSettlementStatus(
+        status: invoice.status,
+        paid: invoice.paid,
+        openRemaining: remaining);
+    final isPaid = shownStatus == InvoiceStatus.paid;
+    final isPartial = shownStatus == InvoiceStatus.partial;
     final isCancelled = invoice.status == InvoiceStatus.cancelled;
 
     final statusColor = isPaid
@@ -1000,17 +1008,17 @@ class _PurPaymentCell extends StatelessWidget {
   });
 
   final double paid;
-  final double remaining;
+  final double? remaining;
   final double total;
   final double returned;
 
   @override
   Widget build(BuildContext context) {
     final muted = _purMuted(context);
-    final remainingColor = remaining > 0
-        ? AppColors.error
-        : remaining < 0
-            ? AppColors.warning
+    final remainingColor = remaining == null
+        ? muted
+        : remaining! > 0
+            ? AppColors.error
             : AppColors.success;
 
     String fmt(double v) => v.toStringAsFixed(AppConstants.decimalPlaces);
@@ -1044,7 +1052,8 @@ class _PurPaymentCell extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                tr('متبقي {p0}', {'p0': fmt(remaining)}),
+                tr('متبقي {p0}',
+                    {'p0': remaining == null ? '—' : fmt(remaining!)}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,

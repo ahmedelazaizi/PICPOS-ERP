@@ -114,9 +114,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                             _metaField(tr('العميل'), customerName),
                             _metaField(
                               tr('التاريخ'),
-                              (invoice.createdAt ?? invoice.invoiceDate)
-                                  .toString()
-                                  .substring(0, 16),
+                              formatDateClock(invoice.createdAt ?? invoice.invoiceDate),
                             ),
                             _metaField(tr('الحالة'), invoice.status.name),
                             if (brName != null) _metaField(tr('الفرع'), brName),
@@ -201,7 +199,11 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                       ],
                     ),
                   const SizedBox(height: 16),
-                  SalesInvoiceTotalsBlock(invoice: invoice),
+                  SalesInvoiceTotalsBlock(
+                      invoice: invoice,
+                      openRemaining: ref
+                          .read(salesInvoicesControllerProvider)
+                          .openRemaining[invoice.id]),
                   const SizedBox(height: 16),
                   const Divider(height: 1),
                   const SizedBox(height: 12),

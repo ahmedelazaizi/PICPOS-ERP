@@ -6,6 +6,7 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/time_display.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
@@ -50,7 +51,6 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
   /// فعّالاً، لأن الصفوفَ عندئذٍ مجموعةٌ جزئيةٌ لا يصحّ المشيُ فوقها.
   Map<int, double> _runningBalances = const {};
   List<UserTreasurySummary> _perUserSummary = [];
-  final _dateFormat = DateFormat('yyyy-MM-dd HH:mm');
   final _currencyFormat = NumberFormat.currency(symbol: '', decimalDigits: AppConstants.decimalPlaces);
 
   // User filter state
@@ -690,7 +690,7 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
                                     cells: [
                                       DataCell(Text(t.voucherNumber)),
                                       DataCell(
-                                        Text(_dateFormat.format(t.createdAt)),
+                                        Text(formatDateClock(t.createdAt)),
                                       ),
                                       // GAP-12: Safe name column
                                       DataCell(Text(
@@ -797,7 +797,7 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
     for (final t in _transactions) {
       allRows.add([
         t.voucherNumber,
-        _dateFormat.format(t.createdAt),
+        formatDateClock(t.createdAt),
         t.transactionType == 'receipt' ? tr('قبض') : tr('صرف'),
         t.category,
         t.amount,

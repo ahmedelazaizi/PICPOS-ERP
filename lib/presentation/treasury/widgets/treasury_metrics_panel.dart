@@ -76,7 +76,7 @@ class TreasuryMetricsPanel extends ConsumerWidget {
               const SizedBox(height: 4),
               totalBalance.when(
                 data: (balance) => Text(
-                  '${NumberFormat('#,##0.00', 'ar').format(balance)} ${AppConstants.currencySymbolEn}',
+                  '${NumberFormat.decimalPatternDigits(locale: 'ar', decimalDigits: AppConstants.decimalPlaces).format(balance)} ${AppConstants.currencySymbolEn}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: FontScale.display,
@@ -88,7 +88,7 @@ class TreasuryMetricsPanel extends ConsumerWidget {
                   style: TextStyle(color: Colors.white, fontSize: FontScale.display),
                 ),
                 error: (e, s) => Text(
-                  '0.00 ${AppConstants.currencySymbolEn}',
+                  '${0.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                   style: const TextStyle(color: Colors.white, fontSize: FontScale.display),
                 ),
               ),

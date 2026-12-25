@@ -29,7 +29,7 @@ extension _StockMovementsScreenRows on _StockMovementsScreenState {
                   ),
                 ),
                 Text(
-                  _timeFormat.format(m.createdAt),
+                  formatClock(m.createdAt),
                   style: GoogleFonts.cairo(
                     fontSize: FontScale.micro,
                     color: context.picposMuted,
