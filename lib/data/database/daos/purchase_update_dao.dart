@@ -130,6 +130,36 @@ extension PurchaseUpdateDao on AppDatabase {
       // Get original items
       final oldItems = await getPurchaseInvoiceItems(invoiceId);
 
+      if (oldInvoice.supplierId == supplierId &&
+          oldInvoice.warehouseId == warehouseId &&
+          oldInvoice.paymentMethod == paymentMethod &&
+          // null = keep the stored cost center (see the repost below).
+          (costCenterId == null || oldInvoice.costCenterId == costCenterId) &&
+          (!changePurchaseAccount ||
+              await _keepsPurchaseAccount(invoiceId, purchaseAccountId)) &&
+          isPurchaseEditUnchanged(
+            stored: [for (final i in oldItems) _storedEditLine(i)],
+            requested: [for (final i in items) _requestedEditLine(i)],
+            storedDiscount: oldInvoice.discount,
+            requestedDiscount: discount ?? oldInvoice.discount,
+            storedTotal: oldInvoice.total,
+            storedPaid: oldInvoice.paid,
+            requestedPaid: paid,
+          )) {
+        // Nothing posted depends on these two texts, so no reversal/repost.
+        if (oldInvoice.notes != notes ||
+            oldInvoice.supplierInvoiceNumber != supplierInvoiceNumber) {
+          await (update(purchaseInvoices)..where((i) => i.id.equals(invoiceId)))
+              .write(
+                PurchaseInvoicesCompanion(
+                  notes: Value(notes),
+                  supplierInvoiceNumber: Value(supplierInvoiceNumber),
+                ),
+              );
+        }
+        return;
+      }
+
       // Reverse old stock quantities and WAC
       final oldProductMap = await getProductsByIds(
         oldItems.map((i) => i.productId).toList(),
@@ -342,6 +372,11 @@ extension PurchaseUpdateDao on AppDatabase {
           status: Value(newStatus),
           notes: Value(notes),
           supplierInvoiceNumber: Value(supplierInvoiceNumber),
+          // The repost below books the new center; the header must say the
+          // same, or the next edit would compare against a stale value.
+          costCenterId: costCenterId == null
+              ? const Value.absent()
+              : Value(costCenterId),
         ),
       );
       await resignPurchaseInvoice(invoiceId);
@@ -543,4 +578,46 @@ extension PurchaseUpdateDao on AppDatabase {
       await resignPurchaseInvoice(invoiceId);
     });
   }
+
+  /// The form reports the mapped default as `null`, and a stored account that
+  /// is no longer usable already falls back to it.
+  Future<bool> _keepsPurchaseAccount(int invoiceId, int? requested) async {
+    final stored = await getPurchaseInvoicePurchaseAccountId(invoiceId);
+    if (stored == requested) return true;
+    final mapped = (await accountingDao.getLeafAccountByPurpose('inventory'))?.id;
+    final effective =
+        (await resolvePurchaseAccountOverride(invoiceId))?.id ?? mapped;
+    return effective == (requested ?? mapped);
+  }
+
+  PurchaseEditLine _storedEditLine(PurchaseInvoiceItem item) =>
+      PurchaseEditLine(
+        productId: item.productId,
+        quantity: item.quantity,
+        unitCost: item.unitCost,
+        total: item.total,
+        discount: item.discount,
+        taxRate: item.taxRate,
+        taxAmount: item.taxAmount,
+        unitName: item.unitName,
+        quantityInBase: item.quantityInBase,
+        batchNumber: item.batchNumber,
+        expiryDate: item.expiryDate,
+      );
+
+  /// Absent fields take the same defaults the repost below gives them.
+  PurchaseEditLine _requestedEditLine(PurchaseInvoiceItemsCompanion item) =>
+      PurchaseEditLine(
+        productId: item.productId.present ? item.productId.value : 0,
+        quantity: item.quantity.present ? item.quantity.value : 1,
+        unitCost: item.unitCost.present ? item.unitCost.value : 0,
+        discount: item.discount.present ? item.discount.value : 0,
+        taxRate: item.taxRate.present ? item.taxRate.value : 0,
+        taxAmount: item.taxAmount.present ? item.taxAmount.value : null,
+        unitName: item.unitName.present ? item.unitName.value : null,
+        quantityInBase:
+            item.quantityInBase.present ? item.quantityInBase.value : 1,
+        batchNumber: item.batchNumber.present ? item.batchNumber.value : null,
+        expiryDate: item.expiryDate.present ? item.expiryDate.value : null,
+      );
 }
