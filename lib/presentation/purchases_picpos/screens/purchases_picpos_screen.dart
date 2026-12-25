@@ -28,6 +28,8 @@ import '../../../data/services/purchase_cost_policy.dart';
 import '../../../services/invoice_generator.dart';
 import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
 import '../../../domain/entities/invoice_entity.dart';
+import '../../../domain/models/sales_invoice_net_settlement.dart';
+import '../../assistant_picpos/assistant_fab.dart' show kAssistantFabClearance;
 import '../../../domain/repositories/purchases_repository.dart';
 import '../../../core/tax/line_tax_rate_override.dart';
 import 'purchases_picpos_tax_lines.dart';
@@ -185,7 +187,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
             ? tr('تعديل فاتورة مُرحّلة محاسبياً')
             : tr('تعديل فاتورة مدفوعة'),
         message: isPosted
-            ? tr('هذه الفاتورة مُرحّلة إلى دفتر الأستاذ. التعديل سيعكس القيد المحاسبي وحركة المخزون والتكلفة المتوسطة ثم يعيد ترحيلها بالقيم الجديدة، وسيُسجَّل في سجل التدقيق.\n\nهل تريد المتابعة؟')
+            ? tr('هذه الفاتورة مُرحّلة إلى دفتر الأستاذ. عند تغيير ما يؤثر (كالأصناف أو المبالغ أو المورد أو المستودع أو طريقة الدفع) يُعكس القيد المحاسبي وحركة المخزون والتكلفة المتوسطة ثم يُعاد ترحيلها بالقيم الجديدة، ويُسجَّل ذلك في سجل التدقيق. تعديل الملاحظات وحدها لا يعكس شيئاً.\n\nهل تريد المتابعة؟')
             : tr('هذه الفاتورة تم دفع مبلغ منها. التعديل سيؤدي إلى عكس القيود المحاسبية وحركة المخزون وإعادة تطبيقها.\n\nهل تريد المتابعة؟'),
         confirmLabel: tr('تعديل الفاتورة'),
       );
@@ -354,7 +356,8 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
 
   Widget _buildBatchActionBar(PurchaseInvoicesScreenState state, PurchaseInvoicesController controller) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+          24, 12, kAssistantFabClearance, 12),
       decoration: BoxDecoration(
         color: AppColors.primary,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),

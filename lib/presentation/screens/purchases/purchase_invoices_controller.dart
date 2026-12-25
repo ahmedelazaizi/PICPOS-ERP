@@ -8,6 +8,7 @@ import '../../../core/navigation/screen_id.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/invoice_entity.dart';
 import '../../../domain/models/purchase_doc.dart';
+import '../../../domain/models/sales_invoice_net_settlement.dart';
 
 /// إجمالياتُ **الفترة السابقة** لفواتير المشتريات — نافذةٌ بنفس الطول تسبق
 /// المدى المختار مباشرةً وتُقاس بنفس المرشِّحات.
@@ -211,6 +212,7 @@ class PurchaseInvoicesScreenState {
 class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
   Timer? _debounce;
   bool _disposed = false;
+  int _totalsSeq = 0;
 
   @override
   PurchaseInvoicesScreenState build() {
@@ -465,12 +467,11 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
     }
 
     // Status filter
-    if (state.statusFilter == 'paid') {
-      filtered = filtered.where((InvoiceEntity inv) => inv.status == InvoiceStatus.paid).toList();
-    } else if (state.statusFilter == 'partial') {
-      filtered = filtered.where((InvoiceEntity inv) => inv.status == InvoiceStatus.partial).toList();
-    } else if (state.statusFilter == 'unpaid') {
-      filtered = filtered.where((InvoiceEntity inv) => inv.status == InvoiceStatus.pending).toList();
+    if (state.statusFilter != 'all') {
+      filtered = filtered
+          .where((inv) =>
+              invoiceInSettlements(inv, _picked, state.openRemaining))
+          .toList();
     }
 
     final totalAmount = filtered.fold(0.0, (double sum, InvoiceEntity inv) => sum + inv.total);
@@ -503,6 +504,7 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
       totalRemaining: totalRemaining,
       totalReturns: totalReturned,
       invoiceCount: invoiceCount,
+      statusCounts: state.dateRange == null ? const {} : null,
       hasMore: filtered.length > state.displayLimit,
     );
 
@@ -592,6 +594,7 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
   /// ولا تُربَط بصندوق البحث عمداً: البحثُ تضييقٌ للمعروض، وإعادةُ الاستعلام
   /// مع كلّ حرفٍ كانت استعلاماً لكلّ ضغطةِ مفتاح.
   Future<void> _refreshSummaryTotals() async {
+    final seq = ++_totalsSeq;
     if (_disposed) return;
     final range = state.dateRange;
     if (range == null) return;
@@ -606,8 +609,9 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
             : null,
         branchId: state.selectedBranchId,
         costCenterId: state.selectedCostCenterId,
+        settlements: _picked,
       );
-      if (_disposed) return;
+      if (_disposed || seq != _totalsSeq) return;
       state = state.copyWith(
         totalAmount: summary.totalAmount,
         totalPaid: summary.totalPaid,
@@ -629,6 +633,9 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
     }
   }
 
+  Set<String> get _picked =>
+      state.statusFilter == 'all' ? const {} : {state.statusFilter};
+
   /// إجمالياتُ الفترة السابقة — نافذةٌ **بنفس الطول** تسبق المدى المختار
   /// مباشرةً وبنفس المرشِّحات، كي تكون المقارنةُ على المقدار لا على المدى.
   ///
@@ -637,6 +644,7 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
   /// الشارة.
   Future<void> _refreshPreviousPeriod(DateTimeRange range) async {
     if (_disposed) return;
+    final seq = _totalsSeq;
     try {
       final startDay =
           DateTime(range.start.year, range.start.month, range.start.day);
@@ -662,8 +670,9 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
             : null,
         branchId: state.selectedBranchId,
         costCenterId: state.selectedCostCenterId,
+        settlements: _picked,
       );
-      if (_disposed) return;
+      if (_disposed || seq != _totalsSeq) return;
       state = state.copyWith(
         previousPeriod: PurchasePreviousPeriod(
           totalAmount: summary.totalAmount,

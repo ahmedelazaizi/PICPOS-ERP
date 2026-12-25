@@ -8855,7 +8855,7 @@
   "هذه الشاشة محمية. أدخل كلمة مرور المطوّر للمتابعة.": "lib/presentation/screens/developer_tools_screen.dart:189",
   "هذه الفاتورة تم إرجاعها بالكامل سابقاً": "lib/presentation/providers/sales_return_provider.dart:196",
   "هذه الفاتورة تم دفع مبلغ منها. التعديل سيؤدي إلى عكس القيود المحاسبية وحركة المخزون وإعادة تطبيقها.\n\nهل تريد المتابعة؟": "lib/presentation/purchases_picpos/screens/purchases_picpos_screen.dart:146",
-  "هذه الفاتورة مُرحّلة إلى دفتر الأستاذ. التعديل سيعكس القيد المحاسبي وحركة المخزون والتكلفة المتوسطة ثم يعيد ترحيلها بالقيم الجديدة، وسيُسجَّل في سجل التدقيق.\n\nهل تريد المتابعة؟": "lib/presentation/purchases_picpos/screens/purchases_picpos_screen.dart:145",
+  "هذه الفاتورة مُرحّلة إلى دفتر الأستاذ. عند تغيير ما يؤثر (كالأصناف أو المبالغ أو المورد أو المستودع أو طريقة الدفع) يُعكس القيد المحاسبي وحركة المخزون والتكلفة المتوسطة ثم يُعاد ترحيلها بالقيم الجديدة، ويُسجَّل ذلك في سجل التدقيق. تعديل الملاحظات وحدها لا يعكس شيئاً.\n\nهل تريد المتابعة؟": "lib/presentation/purchases_picpos/screens/purchases_picpos_screen.dart:145",
   "هذه الفترة مرحّلة بالفعل وستبقى بلا تغيير.": "lib/presentation/screens/exchange_rate_screen.dart:129",
   "هذه الميزة غير متوفرة في النسخة التجريبية.\nقم بتفعيل النسخة الكاملة للوصول لجميع الميزات.": "lib/core/trial/trial_guard.dart:55",
   "هذه النسخة محدودة بـ 50 صنف/عميل. قم بالتفعيل لإزالة القيود.": "lib/presentation/screens/settings_screen.dart:1168",

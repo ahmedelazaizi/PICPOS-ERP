@@ -7,6 +7,7 @@ import '../../../core/config/business_profile_provider.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/inventory_repository.dart';
 import '../../../domain/entities/invoice_entity.dart';
+import '../../../domain/models/sales_invoice_net_settlement.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../services/network_service.dart';
 import '../../services/offline_sync_worker.dart';
@@ -235,6 +236,7 @@ bool invoiceDateInRange(DateTime invoiceDate, DateTimeRange range) {
 class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
   Timer? _debounce;
   bool _disposed = false;
+  int _totalsSeq = 0;
   // Cluster 025 / Issue 6: keep the customer-name lookup live so newly
   // pull-synced parties replace the "عميل #N" placeholder without the user
   // having to refresh. Previously the controller called `.first` once and
@@ -609,15 +611,15 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
 
     // Status filter — multi-select OR. Empty set = no filter.
     if (state.statusFilters.isNotEmpty) {
-      filtered = filtered.where((inv) {
-        if (state.statusFilters.contains('paid') &&
-            inv.status == InvoiceStatus.paid) return true;
-        if (state.statusFilters.contains('partial') &&
-            inv.status == InvoiceStatus.partial) return true;
-        if (state.statusFilters.contains('unpaid') &&
-            inv.status == InvoiceStatus.pending) return true;
-        return false;
-      }).toList();
+      filtered = filtered
+          .where((inv) => state.statusFilters.contains(invoiceSettlementKey(
+              salesInvoiceSettlementStatus(
+                  status: inv.status,
+                  total: inv.total,
+                  paid: inv.paid,
+                  returned: state.returnedAmounts[inv.id] ?? 0.0,
+                  openRemaining: state.openRemaining[inv.id]))))
+          .toList();
     }
 
     // Cluster 025 / Issue 3: optional per-client receive-order sort.
@@ -655,6 +657,8 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
       totalRemaining: totalRemaining,
       totalReturns: totalReturned,
       invoiceCount: invoiceCount,
+      // العدّاداتُ من SQL مع مدىً فقط؛ وبلا مدىً لا يبقى عدّادُ مدىً سابق.
+      statusCounts: state.dateRange == null ? const {} : null,
       hasMore: filtered.length > state.displayLimit,
     );
 
@@ -684,6 +688,7 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
   /// client-side narrowing of what's displayed, and re-querying per keystroke
   /// would be a query per character.
   Future<void> _refreshSummaryTotals() async {
+    final seq = ++_totalsSeq;
     if (_disposed) return;
     final range = state.dateRange;
     if (range == null) return;
@@ -701,8 +706,9 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
             : null,
         branchId: state.selectedBranchId,
         costCenterId: state.selectedCostCenterId,
+        settlements: state.statusFilters,
       );
-      if (_disposed) return;
+      if (_disposed || seq != _totalsSeq) return;
       state = state.copyWith(
         totalAmount: summary.totalAmount,
         totalPaid: summary.totalPaid,
@@ -735,6 +741,7 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
     ({DateTime start, DateTime endExclusive}) window,
   ) async {
     if (_disposed) return;
+    final seq = _totalsSeq;
     try {
       final db = ref.read(databaseProvider);
       final lengthDays = window.endExclusive.difference(window.start).inDays;
@@ -756,8 +763,9 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
             : null,
         branchId: state.selectedBranchId,
         costCenterId: state.selectedCostCenterId,
+        settlements: state.statusFilters,
       );
-      if (_disposed) return;
+      if (_disposed || seq != _totalsSeq) return;
 
       // «المحصّل» يجب أن يُقاس بنفس تعريفه في الفترة الحاليّة — مدفوعاتٌ +
       // سنداتُ قبض. ولو قورنت مدفوعاتٌ وحدَها بمدفوعاتٍ وسنداتٍ لظهر هبوطٌ

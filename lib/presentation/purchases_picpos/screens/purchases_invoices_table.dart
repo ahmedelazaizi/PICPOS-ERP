@@ -375,8 +375,12 @@ class _PurInvoiceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = _purMuted(context);
 
-    final isPaid = invoice.status == InvoiceStatus.paid;
-    final isPartial = invoice.status == InvoiceStatus.partial;
+    final shownStatus = invoiceSettlementStatus(
+        status: invoice.status,
+        paid: invoice.paid,
+        openRemaining: remaining);
+    final isPaid = shownStatus == InvoiceStatus.paid;
+    final isPartial = shownStatus == InvoiceStatus.partial;
     final isCancelled = invoice.status == InvoiceStatus.cancelled;
 
     final statusColor = isPaid

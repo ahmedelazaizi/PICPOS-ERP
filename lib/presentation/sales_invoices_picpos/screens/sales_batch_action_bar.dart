@@ -24,7 +24,8 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
     final controller = ref.read(salesInvoicesControllerProvider.notifier);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+          24, 12, kAssistantFabClearance, 12),
       decoration: BoxDecoration(
         color: AppColors.primary,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),

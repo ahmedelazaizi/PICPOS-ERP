@@ -19,6 +19,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/errors/app_exceptions.dart';
 import '../../data/providers/repository_providers.dart';
 import '../../services/client_write_interceptor.dart';
@@ -73,7 +74,7 @@ Future<ShiftPromptOutcome> runWithOpenShiftPrompt({
         userName: authState.user?.displayName ?? tr('كاشير'),
         // المبلغُ يُعرَض ليعرف الكاشيرُ لماذا يُسأل الآن تحديداً.
         subtitle: subtitleBuilder?.call(e.cashAmount) ??
-            tr('العملية تحرّك {p0} نقداً في الدرج.', {'p0': e.cashAmount.toStringAsFixed(2)}),
+            tr('العملية تحرّك {p0} نقداً في الدرج.', {'p0': e.cashAmount.toStringAsFixed(AppConstants.decimalPlaces)}),
       ),
     );
 

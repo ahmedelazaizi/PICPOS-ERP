@@ -124,7 +124,8 @@ double _expectFullyDrawn(
 }
 
 void main() {
-  final money = NumberFormat('#,##0.00', 'ar');
+  // خاناتُ الدينار الثلاث (خاناتُ العملة الافتراضيّة).
+  final money = NumberFormat('#,##0.000', 'ar');
 
   group('بطاقةُ إجمالي رصيد الخزائن', () {
     final cases = <String, List<double>>{
