@@ -25,6 +25,8 @@ void main() {
     fx = await bootPgTestSchema();
     db = fx.db;
     await db.syncDefaultAccounts();
+    // منطق الـDAO نفسه لا سياسة القفل (ح-7)، كما في ScenarioWorld للنسخة SQLite.
+    await db.setSetting('invoice_edit_policy', 'open');
     container = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),
       accountingServiceProvider.overrideWith((ref) => AccountingService(

@@ -414,7 +414,8 @@ void main() {
       await EtaService(
         config: const EtaConfig(
           clientId: 'id',
-          clientSecret: 's',
+          // EInvoiceSafeClient يحجب السرّ أينما ورد في الرد: سرّ من حرف واحد يفسد JSON.
+          clientSecret: 'b3-eta-secret',
           registrationNumber: '1',
           activityCode: '4620',
           branchId: '0',
@@ -426,6 +427,7 @@ void main() {
               buildingNumber: '1'),
         ),
         httpClient: client,
+        allowNetwork: true, // CON-AB: الشبكة مغلقة افتراضياً؛ العميل هنا وهمي
         signer: FakeEtaSigner(),
       ).submitInvoice(doc);
 
@@ -453,8 +455,9 @@ void main() {
       });
       await JofotaraService(
         config: const JofotaraConfig(
-            clientId: 'id', clientSecret: 's', registrationNumber: '1'),
+            clientId: 'id', clientSecret: 'b3-jo-secret', registrationNumber: '1'),
         httpClient: client,
+        allowNetwork: true, // CON-AB: الشبكة مغلقة افتراضياً؛ العميل هنا وهمي
       ).submitInvoice({
         'issueDate': DateTime(2026, 1, 1).toIso8601String(),
         'items': await unifiedItems(),

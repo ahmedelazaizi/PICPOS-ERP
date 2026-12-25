@@ -26,6 +26,7 @@ void main() {
     q = await QaWorld.create();
     acct = await q.user(QaRole.accountant);
     cashier = await q.user(QaRole.cashier);
+    await q.grantReturns(cashier);
     sup = await q.addSupplier('مورد التكلفة');
     await q.grant(acct, PermissionCodes.purchasesCostEdit);
   });

@@ -94,6 +94,7 @@ class _Sim {
     StockShortagePolicyService.resetCacheForTest();
     cat = await q.seedCatalog(stockA: 40, stockB: 30);
     cashier = await q.user(QaRole.cashier);
+    await q.grantReturns(cashier);
     await q.grant(cashier, PermissionCodes.posPaymentCredit);
     accountant = await q.user(QaRole.accountant);
     admin = await q.user(QaRole.admin);
@@ -430,10 +431,19 @@ class _Sim {
   Future<bool> shiftCycle() async {
     // الدرج مشترك: العدّ الفعلي = رصيد خزنة الدرج (ما يعدّه الكاشير بيده) ± فرق عشوائي.
     final expected = await q.safeBalance();
-    final counted = expected + [0.0, 0.0, -5.0, 5.0][rnd.nextInt(4)];
+    var counted = expected + [0.0, 0.0, -5.0, 5.0][rnd.nextInt(4)];
     final before = await q.snapshot();
     try {
       await q.closeShift(shift, counted: counted);
+    } on ShiftExpectedNegativeException catch (e) {
+      // قرار المالك 2026-12-17: متوقع سالب (مرتجعات نقدية فاقت المقبوض) يرفضه الإغلاق
+      // العادي بلا أثر، ويغلقه المدير قسراً بسبب مكتوب؛ والدرج الفارغ يُعدّ صفراً.
+      expect(expected, lessThan(0), reason: 'رُفض الإغلاق والمتوقع ليس سالباً');
+      expect(e.expectedCash, closeTo(expected, _tol));
+      await q.expectNoEffect(before, why: 'إغلاق عادي بمتوقع سالب');
+      expect((await q.shiftRow(shift)).status, 'open');
+      counted = 0;
+      await q.db.forceCloseShift(shift, admin.id, counted, 'متوقع سالب بعد مرتجعات نقدية');
     } catch (e) {
       unexpected.add('close shift threw: $e');
       await q.expectNoEffect(before);

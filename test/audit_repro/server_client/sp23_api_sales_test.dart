@@ -146,7 +146,9 @@ void main() {
   });
 
   test('SP23 server honors zero_cost_policy=block', () async {
-    await db.setSetting('zero_cost_policy', 'block');
+    // الرصيد الافتتاحي بتكلفة صفر يُرفض تحت block (م-ح-47)؛ فالحالة الواقعية:
+    // رصيد سُجّل تحت allow ثم شُدّدت السياسة قبل البيع.
+    await db.setSetting('zero_cost_policy', 'allow');
     // الحالة: «لا تكلفة معروفة أبداً». منتج التجهيز الافتراضي أُضيف رصيدُه
     // برصيد افتتاحي بتكلفة وحدة 5 (تسوية بتكلفة ⇒ متوسط مستودع 5 يُنقذ البيع
     // مشروعاً، انظر zero_cost_rescue_source_test)، لذا نستعمل صنفاً بلا أي
@@ -168,6 +170,8 @@ void main() {
         '(opening_stock unitCost=5); zeroProduct cost_price='
         '${(await db.getProductById(zeroId))!.costPrice} wh_avg=${zeroBalance.averageCost}');
     expect(zeroBalance.averageCost, 0);
+    expect(zeroBalance.quantity, 2);
+    await db.setSetting('zero_cost_policy', 'block');
     final response = await postSale(cost: 0, product: zeroId);
     final invoices = await db.select(db.salesInvoices).get();
     // ignore: avoid_print

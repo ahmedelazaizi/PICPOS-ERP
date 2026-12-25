@@ -10,6 +10,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
+import 'package:picpos_erp/core/edition/license_claims.dart';
 import 'package:picpos_erp/core/trial/trial_limits.dart';
 import 'package:picpos_erp/core/trial/trial_policy.dart';
 import 'package:picpos_erp/core/trial/trial_state.dart';
@@ -155,6 +157,9 @@ void main() {
       test(
         '51st journal via ${variant.key} is rejected without writes',
         () async {
+          // القيد اليدوي عبر المضيف محجوب في «لايت» (LITE-1)؛ الحصة تُختبر في «الكاملة».
+          EffectiveEdition.debugOverride = kEditionFull;
+          addTearDown(() => EffectiveEdition.debugOverride = null);
           await fillJournals(db);
           final count = (await db.select(db.journalEntries).get()).length;
           await expectLimit(
@@ -171,6 +176,19 @@ void main() {
         },
       );
     }
+
+    test('lite edition refuses a client manual journal (403) before the quota, without writes', () async {
+      EffectiveEdition.debugOverride = kEditionLite;
+      addTearDown(() => EffectiveEdition.debugOverride = null);
+      final count = (await db.select(db.journalEntries).get()).length;
+      final response = await ApiHandler(db)
+          .buildRouter()
+          .call(request('/api/journals', journalPayload(lines)));
+      final raw = await response.readAsString();
+      expect(response.statusCode, 403, reason: raw);
+      expect((jsonDecode(raw) as Map)['code'], 'edition_not_enabled');
+      expect(await db.select(db.journalEntries).get(), hasLength(count));
+    });
 
     for (final type in ['daily', 'adjustment', 'salary']) {
       test(

@@ -43,6 +43,7 @@ void main() {
       q = await QaWorld.create();
       cat = await q.seedCatalog();
       u = await q.user(QaRole.cashier);
+      await q.grantReturns(u);
       await q.openShift(u);
     });
     tearDown(() => q.dispose());

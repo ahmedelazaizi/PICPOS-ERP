@@ -69,10 +69,13 @@ void main() {
     test('[MST-004] مستخدم كاشير: صلاحيات الدور الافتراضي فقط (لا محاسبة/إعدادات/تكلفة)', () async {
       cashier = await q.user(QaRole.cashier, username: 'cashier1');
       manager = await q.user(QaRole.branchManager, username: 'manager1');
-      for (final c in ['pos_access', 'pos_shift_open', 'pos_shift_close', 'sales_create', 'pos_return', 'quotes_view']) {
+      for (final c in ['pos_access', 'pos_shift_open', 'pos_shift_close', 'sales_create', 'quotes_view']) {
         expect(await q.can(cashier, c), isTrue, reason: 'الكاشير يملك $c');
       }
       for (final c in [
+        // قرار المالك 2026-12-16: «كاشير» للبيع فقط؛ المرتجع والاستبدال لـ«كاشير متقدم».
+        PermissionCodes.posReturn,
+        PermissionCodes.posExchange,
         PermissionCodes.posDiscount,
         PermissionCodes.posPriceEdit,
         PermissionCodes.voidPaidInvoice,
@@ -90,9 +93,9 @@ void main() {
       final actual = (await q.db.getUserPermissionCodes(cashier.id)).toSet();
       final matrix = RoleGrantMatrix.defaultGrants['كاشير']!;
       expect(matrix.difference(actual), isEmpty, reason: 'منحة ناقصة من المصفوفة');
-      // pos_exchange كان الزيادة الوحيدة خارج المصفوفة (قرار 2026-08-19)؛
-      // أُضيف للمصفوفة عمداً (تدقيق الصلاحيات) فلا زيادة بعد الآن.
-      expect(matrix, contains('pos_exchange'));
+      // قرار 2026-12-16 ألغى قرار 2026-08-19: لا مرتجع ولا استبدال في المصفوفة.
+      expect(matrix, isNot(contains('pos_exchange')));
+      expect(matrix, isNot(contains('pos_return')));
       expect(actual.difference(matrix), isEmpty,
           reason: 'الكاشير يملك صلاحيات فوق RoleGrantMatrix');
     });
@@ -143,6 +146,14 @@ void main() {
     test('[MST-008] مرتجع جزئي 1A من فاتورة MST-006: مخزون/قيود/وردية', () async {
       final cashBefore = await q.safeBalance();
       final aggBefore = await q.shiftTotals(shiftId, forUser: cashier);
+      // الدور الافتراضي للبيع فقط (2026-12-16): يُرفض بلا أثر، ثم يُمنح صراحةً.
+      final before = await q.snapshot();
+      await expectLater(
+          q.returnInvoice(cashier, inv006, {cat.a: 1}),
+          throwsA(isA<PermissionDeniedException>()
+              .having((e) => e.code, 'code', PermissionCodes.posReturn)));
+      await q.expectNoEffect(before, why: 'مرتجع بدور البيع فقط');
+      await q.grant(cashier, PermissionCodes.posReturn);
       expect(await q.returnInvoice(cashier, inv006, {cat.a: 1}), isTrue);
       expect(await q.stockOf(cat.a), closeTo(46, kEps));
       expect(await q.productCost(cat.a), closeTo(60, kEps), reason: 'المتوسط لا يتغير');
@@ -183,11 +194,17 @@ void main() {
     });
 
     test('[MST-010] استبدال بفاتورة: B (معيب) ← A، الفرق 20 يُقبض', () async {
-      // استبدال ← يلزم pos_exchange عند الكاشير الأساسي (اعتماد مدير)
-      // الكتالوج MST-010 يقول «pos_exchange غير ممنوحة للكاشير»، لكن البذر
-      // يمنحها (database_seeder_permissions.dart:801) ⇒ لا اعتماد مدير: انحراف
-      // كتالوج لا عيب (قرار مالك). نثبّت السلوك الفعلي.
-      expect(await q.can(cashier, 'pos_exchange'), isTrue);
+      // الكتالوج MST-010 وقرار المالك 2026-12-16: «pos_exchange غير ممنوحة للكاشير»
+      // ⇒ يُرفض بلا أثر (ولو ملك pos_return)، ثم يُمنح صراحةً.
+      expect(await q.can(cashier, 'pos_exchange'), isFalse);
+      final before = await q.snapshot();
+      await expectLater(
+          q.exchange(cashier, inv006,
+              back: {cat.b: 1}, out: [q.line(cat.a, 1, 100)], damagedProducts: {cat.b}),
+          throwsA(isA<PermissionDeniedException>()
+              .having((e) => e.code, 'code', PermissionCodes.posExchange)));
+      await q.expectNoEffect(before, why: 'استبدال بلا pos_exchange');
+      await q.grant(cashier, PermissionCodes.posExchange);
       final cashBefore = await q.safeBalance();
       final res = await q.exchange(cashier, inv006,
           back: {cat.b: 1}, out: [q.line(cat.a, 1, 100)], damagedProducts: {cat.b});
@@ -405,6 +422,7 @@ Future<({QaWorld q, QaCatalog cat, QaUser cashier, int shiftId})> _fresh({double
   final q = await QaWorld.create();
   final cat = await q.seedCatalog();
   final cashier = await q.user(QaRole.cashier);
+  await q.grantReturns(cashier);
   final shiftId = await q.openShift(cashier, opening: opening);
   return (q: q, cat: cat, cashier: cashier, shiftId: shiftId);
 }

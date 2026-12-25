@@ -73,8 +73,11 @@ void main() {
           checkIn: at(9, 30),
           checkOut: at(18, 0),
           reason: 'بصمة');
-      await db.savePublicHoliday(
-          PublicHoliday(date: DateTime(today.year, 12, 25), name: 'عيد'));
+      // عطلة في سنة اليوم وليست اليوم نفسه أبداً: وإلا صار اليوم عطلة فلا
+      // «متأخر» ولا «تحضير الكل» (كان 25-12 ثابتاً فيفشل في ذلك اليوم).
+      await db.savePublicHoliday(PublicHoliday(
+          date: DateTime(today.year, today.month == 12 ? 11 : 12, 25),
+          name: 'عيد'));
       final annual = (await db.listLeaveTypes())
           .firstWhere((t) => t.code == LeaveTypeCode.annual);
       requestId = await db.saveLeaveRequest(

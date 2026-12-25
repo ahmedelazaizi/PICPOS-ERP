@@ -25,6 +25,8 @@ $cacheRoot = '.dart_tool\hooks_runner\shared\sqlite3\build'
 Get-ChildItem $cacheRoot -Recurse -Filter 'sqlite3.dll.plain-bak' -ErrorAction SilentlyContinue | ForEach-Object {
     Move-Item $_.FullName ($_.FullName -replace '\.plain-bak$', '') -Force
 }
+# Stale copy left by an interrupted run: flutter then fails with "Cannot copy file". Done here because the caller holds the lock.
+Remove-Item 'build\native_assets\windows\sqlite3.dll' -Force -ErrorAction SilentlyContinue
 $targets = @()
 Get-ChildItem $hooks -Directory -ErrorAction SilentlyContinue | ForEach-Object {
     $out = Join-Path $_.FullName 'output.json'
