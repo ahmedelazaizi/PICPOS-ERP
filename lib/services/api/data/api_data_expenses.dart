@@ -50,6 +50,10 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
               duplicate: true)));
         }
       }
+      // A negative expense would put money INTO the safe.
+      if (!(parseDouble(data['amount']) > 0)) {
+        return refuseVoucher('المبلغ يجب أن يكون أكبر من صفر.', 'amount_not_positive');
+      }
 
       // Resolve costCenterId — prefer explicit value, otherwise derive from
       // the branchId the client sent (so the journal entry is properly
@@ -85,16 +89,12 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
             .getSingleOrNull();
         if (maybeSafe != null) targetSafeId = maybeSafe.id;
       }
-      // LAN-1: the voucher dialog names the safe the operator chose by its
-      // shared identity; the quick expense never sends one.
-      final safeGid = data['safeGlobalId'] as String?;
-      if (safeGid != null && safeGid.isNotEmpty) {
-        final named = await (db.select(db.safes)
-              ..where((s) => s.globalId.equals(safeGid))
-              ..limit(1))
-            .getSingleOrNull();
-        targetSafeId = named?.id ?? targetSafeId;
-      }
+      // LAN-2: the voucher dialog names the safe the operator chose; it is that
+      // safe or a refusal, never another one. The quick expense names none.
+      final named =
+          await resolveClientVoucherSafe(request, db, data, payment: true);
+      if (named.refused != null) return named.refused!;
+      targetSafeId = named.safeId ?? targetSafeId;
       if (targetSafeId == null) {
         // Default cash safe (any branch) — keep `.limit(1)` so a stale
         // duplicate doesn't crash with "Too many elements".
@@ -145,6 +145,12 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
       final id = await db.createPaymentVoucher(
         amount: parseDouble(data['amount']),
         category: data['category'] as String,
+        // LAN-2: the voucher dialog's settlement discount and currency; the
+        // quick expense sends neither.
+        discount: parseDouble(data['discount']),
+        currencyId: await resolveClientCurrencyId(db, data),
+        paymentRate: parseDoubleNullable(data['exchangeRate']),
+        foreignAmount: parseDoubleNullable(data['foreignAmount']),
         description: data['description'] as String?,
         partyId: resolvedPartyId,
         safeId: targetSafeId,

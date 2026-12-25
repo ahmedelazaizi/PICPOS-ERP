@@ -65,6 +65,21 @@ Future<int?> resolveClientAccountId(AppDatabase db, Object? raw) async {
   return id is num ? id.toInt() : int.tryParse('${id ?? ''}');
 }
 
+/// The settlement currency of a client voucher → the server's id, by its code
+/// and then its id. `null` when the server has no such currency: the label is
+/// lost, but the money is not refused on the foreign key.
+Future<int?> resolveClientCurrencyId(
+    AppDatabase db, Map<String, dynamic> data) async {
+  final id = data['currencyId'];
+  if (id is! int) return null;
+  final code = data['currencyCode'] as String? ?? '';
+  final known = await (db.select(db.currencies)
+        ..where((c) => c.id.equals(id) | c.code.equals(code)))
+      .get();
+  return (known.where((c) => c.code == code).firstOrNull ?? known.firstOrNull)
+      ?.id;
+}
+
 class ApiVoucherHandler extends ApiHandlerBase {
   ApiVoucherHandler(super.db, super.wsClients);
 
@@ -355,7 +370,7 @@ class ApiVoucherHandler extends ApiHandlerBase {
     final description = data['description'] as String?;
     final costCenterId = parseIntNullable(data['costCenterId']);
     final branchId = parseIntNullable(data['branchId']);
-    final currencyId = parseIntNullable(data['currencyId']);
+    final currencyId = await resolveClientCurrencyId(db, data);
     final paymentRate = parseDoubleNullable(data['exchangeRate']);
     final foreignAmount = parseDoubleNullable(data['foreignAmount']);
     final paperType = data['paperType'] as String?;

@@ -30,7 +30,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/permissions/permission_codes.dart';
-import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/payment_numbering_provider.dart';
@@ -44,6 +43,7 @@ import 'cheque_books_picpos_screen.dart' show chequeBooksListProvider;
 import 'receipt_voucher_picpos_screen.dart' show voucherOpenInvoicesProvider;
 import '../voucher_sources.dart';
 import '../widgets/receipt_dialog_allocations.dart' show showVoucherSaved;
+import '../widgets/voucher_attempt.dart';
 import 'voucher_form_picpos.dart';
 import 'voucher_allocation_guard.dart';
 
@@ -69,6 +69,9 @@ class _PaymentVoucherPicposScreenState
 
   /// الأرقامُ التي سُحبت فعلاً في هذه المحاولة — تُقال في رسالة الفشل.
   List<int> _drawn = const [];
+
+  /// معرّفُ السند ثابتٌ في إعادة حفظه بعد ردٍّ ضاع (LAN-2).
+  final _attempt = VoucherAttempt();
 
   @override
   Widget build(BuildContext context) {
@@ -150,8 +153,13 @@ class _PaymentVoucherPicposScreenState
 
   Future<void> _save(VoucherSubmission v) async {
     if (_busy) return;
+    // خصمُ الشيك الصادر لا يُقيَّد على أيّ جهاز، فكان يضيع بصمت (LAN-2).
+    if (v.method == 'check' && v.discount > 0) {
+      _toast(tr('لا يُحفظ خصم مع سند صرف بشيك. امسح الخصم أو سجّله مع دفعة نقدية.'), ToastType.error);
+      return;
+    }
     setState(() => _busy = true);
-    _drawn = const [];
+    if (!_attempt.uncertain) _drawn = const [];
     try {
       final amount = v.grossAmount;
       if (v.allocations.isNotEmpty) {
@@ -184,6 +192,13 @@ class _PaymentVoucherPicposScreenState
           v.treasuryAccountId != null;
       final category = v.partyId == null ? 'other' : 'supplier_payment';
 
+      if (!mounted) return;
+      final voucherGid = await _attempt.begin(
+          context, voucherSignature(v), client: ref.read(isClientModeProvider));
+      if (voucherGid == null) return;
+      // إعادةُ سندٍ ضاع ردُّه بأرقامه التي سُحبت له، لا بأرقامٍ جديدة.
+      if (!_attempt.repeated) _drawn = const [];
+
       // 🔴 **السحبُ أوّلاً وفي معاملةٍ واحدة.** الأرقامُ التي عاينها النموذجُ
       //    قد تكون بطُلت — جهازٌ آخرُ سحب قبله — فالحكمُ لما تُرجعه
       //    `allocateChequeNumbers` لا لما عُرض.
@@ -212,7 +227,7 @@ class _PaymentVoucherPicposScreenState
       final intercepted = await ClientVoucherInterceptor.submit(
         isReceipt: false,
         transfer: isTransfer,
-        globalId: UuidV7.generate(),
+        globalId: voucherGid,
         amount: amount,
         discount: v.discount,
         category: category,
@@ -317,6 +332,7 @@ userId: ref.read(authProvider).user?.id,
       }
       _finish();
     } catch (e) {
+      _attempt.failed(e);
       // 🔴 **وما سُحب من الدفتر يُقال.** الفشلُ بعد السحب يترك أرقاماً
       //    مُستهلَكةً في الدفتر بلا شيكٍ يقابلها — ورقةٌ نُزعت وأُتلفت.
       //    وصمتٌ عنها يجعل المستخدمَ يعيد المحاولةَ ظانّاً أنّه يكتب نفسَ
@@ -347,8 +363,9 @@ userId: ref.read(authProvider).user?.id,
             const <ChequeBookData>[])
         .where((b) => b.id == v.chequeBookId)
         .firstOrNull;
-    final drawn =
-        await ref.read(chequeBooksRepositoryProvider).allocateChequeNumbers(
+    final drawn = _drawn.length == v.cheques.length
+        ? _drawn
+        : await ref.read(chequeBooksRepositoryProvider).allocateChequeNumbers(
               bookId: v.chequeBookId!,
               count: v.cheques.length,
             );
@@ -377,7 +394,7 @@ userId: ref.read(authProvider).user?.id,
     for (var i = 0; i < v.cheques.length; i++) {
       final c = v.cheques[i];
       final number = i < numbers.length ? numbers[i] : c.number;
-      final gid = UuidV7.generate();
+      final gid = _attempt.paper(i);
       final dueDate =
           c.dueDate ?? DateTime.now().add(const Duration(days: 30));
       final bank = c.bank.isEmpty ? null : c.bank;
@@ -468,6 +485,7 @@ userId: ref.read(authProvider).user?.id,
   void _finish() {
     if (!mounted) return;
     _partyId = null;
+    _attempt.done();
     ref.invalidate(voucherOpenInvoicesProvider);
     if (finishVoucherSave(context)) setState(() => _formEpoch++);
   }

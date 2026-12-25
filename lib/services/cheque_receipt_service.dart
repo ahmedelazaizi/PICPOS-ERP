@@ -27,6 +27,7 @@
 
 import 'package:drift/drift.dart';
 
+import '../core/utils/financial_utils.dart';
 import '../core/utils/uuid_v7.dart';
 import '../data/database/database.dart';
 import 'cheque_receipt_jes.dart';
@@ -251,7 +252,9 @@ extension ChequeReceiptDao on AppDatabase {
   }
 }
 
-double _roundMoney(double v) => (v * 100).round() / 100;
+/// بخانات العملة (الدينار ثلاث): خانتان كانتا تجعلان السندَ أقلَّ من شيكاته،
+/// فيترك توزيعُه فلوساً مفتوحةً على الفاتورة (LAN-2).
+double _roundMoney(double v) => FinancialUtils.writerRound(v);
 
 /// فحصُ الحمولة قبل فتح المعاملة — رفضٌ عربيٌّ واضح بلا أثر.
 void _validateChequeReceipt(ChequeReceiptRequest r) {
@@ -291,6 +294,12 @@ void _validateChequeReceipt(ChequeReceiptRequest r) {
       throw ChequeReceiptException(
           'الشيك رقم $number: يجب تحديد العميل صاحب الشيك قبل الحفظ.',
           code: 'cheque_party_required');
+    }
+    // الشيكُ ينقص رصيدَ صاحبه، والتوزيعُ يسدّد فواتيرَ صاحب السند.
+    if (linePartyId != partyId) {
+      throw ChequeReceiptException(
+          'الشيك رقم $number باسم طرفٍ غير صاحب السند.',
+          code: 'cheque_party_mismatch');
     }
     if (!(l.amount > 0)) {
       throw ChequeReceiptException(

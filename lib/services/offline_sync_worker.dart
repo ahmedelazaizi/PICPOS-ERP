@@ -9,6 +9,7 @@ import '../data/database/database.dart';
 import '../domain/models/purchase_edit_change.dart' show kPurchaseHasReturnCode;
 import '../domain/models/return_original_link.dart'
     show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage, kInvoiceLockedCode, kInvoiceLockedMessage, kDeliveryNoteBlocksInvoiceMessage;
+import 'client_write_interceptor.dart' show ClientAllocationWire;
 import 'delta_pull_service.dart';
 import 'network_service.dart';
 import 'pos_terminal_registration_service.dart';

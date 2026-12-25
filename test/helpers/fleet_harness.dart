@@ -23,6 +23,7 @@
 // (FLEET-2) is no longer needed by the tree (F11.3 pins that) and is kept only
 // as a safety net. The scenarios that pin the defects (f11) switch the shims
 // off with `Fleet.shimOn = false`.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
@@ -235,7 +236,22 @@ class Fleet {
   Future<void> startWorker(FleetDevice d) async {
     await use(d);
     _workerUsed = true;
-    OfflineSyncWorker.instance.initialize(d.db);
+    // One second after it starts, the worker reads the outbox once more and
+    // nothing cancels that. Here it could reach a database its test had already
+    // closed; or run while the in-process main was serving a request, find the
+    // process-wide mode `server`, and park the rows as stranded. [drain] is the
+    // look at the outbox these tests ask for.
+    var starting = true;
+    runZoned(
+      () => OfflineSyncWorker.instance.initialize(d.db),
+      zoneSpecification: ZoneSpecification(
+        createTimer: (self, parent, zone, after, run) => parent.createTimer(
+            zone,
+            after,
+            starting && after == const Duration(seconds: 1) ? () {} : run),
+      ),
+    );
+    starting = false;
   }
 
   /// Replays the outbox of [d] through the production worker.
@@ -451,7 +467,14 @@ class Fleet {
     try {
       await _park();
     } catch (_) {}
-    if (_workerUsed) OfflineSyncWorker.instance.initialize(_sink);
+    if (_workerUsed) {
+      OfflineSyncWorker.instance.initialize(_sink);
+      // A cycle still running would look for the closed main, try TLS too, and
+      // for that moment send the next test's requests over https. Without an
+      // address it stops; one already asking gets its answer.
+      NetworkService.instance.setServerAddress('');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
     NetworkService.instance.debugSetModeForTests(NetworkMode.standalone);
     SyncInterceptor.instance = null;
     SyncInterceptor.currentUserId = null;

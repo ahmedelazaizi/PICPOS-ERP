@@ -17,7 +17,6 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/uuid_v7.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/party_balance_breakdown.dart';
 import '../../../services/client_write_interceptor.dart';
@@ -52,11 +51,12 @@ Future<int?> submitCustomerRefundToHost({
   required int? costCenterId,
   required int? branchId,
   required int? userId,
+  required String globalId,
 }) async {
   final r = await ClientVoucherInterceptor.submit(
     isReceipt: false,
     transfer: false,
-    globalId: UuidV7.generate(),
+    globalId: globalId,
     amount: amount,
     category: kCustomerRefundCategory,
     description: description,

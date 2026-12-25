@@ -269,6 +269,14 @@ class _CwiCoreSupport {
     payload['idempotency_key'] = idempotencyKey;
     ApprovalProofCarrier.instance.stamp(payload); // P5: survives the outbox
     try {
+      if (!mirrorMode &&
+          !WriteRouter.isWebClient &&
+          _db != null &&
+          await ClientAllocationWire.awaitsInvoice(
+              _db!, payload['allocations'] as List? ?? const [])) {
+        throw const _BehindItsInvoice();
+      }
+      ClientAllocationWire.sending(tableName, payload);
       final result = await serverCall(idempotencyKey);
       _refreshAfterWrite();
       return result;
@@ -311,6 +319,8 @@ class _CwiCoreSupport {
         ));
       }
       return null;
+    } finally {
+      ClientAllocationWire.answered(payload);
     }
   }
 
@@ -404,6 +414,14 @@ class _CwiCoreSupport {
     payload['idempotency_key'] = idempotencyKey;
     ApprovalProofCarrier.instance.stamp(payload); // P5: survives the outbox
     try {
+      if (!mirrorMode &&
+          !WriteRouter.isWebClient &&
+          _db != null &&
+          await ClientAllocationWire.awaitsInvoice(
+              _db!, payload['allocations'] as List? ?? const [])) {
+        throw const _BehindItsInvoice();
+      }
+      ClientAllocationWire.sending(tableName, payload);
       await serverCall(idempotencyKey);
       _refreshAfterWrite();
       return true;
@@ -446,6 +464,8 @@ class _CwiCoreSupport {
         ));
       }
       return true;
+    } finally {
+      ClientAllocationWire.answered(payload);
     }
   }
 

@@ -2,15 +2,14 @@
 // open invoices and sends their allocation to the main device. Real screens
 // over a real database; the main is an HTTP server that records what arrives.
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
-import 'package:picpos_erp/data/database/sync_interceptor.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/repositories/accounting_repository.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
@@ -21,10 +20,11 @@ import 'package:picpos_erp/presentation/treasury_picpos/voucher_sources.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/payment_voucher_dialog_picpos.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/receipt_voucher_dialog_picpos.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
-import 'package:picpos_erp/services/network_service.dart';
 import 'package:picpos_erp/services/pos_receipt_mode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
+import '../helpers/recording_main.dart';
 import '../scenarios/scenario_world.dart';
 
 class _AccountingOptions implements IAccountingRepository {
@@ -59,48 +59,33 @@ class _SignedIn extends AuthNotifier {
       ));
 }
 
-/// The main device: accepts everything and settles [applies] of each request
-/// (all of it by default).
-class _Main {
-  late HttpServer server;
-  final posted = <(String path, Map<String, dynamic> body)>[];
-  double? applies;
-
-  Future<void> start() async {
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    unawaited(server.forEach((req) async {
-      final text = await utf8.decoder.bind(req).join();
-      if (req.method != 'POST') {
-        req.response.statusCode = 404;
-        return req.response.close();
-      }
-      final body = jsonDecode(text) as Map<String, dynamic>;
-      posted.add((req.uri.path, body));
-      final asked = [
-        for (final a in body['allocations'] as List? ?? const [])
-          ((a as Map)['amount'] as num).toDouble(),
-      ].fold(0.0, (s, a) => s + a);
-      final applied = applies ?? asked;
-      req.response
-        ..headers.contentType = ContentType.json
-        ..write(jsonEncode({
-          'success': true,
-          'serverId': 1,
-          if (body['allocations'] != null)
-            'allocation': {
-              'requested': asked,
-              'applied': applied,
-              'onAccount': asked - applied,
-              'skipped': const [],
-            },
-        }));
-      await req.response.close();
-    }));
+Future<void> _beat(WidgetTester tester, int count) async {
+  for (var i = 0; i < count; i++) {
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 15)));
+    await tester.pump(const Duration(milliseconds: 25));
   }
+}
 
-  /// The one request that carried invoices.
-  (String, Map<String, dynamic>) get allocated =>
-      posted.singleWhere((r) => r.$2['allocations'] != null);
+/// Runs [work] while the screens keep pumping. Awaiting it inside `runAsync`
+/// never finishes when it waits for something left in the fake clock: a
+/// transaction the screen holds, or, for the second database of this file, the
+/// start-up queue the first one is still in.
+Future<T> _pumped<T>(WidgetTester tester, Future<T> Function() work) async {
+  T? result;
+  Object? failure;
+  var done = false;
+  await tester.runAsync(() async {
+    unawaited(work()
+        .then<void>((v) => result = v, onError: (Object e) => failure = e)
+        .whenComplete(() => done = true));
+  });
+  for (var i = 0; i < 1500 && !done; i++) {
+    await _beat(tester, 1);
+  }
+  expect(done, isTrue, reason: 'the database did not answer');
+  if (failure != null) throw failure!;
+  return result as T;
 }
 
 typedef _Debt = ({Party party, (int, String) older, (int, String) newer});
@@ -109,7 +94,7 @@ class _Device {
   _Device(this.tester, this.world, this.main);
   final WidgetTester tester;
   final ScenarioWorld world;
-  final _Main main;
+  final RecordingMain main;
   ProviderContainer? _container;
   AppDatabase get db => world.db;
 
@@ -117,11 +102,10 @@ class _Device {
     tester.view.physicalSize = const Size(1700, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final main = _Main();
-    late ScenarioWorld world;
-    await tester.runAsync(() async {
+    return _pumped(tester, () async {
+      final main = RecordingMain();
       await main.start();
-      world = await ScenarioWorld.create();
+      final world = await ScenarioWorld.create();
       for (final code in [
         PermissionCodes.purchasesCostEdit,
         PermissionCodes.treasuryReceiptsCreate,
@@ -131,39 +115,18 @@ class _Device {
         await world.grant(code);
       }
       await world.db.adjustSafeBalance(world.cashSafeId, 9000);
+      return _Device(tester, world, main);
     });
-    return _Device(tester, world, main);
   }
 
-  Future<void> beat([int count = 25]) async {
-    for (var i = 0; i < count; i++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 15)));
-      await tester.pump(const Duration(milliseconds: 25));
-    }
-  }
+  Future<void> beat([int count = 25]) => _beat(tester, count);
 
-  /// Runs [work] while the screens keep pumping: a query that waits for a
-  /// transaction the screen holds would otherwise never finish.
-  Future<T> onDb<T>(Future<T> Function() work) async {
-    T? result;
-    Object? failure;
-    var done = false;
-    await tester.runAsync(() async {
-      unawaited(work()
-          .then<void>((v) => result = v, onError: (Object e) => failure = e)
-          .whenComplete(() => done = true));
-    });
-    for (var i = 0; i < 1500 && !done; i++) {
-      await beat(1);
-    }
-    expect(done, isTrue, reason: 'the database did not answer');
-    if (failure != null) throw failure!;
-    return result as T;
-  }
+  Future<T> onDb<T>(Future<T> Function() work) => _pumped(tester, work);
 
   /// Invoices of 300 and 400, the older first; then the device goes online.
-  Future<_Debt> debt({required bool supplier}) async {
+  /// [currency] is the party's own.
+  Future<_Debt> debt(
+      {required bool supplier, String? currency, bool mirror = false}) async {
     final debt = await onDb(() async {
       final product =
           await world.addProduct('P', price: 100, cost: 60, stock: 50);
@@ -210,13 +173,16 @@ class _Device {
 
       final older = await invoice(3, 3);
       final newer = await invoice(4, 1);
+      if (currency != null) {
+        await db.into(db.currencies).insert(CurrenciesCompanion.insert(
+            code: currency, name: currency, symbol: currency));
+        await db.customStatement('UPDATE parties SET currency_id = '
+            "(SELECT id FROM currencies WHERE code = '$currency') "
+            'WHERE id = $id');
+      }
       return (party: (await db.getPartyById(id))!, older: older, newer: newer);
     });
-    ClientWriteInterceptor.setup();
-    ClientWriteInterceptor.initialize(db);
-    NetworkService.instance.debugSetModeForTests(NetworkMode.client);
-    NetworkService.instance
-        .setServerAddress('http://127.0.0.1:${main.server.port}');
+    main.connect(db, mirror: mirror);
     return debt;
   }
 
@@ -278,9 +244,23 @@ class _Device {
     await beat();
   }
 
-  Future<void> amount(String value) async {
-    await tester.enterText(find.widgetWithText(TextField, 'المبلغ'), value);
+  Future<void> amount(String value) => fill('المبلغ', value);
+
+  Future<void> fill(String label, String value) async {
+    await tester.enterText(find.widgetWithText(TextField, label), value);
     await beat(40);
+  }
+
+  /// Taps save and waits for a message that contains [text].
+  Future<void> saveAndRead(String text) async {
+    await tester.ensureVisible(find.text('حفظ').last);
+    await tester.tap(find.text('حفظ').last);
+    var told = false;
+    for (var i = 0; i < 100 && !told; i++) {
+      await beat(1);
+      told = find.textContaining(text).evaluate().isNotEmpty;
+    }
+    expect(told, isTrue, reason: text);
   }
 
   Future<void> tapText(String text) async {
@@ -312,8 +292,7 @@ class _Device {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 8));
     _container?.dispose();
-    NetworkService.instance.debugSetModeForTests(NetworkMode.standalone);
-    SyncInterceptor.instance = null;
+    RecordingMain.disconnect();
     await onDb(() async {
       await main.server.close(force: true);
       await world.dispose();
@@ -330,6 +309,8 @@ void main() {
         ? PaymentVoucherDialogPicpos(initialParty: d.party)
         : ReceiptVoucherDialogPicpos(initialParty: d.party);
     final path = supplier ? '/api/expenses' : '/api/receipts';
+    final discountLabel =
+        'خصم معجل دفع (${supplier ? 'Discount Received' : 'Settlement Discount'})';
 
     scenarios['$side, dialog'] = (s) async {
       final d = await s.debt(supplier: supplier);
@@ -350,21 +331,30 @@ void main() {
       final d = await s.debt(supplier: supplier);
       await s.showDialogOf(dialog(d));
       await s.amount('350');
-      await s.tester.ensureVisible(find.text('حفظ').last);
-      await s.tester.tap(find.text('حفظ').last);
-      var told = false;
-      for (var i = 0; i < 100 && !told; i++) {
-        await s.beat(1);
-        told = find
-            .textContaining('وُزّع على الفواتير 100.000 من 350.000')
-            .evaluate()
-            .isNotEmpty;
-      }
-      expect(told, isTrue);
+      await s.saveAndRead('وُزّع على الفواتير 100.000 من 350.000');
     };
 
-    scenarios['$side, full screen'] = (s) async {
-      final d = await s.debt(supplier: supplier);
+    // The receipt's amount is what the drawer got; the supplier's voucher pays
+    // the amount in full and the discount comes on top.
+    scenarios['$side, dialog: discount and currency reach the main'] = (s) async {
+      final d = await s.debt(supplier: supplier, currency: 'QAX');
+      await s.showDialogOf(dialog(d));
+      await s.amount('350');
+      await s.fill(discountLabel, '50');
+      await s.fill('المبلغ الأجنبي', '175');
+      await s.fill('سعر الدفع', '2');
+      await s.tapText('حفظ');
+      final (sentTo, body) = s.main.allocated;
+      expect(sentTo, path);
+      expect((body['amount'], body['discount']), (supplier ? 350 : 300, 50));
+      expect(
+          (body['currencyCode'], body['exchangeRate'], body['foreignAmount']),
+          ('QAX', 2, 175));
+      expect([for (final a in body['allocations'] as List) (a as Map)['amount']],
+          supplier ? [300, 50] : [300]);
+    };
+
+    Future<void> fillScreen(_Device s, _Debt d) async {
       await s.show(supplier
           ? const PaymentVoucherPicposScreen()
           : const ReceiptVoucherPicposScreen());
@@ -374,9 +364,41 @@ void main() {
       await s.beat();
       await s.tester.enterText(find.byKey(const Key('voucher_amount')), '350');
       await s.beat();
+    }
+
+    final screenPath = '/api/vouchers/${supplier ? 'payment' : 'receipt'}';
+
+    scenarios['$side, full screen'] = (s) async {
+      final d = await s.debt(supplier: supplier);
+      await fillScreen(s, d);
       await s.tapText('مراجعة واعتماد');
-      await s.expectSent(
-          '/api/vouchers/${supplier ? 'payment' : 'receipt'}', supplier, d);
+      await s.expectSent(screenPath, supplier, d);
+    };
+
+    // A mirror has no outbox: the operator sees an error, while the main may
+    // have written the voucher. The same voucher sent again is the same voucher.
+    scenarios['$side, mirror: a lost reply, then save again'] = (s) async {
+      final d = await s.debt(supplier: supplier, mirror: true);
+      s.main.loses.addAll([path, screenPath]);
+      await s.showDialogOf(dialog(d));
+      await s.amount('350');
+      await s.tapText('حفظ');
+      expect(find.byType(supplier
+              ? PaymentVoucherDialogPicpos
+              : ReceiptVoucherDialogPicpos),
+          findsOneWidget);
+      await s.tapText('حفظ');
+      expect(s.main.sentTo(path).length, greaterThan(1));
+      expect({for (final v in s.main.sentTo(path)) v['globalId']}, hasLength(1),
+          reason: 'dialog');
+
+      await fillScreen(s, d);
+      await s.tapText('مراجعة واعتماد');
+      await s.tapText('مراجعة واعتماد');
+      expect(s.main.sentTo(screenPath).length, greaterThan(1));
+      expect({for (final v in s.main.sentTo(screenPath)) v['globalId']},
+          hasLength(1),
+          reason: 'full screen');
     };
 
     scenarios['$side, cheque from the dialog'] = (s) async {
@@ -395,6 +417,132 @@ void main() {
     };
   }
 
+  scenarios['supplier, cheque from the dialog: a discount is refused'] =
+      (s) async {
+    final d = await s.debt(supplier: true);
+    await s.showDialogOf(PaymentVoucherDialogPicpos(initialParty: d.party));
+    await s.tester.tap(find.text('شيك').first);
+    await s.beat();
+    await s.fill('رقم الشيك', 'CH-9');
+    await s.amount('350');
+    await s.fill('خصم معجل دفع (Discount Received)', '50');
+    await s.saveAndRead('لا يُحفظ خصم مع سند صرف بشيك');
+    expect(s.main.posted, isEmpty);
+    expect(find.byType(PaymentVoucherDialogPicpos), findsOneWidget);
+    final papers =
+        await s.onDb(() => s.db.select(s.db.commercialPapers).get());
+    expect(papers, isEmpty);
+  };
+
+  scenarios['mirror: a lost reply, then other data: the operator decides'] =
+      (s) async {
+    final d = await s.debt(supplier: false, mirror: true);
+    s.main.loses.add('/api/receipts');
+    await s.showDialogOf(ReceiptVoucherDialogPicpos(initialParty: d.party));
+    await s.amount('350');
+    await s.tapText('حفظ');
+    final before = s.main.sentTo('/api/receipts').length;
+    await s.amount('360');
+    await s.tapText('حفظ');
+    expect(find.text('السند السابق ربما سُجِّل'), findsOneWidget);
+    await s.tapText('إلغاء');
+    expect(s.main.sentTo('/api/receipts'), hasLength(before));
+    await s.tapText('حفظ');
+    await s.tapText('احفظ سنداً آخر');
+    expect({for (final v in s.main.sentTo('/api/receipts')) v['globalId']},
+        hasLength(2));
+  };
+
+  scenarios['supplier, a saved cheque the main refuses to allocate'] =
+      (s) async {
+    final d = await s.debt(supplier: true);
+    final paper = await s.onDb(() => s.db.createCommercialPaper(
+        paperNumber: 'SAVED-1',
+        type: 'cheque',
+        direction: 'issued',
+        partyId: d.party.id,
+        amount: 300,
+        issueDate: DateTime.now(),
+        dueDate: DateTime.now().add(const Duration(days: 30)),
+        globalId: const Uuid().v7()));
+    s.main.posted.clear();
+    s.main.refuses['/api/commercial-papers/$paper/status'] =
+        'User #5 lacks permission: commercial_papers_manage';
+    await s.showDialogOf(PaymentVoucherDialogPicpos(initialParty: d.party));
+    await s.tester.tap(find.text('شيك').first);
+    await s.beat();
+    await s.tester.tap(find.text('اختر من الشيكات المحفوظة'));
+    await s.beat();
+    await s.tester.tap(find.textContaining('SAVED-1').last);
+    await s.beat(40);
+    await s.saveAndRead('حُفظ السند لكن تعذّر توزيع الفواتير');
+    expect(find.textContaining('commercial_papers_manage'), findsWidgets);
+    expect(find.textContaining('تم حفظ سند الصرف بنجاح'), findsNothing);
+  };
+
+  scenarios['an invoice still on its way: its voucher and cheque wait'] =
+      (s) async {
+    final d = await s.debt(supplier: false);
+    final p = await s.onDb(() => s.db.insertParty(PartiesCompanion.insert(
+        name: 'مورد', isCustomer: const Value(false), isSupplier: const Value(true))));
+    final sale = s.main.holds['/api/sales'] = Completer<void>();
+    await s.onDb(() async {
+      // A slow main: the sale is not in the outbox, and has no answer either.
+      final sending = ClientWriteInterceptor.submitSale(
+          {'globalId': d.older.$2, 'items': <Map<String, dynamic>>[]});
+      while (s.main.sentTo('/api/sales').isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      final sent = await ClientVoucherInterceptor.submit(
+          isReceipt: true,
+          transfer: false,
+          dialog: true,
+          globalId: 'lan2-behind-sale',
+          amount: 300,
+          category: 'customer_payment',
+          partyId: d.party.id,
+          safeId: s.world.cashSafeId,
+          allocations: [
+            (invoiceType: 'sales', invoiceId: d.older.$1, amount: 300.0)
+          ]);
+      expect(sent!.queued, isTrue);
+      expect(s.main.sentTo('/api/receipts'), isEmpty);
+      sale.complete();
+      await sending;
+
+      // An issued cheque behind a purchase that waits in the outbox.
+      final purchase = await s.db.into(s.db.purchaseInvoices).insert(
+          PurchaseInvoicesCompanion.insert(
+              invoiceNumber: 'LAN2-P',
+              supplierId: p,
+              warehouseId: s.world.warehouseId,
+              invoiceDate: DateTime.now(),
+              total: const Value(300),
+              globalId: const Value('lan2-queued-purchase')));
+      await s.db.addToSyncOutbox(
+          tableName: 'purchases',
+          recordId: 'lan2-queued-purchase',
+          operation: 'insert',
+          payload: {'globalId': 'lan2-queued-purchase'});
+      await ClientWriteInterceptor.createCommercialPaper(
+          paperNumber: 'LAN2-CH',
+          type: 'cheque',
+          direction: 'issued',
+          partyId: p,
+          amount: 300,
+          issueDate: DateTime.now(),
+          dueDate: DateTime.now(),
+          globalId: 'lan2-paper',
+          allocations: [
+            (invoiceType: 'purchase', invoiceId: purchase, amount: 300.0)
+          ]);
+      expect(s.main.sentTo('/api/commercial-papers'), isEmpty);
+      final waiting = await s.db.getPendingSyncItems();
+      expect({for (final w in waiting) w.targetTable},
+          {'vouchers', 'purchases', 'commercial_papers'});
+    });
+  };
+
   scenarios['quick sale'] = (s) async {
     final d = await s.debt(supplier: false);
     await s.showDialogOf(ReceiptVoucherDialogPicpos(
@@ -408,7 +556,7 @@ void main() {
 
   // One test for all of them, as in pay1_voucher_entries_test.dart.
   testWidgets('every entry on a network client sends its allocation',
-      timeout: const Timeout(Duration(minutes: 5)), (tester) async {
+      timeout: const Timeout(Duration(minutes: 12)), (tester) async {
     HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues({});
     final failures = <String>[];

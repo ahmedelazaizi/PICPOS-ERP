@@ -21,6 +21,9 @@ enum AllocationSkipReason {
 
   /// مبلغُ السند نفد قبلها.
   exceedsVoucher,
+
+  /// شيكٌ محفوظٌ سدّد فواتيرَ أخرى من قبل.
+  chequeUsed,
   invalidAmount;
 
   String get label => switch (this) {
@@ -29,6 +32,7 @@ enum AllocationSkipReason {
         closed => tr('سُدّدت أو أُلغيت من قبل'),
         exceedsOpen => tr('المتبقي منها أقل'),
         exceedsVoucher => tr('تتجاوز مبلغ السند'),
+        chequeUsed => tr('الشيك سدّد فواتير أخرى من قبل'),
         invalidAmount => tr('مبلغ غير صالح'),
       };
 }

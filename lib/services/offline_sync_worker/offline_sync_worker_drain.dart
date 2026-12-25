@@ -54,8 +54,14 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
         final items = await _db!.getPendingSyncItems(limit: 200);
         if (items.isEmpty) break;
 
+        var held = 0;
         for (final item in items) {
           try {
+            // LAN-2: a voucher never overtakes the invoice it settles.
+            if (await ClientAllocationWire.holdsBack(_db!, item)) {
+              held++;
+              continue;
+            }
             final originalPayload =
                 jsonDecode(item.payload) as Map<String, dynamic>;
 
@@ -452,6 +458,8 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
             }
           }
         }
+        // Only rows waiting for their invoice are left: the next cycle.
+        if (held == items.length) break;
       }
 
       // Save ID mappings to SQLite settings for safety if we stopped early

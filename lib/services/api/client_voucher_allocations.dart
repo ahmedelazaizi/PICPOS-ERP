@@ -224,7 +224,7 @@ class ClientVoucherAllocations {
       ],
     );
     final done = await _recorded(db, data, voucher);
-    if (duplicate || FinancialUtils.toMinorUnits(done.applied) > 0) return done;
+    if (duplicate || done.applied > 0 || done.skipped.isNotEmpty) return done;
     final reply = await _apply(db, data, voucher);
     final notice = reply.notice;
     if (notice != null) {
@@ -247,15 +247,31 @@ class ClientVoucherAllocations {
     final rows = await (db.select(db.paymentAllocations)
           ..where((a) => a.paymentId.isIn([for (final p in payments) p.id])))
         .get();
+    final asked = (data['allocations'] as List).whereType<Map>().toList();
+    final invoices = await _lockInvoices(db, asked, supplier: voucher.supplier);
+    final wanted = {for (final i in invoices.values) i.id};
     // الصفُّ السالب عكسُ ارتدادِ شيك، لا نقصٌ فيما وُزّع يومَها.
-    final applied = rows
-        .where((a) => a.allocatedAmount > 0)
-        .fold(0, (s, a) => s + FinancialUtils.toMinorUnits(a.allocatedAmount));
+    var applied = 0, elsewhere = 0;
+    for (final a in rows.where((a) => a.allocatedAmount > 0)) {
+      final minor = FinancialUtils.toMinorUnits(a.allocatedAmount);
+      wanted.contains(a.invoiceId) ? applied += minor : elsewhere += minor;
+    }
     return VoucherAllocationReply(
-      requested: VoucherAllocationReply.requestedIn(data['allocations']),
+      requested: VoucherAllocationReply.requestedIn(asked),
       applied: FinancialUtils.fromMinorUnits(applied),
       onAccount: FinancialUtils.fromMinorUnits(
-          FinancialUtils.toMinorUnits(voucher.amount) - applied),
+          FinancialUtils.toMinorUnits(voucher.amount) - applied - elsewhere),
+      // شيكٌ محفوظٌ سدّد فواتيرَ أخرى من قبل لا يسدّد هذه.
+      skipped: [
+        if (elsewhere > 0)
+          for (final i in invoices.values)
+            if (!rows.any((a) => a.invoiceId == i.id))
+              (
+                invoiceNumber: i.number,
+                reason: AllocationSkipReason.chequeUsed,
+                amount: 0,
+              ),
+      ],
     );
   }
 

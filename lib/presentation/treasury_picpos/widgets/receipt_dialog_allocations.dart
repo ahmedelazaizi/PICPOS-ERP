@@ -47,7 +47,7 @@ Future<bool> finishReceiptDialogAllocations(
 void showVoucherSaved(BuildContext context, String saved,
     {VoucherAllocationReply? allocation, bool queued = false}) {
   final notice = queued
-      ? tr('لا اتصال بالجهاز الرئيسي: السند في قائمة الإرسال، ويُوزَّع على الفواتير حين يصل.')
+      ? tr('لم يصل السند الجهاز الرئيسي بعد: هو في قائمة الإرسال، ويُوزَّع على الفواتير حين يصل.')
       : allocation?.notice;
   AppToast.show(context, notice == null ? saved : '$saved — $notice',
       type: notice == null ? ToastType.success : ToastType.warning);

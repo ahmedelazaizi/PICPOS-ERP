@@ -21,7 +21,9 @@ import 'customer_refund_section_picpos.dart';
 import 'receipt_dialog_allocations.dart';
 import 'receipt_dialog_print.dart';
 import 'safe_shortfall_dialog.dart';
+import 'voucher_attempt.dart';
 import '../../../services/voucher_allocation_reply.dart';
+import '../screens/voucher_allocation_guard.dart' show VoucherAllocationGuardRow;
 import '../../../services/voucher_allocation_save.dart';
 
 import 'package:picpos_erp/l10n/app_localizations.dart';
@@ -40,6 +42,7 @@ class PaymentVoucherDialogPicpos extends ConsumerStatefulWidget {
 
 class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialogPicpos> {
   late final _allocations = ReceiptDialogAllocations(widget.invoiceId);
+  final _attempt = VoucherAttempt();
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
   final searchController = TextEditingController();
@@ -327,10 +330,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                     ),
                     child: Column(
                       children: [
-                        // Picker: pre-registered outgoing cheques from the
-                        // commercial-papers screen. Selecting one auto-fills
-                        // the number, bank and due-date below and pulls it
-                        // out of the available list (no double-use).
+                        // Picker: outgoing cheques registered earlier.
                         if (_availableCheques.isNotEmpty) ...[
                           DropdownButtonFormField<int>(
                             isExpanded: true,
@@ -583,10 +583,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
                 TextField(
                   controller: amountController,
-                  // Feature 053: cheques are disbursed in full, so when the
-                  // amount has been auto-filled from one or more selected
-                  // pre-registered cheques we lock the field. Hint explains
-                  // how to release the lock without re-engineering the UI.
+                  // Feature 053: a picked cheque is paid in full.
                   readOnly: _amountLockedByCheque,
                   decoration: InputDecoration(
                     labelText: localizations.amount,
@@ -650,9 +647,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                       Expanded(
                         child: DropdownButtonFormField<int>(
                           initialValue: selectedSafe?.id,
-                          // Phase 5B.6 (Issue 7) — see receipt_voucher_dialog;
-                          // safe is mandatory now that the DAO no longer
-                          // falls back to a default safe in client mode.
+                          // Issue 7: mandatory, as in the receipt dialog.
                           decoration: InputDecoration(
                             labelText: '${localizations.safe} *',
                             helperText: tr('مطلوب'),
@@ -690,11 +685,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                       Expanded(
                         child: DropdownButtonFormField<int?>(
                           initialValue: selectedCostCenterId,
-                          // Phase 5B.6 (Issue 7) — same rationale as the
-                          // receipt-voucher dialog: drop the
-                          // "بدون مركز تكلفة" option so the entry can't
-                          // silently route to whichever centre the GL
-                          // defaulting logic picks.
+                          // Issue 7: mandatory, as in the receipt dialog.
                           decoration:  InputDecoration(
                             labelText: tr('مركز التكلفة *'),
                             helperText: tr('مطلوب'),
@@ -852,6 +843,11 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
       AppToast.show(context, tr('الخصم لا يمكن أن يكون سالباً'));
       return;
     }
+    // خصمُ الشيك الصادر لا يُقيَّد على أيّ جهاز، وكان يُطبع على السند (LAN-2).
+    if (discountVal > 0 && paymentMethod == 'check') {
+      AppToast.show(context, tr('لا يُحفظ خصم مع سند صرف بشيك. امسح الخصم أو سجّله مع دفعة نقدية.'), type: ToastType.error);
+      return;
+    }
 
     // A4: Negative balance warning (soft) instead of hard block
     if (paymentMethod != 'check' && selectedSafe!.balance < amount) {
@@ -893,12 +889,23 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
       // ── Client mode: route to server first ──
       final actorId = ref.read(authProvider).user?.id;
+      if (!context.mounted) return;
+      final voucherGid = await _attempt.begin(context, [
+        category, paymentMethod, amount, discountVal, selectedParty?.id, selectedSafe?.id, selectedCostCenterId,
+        description, refundReasonController.text, paperDueDate, foreignAmountController.text, paymentRateController.text,
+      ], client: ref.read(isClientModeProvider));
+      if (voucherGid == null) return;
+      String? unfinished; // حُفظ السند وبقي منه شيء: يُقال بدل «نجاح».
       final sent = _refund ? null : await ClientVoucherInterceptor.submit(
         isReceipt: false,
         transfer: false,
         dialog: true,
-        globalId: UuidV7.generate(),
+        globalId: voucherGid,
         amount: amount,
+        discount: discountVal,
+        currencyId: _showForeignFields ? _foreignCurrency!.id : null,
+        exchangeRate: _showForeignFields ? double.tryParse(paymentRateController.text) : null,
+        foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
         category: category,
         description: description,
         partyId: selectedParty?.id,
@@ -920,6 +927,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
               costCenterId: selectedCostCenterId,
               branchId: operatingBranchId,
               userId: actorId,
+              globalId: voucherGid,
             )
           : (sent == null ? null : sent.serverId ?? 0);
       // معرّفُ صفِّ السند (يبقى صفراً في وضع العميل: الكتابةُ على الخادم).
@@ -977,13 +985,14 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
               }
               final note =
                   tr('استُخدمت في سند صرف {voucherNumber} لـ {selectedPartyName}', {'voucherNumber': voucherNumber, 'selectedPartyName': selectedPartyName});
+              final share = ownCheque ? split.take(existing.amount) : const <VoucherAllocationGuardRow>[];
               try {
                 await ClientWriteInterceptor.updateCommercialPaperStatus(
                   existing.id,
                   existing.status,
                   changedBy: ref.read(authProvider).user?.id,
                   notes: note,
-                  allocations: ownCheque ? split.take(existing.amount) : const [],
+                  allocations: share,
                   onAllocation: onAllocation,
                 );
                 await cpRepo.updatePaperStatus(
@@ -992,9 +1001,9 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                   changedBy: ref.read(authProvider).user?.id,
                   notes: note,
                 );
-              } catch (_) {
-                // Non-fatal: the voucher is already saved; the note is
-                // diagnostic only.
+              } catch (e) {
+                // The note alone is diagnostic; the invoices it settles are not.
+                if (share.isNotEmpty) unfinished = tr('حُفظ السند لكن تعذّر توزيع الفواتير: {p0}', {'p0': serverRejectionOf(e)?.message ?? e});
               }
               continue;
             }
@@ -1041,9 +1050,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
             if (voucherRowId == 0) voucherRowId = paperId;
           }
         } catch (e) {
-          if (context.mounted) {
-            AppToast.show(context, tr('خطأ في الأوراق التجارية: {e}', {'e': e}), type: ToastType.error);
-          }
+          unfinished = tr('خطأ في الأوراق التجارية: {e}', {'e': serverRejectionOf(e)?.message ?? e});
         }
       }
 
@@ -1088,10 +1095,16 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
       );
       if (context.mounted) {
         Navigator.pop(context);
-        showVoucherSaved(context, tr('تم حفظ سند الصرف بنجاح'),
-            allocation: hostAllocation, queued: sent?.queued ?? false);
+        if (unfinished != null) {
+          AppToast.show(context, unfinished, type: ToastType.error);
+          return;
+        }
+        // شيكٌ صُفّ خلف فاتورته لا ردَّ عليه بعد.
+        showVoucherSaved(context, tr('تم حفظ سند الصرف بنجاح'), allocation: hostAllocation,
+            queued: sent != null && (sent.queued || (rows.isNotEmpty && hostAllocation == null)));
       }
     } catch (e) {
+      _attempt.failed(e);
       if (context.mounted) {
         AppToast.show(context, tr('خطأ في الحفظ: {e}', {'e': e}));
       }

@@ -51,6 +51,10 @@ extension ApiDataCashRoutes on ApiDataHandler {
               duplicate: true)));
         }
       }
+      if (!quickSale) {
+        final refused = await refusedClientReceipt(request, db, data);
+        if (refused != null) return refused;
+      }
 
       // Issue 12 — resolve `safeId` to a server-side id. Client and server
       // each seed the chart of safes independently, so the same logical
@@ -156,7 +160,11 @@ extension ApiDataCashRoutes on ApiDataHandler {
         // the category-default account and diverges from what the local JE
         // posted on the client. Null means "no override" — the existing
         // category-derived behavior runs unchanged.
-        linkedAccountId: parseIntNullable(data['linkedAccountId']),
+        linkedAccountId: await resolveClientAccountId(db, data['beneficiaryAccount']) ??
+            parseIntNullable(data['linkedAccountId']),
+        currencyId: await resolveClientCurrencyId(db, data),
+        paymentRate: parseDoubleNullable(data['exchangeRate']),
+        foreignAmount: parseDoubleNullable(data['foreignAmount']),
         globalId: incomingGlobalId,
         skipJournalEntry: receiptIsCheque,
         skipSafeTransaction: receiptIsCheque,

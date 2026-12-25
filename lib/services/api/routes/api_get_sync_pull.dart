@@ -415,6 +415,30 @@ extension ApiHandlerSyncPull on ApiHandler {
         }
       }
 
+      // LAN-2: paper_status_history has no `last_modified_at` either. Without
+      // it a client's account statement never shows a returned cheque: it dates
+      // the return by this history. Clients before v202 never read it.
+      if (table == 'commercial_papers' && clientSchema >= 202) {
+        final history = await (_db.select(_db.paperStatusHistory)
+              ..where((h) => h.paperId
+                  .isIn(jsonRows.map((r) => (r['id'] as num).toInt())))
+              ..orderBy([(h) => OrderingTerm.asc(h.id)]))
+            .get();
+        final byPaper = <int, List<Map<String, dynamic>>>{};
+        for (final h in history) {
+          byPaper.putIfAbsent(h.paperId, () => []).add({
+            'fromStatus': h.fromStatus,
+            'toStatus': h.toStatus,
+            'changedAt': h.changedAt.toUtc().toIso8601String(),
+            'changedBy': h.changedBy,
+            'notes': h.notes,
+          });
+        }
+        for (final r in jsonRows) {
+          r['statusHistory'] = byPaper[r['id']] ?? const [];
+        }
+      }
+
       return _json({
         'rows': jsonRows,
         'count': jsonRows.length,

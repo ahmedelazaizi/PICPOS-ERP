@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'package:drift/drift.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/services/delta_pull_reconcile.dart';
 import 'package:picpos_erp/services/sync/sync_strategy.dart';
 import 'package:flutter/foundation.dart';
 
@@ -71,6 +72,10 @@ class CommercialPaperSyncStrategy extends SyncStrategy {
             notes: Value(m['notes'] as String?),
           ));
         }
+        // LAN-2: the statement dates a returned cheque by this history. Also
+        // for an unchanged status: a full sync heals papers pulled without it.
+        await DeltaPullReconcile.history(db, tableName,
+            {'id': serverId, 'status': serverStatus, 'statusHistory': m['statusHistory']});
         await _applyDrawer(serverId, m);
         return;
       }

@@ -6,10 +6,13 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/api/api_handler.dart';
 import 'package:picpos_erp/services/api/api_user_context.dart';
+import 'package:picpos_erp/services/api/client_schema_gate.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
+import 'package:picpos_erp/services/sync/strategies/commercial_paper_sync_strategy.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
 import 'ar1_open_balance_scenarios.dart';
@@ -55,7 +58,10 @@ class LanPair {
       method,
       Uri.parse('http://localhost$path'),
       body: body == null ? null : jsonEncode(body),
-      headers: {if (body != null) 'content-type': 'application/json'},
+      headers: {
+        if (body != null) 'content-type': 'application/json',
+        ClientSchemaGate.headerName: '${client.schemaVersion}',
+      },
       context: {ApiUserCtx.userIdKey: userId},
     ));
     final text = await res.readAsString();
@@ -78,6 +84,7 @@ class LanPair {
       'cost_centers',
       'accounts',
       'roles',
+      'currencies',
       'categories',
       'units',
       'safes',
@@ -282,15 +289,10 @@ class LanPair {
   }
 
   /// Both devices, after a pull, say the same thing.
-  ///
-  /// [statement] is off after a returned cheque: the device pulls the cheque
-  /// but not paper_status_history, which the statement dates the return by.
-  Future<void> expectBooks(SharedInvoice i, Books want, String step,
-      {bool statement = true}) async {
+  Future<void> expectBooks(SharedInvoice i, Books want, String step) async {
     expect(await books(host, i.host), want, reason: '$step: host');
     await pull();
     expect(await books(client, i.client), want, reason: '$step: client');
-    if (!statement) return;
     final rows = await client.getPartyStatement(i.client.partyId);
     expect(rows.last.balance.abs(), want.balance.abs(),
         reason: '$step: account statement on the client');
@@ -444,6 +446,41 @@ void hostAllocationTests(Future<AppDatabase> Function() open) {
       await p.expectBooks(i, settled(500), 'capped at the voucher');
     });
 
+    test('$side: the discount and the currency are recorded with the voucher',
+        () async {
+      final code = supplier ? 'QAS' : 'QAC';
+      final currencyId = await p.host.into(p.host.currencies).insert(
+          CurrenciesCompanion.insert(code: code, name: code, symbol: code));
+      for (final path in [LanPair.dialog(supplier), LanPair.full(supplier)]) {
+        final i = await p.invoice(supplier: supplier, onClient: true);
+        final gid = 'lan1-discount-${i.gid}';
+        await p.accepted(path, {
+          ...p.voucher(i, gid, 750, allocations: [p.on(i, 750)]),
+          'discount': 50,
+          // The device's own row id of the currency; its code is shared.
+          'currencyId': 999999,
+          'currencyCode': code,
+          'exchangeRate': 2,
+          'foreignAmount': 375,
+        });
+        await p.expectBooks(
+            i, (paid: 750, open: 250, balance: 200, ledger: 200), path);
+        final row = await (p.host.select(p.host.safeTransactions)
+              ..where((t) => t.globalId.equals(gid)))
+            .getSingle();
+        expect((row.discount, row.exchangeRate, row.foreignAmount),
+            (50, 2, 375));
+        expect(row.currencyId, currencyId);
+      }
+      // A currency the host does not have never costs the voucher.
+      final j = await p.invoice(supplier: supplier, onClient: true);
+      await p.accepted(LanPair.dialog(supplier), {
+        ...p.voucher(j, 'lan1-currency-$side', 100),
+        'currencyId': 999999,
+        'currencyCode': 'QQQ',
+      });
+    });
+
     test('$side: without the permission nothing is written', () async {
       final i = await p.invoice(supplier: supplier, onClient: false);
       final before = await p.written();
@@ -501,8 +538,166 @@ void hostAllocationTests(Future<AppDatabase> Function() open) {
           ..where((c) => c.globalId.equals('lan1-paper-2')))
         .getSingle();
     await p.v.cheque(second.id, 'bounced');
-    await p.expectBooks(i, settled(300), 'the second one returned',
-        statement: false);
+    await p.expectBooks(i, settled(300), 'the second one returned');
+    final lines = await p.client.getPartyStatement(i.client.partyId);
+    expect([for (final l in lines) (l.debit, l.credit)],
+        unorderedEquals([(1000, 0), (0, 300), (0, 500), (500, 0)]),
+        reason: 'the return is a line of its own, once however often pulled');
+
+    // A device that pulled the cheque before its history travelled with it.
+    await p.client.delete(p.client.paperStatusHistory).go();
+    final papers = await p.send('GET', '/api/commercial-papers');
+    await CommercialPaperSyncStrategy(p.client).syncFromJson(papers.body);
+    expect((await p.client.getPartyStatement(i.client.partyId)).last.balance, 700,
+        reason: 'a full sync heals it');
+  });
+
+  test('a cheque settles its invoice to the last minor unit', () async {
+    final i = await p.invoice(supplier: false, onClient: true, units: 1.00124);
+    final now = DateTime.now().toIso8601String();
+    final r = await p.accepted('/api/vouchers/cheque-receipt', {
+      ...p.voucher(i, 'lan2-fils', 100.124, allocations: [p.on(i, 100.124)]),
+      'cheques': [
+        {
+          'paperNumber': 'LAN2-FILS',
+          'amount': 100.124,
+          'dueDate': now,
+          'issueDate': now,
+          'globalId': 'lan2-fils-paper',
+          'partyId': i.client.partyId,
+          'partyGlobalId': i.partyGid,
+        },
+      ],
+    });
+    expect(r['allocation'], containsPair('applied', 100.124));
+    expect(r['allocation'], containsPair('skipped', isEmpty));
+    final b = await p.books(p.host, i.host);
+    expect((b.open, b.balance), (0, 0));
+  });
+
+  test('a cheque of another party is refused with the whole voucher', () async {
+    final i = await p.invoice(supplier: false, onClient: false);
+    final other = await p.invoice(supplier: false, onClient: false);
+    final before = await p.written();
+    final now = DateTime.now().toIso8601String();
+    final r = await p.send('POST', '/api/vouchers/cheque-receipt', body: {
+      ...p.voucher(i, 'lan2-party', 100, allocations: [p.on(i, 100)]),
+      'cheques': [
+        {
+          'paperNumber': 'LAN2-OTHER',
+          'amount': 100,
+          'dueDate': now,
+          'issueDate': now,
+          'globalId': 'lan2-other-paper',
+          'partyId': other.client.partyId,
+          'partyGlobalId': other.partyGid,
+        },
+      ],
+    });
+    expect(r.status, 422, reason: '${r.body}');
+    expect(await p.written(), before);
+  });
+
+  test('two devices at the same moment settle no more than the invoice owes',
+      () async {
+    for (final supplier in [false, true]) {
+      final i = await p.invoice(supplier: supplier, onClient: true);
+      final replies = await Future.wait([
+        for (final n in [1, 2])
+          p.accepted(
+              LanPair.full(supplier),
+              p.voucher(i, 'lan2-together-$supplier-$n', 700,
+                  allocations: [p.on(i, 700)])),
+      ]);
+      expect([for (final r in replies) (r['allocation'] as Map)['applied']],
+          unorderedEquals([700, 300]));
+      await p.expectBooks(i, settled(1000, excess: 400), 'together');
+    }
+  });
+
+  group('the safe a payment dialog names', () {
+    late SharedInvoice i;
+    late int clerk, foreignBranch;
+    var n = 0;
+
+    /// A user who may record a quick expense and nothing else, in no branch.
+    setUpAll(() async {
+      i = await p.invoice(supplier: true, onClient: false);
+      final role = await p.host
+          .into(p.host.roles)
+          .insert(RolesCompanion.insert(name: 'lan2 مصروف سريع'));
+      final perm = await (p.host.select(p.host.permissions)
+            ..where((x) => x.code.equals(PermissionCodes.posExpense)))
+          .getSingle();
+      await p.host.addPermissionToRole(role, perm.id);
+      clerk = await p.host.createUser(
+          username: 'lan2_clerk',
+          password: 'lan2-pw-1',
+          displayName: 'lan2',
+          roleId: role);
+      foreignBranch = await p.host.into(p.host.branches).insert(
+          BranchesCompanion.insert(name: 'lan2 فرع آخر'));
+    });
+
+    Future<Safe> safe(String type, {bool active = true, int? branch}) async {
+      final id = await p.host.into(p.host.safes).insert(SafesCompanion.insert(
+          name: 'lan2 ${++n}',
+          safeType: Value(type),
+          balance: const Value(1000),
+          isActive: Value(active),
+          branchId: Value(branch),
+          globalId: Value('lan2-safe-$n')));
+      return (await p.host.getSafeById(id))!;
+    }
+
+    Future<Reply> pay(String? safeGid, {int userId = 1, bool allocate = false}) =>
+        p.send('POST', '/api/expenses',
+            userId: userId,
+            body: {
+              ...p.voucher(i, 'lan2-safe-voucher-${++n}', 100,
+                  allocations: allocate ? [p.on(i, 100)] : null),
+              'dialog': true,
+              'safeGlobalId': safeGid,
+            });
+
+    test('that one is charged, a bank too, by who may write payments', () async {
+      final bank = await safe('bank');
+      expect((await pay(bank.globalId)).status, 200);
+      expect((await p.host.getSafeById(bank.id))!.balance, 900);
+      final before = await p.written();
+      expect((await pay(bank.globalId, userId: clerk)).status, 403,
+          reason: 'a quick expense never leaves the cash drawer');
+      expect(
+          (await pay((await safe('cash')).globalId,
+                  userId: clerk, allocate: true))
+              .status,
+          403,
+          reason: 'settling a supplier is a payment voucher');
+      expect(await p.written(), before);
+      expect(
+          (await pay((await safe('cash')).globalId, userId: clerk)).status, 200);
+    });
+
+    test('or the voucher is refused: no other safe pays instead', () async {
+      final elsewhere = await safe('cash', branch: foreignBranch);
+      final stopped = await safe('cash', active: false);
+      final before = await p.written();
+      final drawer = (await p.host.getSafeById(p.v.f.safeId))!.balance;
+      for (final (gid, user) in [
+        ('no-such-safe', 1),
+        (stopped.globalId, 1),
+        (elsewhere.globalId, clerk),
+      ]) {
+        // 422, never 409: the outbox takes 409 for "already there".
+        final r = await pay(gid, userId: user);
+        expect(r.status, 422, reason: '$gid: ${r.body}');
+        expect(r.body['error'], isA<String>());
+      }
+      expect(await p.written(), before);
+      expect((await p.host.getSafeById(p.v.f.safeId))!.balance, drawer);
+      expect((await pay(elsewhere.globalId)).status, 200,
+          reason: 'the owner works in every branch');
+    });
   });
 
   test('an issued cheque settles purchase invoices with its paper', () async {
@@ -527,7 +722,7 @@ void hostAllocationTests(Future<AppDatabase> Function() open) {
           ..where((c) => c.globalId.equals('lan1-paper-out')))
         .getSingle();
     await p.v.cheque(paper.id, 'bounced');
-    await p.expectBooks(i, settled(0), 'returned', statement: false);
+    await p.expectBooks(i, settled(0), 'returned');
   });
 
   test('a cheque registered earlier settles once, however often it is used',
@@ -559,6 +754,19 @@ void hostAllocationTests(Future<AppDatabase> Function() open) {
       expect(r.body['allocation'], containsPair('applied', 400));
     }
     await p.expectBooks(i, settled(400), 'saved cheque');
+
+    final j = await p.invoice(supplier: true, onClient: false);
+    final r = await p.send('PUT', '/api/commercial-papers/999999/status', body: {
+      'status': status,
+      'globalId': 'lan1-paper-saved',
+      'changedBy': 1,
+      'allocations': [p.on(j, 400)],
+    });
+    final a = r.body['allocation'] as Map;
+    expect((a['requested'], a['applied'], a['onAccount']), (400, 0, 0));
+    expect(((a['skipped'] as List).single as Map)['reason'], 'chequeUsed',
+        reason: 'its money is already in the first invoice');
+    expect((await p.books(p.host, j.host)).open, 1000);
   });
 
   test('a pulled allocation points at the invoice the device knows', () async {

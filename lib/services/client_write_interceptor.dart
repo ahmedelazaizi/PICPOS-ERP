@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show jsonDecode;
 import 'dart:io' show SocketException;
 import 'package:http/http.dart' as http show ClientException;
 import 'package:uuid/uuid.dart';
@@ -23,6 +24,7 @@ import 'write_router.dart';
 import 'mirror_connectivity.dart';
 import 'approval/approval_proof_carrier.dart';
 import 'auth/remote_password_reset.dart';
+import '../core/i18n/tr.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
 import '../data/database/sync_interceptor.dart';

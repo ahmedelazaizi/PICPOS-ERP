@@ -74,6 +74,49 @@ class DeltaPullReconcile {
     );
   }
 
+  /// تاريخُ حالة الشيك يصل مع صفّه [row]: به يؤرّخ كشفُ الحساب ارتدادَه (LAN-2).
+  /// يحلّ محلَّ التاريخ المحلّيّ، إلا حين حُجب الصفُّ نفسُه (تعديلٌ لم يُرسَل بعد).
+  static Future<void> history(
+      AppDatabase db, String table, Map<String, dynamic> row) async {
+    final rows = row['statusHistory'];
+    final serverId = row['id'];
+    if (table != 'commercial_papers' || rows is! List || serverId is! int) return;
+    final gid = row['global_id'] as String? ?? '';
+    final paper = await (db.select(db.commercialPapers)
+          ..where((p) => gid.isEmpty ? p.id.equals(serverId) : p.globalId.equals(gid)))
+        .getSingleOrNull();
+    if (paper == null || paper.status != row['status']) return;
+    await (db.delete(db.paperStatusHistory)
+          ..where((h) => h.paperId.equals(paper.id)))
+        .go();
+    for (final h in rows.whereType<Map>()) {
+      final by = await _knownUser(db, h['changedBy']);
+      if (by == null) continue;
+      await db.into(db.paperStatusHistory).insert(
+          PaperStatusHistoryCompanion.insert(
+              paperId: paper.id,
+              fromStatus: '${h['fromStatus']}',
+              toStatus: '${h['toStatus']}',
+              changedAt: Value.absentIfNull(
+                  DateTime.tryParse('${h['changedAt']}')?.toLocal()),
+              changedBy: by,
+              notes: Value(h['notes'] as String?)));
+    }
+  }
+
+  /// المستخدمُ هنا، أو أوّلُ مستخدم: عميلُ الفرع لا يصله كلُّ المستخدمين، والعمودُ
+  /// إلزاميّ، وسطرُ الكشف أهمُّ من اسم من غيّر الحالة.
+  static Future<int?> _knownUser(AppDatabase db, Object? remoteId) async {
+    final id = remoteId is int
+        ? await _localId(db, 'users', remoteId) ?? remoteId
+        : 0;
+    final hit = await db.customSelect(
+      'SELECT id FROM users ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, id LIMIT 1',
+      variables: [Variable.withInt(id)],
+    ).getSingleOrNull();
+    return hit?.read<int?>('id');
+  }
+
   /// Local id of the DEFAULT bin that the server's DEFAULT bin [row] must be
   /// merged into, or null (not a default bin / no local default yet).
   static Future<int?> localDefaultBinId(
@@ -132,7 +175,10 @@ class DeltaPullReconcile {
         'invoice_id': ?allocationInvoiceTables[row['invoice_type']],
     };
     if (fks.isEmpty) return row;
-    Map<String, dynamic>? out;
+    // Not a column: [history] applies it after the paper itself.
+    Map<String, dynamic>? out = row.containsKey('statusHistory')
+        ? (Map.of(row)..remove('statusHistory'))
+        : null;
     for (final e in fks.entries) {
       final v = row[e.key];
       if (v is! int) continue;

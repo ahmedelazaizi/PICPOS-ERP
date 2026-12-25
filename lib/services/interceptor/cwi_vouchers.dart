@@ -205,6 +205,11 @@ class ClientVoucherInterceptor {
             ..limit(1))
           .getSingleOrNull();
     }
+    final currency = currencyId == null
+        ? null
+        : await (db.select(db.currencies)
+              ..where((c) => c.id.equals(currencyId)))
+            .getSingleOrNull();
     String? bookGlobalId;
     if (bookId != null) {
       final row = await db.customSelect(
@@ -236,6 +241,7 @@ class ClientVoucherInterceptor {
       'bookGlobalId': bookGlobalId,
       'bookNumber': bookNumber,
       'currencyId': currencyId,
+      'currencyCode': ?currency?.code,
       'exchangeRate': exchangeRate,
       'foreignAmount': foreignAmount,
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
@@ -289,6 +295,7 @@ class ClientVoucherInterceptor {
               transactionType: 'receipt',
               category: payload['category'] as String,
               amount: amount,
+              discount: Value((payload['discount'] as num? ?? 0).toDouble()),
               balanceAfter: (safe?.balance ?? 0) + amount,
               partyId: Value(partyId),
               description: Value(payload['description'] as String?),

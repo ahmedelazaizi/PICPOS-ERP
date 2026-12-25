@@ -11,8 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database_barrel.dart';
 import 'package:picpos_erp/data/database/sync_interceptor.dart';
+import 'package:picpos_erp/services/api/api_rate_limiter.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
+import 'package:picpos_erp/services/offline_sync_worker.dart';
+import 'package:picpos_erp/services/server_proxy.dart';
 import 'package:picpos_erp/services/voucher_allocation_reply.dart';
+import 'package:shelf/shelf.dart' show Response;
 
 import '../helpers/fleet_harness.dart';
 
@@ -39,15 +43,29 @@ void main() {
   late int seq;
   late String partyGid;
 
+  /// How many of the next sales the main answers with a passing error.
+  late int brokenSales;
+
   AppDatabase main() => fleet.main.db;
 
   setUp(() async {
     seq = 0;
     VoucherAllocationReply.lateNotice.value = null;
-    fleet = await Fleet.startMain();
+    brokenSales = 0;
+    fleet = await Fleet.startMain(
+        extraShim: (inner) => (req) async {
+              if (req.method == 'POST' &&
+                  req.url.path == 'api/sales' &&
+                  brokenSales > 0) {
+                brokenSales--;
+                return Response(500, body: '{"error":"database is busy"}');
+              }
+              return inner(req);
+            });
     const codes = [
       PermissionCodes.treasuryReceiptsCreate,
       PermissionCodes.posExpense,
+      PermissionCodes.treasuryPaymentsCreate,
       PermissionCodes.posPaymentCredit,
       PermissionCodes.salesCreate,
       PermissionCodes.purchasesCreate,
@@ -196,6 +214,49 @@ void main() {
     });
   }
 
+  test('two devices, one invoice: together they settle what it owes, no more',
+      () async {
+    // The host counts requests per address; here every device is 127.0.0.1.
+    Future<void> signIn(FleetDevice d) async {
+      ApiRateLimiter.reset();
+      await fleet.login(d, d.isMirror ? 'manager' : 'cashier',
+          d.isMirror ? kManagerFleetPw : kCashPw);
+    }
+
+    await signIn(fleet.cashier);
+    final made = await sell(fleet.cashier, 1000);
+    await settle(fleet.cashier);
+    await signIn(fleet.mirror);
+    await settle(fleet.mirror);
+    final seen = await (fleet.mirror.db.select(fleet.mirror.db.salesInvoices)
+          ..where((s) => s.globalId.equals(made.gid)))
+        .getSingle();
+    final _Invoice onMirror = (localId: seen.id, gid: made.gid);
+    expect(onMirror.localId, isNot(made.localId));
+    expect(await openOn(fleet.mirror, onMirror), 1000);
+
+    final first =
+        await receive(fleet.mirror, 'lan1-two-a', 700, [(onMirror, 700)]);
+    expect(first!.allocation!.applied, 700);
+    await signIn(fleet.cashier);
+    // What the cashier's screen offered before the mirror's voucher.
+    final second = await receive(fleet.cashier, 'lan1-two-b', 700, [(made, 700)],
+        dialog: true);
+    final a = second!.allocation!;
+    expect((a.requested, a.applied, a.onAccount), (700, 300, 400));
+
+    final shares = await main().select(main().paymentAllocations).get();
+    expect(shares.fold(0.0, (s, r) => s + r.allocatedAmount), 1000);
+    expect((await openOnMain(made), await balance(main())), (0, -400));
+    await settle(fleet.cashier);
+    expect((await openOn(fleet.cashier, made), await balance(fleet.cashier.db)),
+        (0, -400));
+    await signIn(fleet.mirror);
+    await settle(fleet.mirror);
+    expect((await openOn(fleet.mirror, onMirror), await balance(fleet.mirror.db)),
+        (0, -400));
+  });
+
   test('a purchase made on the device is settled by its payment voucher',
       () async {
     await fleet.login(fleet.cashier, 'cashier', kCashPw);
@@ -301,6 +362,44 @@ void main() {
     await fleet.drain(d);
     expect(await openOnMain(i), 0);
   });
+
+  for (final givesUp in [false, true]) {
+    test('the sale fails ${givesUp ? 'for the last time' : 'once'}: '
+        'its voucher does not overtake it', () async {
+      final d = fleet.cashier;
+      await fleet.login(d, 'cashier', kCashPw);
+      await goOffline(d);
+      final i = await sell(d, 1000);
+      await receive(d, 'lan2-after-$givesUp', 1000, [(i, 1000)]);
+      await fleet.mainUp();
+      // Signed in: nothing but the sale itself stops the voucher.
+      await ServerProxy.instance.ensureSession();
+      brokenSales = 3; // One send is three tries of ServerProxy.
+      if (givesUp) {
+        await d.db.customStatement(
+            "UPDATE sync_outbox SET attempts = 10 WHERE table_name = 'sales'");
+      }
+      await fleet.startWorker(d);
+      if (givesUp) {
+        // The sale is now for the operator to look at; its money waits with it.
+        for (var n = 0; n < 300 && await d.db.getDeadLetterCount() == 0; n++) {
+          await OfflineSyncWorker.instance.drainOutbox(force: true);
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        expect(await d.db.getDeadLetterCount(), 1);
+        final held = (await waiting(d)).single;
+        expect((held.targetTable, held.attempts), ('vouchers', 0));
+        expect(held.lastError, contains('ينتظر'));
+        expect(await main().select(main().payments).get(), isEmpty);
+        await d.db.retryAllDeadLetterItems();
+      }
+      await fleet.drain(d);
+      await settle(d);
+      expect((await openOnMain(i), await balance(main())), (0, 0));
+      expect((await openOn(d, i), await balance(d.db)), (0, 0));
+      expect(await waiting(d), isEmpty);
+    });
+  }
 
   test('settled elsewhere while the device was offline: the money is kept, '
       'and the operator is told', () async {

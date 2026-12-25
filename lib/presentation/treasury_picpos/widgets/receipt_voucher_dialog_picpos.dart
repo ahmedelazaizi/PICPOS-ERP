@@ -28,6 +28,7 @@ import '../../widgets/permission_guard.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
 import 'receipt_dialog_allocations.dart';
+import 'voucher_attempt.dart';
 import '../../../services/pos_receipt_mode.dart';
 import 'receipt_dialog_print.dart';
 import '../../../services/voucher_allocation_reply.dart';
@@ -49,6 +50,7 @@ class ReceiptVoucherDialogPicpos extends ConsumerStatefulWidget {
 class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialogPicpos> {
   late final _allocations = ReceiptDialogAllocations(widget.invoiceId);
   final _posGlobalId = UuidV7.generate();
+  final _attempt = VoucherAttempt();
   bool _posUnconfirmed = false;
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
@@ -62,6 +64,12 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
   Currency? _foreignCurrency;
 
   bool get _showForeignFields => selectedParty?.currencyId != null && _foreignCurrency != null;
+
+  /// عملةُ التسوية كما أُدخلت، أو فارغةٌ حين لا حقولَ لها.
+  ({int? id, double? rate, double? amount}) get _foreign => !_showForeignFields
+      ? (id: null, rate: null, amount: null)
+      : (id: _foreignCurrency!.id, rate: double.tryParse(paymentRateController.text),
+         amount: double.tryParse(foreignAmountController.text));
 
   Future<void> _loadPartyCurrency(Party? party) async {
     final currencyId = party?.currencyId;
@@ -992,14 +1000,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       return;
     }
 
-    // Spec 133 (FR-013) — pre-flight COA validation for cheque receipts.
-    // Runs BEFORE any write so the operator gets a clear Arabic message
-    // when Notes Receivable or the customer sub-account is unmapped,
-    // instead of a silent zero-credit (the cash-leg JE is skipped for
-    // cheques per Commit A — if the commercial-papers autopost also
-    // can't post for a mapping reason, the customer would otherwise
-    // be debited zero with no signal). Matches Spec 082's fail-loud
-    // philosophy.
+    // Spec 133 (FR-013) — فحصُ دليل الحسابات لسند الشيك.
     // P4-ج: الفحصُ يجري الآن **داخل** معاملة `createChequeReceipt` نفسِها
     // (محلّياً، أو على المضيف لعميل الشبكة) قبل أيّ كتابة — فلا نسخةَ ثانيةً
     // هنا تقرأ قاعدةَ الجهاز وحدَها. والرسالةُ العربيّةُ نفسُها تصل الحوارَ
@@ -1018,8 +1019,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
         userId: ref.read(authProvider).user?.id, amount: netAmount,
         method: paymentMethod, voucherNumber: voucherNumber, voucherRowId: 0,
       ) : null;
-      final allocationDb = allocation?.allocations.isNotEmpty == true ? ref.read(databaseProvider) : null;
       final clientMode = ref.read(isClientModeProvider);
+      final allocationDb = !clientMode && allocation?.allocations.isNotEmpty == true ? ref.read(databaseProvider) : null;
       if (allocation != null) await preflightReceiptAllocations(treasuryRepo, allocation.preflight);
 
       // Build description
@@ -1050,8 +1051,12 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       // pull. Without this each side minted its own UUID and the
       // cashier saw the same voucher twice after sync.
       // POS-1: سندُ البيع السريع معرّفُه ثابتٌ طوال عمر الحوار.
-      final sharedGlobalId =
-          widget.pos == null ? UuidV7.generate() : _posGlobalId;
+      if (!context.mounted) return;
+      final sharedGlobalId = widget.pos != null ? _posGlobalId : await _attempt.begin(context, [
+        category, paymentMethod, grossAmount, totalDiscount, selectedParty?.id, selectedSafe!.id,
+        selectedCostCenterId, selectedAccount?.id, description, paperDueDate, paperBankController.text, _foreign,
+      ], client: clientMode);
+      if (sharedGlobalId == null) return;
 
       // ── Client mode: route to server first ──
       // Issue 3 (Feature 020): thread the operator's CoA account pick all
@@ -1103,9 +1108,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             costCenterId: selectedCostCenterId,
             linkedAccountId: selectedAccount?.id,
             operatingBranchId: operatingBranchId, // Spec 135 BUG-C
-            currencyId: _showForeignFields ? _foreignCurrency!.id : null,
-            paymentRate: _showForeignFields ? double.tryParse(paymentRateController.text) : null,
-            foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
+            currencyId: _foreign.id, paymentRate: _foreign.rate, foreignAmount: _foreign.amount,
             allocations: rows,
             lines: [
               for (int i = 0; i < count; i++)
@@ -1139,6 +1142,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
           transfer: false,
           dialog: true,
           amount: netAmount,
+          discount: totalDiscount,
+          currencyId: _foreign.id, exchangeRate: _foreign.rate, foreignAmount: _foreign.amount,
           category: category,
           description: description,
           partyId: selectedParty?.id,
@@ -1165,9 +1170,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             linkedAccountId: selectedAccount?.id, // GAP-03: Pass selected GL account
             globalId: sharedGlobalId,
             operatingBranchId: operatingBranchId, // Spec 135 BUG-C
-            currencyId: _showForeignFields ? _foreignCurrency!.id : null,
-            paymentRate: _showForeignFields ? double.tryParse(paymentRateController.text) : null,
-            foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
+            currencyId: _foreign.id, paymentRate: _foreign.rate, foreignAmount: _foreign.amount,
           );
         }
       }
@@ -1216,6 +1219,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             allocation: hostAllocation, queued: queued);
       }
     } catch (e) {
+      _attempt.failed(e);
       if (e is PosReceiptUnconfirmed && mounted) {
         setState(() => _posUnconfirmed = true);
       }

@@ -37,7 +37,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/permissions/permission_codes.dart';
-import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
@@ -46,6 +45,7 @@ import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
 import '../voucher_sources.dart';
 import '../widgets/receipt_dialog_allocations.dart' show showVoucherSaved;
+import '../widgets/voucher_attempt.dart';
 import '../../../services/voucher_allocation_reply.dart';
 import '../../../services/voucher_allocation_save.dart';
 import 'voucher_form_picpos.dart';
@@ -94,6 +94,9 @@ class _ReceiptVoucherPicposScreenState
   /// عدّادُ تجديد الاستمارة — تبديلُه يُعيد بناءَ `PicPosVoucherForm` بحالةٍ
   /// نظيفة. راجع `finishVoucherSave` في `voucher_form_picpos.dart`.
   int _formEpoch = 0;
+
+  /// معرّفُ السند ثابتٌ في إعادة حفظه بعد ردٍّ ضاع (LAN-2).
+  final _attempt = VoucherAttempt();
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +234,10 @@ class _ReceiptVoucherPicposScreenState
 
       // Issue 12 — معرّفٌ عامٌّ **مشترَكٌ** بين الكتابة المحلّيّة ونسخةِ
       // الخادم، وإلّا رأى الكاشيرُ السندَ مرّتين بعد السحب.
-      final sharedGlobalId = UuidV7.generate();
+      if (!mounted) return;
+      final sharedGlobalId = await _attempt.begin(
+          context, voucherSignature(v), client: ref.read(isClientModeProvider));
+      if (sharedGlobalId == null) return;
       // Spec 135 BUG-C — فرعُ المشغِّل لا فرعُ الخزنة.
       final operatingBranchId = ref.read(activeBranchIdProvider).value;
 
@@ -341,6 +347,7 @@ userId: ref.read(authProvider).user?.id,
       }
       _finish();
     } catch (e) {
+      _attempt.failed(e);
       _toast(tr('خطأ في الحفظ: {e}', {'e': e}), ToastType.error);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -374,8 +381,8 @@ userId: ref.read(authProvider).user?.id,
     final cpRepo = ref.read(commercialPapersRepositoryProvider);
     final written = <AllocationCheque>[];
     final split = ChequeAllocationSplit(v.allocations);
-    for (final c in v.cheques) {
-      final gid = UuidV7.generate();
+    for (final (i, c) in v.cheques.indexed) {
+      final gid = _attempt.paper(i);
       final dueDate =
           c.dueDate ?? DateTime.now().add(const Duration(days: 30));
       final bank = c.bank.isEmpty ? null : c.bank;
@@ -485,6 +492,7 @@ userId: ref.read(authProvider).user?.id,
   void _finish() {
     if (!mounted) return;
     _partyId = null;
+    _attempt.done();
     ref.invalidate(voucherOpenInvoicesProvider);
     if (finishVoucherSave(context)) setState(() => _formEpoch++);
   }

@@ -1,6 +1,7 @@
 // PAY-1: every screen that takes money from a customer or pays a supplier
 // settles invoices. Real screens over a real in-memory database.
 import 'dart:async';
+import 'dart:io' show HttpOverrides;
 
 import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ import 'package:picpos_erp/presentation/treasury_picpos/voucher_sources.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/payment_voucher_dialog_picpos.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/receipt_voucher_dialog_picpos.dart';
 
+import '../helpers/recording_main.dart';
 import '../scenarios/scenario_world.dart';
 
 class _AccountingOptions implements IAccountingRepository {
@@ -373,22 +375,62 @@ void main() {
       expect(await logged(), 1);
     });
 
-    scenario('$side, network client: says it only goes on account', (tester, s) async {
+    // LAN-1: the main settles; this device shows the allocation and sends it.
+    scenario('$side, network client: the main is asked to settle, nothing is settled here', (tester, s) async {
       final d = await s.debt(supplier: supplier);
-      await s.showDialogOf(
-          supplier
-              ? PaymentVoucherDialogPicpos(initialParty: d.party)
-              : ReceiptVoucherDialogPicpos(initialParty: d.party),
-          client: true);
-      await s.amountInDialog('300');
-      expect(s.field(supplier, d.older), findsNothing);
-      expect(find.byKey(const Key('voucher_on_account_notice')), findsOneWidget);
-      await s.show(
-          supplier
-              ? const PaymentVoucherPicposScreen()
-              : const ReceiptVoucherPicposScreen(),
-          client: true);
-      expect(find.byKey(const Key('voucher_on_account_notice')), findsOneWidget);
+      final main = RecordingMain();
+      await s.onDb(main.start);
+      HttpOverrides.global = null;
+      main.connect(s.db);
+      Future<void> expectSentOnly(String path) async {
+        final (sentTo, body) = main.allocated;
+        expect((sentTo, body['amount']), (path, 300));
+        final row = (body['allocations'] as List).single as Map;
+        final gid = await s.onDb(() async => supplier
+            ? (await s.db.getPurchaseInvoiceById(d.older))!.globalId
+            : (await s.db.getSalesInvoiceById(d.older))!.globalId);
+        expect((row['invoiceGlobalId'], row['amount']), (gid, 300));
+        expect(row.containsKey('invoiceId'), isFalse);
+        await s.expectPaid(supplier, d,
+            older: (0, 'pending'), newer: (0, 'pending'), balance: 700);
+        expect(await s.onDb(() => s.db.select(s.db.payments).get()), isEmpty);
+        expect(await s.onDb(() => s.db.select(s.db.paymentAllocations).get()),
+            isEmpty);
+        main.posted.clear();
+      }
+
+      try {
+        await s.showDialogOf(
+            supplier
+                ? PaymentVoucherDialogPicpos(initialParty: d.party)
+                : ReceiptVoucherDialogPicpos(initialParty: d.party),
+            client: true);
+        await s.amountInDialog('300');
+        expect((s.allocated(supplier, d.older), s.allocated(supplier, d.newer)),
+            (300, 0));
+        expect(find.byKey(const Key('voucher_on_account_notice')), findsNothing);
+        await s.tapText('حفظ');
+        await expectSentOnly(supplier ? '/api/expenses' : '/api/receipts');
+
+        await s.show(
+            supplier
+                ? const PaymentVoucherPicposScreen()
+                : const ReceiptVoucherPicposScreen(),
+            client: true);
+        await tester.tap(find.byKey(const Key('voucher_party')));
+        await s.beat();
+        await tester.tap(find.text(d.party.name).last);
+        await s.beat();
+        await tester.enterText(find.byKey(const Key('voucher_amount')), '300');
+        await s.beat();
+        expect(find.byKey(const Key('voucher_on_account_notice')), findsNothing);
+        await s.tapText('مراجعة واعتماد');
+        await expectSentOnly(
+            '/api/vouchers/${supplier ? 'payment' : 'receipt'}');
+      } finally {
+        RecordingMain.disconnect();
+        await s.onDb(() => main.server.close(force: true));
+      }
     });
 
     scenario('$side, cheque from the dialog: returning it reopens the debt', (tester, s) async {
