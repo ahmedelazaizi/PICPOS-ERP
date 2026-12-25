@@ -2,15 +2,8 @@ import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // نسخةُ PicPos من receipt_voucher_dialog.dart — فوركٌ مقصود.
 //
-// ═══ لماذا نسخٌ لا مشاركة ═══
-//
-// الأصلُ مشتركٌ بين شاشةِ الخزينة القديمة (`screens/treasury_screen.dart`)
-// وشاشةِ PicPos. وقاعدةُ هذا المستودع: الودجتُ المشتركةُ
-// **تُنسَخُ إلى `*_picpos/` ثمَّ تُعدَّلُ النّسخة** — فإعادةُ تصميمِ سندِ
-// PicPos لا تُغيِّرُ سلوكَ الشاشةِ القديمةِ تحتَ أقدامِها.
-//
-// ⚠️ والعمقُ واحدٌ (`lib/presentation/X/widgets/`) فالاستيراداتُ
-// النّسبيّةُ تبقى كما هي حرفاً.
+// يفتحه كلُّ زرِّ قبضٍ من عميل: الخزينةُ والبيعُ السريعُ وكشفُ الحساب وقائمةُ
+// العملاء. الأصلُ (`treasury/widgets/`) لا يخصّص على الفواتير.
 
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
@@ -44,7 +37,9 @@ class ReceiptVoucherDialogPicpos extends ConsumerStatefulWidget {
   final Party? initialParty;
   /// غير `null` حين يُفتح من البيع السريع.
   final ReceiptPosMode? pos;
-  const ReceiptVoucherDialogPicpos({super.key, this.initialParty, this.pos});
+  /// فاتورةٌ تُسدَّد أوّلاً: زرُّ «تحصيل» في صفّها.
+  final int? invoiceId;
+  const ReceiptVoucherDialogPicpos({super.key, this.initialParty, this.pos, this.invoiceId});
 
   @override
   ConsumerState<ReceiptVoucherDialogPicpos> createState() =>
@@ -52,7 +47,7 @@ class ReceiptVoucherDialogPicpos extends ConsumerStatefulWidget {
 }
 
 class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialogPicpos> {
-  final _allocations = ReceiptDialogAllocations();
+  late final _allocations = ReceiptDialogAllocations(widget.invoiceId);
   final _posGlobalId = UuidV7.generate();
   bool _posUnconfirmed = false;
   final amountController = TextEditingController();
@@ -216,7 +211,11 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
   bool get _isDeliveryCompany =>
       selectedParty?.isDeliveryCompany == true;
 
-  bool get _allocateReceipt => category == 'customer_payment' &&
+  /// شركةُ التوصيل يفتحها الكشفُ على «أخرى»، وفواتيرُها تُحصَّل كغيرها.
+  bool get _allocatable => category == 'customer_payment' ||
+      (category == 'other' && _isDeliveryCompany);
+
+  bool get _allocateReceipt => _allocatable &&
       selectedParty?.isCustomer == true && !ref.read(isClientModeProvider);
 
   @override
@@ -637,10 +636,10 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                   keyboardType: TextInputType.number,
                   onChanged: (_) => setState(() {}),
                 ),
-                if (_allocateReceipt && _grossAmount > 0)
+                if (selectedParty?.isCustomer == true)
                   ReceiptDialogAllocationSection(partyId: selectedParty!.id,
-                    amount: _grossAmount - _discountAmount - (_isDeliveryCompany ? _commissionAmount : 0),
-                    allocations: _allocations),
+                    amount: _grossAmount - (_discountAmount + (_isDeliveryCompany ? _commissionAmount : 0)),
+                    allocations: _allocations, allocatable: _allocatable),
                 const SizedBox(height: 16),
 
                 if (_showForeignFields) ...[
@@ -1082,6 +1081,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       // when not yet resolved → DAO falls back to safe.branchId (legacy).
       final operatingBranchId = ref.read(activeBranchIdProvider).value;
       var voucherRowId = 0;
+      var cheques = const <AllocationCheque>[];
 
       if (paymentMethod == 'check') {
         // P4-ج — سندُ الشيك ذرّيّ: السندُ وكلُّ الأوراق والخصمُ في **نداءٍ واحد**
@@ -1100,6 +1100,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             ? paperBankController.text
             : null;
         final paperNotes = tr('ترحيل تلقائي من سند قبض {voucherNumber}', {'voucherNumber': voucherNumber});
+        cheques = [for (int i = 0; i < count; i++)
+          (paperGid: UuidV7.generate(), amount: (i == count - 1) ? lastCheck : perCheck)];
         final chequeResult = await ref.read(chequeReceiptGatewayProvider).submit(
           ChequeReceiptRequest(
             globalId: sharedGlobalId,
@@ -1118,13 +1120,13 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
               for (int i = 0; i < count; i++)
                 ChequeReceiptLine(
                   number: checkNumbers[i],
-                  amount: (i == count - 1) ? lastCheck : perCheck,
+                  amount: cheques[i].amount,
                   dueDate: dueDate,
                   issueDate: issueDate,
                   bankName: bankName,
                   partyId: selectedParty?.id, // بلا طرفٍ يُرفَض — لا `?? 0`
                   notes: paperNotes,
-                  globalId: UuidV7.generate(),
+                  globalId: cheques[i].paperGid,
                 ),
             ],
           ),
@@ -1169,13 +1171,14 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
         }
       }
 
-      if (allocation != null && allocation.allocations.isNotEmpty && voucherRowId > 0) {
-        final allocationContext = context.mounted ? context : null;
-        if (!await finishReceiptDialogAllocations(allocationContext, allocationDb!, allocation.withVoucherRowId(voucherRowId))) return;
-      }
-
       final user = ref.read(authProvider).user;
       final activityLogRepo = ref.read(activityLogRepositoryProvider);
+      var allocated = true;
+      if (allocation != null && allocation.allocations.isNotEmpty && voucherRowId > 0) {
+        final allocationContext = context.mounted ? context : null;
+        allocated = await finishReceiptDialogAllocations(allocationContext, allocationDb!, allocation.withVoucherRowId(voucherRowId, cheques: cheques));
+      }
+
       await activityLogRepo.logActivity(
         userId: user?.id,
         userName: user?.displayName ?? tr('مجهول'),
@@ -1185,6 +1188,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             tr('سند قبض {paymentMethod} رقم {voucherNumber} بمبلغ {p0}', {'paymentMethod': paymentMethod, 'voucherNumber': voucherNumber, 'p0': grossAmount.toStringAsFixed(AppConstants.decimalPlaces)}),
         amount: grossAmount,
       );
+      if (!allocated) return;
 
       if (context.mounted && paymentMethod == 'cash') {
         unawaited(openDrawerAfterCashVoucher(ref, context));

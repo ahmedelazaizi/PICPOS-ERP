@@ -1,6 +1,38 @@
 part of 'api_purchase_handler.dart';
 
 extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
+  /// RET-1: what the supplier gives back in cash for a return: the safe and its
+  /// row, not `parties.balance`. The return's entry debits cash alone here, and
+  /// `createSafeTransaction` would lower the supplier's balance once more.
+  Future<void> _receiveSupplierRefund(
+      PurchaseInvoiceData invoice, String voucher, double amount) async {
+    if (amount <= 0) return;
+    final safe = await db.getDefaultSafeByType(
+        isBankPaymentMethod(invoice.paymentMethod) ? 'bank' : 'cash');
+    if (safe == null) return;
+    await db.accountingDao
+        .validateFinancialPeriod(DateTime.now(), operation: 'حركة خزينة');
+    await db.adjustSafeBalance(safe.id, amount);
+    await db.into(db.safeTransactions).insert(SafeTransactionsCompanion.insert(
+          voucherNumber: voucher,
+          safeId: safe.id,
+          transactionType: 'receipt',
+          category: 'purchase_return',
+          amount: amount,
+          balanceAfter: safe.balance + amount,
+          referenceType: const Value('purchase_return'),
+          referenceId: Value(invoice.id),
+          partyId: Value(invoice.supplierId),
+          description: Value(
+              'استرداد نقدي مرتجع مشتريات فاتورة ${invoice.invoiceNumber}'),
+        ));
+  }
+
+  /// RET-1: 409 with a code, so the outbox does not take it for a duplicate.
+  Response _hasReturnResponse(PurchaseHasReturnException e) => jsonResponse(
+      {'error': e.message, 'code': kPurchaseHasReturnCode},
+      statusCode: 409);
+
   /// AR-1: a payment above what is still open is a 422 the client drops; any
   /// other failure of [ApiPurchaseHandler.postPurchasePayment] is logged.
   Response _purchasePaymentFailure(Object e, StackTrace st) {
@@ -11,6 +43,19 @@ extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
     unawaited(DiagnosticLogger.log('API-PURCHASE-PAYMENT',
         '❌ error: $e\nstack: $stackLines'));
     return ApiErrors.fail(e, 'Failed to record purchase payment', st: st);
+  }
+
+  /// The lines of an edit as the engine's no-change check reads them. A client
+  /// that sent a total meant that price; one that sent none may only be echoing
+  /// the stored (rounded) unit cost, so the total the server filled in is left
+  /// out and the check can tell the two apart.
+  List<PurchaseInvoiceItemsCompanion> _editLines(Map<String, dynamic> data,
+      List<dynamic> rawItems, List<PurchaseInvoiceItemsCompanion> items) {
+    final priced = data['total'] != null ||
+        rawItems.any((m) => (m as Map<String, dynamic>)['total'] != null);
+    return priced
+        ? items
+        : [for (final i in items) i.copyWith(total: const Value.absent())];
   }
 
   /// Resolve a client-provided userId to a valid server userId.

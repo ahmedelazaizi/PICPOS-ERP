@@ -733,6 +733,7 @@ extension CommercialPapersDao on AppDatabase {
     // with the books.
     await _cpApplyBalanceSideEffects(paper, oldStatus, newStatus);
     await _cpApplyReceiptReversalBalance(paper, oldStatus, newStatus);
+    await _cpMoveInvoiceAllocations(paper, oldStatus, newStatus);
   }
 
   /// Resolve an account by centralized purpose — avoids the widespread

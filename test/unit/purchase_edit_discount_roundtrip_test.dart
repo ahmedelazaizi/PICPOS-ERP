@@ -147,11 +147,13 @@ void main() {
       documentDiscount: header.discount,
     );
 
-    await db.updatePurchaseInvoice(
+    // المدفوعُ 0 ← 50 والسطورُ كما هي: الحفظُ بلا تغييرٍ لا يعيد كتابتَها، فلا
+    // تُختبَر الدورة.
+    final outcome = await db.updatePurchaseInvoice(
       invoiceId: invoiceId,
       supplierId: supplierId,
       warehouseId: warehouseId,
-      paid: 0,
+      paid: 50,
       paymentMethod: 'credit',
       discount: header.discount,
       userId: adminId,
@@ -167,6 +169,8 @@ void main() {
           ),
       ],
     );
+
+    expect(outcome, PurchaseEditOutcome.reposted);
 
     final after = (await linesOf(invoiceId)).single;
     expect(after.unitCost, closeTo(90, 0.001),
@@ -227,11 +231,13 @@ void main() {
     expect(gross[0], closeTo(100, 0.01));
     expect(gross[1], closeTo(900, 0.01));
 
-    await db.updatePurchaseInvoice(
+    // المدفوعُ 0 ← 50 والسطورُ كما هي: الحفظُ بلا تغييرٍ لا يعيد كتابتَها، فلا
+    // تُختبَر الدورة.
+    final outcome = await db.updatePurchaseInvoice(
       invoiceId: invoiceId,
       supplierId: supplierId,
       warehouseId: warehouseId,
-      paid: 0,
+      paid: 50,
       paymentMethod: 'credit',
       discount: header.discount,
       userId: adminId,
@@ -247,6 +253,8 @@ void main() {
           ),
       ],
     );
+
+    expect(outcome, PurchaseEditOutcome.reposted);
 
     final after = await linesOf(invoiceId);
     expect(after[0].unitCost, closeTo(before[0].unitCost, 0.01));

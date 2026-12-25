@@ -8,11 +8,16 @@ typedef VoucherFifoAllocation = ({
 });
 
 VoucherFifoAllocation allocateVoucherFifo(
-    List<VoucherInvoiceOption> invoices, double amount) {
+    List<VoucherInvoiceOption> invoices, double amount, {int? firstInvoiceId}) {
   final ordered = invoices.where((invoice) =>
       (invoice.invoiceType == 'sales' || invoice.invoiceType == 'purchase') &&
       invoice.total > invoice.paid).toList()
     ..sort((left, right) {
+      // الفاتورةُ التي ضُغط زرُّها تُسدَّد أوّلاً، ثمّ الأقدمُ فالأقدم.
+      if (left.id != right.id) {
+        if (left.id == firstInvoiceId) return -1;
+        if (right.id == firstInvoiceId) return 1;
+      }
       final dateOrder = left.date.compareTo(right.date);
       return dateOrder != 0 ? dateOrder : left.id.compareTo(right.id);
     });

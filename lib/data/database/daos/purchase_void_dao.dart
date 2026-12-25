@@ -20,6 +20,7 @@ extension PurchaseVoidDao on AppDatabase {
       if (invoice.status == 'voided') {
         throw Exception('الفاتورة ملغية بالفعل');
       }
+      await assertNoStandingPurchaseReturn(invoiceId);
 
       // 062 (D1-004): voidPaidInvoice gate for purchase invoices.
       final isPaidInFull = invoice.paid >= invoice.total - 0.01;
@@ -123,10 +124,13 @@ extension PurchaseVoidDao on AppDatabase {
         }
       }
 
-      // Reverse supplier balance
-      final remaining = invoice.total - invoice.paid;
-      if (remaining > 0) {
-        await adjustPartyBalance(invoice.supplierId, -remaining);
+      // Reverse supplier balance by what the entries reversed here put on the
+      // supplier's account: the invoice less its own payments, signed. What a
+      // voucher or a cheque settled keeps its entry and stays on account.
+      final ownPaid = invoice.paid - await _purchaseVoucherSettled(invoiceId);
+      final onAccount = FinancialUtils.round(invoice.total - ownPaid);
+      if (onAccount != 0) {
+        await adjustPartyBalance(invoice.supplierId, -onAccount);
       }
 
       // Create reversal journal entry if one was posted.

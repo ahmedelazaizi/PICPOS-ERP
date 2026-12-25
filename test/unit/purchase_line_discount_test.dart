@@ -290,7 +290,9 @@ void main() {
     final cheap = await seedProduct('EDIT-CHEAP');
     final pricey = await seedProduct('EDIT-PRICEY');
 
-    List<PurchaseInvoiceItemsCompanion> lines(int invoiceId) => [
+    List<PurchaseInvoiceItemsCompanion> lines(int invoiceId,
+            {double priceyQty = 10}) =>
+        [
           PurchaseInvoiceItemsCompanion.insert(
             invoiceId: invoiceId,
             productId: cheap,
@@ -302,10 +304,10 @@ void main() {
           PurchaseInvoiceItemsCompanion.insert(
             invoiceId: invoiceId,
             productId: pricey,
-            quantity: 10.0,
+            quantity: priceyQty,
             unitCost: 90.0,
             discount: const Value(50.0),
-            total: 900.0,
+            total: priceyQty * 90,
           ),
         ];
 
@@ -322,24 +324,27 @@ void main() {
             .getSingle())
         .read<int>('id');
 
-    // حفظٌ بلا تغييرِ حرفٍ — نفسُ السطور ونفسُ الخصوم.
-    await db.updatePurchaseInvoice(
+    // كمّيّةُ الثاني 10 ← 8 بنفس الخصوم: الحفظُ بلا تغييرٍ لا يعيد الترحيل، فلا
+    // يصل إلى التوزيع المختبَر هنا.
+    final outcome = await db.updatePurchaseInvoice(
       invoiceId: invoiceId,
       supplierId: supplierId,
       warehouseId: warehouseId,
       paid: 0.0,
       paymentMethod: 'credit',
       discount: 100.0,
-      items: lines(invoiceId),
+      items: lines(invoiceId, priceyQty: 8),
       userId: adminId,
     );
+    expect(outcome, PurchaseEditOutcome.reposted);
 
     final edited = await linesOf(invoiceId);
     expect(edited, hasLength(2));
     expect(edited[0].unitCost, closeTo(5.0, 0.001),
-        reason: 'التحريرُ أعاد توزيعَ الخصم نسبيّاً — ٩.٠ بدل ٥.٠');
-    expect(edited[1].unitCost, closeTo(85.0, 0.001),
-        reason: 'التحريرُ أعاد توزيعَ الخصم نسبيّاً — ٨١.٠ بدل ٨٥.٠');
+        reason: 'التحريرُ أعاد توزيعَ الخصم نسبيّاً — ٨.٧٨ بدل ٥.٠');
+    // (8 × 90 − 50) ÷ 8.
+    expect(edited[1].unitCost, closeTo(83.75, 0.001),
+        reason: 'التحريرُ أعاد توزيعَ الخصم نسبيّاً — ٧٩.٠٢ بدل ٨٣.٧٥');
 
     // ومتوسّطُ التكلفة يتبع ما كُتب فعلاً.
     final product = await db.getProductById(cheap);

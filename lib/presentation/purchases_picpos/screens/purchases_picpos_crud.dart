@@ -42,7 +42,15 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
     List<PurchaseInvoiceItemWithProduct> rows,
   ) {
     final gross = resolvePurchaseLineGross(
-      netPerLine: [for (final r in rows) r.item.quantity * r.item.unitCost],
+      netPerLine: [
+        for (final r in rows)
+          storedPurchaseLineNet(
+            quantity: r.item.quantity,
+            unitCost: r.item.unitCost,
+            total: r.item.total,
+            taxAmount: r.item.taxAmount,
+          ),
+      ],
       explicitDiscountPerLine: [for (final r in rows) r.item.discount],
       documentDiscount: invoice.discount,
     );
@@ -510,9 +518,10 @@ await showGeneralDialog(
 
       final auth = ref.read(authProvider);
       int savedInvoiceId = editInvoiceId ?? 0;
+      PurchaseEditOutcome? edited;
       if (editInvoiceId != null) {
         // Update existing invoice
-        await purchasesRepo.updateInvoice(UpdatePurchaseInvoiceParams(
+        edited = await purchasesRepo.updateInvoice(UpdatePurchaseInvoiceParams(
           invoiceId: editInvoiceId,
           supplierId: partyId,
           warehouseId: warehouseId,
@@ -564,28 +573,9 @@ await showGeneralDialog(
         if (mounted) showPrintDecisionIfAny(context);
       }
 
-      // Log Activity
-      final activityLogRepo = ref.read(activityLogRepositoryProvider);
-      await activityLogRepo.logActivity(
-        userId: auth.user?.id,
-        userName: auth.user?.displayName ?? 'Admin',
-        action: editInvoiceId != null ? 'edit_purchase' : 'create_purchase',
-        entityType: 'purchase_invoice',
-        description: editInvoiceId != null
-            ? tr('تعديل فاتورة مشتريات #{editInvoiceId}', {'editInvoiceId': editInvoiceId})
-            : tr('إنشاء فاتورة مشتريات'),
-        amount: total,
-      );
-
-      await auditLineTaxes(ref, items, savedInvoiceId);
-
-      if (mounted) {
-        AppToast.show(
-          context,
-          tr('تم الحفظ بنجاح'),
-          type: ToastType.success,
-        );
-      }
+      final (message, type) = await recordPurchaseSaved(ref,
+          invoiceId: savedInvoiceId, edited: edited, amount: total, items: items);
+      if (mounted) AppToast.show(context, message, type: type);
     } catch (e) {
       if (mounted) {
         AppToast.show(context, tr('فشلت العملية: {e}', {'e': e}), type: ToastType.error);

@@ -27,6 +27,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/domain/models/purchase_edit_change.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/services/api/api_purchase_handler.dart';
 import 'package:picpos_erp/services/api/api_user_context.dart';
@@ -500,9 +501,10 @@ void main() {
     expect(await supplierBalance(), closeTo(0, 0.001));
   });
 
-  test('ح-1: إعادة حفظ فاتورة بخصم دون تغيير لا تُعيد الذمة الوهمية', () async {
-    // اكتُشف في المراجعة: الخصم كان موصولاً في الإنشاء فقط، فأول تعديل — حتى
-    // بلا أي تغيير — يعيد الإجمالي إجمالياً ويحذف قيد الخصم ⇒ يُنقَض ح-1.
+  test('ح-1: تعديل فاتورة بخصم لا يُعيد الذمة الوهمية', () async {
+    // اكتُشف في المراجعة: الخصم كان موصولاً في الإنشاء فقط، فأول تعديل
+    // يعيد الإجمالي إجمالياً ويحذف قيد الخصم ⇒ يُنقَض ح-1. (الحفظُ بلا تغيير لا
+    // يعيد الترحيل، فالكمّيّةُ هنا 10 ← 11 ليُختبَر المسار.)
     final productId = await makeProduct('M1-EDITDISC');
     final adminId = (await db
             .customSelect("SELECT id FROM users WHERE username = 'admin' LIMIT 1")
@@ -526,8 +528,8 @@ void main() {
       ],
     );
 
-    // إعادة حفظ بنفس البنود ونفس الخصم.
-    await db.updatePurchaseInvoice(
+    // 11 × 100 بنفس الخصم.
+    final outcome = await db.updatePurchaseInvoice(
       invoiceId: invoiceId,
       supplierId: supplierId,
       warehouseId: warehouseId,
@@ -539,22 +541,23 @@ void main() {
         PurchaseInvoiceItemsCompanion.insert(
           invoiceId: invoiceId,
           productId: productId,
-          quantity: 10,
+          quantity: 11,
           unitCost: 100,
-          total: 1000,
+          total: 1100,
         ),
       ],
     );
+    expect(outcome, PurchaseEditOutcome.reposted);
 
     final inv = await (db.select(db.purchaseInvoices)
           ..where((p) => p.id.equals(invoiceId)))
         .getSingle();
-    expect(inv.total, closeTo(900, 0.001),
+    expect(inv.total, closeTo(1000, 0.001),
         reason: 'الإجمالي يبقى صافياً بعد التعديل');
     expect(inv.discount, closeTo(100, 0.001));
-    expect(await netMovement('2111'), closeTo(-900, 0.001),
-        reason: 'الذمة تبقى 900 — لا تعود 1000');
-    expect(await supplierBalance(), closeTo(900, 0.001));
+    expect(await netMovement('2111'), closeTo(-1000, 0.001),
+        reason: 'الذمة 1000 الصافية — لا 1100 الإجمالية');
+    expect(await supplierBalance(), closeTo(1000, 0.001));
   });
 
   test('ح-4: القيد النقدي يذهب لحساب الصندوق الفعلي لا للصندوق الرئيسي',

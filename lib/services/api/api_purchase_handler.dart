@@ -6,6 +6,7 @@
 
 import '../../core/constants/payment_methods.dart';
 import '../../data/services/purchase_cost_policy.dart';
+import '../../domain/models/purchase_edit_change.dart';
 import '../../domain/models/purchase_return_settlement.dart';
 import '../../domain/models/import_purchase_plan.dart';
 import 'dart:async';
@@ -19,6 +20,7 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
+import '../../data/database/daos/purchase_return_reversal.dart';
 import '../../domain/entities/accounting_entities.dart';
 import '../offline_sync_worker.dart' show kDuplicateSupplierInvoiceNoCode;
 import 'api_user_context.dart';
@@ -526,33 +528,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         }
 
         final cashReturnAmount = settlement.cashPortion;
-        if (cashReturnAmount > 0) {
-          final isBank = isBankPaymentMethod(invoice.paymentMethod);
-          final safe = isBank
-              ? await db.getDefaultSafeByType('bank')
-              : await db.getDefaultSafeByType('cash');
-          debugPrint('[API:postPurchaseReturn] step=safeLookup paymentMethod=${invoice.paymentMethod} safeId=${safe?.id} cashReturn=$cashReturnAmount');
-          if (safe != null) {
-            // ⚠️ لا كتابةَ رصيدٍ هنا: `createSafeTransaction('receipt')`
-            // يزيد الرصيدَ بنفسه، فالكتابةُ قبله تُضيف المبلغَ مرّتين
-            // (‏`treasury_dao.dart:1464-1469`). `newBalance` لقطةٌ لا أمر.
-            final newBalance = safe.balance + cashReturnAmount;
-            await db.createSafeTransaction(
-              SafeTransactionsCompanion.insert(
-                voucherNumber: returnVoucherNumber,
-                safeId: safe.id,
-                transactionType: 'receipt',
-                category: 'purchase_return',
-                amount: cashReturnAmount,
-                balanceAfter: newBalance,
-                referenceType: const Value('purchase_return'),
-                referenceId: Value(invoice.id),
-                partyId: Value(invoice.supplierId),
-                description: Value('استرداد نقدي مرتجع مشتريات فاتورة ${invoice.invoiceNumber}'),
-              ),
-            );
-          }
-        }
+        await _receiveSupplierRefund(invoice, returnVoucherNumber, cashReturnAmount);
 
         // Accounting entry
         // B8 (PRET-1): thread the return's own voucher number as the dedup
@@ -771,16 +747,12 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         final currentReturnAllocations = oldReturnTotals.allocations;
         final oldTotalReturn = oldReturnTotals.total;
         final oldVatReturn = oldReturnTotals.tax;
-        final oldSettlement = resolvePurchaseReturnSettlement(
-          returnNet: oldTotalReturn,
-          returnVat: oldVatReturn,
-          invoiceTotal: invoice.total,
-          invoicePaid: invoice.paid,
+        final (ap: oldBalanceCorrection, cash: oldCashReturn) =
+            await db.purchaseReturnToReverse(
+          invoice,
+          net: oldTotalReturn,
+          vat: oldVatReturn,
         );
-  // ignore: unused_local_variable
-        final oldGrossReturn = oldSettlement.gross;
-        final oldBalanceCorrection = oldSettlement.apPortion;
-        final oldCashReturn = oldSettlement.cashPortion;
 
         final reverseVoucher =
             'PRET-REV-${invoice.id}-${DateTime.now().millisecondsSinceEpoch}';
@@ -1010,34 +982,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         }
 
         final newCashReturnAmount = newGross - newBalanceCorrection;
-        if (newCashReturnAmount > 0) {
-          final isBank =
-              isBankPaymentMethod(invoice.paymentMethod);
-          final safe = isBank
-              ? await db.getDefaultSafeByType('bank')
-              : await db.getDefaultSafeByType('cash');
-          if (safe != null) {
-            // نفسُ علّة `postPurchaseReturn` أعلاه: الدالّةُ تزيد الرصيدَ
-            // بنفسها، فالكتابةُ قبلها تطبّق الاسترداد مرّتين.
-            final newBalance = safe.balance + newCashReturnAmount;
-            await db.createSafeTransaction(
-              SafeTransactionsCompanion.insert(
-                voucherNumber: returnVoucherNumber,
-                safeId: safe.id,
-                transactionType: 'receipt',
-                category: 'purchase_return',
-                amount: newCashReturnAmount,
-                balanceAfter: newBalance,
-                referenceType: const Value('purchase_return'),
-                referenceId: Value(invoice.id),
-                partyId: Value(invoice.supplierId),
-                description: Value(
-                  'استرداد نقدي مرتجع مشتريات فاتورة ${invoice.invoiceNumber}',
-                ),
-              ),
-            );
-          }
-        }
+        await _receiveSupplierRefund(invoice, returnVoucherNumber, newCashReturnAmount);
 
         // B8 (PRET-1): thread the (edit's) return voucher number as the
         // dedup discriminator — see autoPostPurchaseReturn docstring.
@@ -1229,6 +1174,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
           return jsonResponse({'success': true, 'serverId': invoice.id});
         },
       );
+    } on PurchaseHasReturnException catch (e) {
+      return _hasReturnResponse(e);
     } on PermissionDeniedException catch (e) {
       // Symmetric with deletePurchase: a permission denial is 403, not 500.
       return errorResponse(e.message, statusCode: 403);
@@ -1413,11 +1360,11 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
       ], invoiceId: invoiceIdUp);
-      await db.updatePurchaseInvoice(
+      final outcome = await db.updatePurchaseInvoice(
         invoiceId: invoiceIdUp,
         supplierId: parseInt(data['supplierId']),
         warehouseId: resolvedWhIdUp,
-        items: items,
+        items: _editLines(data, rawItems, items),
         paid: parseDoubleNullable(data['paid']) ?? 0,
         paymentMethod: data['paymentMethod'] as String? ?? 'cash',
         notes: data['notes'] as String?,
@@ -1439,9 +1386,13 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       broadcast('purchases');
       broadcast('products');
       db.markTablesUpdated({db.purchaseInvoices});
-      return jsonResponse({'success': true, ...await _supplierRefFields(invoiceIdUp, sr.dup)});
+      return jsonResponse({'success': true, 'changed': outcome != PurchaseEditOutcome.unchanged, ...await _supplierRefFields(invoiceIdUp, sr.dup)});
     } on PurchaseCostEditForbidden catch (e) {
       return jsonResponse({'error': e.errorCode, 'message': '$e'}, statusCode: 422);
+    } on PurchaseEditBlockedException catch (e) {
+      return errorResponse(e.message, statusCode: 409);
+    } on PurchaseHasReturnException catch (e) {
+      return _hasReturnResponse(e);
     } on PermissionDeniedException catch (e) {
       // The DAO's purchases_edit gate throws this. It is a 403, not a 500 —
       // otherwise the client outbox treats it as a retryable server error and
@@ -1461,12 +1412,15 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       if (perm != null) return perm;
 
       final invoiceId = int.parse(id);
-      await db.deletePurchaseInvoice(invoiceId);
+      await db.deletePurchaseInvoice(invoiceId,
+          deletedBy: ApiUserCtx.userIdOf(request));
       broadcast('purchases');
       broadcast('products');
       broadcastRecordDeleted('purchase_invoices', invoiceId);
       db.markTablesUpdated({db.purchaseInvoices});
       return jsonResponse({'success': true});
+    } on PurchaseHasReturnException catch (e) {
+      return _hasReturnResponse(e);
     } on PermissionDeniedException catch (e) {
       // A permission denial is 403 Forbidden, not 500 (symmetric with
       // deleteSalesInvoice). The Spec 062 paid-invoice void gate throws this

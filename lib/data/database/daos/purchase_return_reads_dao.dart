@@ -196,6 +196,16 @@ extension PurchaseReturnReadsDao on AppDatabase {
     return quantities;
   }
 
+  /// Throws [PurchaseHasReturnException] while part of [invoiceId] is returned.
+  /// Net quantities decide, as they do for cancelling the return: an edit may
+  /// have written `paid` or `partial` over the status.
+  Future<void> assertNoStandingPurchaseReturn(int invoiceId) async {
+    final returned = await getPurchaseReturnedQtyByProduct(invoiceId);
+    if (returned.values.any((quantity) => quantity > 0.0000001)) {
+      throw PurchaseHasReturnException();
+    }
+  }
+
   /// Get the ACTUAL returned items for a purchase return from stock_movements.
   /// Returns [{productId, productName, returnedQty, unitCost, unitName, total}]
   Future<List<Map<String, dynamic>>> getPurchaseReturnItemDetails(int invoiceId) async {

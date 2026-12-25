@@ -4,7 +4,7 @@ part of '../database.dart';
 extension PurchaseUpdateDao on AppDatabase {
   /// Update a purchase invoice with full edit capability
   /// Reverses old stock amounts, applies new amounts, updates supplier balance
-  Future<void> updatePurchaseInvoice({
+  Future<PurchaseEditOutcome> updatePurchaseInvoice({
     required int invoiceId,
     required int supplierId,
     required int warehouseId,
@@ -83,20 +83,6 @@ extension PurchaseUpdateDao on AppDatabase {
       // Supplier invoice references may be duplicated; they are advisory only.
       // The PicPos invoice_number is the unique internal serial.
 
-      // Audit breadcrumb — editing an already-posted (locked) invoice reverses
-      // and re-posts the GL entry, so it is worth a persistent trail even
-      // though it is now a permitted operation.
-      if (oldInvoice.isLocked) {
-        unawaited(
-          DiagnosticLogger.log(
-            'PURCHASE-EDIT',
-            'posted invoice edited — id=$invoiceId '
-                'number=${oldInvoice.invoiceNumber} by userId=$userId '
-                'oldTotal=${oldInvoice.total}',
-          ),
-        );
-      }
-
       // S-COST-2 (Spec 145): the FK that crashes the item hard-delete below is
       // landed_cost_allocations.purchaseItemId (NOT NULL, NO ACTION). Those
       // allocation rows are persisted by calculateAllocations while the sheet
@@ -147,17 +133,33 @@ extension PurchaseUpdateDao on AppDatabase {
             requestedPaid: paid,
           )) {
         // Nothing posted depends on these two texts, so no reversal/repost.
-        if (oldInvoice.notes != notes ||
-            oldInvoice.supplierInvoiceNumber != supplierInvoiceNumber) {
-          await (update(purchaseInvoices)..where((i) => i.id.equals(invoiceId)))
-              .write(
-                PurchaseInvoicesCompanion(
-                  notes: Value(notes),
-                  supplierInvoiceNumber: Value(supplierInvoiceNumber),
-                ),
-              );
+        if (oldInvoice.notes == notes &&
+            oldInvoice.supplierInvoiceNumber == supplierInvoiceNumber) {
+          return PurchaseEditOutcome.unchanged;
         }
-        return;
+        await (update(purchaseInvoices)..where((i) => i.id.equals(invoiceId)))
+            .write(
+              PurchaseInvoicesCompanion(
+                notes: Value(notes),
+                supplierInvoiceNumber: Value(supplierInvoiceNumber),
+              ),
+            );
+        return PurchaseEditOutcome.textOnly;
+      }
+      await assertNoStandingPurchaseReturn(invoiceId);
+
+      // Audit breadcrumb — editing an already-posted (locked) invoice reverses
+      // and re-posts the GL entry, so it is worth a persistent trail even
+      // though it is now a permitted operation.
+      if (oldInvoice.isLocked) {
+        unawaited(
+          DiagnosticLogger.log(
+            'PURCHASE-EDIT',
+            'posted invoice edited — id=$invoiceId '
+                'number=${oldInvoice.invoiceNumber} by userId=$userId '
+                'oldTotal=${oldInvoice.total}',
+          ),
+        );
       }
 
       // Reverse old stock quantities and WAC
@@ -350,6 +352,12 @@ extension PurchaseUpdateDao on AppDatabase {
         grossSubtotal - effectiveDiscount,
       );
       newTotal = FinancialUtils.round(netSubtotal + newTaxTotal);
+      final directPaid = await _directPaymentOfEdit(
+        oldInvoice,
+        supplierId: supplierId,
+        total: newTotal,
+        paid: paid,
+      );
 
       final newRemaining = newTotal - paid;
       final newStatus = newRemaining <= 0
@@ -511,10 +519,10 @@ extension PurchaseUpdateDao on AppDatabase {
       // non-default safe is re-recorded onto that SAME safe (not the global
       // default). Null when there was no prior payment → default resolution.
       SafeTransactionData? repostPaymentTxn;
-      if (paid > 0) {
+      if (directPaid > 0) {
         repostPaymentTxn = await _recordPurchasePayment(
           invoiceId,
-          paid,
+          directPaid,
           paymentMethod,
           costCenterId,
           safeId: originalPaymentSafeId,
@@ -576,6 +584,7 @@ extension PurchaseUpdateDao on AppDatabase {
         }
       }
       await resignPurchaseInvoice(invoiceId);
+      return PurchaseEditOutcome.reposted;
     });
   }
 
@@ -611,6 +620,7 @@ extension PurchaseUpdateDao on AppDatabase {
         productId: item.productId.present ? item.productId.value : 0,
         quantity: item.quantity.present ? item.quantity.value : 1,
         unitCost: item.unitCost.present ? item.unitCost.value : 0,
+        total: item.total.present ? item.total.value : null,
         discount: item.discount.present ? item.discount.value : 0,
         taxRate: item.taxRate.present ? item.taxRate.value : 0,
         taxAmount: item.taxAmount.present ? item.taxAmount.value : null,

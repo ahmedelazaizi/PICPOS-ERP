@@ -45,10 +45,20 @@ _Stored _store(List<PicPosInvoiceLine> lines, double header) {
   );
 }
 
-/// ما تعرضه الشاشةُ لها.
-({List<PicPosInvoiceLine> lines, double header}) _reopen(_Stored s) {
+/// ما تعرضه الشاشةُ لها؛ و[byUnitCost]: من يبني السعرَ من تكلفة الوحدة المقرَّبة.
+({List<PicPosInvoiceLine> lines, double header}) _reopen(_Stored s,
+    {bool byUnitCost = false}) {
   final gross = resolvePurchaseLineGross(
-    netPerLine: [for (final l in s.lines) l.quantity * l.unitCost],
+    netPerLine: [
+      for (final l in s.lines)
+        byUnitCost
+            ? l.quantity * l.unitCost
+            : storedPurchaseLineNet(
+                quantity: l.quantity,
+                unitCost: l.unitCost,
+                total: l.total!,
+                taxAmount: l.taxAmount!),
+    ],
     explicitDiscountPerLine: [for (final l in s.lines) l.discount],
     documentDiscount: s.discount,
   );
@@ -72,7 +82,7 @@ _Stored _store(List<PicPosInvoiceLine> lines, double header) {
 }
 
 bool _unchanged(_Stored s, List<PicPosInvoiceLine> lines, double header,
-    {required double storedPaid, required double paid}) {
+    {required double storedPaid, required double paid, bool priced = true}) {
   final totals = PicPosInvoiceTotals.from(lines,
       headerDiscount: header, kind: PicPosInvoiceKind.purchase);
   return isPurchaseEditUnchanged(
@@ -83,6 +93,7 @@ bool _unchanged(_Stored s, List<PicPosInvoiceLine> lines, double header,
           productId: l.productId,
           quantity: l.quantity,
           unitCost: l.unitPrice,
+          total: priced ? l.quantity * l.unitPrice : null,
           discount: l.appliedDiscount,
           taxRate: l.taxRate,
           taxAmount: l.taxAmount,
@@ -128,7 +139,8 @@ void main() {
       ];
 
   test('فاتورةٌ لم يلمسها أحدٌ لا تُحسَب متغيّرة (5000 فاتورة)', () {
-    var dust = 0;
+    var dust = 0, shownDust = 0;
+    var worst = 0.0;
     for (var n = 0; n < 5000; n++) {
       final lines = randomLines();
       final subtotal = lines.fold<double>(0, (a, l) => a + l.lineNet);
@@ -140,11 +152,23 @@ void main() {
       final form = _reopen(stored);
       final shown = PicPosInvoiceTotals.from(form.lines,
           headerDiscount: form.header, kind: PicPosInvoiceKind.purchase);
-      if (shown.net != stored.total) dust++;
-      for (final paid in [0.0, stored.total]) {
+      if (shown.net != stored.total) {
+        shownDust++;
+        worst = max(worst, (shown.net - stored.total).abs());
+      }
+      final echo = _reopen(stored, byUnitCost: true);
+      final echoed = PicPosInvoiceTotals.from(echo.lines,
+          headerDiscount: echo.header, kind: PicPosInvoiceKind.purchase);
+      if (echoed.net != stored.total) dust++;
+      for (final (paid, sent, priced) in [
+        (0.0, form, true),
+        (stored.total, form, true),
+        (0.0, echo, false),
+        (stored.total, echo, false),
+      ]) {
         expect(
-          _unchanged(stored, form.lines, form.header,
-              storedPaid: paid, paid: paid),
+          _unchanged(stored, sent.lines, sent.header,
+              storedPaid: paid, paid: paid, priced: priced),
           isTrue,
           reason: 'فاتورة $n، المدفوع $paid: '
               '${[for (final l in lines) (l.quantity, l.unitPrice, l.discount, l.taxRate)]} '
@@ -154,6 +178,9 @@ void main() {
     }
     // وإلّا لم تختبر العيّنةُ التقريبَ أصلاً.
     expect(dust, greaterThan(100));
+    // والمعروضُ هو المخزَّن: مع خصم ترويسةٍ كبيرٍ قد يبقى فلسٌ لا يُعكَس.
+    expect(shownDust, lessThan(5));
+    expect(worst, lessThan(0.0015));
   });
 
   test('كلُّ تغييرٍ حقيقيٍّ في السطر أو الخصم أو المدفوع يُرى', () {
@@ -185,10 +212,14 @@ void main() {
   test('سعرٌ أدقُّ من ثلاث منازل يصل من الخادم يُقاس بقيمة السطر', () {
     const stored = PurchaseEditLine(
         productId: 1, quantity: 10000, unitCost: 0.012, total: 124);
-    bool same(double cost) => isPurchaseEditUnchanged(
+    bool same(double cost, {bool priced = false}) => isPurchaseEditUnchanged(
           stored: const [stored],
           requested: [
-            PurchaseEditLine(productId: 1, quantity: 10000, unitCost: cost),
+            PurchaseEditLine(
+                productId: 1,
+                quantity: 10000,
+                unitCost: cost,
+                total: priced ? 10000 * cost : null),
           ],
           storedDiscount: 0,
           requestedDiscount: 0,
@@ -197,8 +228,22 @@ void main() {
           requestedPaid: 0,
         );
     expect(same(0.0124), isTrue);
-    expect(same(0.012), isTrue); // ما تعرضه الشاشةُ لها
+    expect(same(0.012), isTrue); // ردُّ التكلفة المخزَّنة بلا إجماليّ
     expect(same(0.0123), isFalse);
+    // والشاشةُ ترسل إجماليَّ السطر: 0.012 كتبها المستخدم وتعني 120.
+    expect(same(0.0124, priced: true), isTrue);
+    expect(same(0.012, priced: true), isFalse);
+  });
+
+  test('صافي السطر المخزَّن: من إجماليّه، ومن التكلفة لصفٍّ قديمٍ لا يتّفقان', () {
+    double net(double qty, double cost, double total, double tax) =>
+        storedPurchaseLineNet(
+            quantity: qty, unitCost: cost, total: total, taxAmount: tax);
+    expect(net(10000, 0.012, 124, 0), 124);
+    expect(net(3, 3.333, 11.6, 1.6), 10);
+    // إجماليٌّ كُتب قبل الخصم أو بلا ضريبة: ليس تقريبَ تكلفةٍ.
+    expect(net(10, 9, 116, 16), 90);
+    expect(net(10, 10, 100, 16), 100);
   });
 
   test('المدفوعُ الزائدُ المخزَّن: ردُّه إلى الإجماليّ تصحيحٌ لا تقريب', () {

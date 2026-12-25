@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/treasury_actions_grid_picpos.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/treasury_metrics_panel_picpos.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/treasury_movements_list_picpos.dart';
@@ -309,6 +310,9 @@ void main() {
   // ══════════════════════════════════════════════════════════════════════
   group('وقتُ الحركة', () {
     final now = DateTime(2026, 8, 22, 10, 0);
+    // الوقتُ يتبع صيغةَ ويندوز، فتُثبَّت هنا لا يُترَك لإعداد الجهاز.
+    setUp(() => debugShortTimePattern = 'HH:mm');
+    tearDown(() => debugShortTimePattern = null);
 
     test('اليومَ ⇒ «اليوم HH:mm»', () {
       expect(

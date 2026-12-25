@@ -80,6 +80,10 @@ class VoucherAllocationSection extends StatelessWidget {
             if (actions.isNotEmpty) Wrap(spacing: 8, children: actions),
             if (unallocated != null)
               Text(tr('غير مخصَّص: {p0}', {'p0': unallocated!.toStringAsFixed(AppConstants.decimalPlaces)})),
+            if ((unallocated ?? 0) > 0)
+              Text(tr('الزائد يبقى دفعةً على حساب الطرف ولا يُنسب إلى فاتورة.'),
+                  key: const Key('voucher_allocation_on_account'),
+                  style: TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700, color: accent)),
           ],
         ],
       ),

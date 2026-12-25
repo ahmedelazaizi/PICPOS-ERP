@@ -201,4 +201,20 @@ extension CommercialPaperReceiptReversalSupport on AppDatabase {
       await accountingDao.adjustPartyBalance(paper.partyId, -paper.amount);
     }
   }
+
+  /// PAY-1 — ما سدّده الشيكُ من فواتير يتبع رصيدَ الطرف: يعود متبقّياً عند
+  /// الارتداد ويُسدَّد ثانيةً عند إعادة الإيداع. جهازُ العميل لا يكتبه: صفوفُ
+  /// التوزيع بمعرّفات المضيف، و`paid` يصله مع الفاتورة.
+  Future<void> _cpMoveInvoiceAllocations(
+    CommercialPaperData paper,
+    String oldStatus,
+    String newStatus,
+  ) async {
+    if (SyncInterceptor.isClientMode) return;
+    if (newStatus == 'bounced') {
+      await reverseChequeAllocations(_cpPaperSourceGid(paper));
+    } else if (_cpIsRedeposit(paper, oldStatus, newStatus)) {
+      await reapplyChequeAllocations(_cpPaperSourceGid(paper));
+    }
+  }
 }

@@ -57,7 +57,10 @@ typedef VoucherAllocationInput = ({
 
 /// AR-1 — **التعريفُ الواحدُ لـ«المتبقي المفتوح» على فاتورة**:
 ///
-///     max(0, total − paid − returned − rounding)
+///     max(0, total − paid − returned on account − rounding)
+///
+/// والمطروحُ من المرتجع ما نزل على حساب الطرف وحدَه (RET-1). وما رُدّ نقداً حرّك
+/// الخزنةَ لا الذمّة: لو طُرح لنقص المفتوحُ عن الرصيد متى ارتدّ الشيكُ الذي سدّدها.
 ///
 /// والمحذوفُ والملغى والمرتجَعُ كاملاً ومستندُ المرتجع نفسُه ليست ديناً. يقرؤه
 /// توزيعُ السندات وسقفُ السداد وحالةُ الفاتورة بعده وتحريرُ نقاط الولاء وأعمارُ
@@ -66,10 +69,10 @@ typedef VoucherAllocationInput = ({
 extension OpenInvoiceBalance on AppDatabase {
   /// استعلامٌ فرعيٌّ بلا متغيّرات: كلُّ أعمدة الفاتورة + `open_remaining`.
   ///
-  /// المرتجعُ **شاملُ الضريبة** كما أنقص رصيدَ الطرف: صفوفُ `safe_transactions`
-  /// المرجعيّة ناقصاً صفوفَ عكسها (`*_return_reverse`)، ومعها في البيع
-  /// مستنداتُ المرتجع المرتبطة بالأصل. عكسُ مرتجع البيع الملغى يكتبه
-  /// [recordCancelledSalesReturns].
+  /// المرتجعُ **شاملُ الضريبة** كما أنقص رصيدَ الطرف: صفوفُ تسوية الرصيد
+  /// (`*_return_balance`) في `safe_transactions` ناقصاً صفوفَ عكسها، ومعها في
+  /// البيع مستنداتُ المرتجع المرتبطة بالأصل ناقصاً ما دُفع منها. عكسُ مرتجع
+  /// البيع الملغى يكتبه [recordCancelledSalesReturns].
   String openInvoicesSql({required bool supplier}) {
     final returns = supplier
         ? '''
@@ -78,6 +81,8 @@ extension OpenInvoiceBalance on AppDatabase {
                           THEN amount ELSE -amount END) AS amount
           FROM safe_transactions
           WHERE reference_type IN ('purchase_return', 'purchase_return_reverse')
+            AND category IN ('purchase_return_balance',
+                             'purchase_return_balance_reverse')
             AND deleted_at IS NULL
           GROUP BY reference_id'''
         : '''
@@ -87,9 +92,11 @@ extension OpenInvoiceBalance on AppDatabase {
                         THEN amount ELSE -amount END AS amount
             FROM safe_transactions
             WHERE reference_type IN ('sales_return', 'sales_return_reverse')
+              AND category IN ('sales_return_balance',
+                               'sales_return_balance_reverse')
               AND deleted_at IS NULL
             UNION ALL
-            SELECT link.orig_id AS invoice_id, link.doc_total AS amount
+            SELECT link.orig_id AS invoice_id, link.doc_on_account AS amount
             FROM ($_salesReturnDocLinkSql) link
           ) parts GROUP BY invoice_id''';
     final rounding =
@@ -348,7 +355,8 @@ extension PaymentAllocationsDao on AppDatabase {
         await resignPurchaseInvoice(invoiceId);
       }
 
-      markTablesUpdated({payments, paymentAllocations, salesInvoices});
+      markTablesUpdated(
+          {payments, paymentAllocations, salesInvoices, purchaseInvoices});
       return paymentId;
     });
   }
@@ -448,5 +456,127 @@ extension PaymentAllocationsDao on AppDatabase {
           .write(PurchaseInvoicesCompanion(paid: Value(newPaid)));
       await refreshInvoicePaymentStatus(a.invoiceId, supplier: true);
     }
+  }
+}
+
+/// معرّفُ دفعة التوزيع التي حملها شيكٌ بعينه: مشتقٌّ من معرّف ورقته، فارتدادُه
+/// يعرف فواتيرَه بلا عمودٍ جديد.
+String chequeAllocationGid(String paperGid) => 'chq-alloc-$paperGid';
+
+/// PAY-1 — ارتدادُ الشيك يعيد رصيدَ الطرف، فيعود معه المتبقي على الفواتير التي
+/// سدّدها؛ وإعادةُ إيداعه تسدّدها ثانيةً.
+///
+/// السندُ الأقدمُ من هذا الربط لا دفعةَ له بهذا المعرّف فلا يُمَسّ.
+extension ChequeAllocationsDao on AppDatabase {
+  Future<PaymentData?> _chequeAllocationPayment(String paperGid,
+          {required bool reversed}) =>
+      (select(payments)
+            ..where((p) =>
+                p.globalId.equals(chequeAllocationGid(paperGid)) &
+                p.isDeleted.equals(reversed)))
+          .getSingleOrNull();
+
+  Future<List<PaymentAllocationData>> _allocationsOf(int paymentId) =>
+      (select(paymentAllocations)
+            ..where((a) => a.paymentId.equals(paymentId))
+            ..orderBy([(a) => OrderingTerm.asc(a.id)]))
+          .get();
+
+  Future<void> _insertAllocation(int paymentId, VoucherAllocationInput a) =>
+      into(paymentAllocations).insert(PaymentAllocationsCompanion.insert(
+        paymentId: paymentId,
+        invoiceType: a.invoiceType,
+        invoiceId: a.invoiceId,
+        allocatedAmount: a.amount,
+        globalId: Value(UuidV7.generate()),
+      ));
+
+  Future<void> _resignInvoice(VoucherAllocationInput a) =>
+      a.invoiceType == 'purchase'
+          ? resignPurchaseInvoice(a.invoiceId)
+          : resignSalesInvoice(a.invoiceId);
+
+  Future<void> _setPaymentReversed(int paymentId, bool reversed) async {
+    final now = DateTime.now();
+    await (update(payments)..where((p) => p.id.equals(paymentId)))
+        .write(PaymentsCompanion(
+      isDeleted: Value(reversed),
+      deletedAt: Value(reversed ? now : null),
+      updatedAt: Value(now),
+    ));
+  }
+
+  /// يعكس توزيعَ الشيك [paperGid] بصفوفٍ سالبة، فيبقى
+  /// `paid = paid_unallocated + Σ payment_allocations` هنا وعند كلّ جهازٍ يسحب
+  /// الصفوف. والتكرارُ لا يعكس مرّتين: الدفعةُ تُوسَم معكوسة.
+  Future<void> reverseChequeAllocations(String paperGid) =>
+      transaction(() async {
+        final payment =
+            await _chequeAllocationPayment(paperGid, reversed: false);
+        if (payment == null) return;
+        final net = <(String, int), double>{};
+        for (final a in await _allocationsOf(payment.id)) {
+          net.update((a.invoiceType, a.invoiceId), (v) => v + a.allocatedAmount,
+              ifAbsent: () => a.allocatedAmount);
+        }
+        for (final MapEntry(key: (type, id), :value) in net.entries) {
+          final amount = FinancialUtils.round(value);
+          if (amount <= 0) continue;
+          final row = (invoiceType: type, invoiceId: id, amount: -amount);
+          await _insertAllocation(payment.id, row);
+          await _lowerInvoicePaid(row);
+          await _resignInvoice(row);
+        }
+        await _setPaymentReversed(payment.id, true);
+      });
+
+  /// يعيد توزيعَ شيكٍ أُعيد إيداعُه على فواتيره نفسِها، بقدر ما بقي مفتوحاً منها.
+  Future<void> reapplyChequeAllocations(String paperGid) =>
+      transaction(() async {
+        final payment = await _chequeAllocationPayment(paperGid, reversed: true);
+        if (payment == null) return;
+        // آخرُ عكسٍ لكلّ فاتورة هو ما كان الشيكُ يسدّده منها.
+        final reversedNow = <(String, int), double>{
+          for (final a in await _allocationsOf(payment.id))
+            if (a.allocatedAmount < 0)
+              (a.invoiceType, a.invoiceId): -a.allocatedAmount,
+        };
+        for (final MapEntry(key: (type, id), :value) in reversedNow.entries) {
+          final open =
+              await getInvoiceOpenRemaining(id, supplier: type == 'purchase');
+          final amount = value < open ? value : open;
+          if (amount <= 0) continue;
+          final row = (invoiceType: type, invoiceId: id, amount: amount);
+          await _insertAllocation(payment.id, row);
+          await _advanceInvoicePaid(row);
+          await _resignInvoice(row);
+        }
+        await _setPaymentReversed(payment.id, false);
+      });
+
+  /// [a] بمبلغٍ سالب: يُنقص مسدَّدَ الفاتورة ولا ينزل به تحت الصفر.
+  Future<void> _lowerInvoicePaid(VoucherAllocationInput a) async {
+    final supplier = a.invoiceType == 'purchase';
+    double lowered(double paid) {
+      final next = FinancialUtils.round(paid + a.amount);
+      return next < 0 ? 0 : next;
+    }
+
+    if (supplier) {
+      final query = select(purchaseInvoices)
+        ..where((i) => i.id.equals(a.invoiceId));
+      final inv = await query.getSingleOrNull();
+      if (inv == null) return;
+      await (update(purchaseInvoices)..where((i) => i.id.equals(a.invoiceId)))
+          .write(PurchaseInvoicesCompanion(paid: Value(lowered(inv.paid))));
+    } else {
+      final query = select(salesInvoices)
+        ..where((i) => i.id.equals(a.invoiceId));
+      final inv = await query.getSingleOrNull();
+      if (inv == null) return;
+      await (update(salesInvoices)..where((i) => i.id.equals(a.invoiceId)))
+          .write(SalesInvoicesCompanion(paid: Value(lowered(inv.paid))));
+    }
+    await refreshInvoicePaymentStatus(a.invoiceId, supplier: supplier);
   }
 }

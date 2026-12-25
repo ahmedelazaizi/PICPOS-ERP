@@ -2401,6 +2401,12 @@
   "التنبيه قبل (أيام)": "Alert Before (Days)",
   "التوزيع": "Allocation",
   "التوزيع ({p0}) يتجاوز الصافي ({p1}).": "Distribution ({p0}) exceeds net ({p1}).",
+  "لا تغيير: الفاتورة كما هي بإجمالي {p0}": "No change: the invoice is as it was, total {p0}",
+  "حُفظت بيانات الفاتورة، ومبالغها كما هي بإجمالي {p0}": "Invoice details saved; its amounts are as they were, total {p0}",
+  "التوزيع ({p0}) يتجاوز مبلغ السند ({p1}).": "Distribution ({p0}) exceeds the voucher amount ({p1}).",
+  "على هذه الفاتورة مرتجع مشتريات قائم، فلا تُعدَّل ولا تُلغى ولا تُحذف. ألغِ المرتجع أولاً من شاشة «مرتجع المشتريات» ثم أعد المحاولة.": "This invoice has a standing purchase return, so it cannot be edited, voided or deleted. Cancel the return first from the Purchase Returns screen, then try again.",
+  "لا يمكن تغيير مورد الفاتورة: سُدِّد منها {p0} بسند أو شيك باسم موردها الحالي.": "The supplier of this invoice cannot be changed: {p0} of it was settled by a voucher or cheque in the name of its current supplier.",
+  "لا يمكن حفظ التعديل: سُدِّد من الفاتورة {p0} بسند أو شيك، فلا يقل إجماليها ولا المدفوع عن ذلك. لتخفيض قيمتها سجّل مرتجع مشتريات.": "The edit cannot be saved: {p0} of this invoice was settled by a voucher or cheque, so neither its total nor the paid amount can be lower. To reduce its value, record a purchase return.",
   "التوزيع اختياريّ — وما لا يُوزَّع يبقى على حساب الطرف.": "Allocation is optional — anything not allocated remains on the party's account.",
   "التوزيع حسب الفئة": "Distribution by Category",
   "التوزيع والمناديب": "Distribution and Sales Reps",
@@ -13074,6 +13080,9 @@
   "توزيع تلقائي على الأقدم": "Allocate oldest first",
   "انتظر تحميل الفواتير المفتوحة قبل الحفظ.": "Wait for open invoices to load before saving.",
   "أدخل مبلغ تخصيص صحيحاً غير سالب.": "Enter a valid, non-negative allocation amount.",
+  "هذا جهاز عميل: يُحفظ المبلغ دفعةً على حساب الطرف ولا يُوزَّع على الفواتير. لسداد فاتورة بعينها سجّل السند من الجهاز الرئيسي.": "This is a client device: the amount is saved on account and is not allocated to invoices. To settle a specific invoice, record the voucher on the main device.",
+  "هذا النوع يُحفظ على حساب الطرف بلا توزيع على الفواتير.": "This type is saved on the party account without invoice allocation.",
+  "الزائد يبقى دفعةً على حساب الطرف ولا يُنسب إلى فاتورة.": "The excess stays as an on-account payment and is not linked to any invoice.",
   "حُفظ السند لكن تعذّر توزيع الفواتير: {p0}": "The voucher was saved, but invoice allocation failed: {p0}",
   "الإجمالي: {p0}": "Total: {p0}",
   "لا يمكن اعتماد الجرد من هذا الجهاز — نفّذه على الخادم الرئيسي": "Stock count cannot be approved from this device — do it on the main server",
@@ -13132,5 +13141,7 @@
   "كمية كل صنف في العرض يجب أن تكون أكبر من صفر": "The quantity of every item in the offer must be greater than zero",
   "الحد الأدنى للكمية وحد الاستخدام أرقام صحيحة أكبر من صفر": "The minimum quantity and the usage limit must be whole numbers greater than zero",
   "تاريخ البداية يجب ألا يكون بعد تاريخ النهاية": "The start date must not be after the end date",
-  "وقت العرض: أدخل البداية والنهاية بصيغة HH:mm والبداية قبل النهاية": "Offer hours: enter the start and the end as HH:mm, with the start before the end"
+  "وقت العرض: أدخل البداية والنهاية بصيغة HH:mm والبداية قبل النهاية": "Offer hours: enter the start and the end as HH:mm, with the start before the end",
+  "تعذّر الحذف": "Could not delete",
+  "حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}": "Deleted {p0}; {p1} of the selected invoices were refused:\n{p2}"
 }

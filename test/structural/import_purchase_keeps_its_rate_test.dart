@@ -329,7 +329,7 @@ void main() {
     test('🔴 وفاتورةُ الاستيراد لا تُحرَّر من المسار المحلّيّ', () {
       final upd = _between(
         purchaseDao,
-        'Future<void> updatePurchaseInvoice(',
+        'Future<PurchaseEditOutcome> updatePurchaseInvoice(',
         'Future<void> updatePurchaseInvoicePayment(',
       );
       expect(upd.contains('oldInvoice.currencyId != null'), isTrue,

@@ -37,6 +37,7 @@ import '../../../data/providers/payment_numbering_provider.dart';
 import '../../../domain/models/cheque_book_plan.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../services/client_write_interceptor.dart';
+import '../../../services/voucher_allocation_save.dart';
 import '../../widgets/permission_guard.dart';
 import 'cheque_books_picpos_screen.dart' show chequeBooksListProvider;
 import 'receipt_voucher_picpos_screen.dart' show voucherOpenInvoicesProvider;
@@ -74,13 +75,11 @@ class _PaymentVoucherPicposScreenState
     final costCenters =
         ref.watch(_costCentersProvider).value ?? const <CostCenter>[];
 
-    final invoices = _partyId == null
-        ? const <VoucherInvoiceOption>[]
-        : ref
-                .watch(voucherOpenInvoicesProvider(
-                    (partyId: _partyId!, supplier: true)))
-                .value ??
-            const <VoucherInvoiceOption>[];
+    final networkClient = ref.watch(isClientModeProvider);
+    final invoices = _partyId == null || networkClient
+        ? null
+        : ref.watch(voucherOpenInvoicesProvider(
+            (partyId: _partyId!, supplier: true)));
     // E2/E3 — راجع نظيرَه في شاشة القبض.
     final accounts = ref.watch(voucherAccountOptionsProvider).value ??
         const <VoucherAccountOption>[];
@@ -113,7 +112,9 @@ class _PaymentVoucherPicposScreenState
         costCenters: [
           for (final c in costCenters) (id: c.id, name: c.name),
         ],
-        openInvoices: invoices,
+        openInvoices: invoices?.value ?? const [],
+        invoicesReady: invoices?.hasValue ?? true,
+        networkClient: networkClient,
         chequeBooks: _bookOptions(),
         busy: _busy,
         onPartyPicked: (id) => setState(() => _partyId = id),
@@ -155,38 +156,14 @@ class _PaymentVoucherPicposScreenState
       final amount = v.grossAmount;
       if (v.allocations.isNotEmpty && !ref.read(isClientModeProvider)) {
         try {
-          await preflightVoucherAllocations(
+          await preflightReceiptAllocations(
+            ref.read(treasuryRepositoryProvider),
             VoucherAllocationPreflightRequest(
               voucherAmount: amount,
               partyId: v.partyId,
               forSupplier: true,
-              allocations: [
-                for (final allocation in v.allocations)
-                  (
-                    invoiceType: allocation.invoiceType,
-                    invoiceId: allocation.invoiceId,
-                    amount: allocation.amount,
-                  ),
-              ],
+              allocations: v.allocations,
             ),
-            (partyId, forSupplier) async {
-              final invoices = await ref
-                  .read(treasuryRepositoryProvider)
-                  .getOpenInvoicesForParty(
-                    partyId: partyId,
-                    forSupplier: forSupplier,
-                  );
-              return [
-                for (final invoice in invoices)
-                  VoucherInvoiceSnapshot(
-                    invoiceType: invoice.invoiceType,
-                    id: invoice.id,
-                    number: invoice.number,
-                    total: invoice.total,
-                    paid: invoice.paid,
-                  ),
-              ];
-            },
           );
         } on StateError catch (error) {
           _toast(error.message, ToastType.error);
@@ -300,11 +277,16 @@ userId: ref.read(authProvider).user?.id,
       await stampVoucherBookLeaf(db, v, voucherRowId);
       if (v.bookId != null) ref.invalidate(voucherBookOptionsProvider);
 
+      var cheques = const <AllocationCheque>[];
       if (v.method == 'check') {
-        await _createCheques(v, voucherRowId, numbers);
+        final papers = await _createCheques(v, voucherRowId, numbers);
+        cheques = papers.cheques;
+        // سندُ الشيك الصادر بلا صفّ: ورقتُه هي المستندُ المكتوب هنا.
+        if (voucherRowId == 0) voucherRowId = papers.firstId;
       }
 
-      await _recordAllocations(v, amount, docSafeId,
+      final allocationError = await _recordAllocations(
+          v, amount, voucherRowId, docSafeId, cheques,
           interceptedByServer: intercepted != null);
 
       final user = ref.read(authProvider).user;
@@ -321,7 +303,11 @@ userId: ref.read(authProvider).user?.id,
         unawaited(openDrawerAfterCashVoucher(ref, context));
       }
       if (!mounted) return;
-      _toast(tr('تم حفظ سند الصرف'), ToastType.success);
+      if (allocationError == null) {
+        _toast(tr('تم حفظ سند الصرف'), ToastType.success);
+      } else {
+        _toast(allocationError, ToastType.error);
+      }
       _finish();
     } catch (e) {
       // 🔴 **وما سُحب من الدفتر يُقال.** الفشلُ بعد السحب يترك أرقاماً
@@ -371,12 +357,14 @@ userId: ref.read(authProvider).user?.id,
   }
 
   /// 🔴 **بمبلغِ كلِّ شيكٍ كما كُتب** — لا قسمةً بالتساوي.
-  Future<void> _createCheques(
+  Future<({List<AllocationCheque> cheques, int firstId})> _createCheques(
     VoucherSubmission v,
     int voucherRowId,
     List<String> numbers,
   ) async {
     final cpRepo = ref.read(commercialPapersRepositoryProvider);
+    final written = <AllocationCheque>[];
+    var firstId = 0;
     for (var i = 0; i < v.cheques.length; i++) {
       final c = v.cheques[i];
       final number = i < numbers.length ? numbers[i] : c.number;
@@ -416,52 +404,63 @@ userId: ref.read(authProvider).user?.id,
         notes: notes,
         globalId: gid,
       );
+      written.add((paperGid: gid, amount: c.amount));
+      if (firstId == 0) firstId = paperId;
       // E-fix ٢ (v186) — مستفيدُ الشيك الصادر من الدليل، حين يُختار.
       if (c.drawerAccountId != null) {
         await cpRepo.setPaperDrawer(paperId, accountId: c.drawerAccountId);
       }
     }
+    return (cheques: written, firstId: firstId);
   }
 
-  Future<void> _recordAllocations(
+  /// راجع نظيرَه في شاشة القبض: الخطأُ بعد حفظ السند نصٌّ يُعرَض لا استثناء.
+  Future<String?> _recordAllocations(
     VoucherSubmission v,
     double amount,
-    int? docSafeId, {
+    int voucherRowId,
+    int? docSafeId,
+    List<AllocationCheque> cheques, {
     required bool interceptedByServer,
   }) async {
-    if (v.allocations.isEmpty) return;
+    if (v.partyId == null) return null;
     if (interceptedByServer) {
       _toast(
         tr('حُفظ السندُ على الخادم — والتوزيعُ على الفواتير لا يُسجَّل من جهازٍ عميل.'),
         ToastType.info,
       );
-      return;
+      return null;
     }
+    if (v.allocations.isEmpty) return null;
     final db = ref.read(databaseProvider);
-    await db.transaction(() async => db.recordVoucherAllocations(
-          paymentNumber: await ref.read(paymentNumberAllocatorProvider)(),
-          paymentDate: v.date,
-          amount: amount,
-          paymentMethod: v.method,
-          safeId: (docSafeId ?? v.safeId)!,
-          paymentType: 'payment',
-          partyId: v.partyId,
-          userId: ref.read(authProvider).user?.id,
-          notes: tr('توزيع سند الصرف'),
-          allocations: [
-            for (final a in v.allocations)
-              (
-                invoiceType: a.invoiceType,
-                invoiceId: a.invoiceId,
-                amount: a.amount
-              ),
-          ],
-        ));
+    try {
+      await db.transaction(() async => recordReceiptAllocations(
+            db,
+            ReceiptAllocationSave(
+              voucherRowId: voucherRowId,
+              voucherNumber: await ref.read(paymentNumberAllocatorProvider)(),
+              date: v.date,
+              amount: amount,
+              method: v.method,
+              safeId: (docSafeId ?? v.safeId)!,
+              partyId: v.partyId,
+              userId: ref.read(authProvider).user?.id,
+              allocations: v.allocations,
+              supplier: true,
+              cheques: cheques,
+            ),
+          ));
+      return null;
+    } catch (e) {
+      return tr('حُفظ السند لكن تعذّر توزيع الفواتير: {p0}', {'p0': e});
+    }
   }
 
   /// يُغلق الاستمارةَ إن كانت مدفوعةً، وإلّا يُجدّدُها نظيفةً.
   void _finish() {
     if (!mounted) return;
+    _partyId = null;
+    ref.invalidate(voucherOpenInvoicesProvider);
     if (finishVoucherSave(context)) setState(() => _formEpoch++);
   }
 

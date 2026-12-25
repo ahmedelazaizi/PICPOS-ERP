@@ -1,6 +1,10 @@
 import '../entities/invoice_entity.dart';
 import '../models/import_purchase_plan.dart';
+import '../models/purchase_edit_change.dart' show PurchaseEditOutcome;
 import '../../data/database/database.dart' show PurchaseInvoiceItemWithProduct, PurchaseInvoiceData;
+
+export '../models/purchase_edit_change.dart' show PurchaseEditOutcome;
+
 /// Purchases repository interface
 ///
 /// Defines contract for purchase operations. Implementations in data layer.
@@ -23,8 +27,8 @@ abstract class PurchasesRepository {
   /// Record payment for invoice
   Future<void> recordPayment(int invoiceId, double amount, {int? userId});
 
-  /// Update purchase invoice
-  Future<void> updateInvoice(UpdatePurchaseInvoiceParams params);
+  /// Update purchase invoice; says whether anything was written.
+  Future<PurchaseEditOutcome> updateInvoice(UpdatePurchaseInvoiceParams params);
 
   /// Get purchases report by date range
   Future<List<InvoiceEntity>> getPurchasesReport(DateTime start, DateTime end);

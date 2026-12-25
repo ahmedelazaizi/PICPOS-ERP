@@ -407,14 +407,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
                   );
 
                   if (confirm) {
-                     // Delete in batch
-                     for (final invoiceId in state.selectedInvoices) {
-                        final inv = state.allInvoices.firstWhere((element) => element.id == invoiceId);
-                        await controller.deleteInvoice(invoiceId, inv.invoiceNumber, inv.total);
-                     }
-                     controller.clearSelection();
-                      if (!mounted) return;
-                      AppToast.show(context, tr('تم حذف الفواتير المحددة بنجاح'), type: ToastType.success);
+                    await _batchDelete(state, controller);
                   }
                 },
                 icon: const Icon(PhosphorIconsBold.trash, size: IconScale.action),
@@ -428,6 +421,42 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
           )
         ],
       ),
+    );
+  }
+
+  /// رفضُ فاتورةٍ لا يوقف الباقي، ولا يُعلَن نجاحٌ وقد رُفض منها شيء.
+  Future<void> _batchDelete(PurchaseInvoicesScreenState state,
+      PurchaseInvoicesController controller) async {
+    final selected = state.selectedInvoices.toList();
+    final refused = <String>[];
+    for (final invoiceId in selected) {
+      final inv = state.allInvoices.firstWhere((e) => e.id == invoiceId);
+      try {
+        await controller.deleteInvoice(invoiceId, inv.invoiceNumber, inv.total);
+      } catch (e, st) {
+        debugPrint('⚠️ batch delete ${inv.invoiceNumber}: $e\n$st');
+        final reason = e.toString().replaceFirst('Exception: ', '').trim();
+        final readable = RegExp(r'[\u0600-\u06FF]').hasMatch(reason);
+        refused.add(
+            '${inv.invoiceNumber}: ${readable ? reason : tr('تعذّر الحذف')}');
+      }
+    }
+    controller.clearSelection();
+    if (!mounted) return;
+    if (refused.isEmpty) {
+      AppToast.show(context, tr('تم حذف الفواتير المحددة بنجاح'),
+          type: ToastType.success);
+      return;
+    }
+    final more = refused.length > 3 ? '\n… +${refused.length - 3}' : '';
+    AppToast.show(
+      context,
+      tr('حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}', {
+        'p0': selected.length - refused.length,
+        'p1': refused.length,
+        'p2': '${refused.take(3).join('\n')}$more',
+      }),
+      type: ToastType.error,
     );
   }
 

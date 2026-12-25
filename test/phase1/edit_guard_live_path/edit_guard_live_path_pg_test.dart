@@ -24,6 +24,9 @@ void main() {
     fixture = await bootPgTestSchema();
     db = fixture.db;
     await db.syncDefaultAccounts();
+    // The company default locks issued sales; like ScenarioWorld (the SQLite
+    // twin), this opens the policy to reach the edit logic itself.
+    await db.setSetting('invoice_edit_policy', 'open');
     container = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),
       accountingServiceProvider.overrideWith((ref) => AccountingService(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
@@ -40,7 +41,28 @@ Future<bool> finishReceiptDialogAllocations(
   }
 }
 
+/// يجهّز توزيعَ سند الصرف من الحوار ويفحصه على المفتوح الآن، قبل أيّ كتابة.
+Future<ReceiptAllocationSave> prepareSupplierAllocations(
+    WidgetRef ref, ReceiptDialogAllocations state, {required int partyId,
+    required int? safeId, required double amount, required String method}) async {
+  // سندُ الشيك بلا خزنة، وصفُّ الدفعة يلزمه خزنةٌ يُنسَب إليها.
+  final paymentSafeId = safeId ?? ref.read(scopedSafesProvider).value?.firstOrNull?.id;
+  if (paymentSafeId == null) throw StateError(tr('الرجاء اختيار الخزينة'));
+  final allocation = state.prepare(
+    partyId: partyId, safeId: paymentSafeId,
+    userId: ref.read(authProvider).user?.id, amount: amount, method: method,
+    voucherNumber: '', voucherRowId: 0, supplier: true,
+  );
+  await preflightReceiptAllocations(
+      ref.read(treasuryRepositoryProvider), allocation.preflight);
+  return allocation;
+}
+
 class ReceiptDialogAllocations {
+  ReceiptDialogAllocations([this._firstInvoiceId]);
+
+  /// الفاتورةُ التي فُتح السندُ من زرّها؛ تُنسى حين يُطلَب «الأقدم».
+  int? _firstInvoiceId;
   final _controllers = <String, TextEditingController>{};
   List<VoucherInvoiceOption> _invoices = [];
   int? _partyId;
@@ -69,12 +91,18 @@ class ReceiptDialogAllocations {
 
   void autoAllocate() {
     clear();
-    final allocation = allocateVoucherFifo(_invoices, _amount ?? 0);
+    final allocation = allocateVoucherFifo(_invoices, _amount ?? 0,
+        firstInvoiceId: _firstInvoiceId);
     for (final row in allocation.rows) {
       final invoice = _invoices.firstWhere((invoice) =>
           invoice.invoiceType == row.invoiceType && invoice.id == row.invoiceId);
       controllerFor(invoice).text = row.amount.toStringAsFixed(AppConstants.decimalPlaces);
     }
+  }
+
+  void allocateOldestFirst() {
+    _firstInvoiceId = null;
+    autoAllocate();
   }
 
   void clear() {
@@ -100,6 +128,7 @@ class ReceiptDialogAllocations {
     required String method,
     required String voucherNumber,
     required int voucherRowId,
+    bool supplier = false,
   }) {
     if (!ready || _partyId != partyId || _amount != amount) {
       throw StateError(tr('انتظر تحميل الفواتير المفتوحة قبل الحفظ.'));
@@ -116,6 +145,7 @@ class ReceiptDialogAllocations {
       voucherRowId: voucherRowId, voucherNumber: voucherNumber,
       date: DateTime.now(), amount: amount, method: method,
       safeId: safeId, partyId: partyId, userId: userId, allocations: rows,
+      supplier: supplier,
     );
   }
 
@@ -126,12 +156,76 @@ class ReceiptDialogAllocations {
   }
 }
 
+/// لوحُ التوزيع بحالته وأزراره — يشترك فيه الحواران والسندُ الكامل.
+class VoucherAllocationEditor extends StatelessWidget {
+  const VoucherAllocationEditor({super.key, required this.state,
+      required this.invoices, required this.amount, required this.partySelected,
+      required this.partyLabel, required this.accent, required this.expanded,
+      required this.onToggle, required this.onChanged});
+  final ReceiptDialogAllocations state;
+  final List<VoucherInvoiceOption> invoices;
+  final double amount;
+  final bool partySelected;
+  final String partyLabel;
+  final Color accent;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final VoidCallback onChanged;
+
+  void _run(VoidCallback action) {
+    action();
+    onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) => VoucherAllocationSection(
+    invoices: invoices, partySelected: partySelected, partyLabel: partyLabel,
+    accent: accent, expanded: expanded, allocatedTotal: state.total,
+    controllerFor: state.controllerFor, onToggle: onToggle, onChanged: onChanged,
+    showTotal: true,
+    unallocated: partySelected ? (amount - state.total).clamp(0, double.infinity) : null,
+    actions: [
+      if (invoices.isNotEmpty) ...[
+        TextButton(onPressed: () => _run(state.allocateOldestFirst), child: Text(tr('توزيع تلقائي على الأقدم'))),
+        TextButton(onPressed: () => _run(state.clear), child: Text(tr('تصفير'))),
+      ],
+    ],
+  );
+}
+
+/// لا توزيعَ لهذا السند، ويُقال لماذا.
+class VoucherOnAccountNotice extends StatelessWidget {
+  const VoucherOnAccountNotice(this.message, {super.key});
+
+  /// جهازُ عميل: المضيفُ يحفظ السندَ على الطرف ولا يستقبل قائمةَ الفواتير.
+  static String get networkClient => tr('هذا جهاز عميل: يُحفظ المبلغ دفعةً على حساب الطرف ولا يُوزَّع على الفواتير. لسداد فاتورة بعينها سجّل السند من الجهاز الرئيسي.');
+
+  /// نوعُ السند ليس تحصيلاً من عميل ولا دفعاً لمورد، والطرفُ ما زال عليه.
+  static String get otherCategory => tr('هذا النوع يُحفظ على حساب الطرف بلا توزيع على الفواتير.');
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(key: const Key('voucher_on_account_notice'), children: [
+      const Icon(PhosphorIconsBold.info, size: IconScale.compact, color: AppColors.warning),
+      const SizedBox(width: 6),
+      Expanded(child: Text(message, style: const TextStyle(fontSize: FontScale.caption))),
+    ]),
+  );
+}
+
+/// قسمُ التوزيع في حواري القبض والصرف: التوزيعُ، أو سببُ غيابه.
 class ReceiptDialogAllocationSection extends ConsumerStatefulWidget {
   const ReceiptDialogAllocationSection({super.key, required this.partyId,
-      required this.amount, required this.allocations});
-  final int partyId;
+      required this.amount, required this.allocations,
+      this.allocatable = true, this.supplier = false});
+  final int? partyId;
   final double amount;
   final ReceiptDialogAllocations allocations;
+  final bool allocatable;
+  final bool supplier;
 
   @override
   ConsumerState<ReceiptDialogAllocationSection> createState() => _ReceiptDialogAllocationSectionState();
@@ -142,15 +236,23 @@ class _ReceiptDialogAllocationSectionState extends ConsumerState<ReceiptDialogAl
 
   @override
   Widget build(BuildContext context) {
-    final invoices = ref.watch(voucherOpenInvoicesProvider((partyId: widget.partyId, supplier: false)));
+    final partyId = widget.partyId;
+    if (partyId == null) return const SizedBox.shrink();
+    if (!widget.allocatable) {
+      return VoucherOnAccountNotice(VoucherOnAccountNotice.otherCategory);
+    }
+    if (ref.watch(isClientModeProvider)) {
+      return VoucherOnAccountNotice(VoucherOnAccountNotice.networkClient);
+    }
+    if (widget.amount <= 0) return const SizedBox.shrink();
+    final invoices = ref.watch(voucherOpenInvoicesProvider((partyId: partyId, supplier: widget.supplier)));
     return invoices.when(
       loading: () { widget.allocations.ready = false; return const LinearProgressIndicator(); },
       error: (error, stack) { widget.allocations.ready = false; return Text('$error'); },
       data: (openInvoices) {
         final state = widget.allocations;
-        if (state.needsSynchronization(widget.partyId, widget.amount, openInvoices)) {
+        if (state.needsSynchronization(partyId, widget.amount, openInvoices)) {
           state.ready = false;
-          final partyId = widget.partyId;
           final amount = widget.amount;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || widget.partyId != partyId || widget.amount != amount) return;
@@ -159,18 +261,14 @@ class _ReceiptDialogAllocationSectionState extends ConsumerState<ReceiptDialogAl
           return const LinearProgressIndicator();
         }
         state.ready = true;
-        return VoucherAllocationSection(
-          invoices: openInvoices, partySelected: true, partyLabel: tr('العميل'),
-          accent: AppColors.success, expanded: expanded, allocatedTotal: state.total,
-          controllerFor: state.controllerFor,
+        return VoucherAllocationEditor(
+          state: state, invoices: openInvoices, amount: widget.amount,
+          partySelected: true,
+          partyLabel: widget.supplier ? tr('المورد') : tr('العميل'),
+          accent: widget.supplier ? AppColors.error : AppColors.success,
+          expanded: expanded,
           onToggle: () => setState(() => expanded = !expanded),
           onChanged: () => setState(() {}),
-          showTotal: true,
-          unallocated: (widget.amount - state.total).clamp(0, double.infinity),
-          actions: [
-            TextButton(onPressed: () => setState(state.autoAllocate), child: Text(tr('توزيع تلقائي على الأقدم'))),
-            TextButton(onPressed: () => setState(state.clear), child: Text(tr('تصفير'))),
-          ],
         );
       },
     );

@@ -3,6 +3,7 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/domain/models/purchase_edit_change.dart';
 
 void main() {
   late AppDatabase db;
@@ -60,13 +61,14 @@ void main() {
         paymentMethod: 'credit',
       );
 
-  Future<void> edit(int id, double qty, double cost) =>
+  Future<PurchaseEditOutcome> edit(int id, double qty, double cost,
+          {double paid = 0}) =>
       db.updatePurchaseInvoice(
         invoiceId: id,
         supplierId: supplierId,
         warehouseId: whId,
         items: lines(qty, cost),
-        paid: 0,
+        paid: paid,
         paymentMethod: 'credit',
         userId: userId,
       );
@@ -101,8 +103,9 @@ void main() {
     expect(await net('inventory'), closeTo(33 - 2, 0.001));
     expect(await count('negative_stock_cost_adjustment', id), 1);
 
-    // إعادة التعديل بنفس القيم لا تغيّر الصافي (لا عكس مكرر).
-    await edit(id, 3, 11);
+    // إعادة الترحيل بنفس البنود لا تغيّر الصافي (لا عكس مكرر): المدفوعُ وحدَه
+    // يتغيّر، لأنّ الحفظَ بلا تغيير لا يصل إلى العكس.
+    expect(await edit(id, 3, 11, paid: 5), PurchaseEditOutcome.reposted);
     expect(await net('cogs'), closeTo(2, 0.001));
     expect(await net('inventory'), closeTo(33 - 2, 0.001));
     expect(await count('negative_stock_cost_adjustment', id), 1);

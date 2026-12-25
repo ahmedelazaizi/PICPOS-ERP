@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/constants/app_constants.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/models/picpos_invoice_draft.dart';
 import 'package:picpos_erp/presentation/invoice_form_picpos/picpos_invoice_form.dart';
@@ -163,6 +164,22 @@ void main() {
       expect(find.text('رقم فاتورة المورد'), findsOneWidget);
       expect(find.text('البائع'), findsNothing);
     });
+  });
+
+  testWidgets('وقتُ الفاتورة في الترويسة يتبع صيغةَ ويندوز', (tester) async {
+    addTearDown(() => debugShortTimePattern = null);
+    for (final (pattern, shown) in const [
+      ('h:mm tt', '2026-12-24 · 3:05 م'),
+      ('HH:mm', '2026-12-24 · 15:05'),
+    ]) {
+      debugShortTimePattern = pattern;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pump(tester,
+          kind: PicPosInvoiceKind.purchase,
+          initial: PicPosInvoiceInitial(
+              partyId: 5, date: DateTime(2026, 12, 24, 15, 5), lines: const []));
+      expect(find.text(shown), findsOneWidget, reason: pattern);
+    }
   });
 
   group('الحفظُ يُمنَع بلا مقوّماته', () {

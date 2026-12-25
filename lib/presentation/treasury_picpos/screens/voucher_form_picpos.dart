@@ -69,7 +69,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../picpos_shell/picpos_totals_bar.dart';
 import '../../widgets/compact_date_picker.dart';
 import '../widgets/voucher_form_parts.dart';
-import '../widgets/voucher_allocation_section.dart';
+import '../widgets/receipt_dialog_allocations.dart';
 
 export '../widgets/voucher_form_parts.dart'
     show VoucherAccountOption, VoucherBookOption;
@@ -241,7 +241,15 @@ class PicPosVoucherForm extends StatefulWidget {
     this.accounts = const [],
     this.voucherBooks = const [],
     this.initialBookId,
+    this.invoicesReady = true,
+    this.networkClient = false,
   });
+
+  /// `false` = فواتيرُ الطرف لم تُقرأ بعد؛ والحفظُ قبلها سندٌ بلا توزيع.
+  final bool invoicesReady;
+
+  /// جهازُ عميل: لا يُعرَض توزيعٌ لن يكتبه المضيف، ويُقال ذلك.
+  final bool networkClient;
 
   /// E2 — حين يُمرَّر: المستفيدُ والخزينةُ يُختاران من دليل الحسابات.
   final List<VoucherAccountOption> accounts;
@@ -286,7 +294,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
   int? _safeId;
   int? _costCenterId;
   bool _depositImmediately = false;
-  bool _allocationOpen = false;
+  bool _allocationOpen = true;
 
   final List<VoucherChequeDraft> _cheques = [VoucherChequeDraft()];
 
@@ -302,8 +310,8 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
       formatChequeNumber(
           prefix: b.prefix, number: b.nextNumber + i, toNumber: b.toNumber);
 
-  /// المخصَّصُ لكلّ فاتورة — بمفتاح `نوع#رقم`.
-  final Map<String, TextEditingController> _allocCtrls = {};
+  /// توزيعُ الصافي على فواتير الطرف: الأقدمُ أوّلاً ما لم يعدّله المستخدم.
+  final _allocations = ReceiptDialogAllocations();
 
   // ── E2 — طرفا السند من دليل الحسابات ──
   int? _beneficiaryAccountId;
@@ -340,6 +348,29 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
         : null);
   }
 
+  /// كلُّ تغييرٍ في المبلغ أو الخصم أو الشيكات أو الطرف يمرّ من هنا، فلا يبقى
+  /// توزيعٌ على صافٍ قديم.
+  @override
+  void setState(VoidCallback fn) => super.setState(() {
+        fn();
+        _syncAllocations();
+      });
+
+  @override
+  void didUpdateWidget(PicPosVoucherForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncAllocations();
+  }
+
+  void _syncAllocations() {
+    final partyId = _partyId ?? 0;
+    final invoices =
+        _partyId == null || widget.networkClient ? const <VoucherInvoiceOption>[] : widget.openInvoices;
+    if (_allocations.needsSynchronization(partyId, _allocatable, invoices)) {
+      _allocations.synchronize(partyId, _allocatable, invoices);
+    }
+  }
+
   void _pickBook(int? id) {
     _bookId = id;
     final suggested = _pickedVoucherBook?.suggested;
@@ -356,9 +387,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
     for (final c in _cheques) {
       c.dispose();
     }
-    for (final c in _allocCtrls.values) {
-      c.dispose();
-    }
+    _allocations.dispose();
     super.dispose();
   }
 
@@ -391,13 +420,11 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
 
   double get _netAmount => _grossAmount - _discount - _commissionAmount;
 
-  double _allocatedFor(VoucherInvoiceOption inv) =>
-      double.tryParse(_allocCtrls[_key(inv)]?.text.trim() ?? '') ?? 0;
+  /// ما يُوزَّع على الفواتير: سندُ القبض يُدخل الصافيَ إلى الخزنة، وسندُ الصرف
+  /// يُخرج الإجماليَّ كاملاً والخصمُ فوقه — كما يوزّع الحواران.
+  double get _allocatable => widget.kind.isReceipt ? _netAmount : _grossAmount;
 
-  double get _allocatedTotal => widget.openInvoices
-      .fold<double>(0, (s, inv) => s + _allocatedFor(inv));
-
-  String _key(VoucherInvoiceOption inv) => '${inv.invoiceType}#${inv.id}';
+  double get _allocatedTotal => _allocations.total;
 
   /// سببُ منعِ الاعتماد — أو `null` إن جاز.
   ///
@@ -461,9 +488,15 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
       return tr('نسبة العمولة بين صفر ومئة.');
     }
     if (_netAmount <= 0) return tr('صافي المبلغ يجب أن يكون أكبر من صفر.');
-    // 🔴 التوزيعُ لا يتجاوز الصافي: تخصيصٌ أكبرُ يُقفل فواتيرَ بمالٍ لم يُقبَض.
-    if (_allocatedTotal > _netAmount + 0.001) {
-      return tr('التوزيع ({p0}) يتجاوز الصافي ({p1}).', {'p0': _money.format(_allocatedTotal), 'p1': _money.format(_netAmount)});
+    if (_partyId != null && !widget.networkClient && !widget.invoicesReady) {
+      return tr('انتظر تحميل الفواتير المفتوحة قبل الحفظ.');
+    }
+    // 🔴 التوزيعُ لا يتجاوز ما دُفع: تخصيصٌ أكبرُ يُقفل فواتيرَ بمالٍ لم يُدفَع.
+    if (_allocatedTotal > _allocatable + 0.001) {
+      final p = {'p0': _money.format(_allocatedTotal), 'p1': _money.format(_allocatable)};
+      return widget.kind.isReceipt
+          ? tr('التوزيع ({p0}) يتجاوز الصافي ({p1}).', p)
+          : tr('التوزيع ({p0}) يتجاوز مبلغ السند ({p1}).', p);
     }
     return null;
   }
@@ -614,9 +647,6 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
             setState(() {
               _beneficiaryAccountId = a.id;
               _partyId = a.partyId;
-              for (final c in _allocCtrls.values) {
-                c.clear();
-              }
             });
             widget.onPartyPicked?.call(a.partyId);
           },
@@ -639,10 +669,6 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
         onChanged: (v) {
           setState(() {
             _partyId = v;
-            // تبديلُ الطرف يُبطل توزيعاً بُني على فواتيرِ غيرِه.
-            for (final c in _allocCtrls.values) {
-              c.clear();
-            }
           });
           widget.onPartyPicked?.call(v);
         },
@@ -1078,27 +1104,20 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
   // توزيعُ المبلغ على الفواتير
   // ═══════════════════════════════════════════════════════════════════════
 
-  Widget _allocationCard() => VoucherAllocationSection(
-        invoices: widget.openInvoices,
-        partySelected: _partyId != null,
-        partyLabel: widget.kind.partyLabel,
-        accent: widget.kind.accent,
-        expanded: _allocationOpen,
-        allocatedTotal: _allocatedTotal,
-        controllerFor: (invoice) => _allocCtrls.putIfAbsent(_key(invoice), TextEditingController.new),
-        onToggle: () => setState(() => _allocationOpen = !_allocationOpen),
-        onChanged: () => setState(() {}),
-      );
+  Widget _allocationCard() => widget.networkClient
+      ? VoucherOnAccountNotice(VoucherOnAccountNotice.networkClient)
+      : VoucherAllocationEditor(
+          state: _allocations,
+          invoices: _partyId == null ? const [] : widget.openInvoices,
+          amount: _allocatable,
+          partySelected: _partyId != null,
+          partyLabel: widget.kind.partyLabel,
+          accent: widget.kind.accent,
+          expanded: _allocationOpen && _partyId != null,
+          onToggle: () => setState(() => _allocationOpen = !_allocationOpen),
+          onChanged: () => setState(() {}),
+        );
   Future<void> _submit() async {
-    final allocations =
-        <({String invoiceType, int invoiceId, double amount})>[];
-    for (final inv in widget.openInvoices) {
-      final a = _allocatedFor(inv);
-      if (a > 0) {
-        allocations.add(
-            (invoiceType: inv.invoiceType, invoiceId: inv.id, amount: a));
-      }
-    }
     await widget.onSubmit((
       kind: widget.kind,
       partyId: _partyId,
@@ -1126,7 +1145,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
             ),
       ],
       depositImmediately: _isCheque && _depositImmediately,
-      allocations: allocations,
+      allocations: _allocations.rows,
       chequeBookId: _isCheque ? _chequeBookId : null,
       beneficiaryAccountId: _partyId == null ? _beneficiaryAccountId : null,
       treasuryAccountId: _useAccounts ? _treasuryAccountId : null,

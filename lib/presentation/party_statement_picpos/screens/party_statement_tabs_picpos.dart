@@ -313,23 +313,19 @@ mixin _StatementTabsMixin on ConsumerState<PartyStatementPicposScreen> {
 
   /// سندُ قبضٍ للعميل أو صرفٍ للمورد — «تحصيل» و«سداد» في التصميم.
   ///
-  /// ⚠️ **يُعاد استعمالُ حوارَي الخزينة القائمَين** لا يُبنى بديل: هما اللذان
-  /// يكتبان في الخزنة والذمّة والقيد المحاسبيّ فعلاً، ونسخُهما كان سيُنتج
-  /// مسارَ مالٍ ثانياً ينحرف عن الأوّل بأوّل إصلاح.
-  ///
-  /// ⚠️ **والسندُ على مستوى الطرف لا الفاتورة.** التصميمُ يضع الزرَّ في صفّ
-  /// الفاتورة فيوحي بتحصيلٍ مخصَّصٍ لها، و`ReceiptVoucherDialog` يأخذ الطرفَ
-  /// وحدَه. والتخصيصُ يقع بقاعدة «الأقدمُ أوّلاً» المعلَنةِ في تبويبة المطابقة
-  /// — فالنتيجةُ هي هي حين تكون الفاتورةُ أقدمَ القائم، وتختلف حين لا تكون.
-  /// والربطُ اليدويُّ للدفعة بفاتورةٍ بعينها ليس مبنيّاً بعد.
-  Future<void> openVoucher() async {
+  /// حوارا الخزينة نفسُهما لا بديلٌ لهما: يكتبان الخزنةَ والذمّةَ والقيد، ثمّ
+  /// يوزّعان المبلغَ على الفواتير. [invoice] صاحبةُ الزرّ تُسدَّد أوّلاً، وما زاد
+  /// عنها فالأقدمُ فالأقدم، ثمّ دفعةٌ على الحساب. والتوزيعُ يعدّله المستخدم.
+  Future<void> openVoucher(PartyOpenInvoiceRow invoice) async {
     final p = party;
     if (p == null) return;
     await showDialog<void>(
       context: context,
       builder: (_) => isSupplier
-          ? PaymentVoucherDialog(initialParty: p)
-          : ReceiptVoucherDialog(initialParty: p),
+          ? PaymentVoucherDialogPicpos(
+              initialParty: p, invoiceId: invoice.invoiceId)
+          : ReceiptVoucherDialogPicpos(
+              initialParty: p, invoiceId: invoice.invoiceId),
     );
     if (!mounted) return;
     // ⚠️ يُعاد التحميلُ **دائماً** لا عند «حفظ» وحدَه: الحوارُ لا يعود بنتيجة،

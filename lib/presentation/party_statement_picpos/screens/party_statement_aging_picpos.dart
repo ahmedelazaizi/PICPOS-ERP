@@ -161,7 +161,7 @@ mixin _StatementAgingMixin on _StatementTabsMixin {
         tr('تحصيل'),
         icon: PhosphorIconsBold.handCoins,
         tint: _tintOk,
-        onPressed: openVoucher,
+        onPressed: () => openVoucher(o),
       ),
       PicPosButtonCell(
         tr('متابعة'),
@@ -339,7 +339,7 @@ mixin _StatementAgingMixin on _StatementTabsMixin {
                 tr('سداد'),
                 icon: PhosphorIconsBold.handCoins,
                 tint: _tintOk,
-                onPressed: openVoucher,
+                onPressed: () => openVoucher(o),
               ),
             ],
           ),

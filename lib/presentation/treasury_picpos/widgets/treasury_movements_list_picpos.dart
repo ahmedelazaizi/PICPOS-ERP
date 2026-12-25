@@ -18,6 +18,7 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:picpos_erp/core/utils/friendly_error.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:picpos_erp/l10n/app_localizations.dart';
 
@@ -61,7 +62,7 @@ final treasuryPicposPartyNamesProvider =
 /// ٢٣:٥٠ أمسِ تبقى «أمس» ولو مرّ عليها أقلُّ من يوم.
 @visibleForTesting
 String formatMovementTime(DateTime at, DateTime now) {
-  final hm = DateFormat('HH:mm').format(at);
+  final hm = formatClock(at);
   final d0 = DateTime(now.year, now.month, now.day);
   final d1 = DateTime(at.year, at.month, at.day);
   final days = d0.difference(d1).inDays;

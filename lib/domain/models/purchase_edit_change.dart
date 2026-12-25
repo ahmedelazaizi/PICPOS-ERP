@@ -1,13 +1,64 @@
 // هل حفظُ تعديلِ فاتورةِ مشترياتٍ يغيّر شيئاً مالياً أو مخزونياً؟
 //
-// المقارنةُ ليست «الواردُ = المخزَّن» حرفاً: السطرُ مخزَّنٌ بتكلفةِ وحدةٍ صافيةٍ
-// مقرَّبةٍ لثلاث منازل، والشاشةُ تبني منها سعراً إجمالياً
-// ([resolvePurchaseLineGross]). فسطرٌ قيمتُه 10.000 لثلاث وحداتٍ يعود من شاشةٍ
-// لم يلمسها أحدٌ 9.999، ومعه إجماليُّ الفاتورة والمدفوعُ المحصورُ به. فالواردُ
-// يُقارَن بما ترسله الشاشةُ لفاتورةٍ لم تُمَسّ، وبالمخزَّن نفسِه (مسارُ الخادم).
+// السطرُ مخزَّنٌ بتكلفةِ وحدةٍ صافيةٍ مقرَّبةٍ لثلاث منازل، وبصافيه الدقيق داخل
+// إجماليّه. فالشاشةُ تبني سعرَها من الصافي ([storedPurchaseLineNet]) وتعرض ما
+// خُزِّن: 10000 × 0.0124 تُعرَض 124.000 لا 120.000، وكتابةُ 0.012 تعديلٌ.
+// والخادمُ يستقبل تكلفةَ الوحدة المخزَّنة بلا إجماليِّ سطر، فلا يُميَّز فيها ردُّ
+// المخزَّن من سعرٍ مقصود: تُعَدّ ردّاً، ويقول الجوابُ إنّ شيئاً لم يتغيّر.
+import '../../core/constants/app_constants.dart';
+import '../../core/i18n/tr.dart';
 import '../../core/utils/financial_utils.dart';
 import 'purchase_line_discount.dart';
 
+/// ما فعله حفظُ تعديلِ فاتورةِ مشتريات.
+enum PurchaseEditOutcome {
+  /// لا شيءَ كُتب: المبالغُ والبنودُ والنصوصُ كما هي مخزَّنة.
+  unchanged,
+
+  /// كُتبت الملاحظاتُ أو رقمُ فاتورة المورد وحدَهما، ولم تتحرّك المبالغ.
+  textOnly,
+
+  /// عُكست الفاتورةُ وأُعيد ترحيلُها.
+  reposted,
+}
+
+/// رفضُ تعديلٍ لا تسعه مبالغُ سُدِّدت بسندٍ أو شيكٍ وُزِّع على الفاتورة.
+class PurchaseEditBlockedException implements Exception {
+  PurchaseEditBlockedException.supplier(double allocated)
+      : message = tr(
+          'لا يمكن تغيير مورد الفاتورة: سُدِّد منها {p0} بسند أو شيك باسم موردها الحالي.',
+          {'p0': allocated.toStringAsFixed(AppConstants.decimalPlaces)},
+        );
+
+  PurchaseEditBlockedException.amount(double allocated)
+      : message = tr(
+          'لا يمكن حفظ التعديل: سُدِّد من الفاتورة {p0} بسند أو شيك، فلا يقل إجماليها ولا المدفوع عن ذلك. لتخفيض قيمتها سجّل مرتجع مشتريات.',
+          {'p0': allocated.toStringAsFixed(AppConstants.decimalPlaces)},
+        );
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// رمزُ رفضِ تعديل فاتورة شراءٍ عليها مرتجعٌ قائم أو إلغائها. يصنّفه الصندوقُ
+/// الصادر رفضاً نهائيّاً، فلا يُقرأ 409 «موجودٌ سلفاً».
+const kPurchaseHasReturnCode = 'PURCHASE_HAS_RETURN';
+
+/// رفضُ تعديل فاتورة شراءٍ أو إلغائها أو حذفها وعليها مرتجعٌ قائم: كلٌّ منها
+/// يعكس كمّيّةَ الفاتورة كلَّها، والمرتجَعُ منها خرج من قبل.
+class PurchaseHasReturnException implements Exception {
+  PurchaseHasReturnException()
+      : message = tr(
+          'على هذه الفاتورة مرتجع مشتريات قائم، فلا تُعدَّل ولا تُلغى ولا تُحذف. ألغِ المرتجع أولاً من شاشة «مرتجع المشتريات» ثم أعد المحاولة.',
+        );
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
 /// سطرُ فاتورةِ مشترياتٍ للمقارنة — مخزَّناً أو وارداً. الكمّيّةُ والتكلفةُ
 /// بوحدة الأساس. [taxAmount] بـ`null` ⇒ لم يُرسَل مبلغ.
 class PurchaseEditLine {
@@ -15,7 +66,7 @@ class PurchaseEditLine {
     required this.productId,
     required this.quantity,
     required this.unitCost,
-    this.total = 0,
+    this.total,
     this.discount = 0,
     this.taxRate = 0,
     this.taxAmount,
@@ -29,8 +80,9 @@ class PurchaseEditLine {
   final double quantity;
   final double unitCost;
 
-  /// صافي السطر + ضريبتُه كما خُزِّنا. لا يُقرأ من السطر الوارد.
-  final double total;
+  /// صافي السطر + ضريبتُه كما خُزِّنا. وفي السطر الوارد: `null` ⇒ لم يُرسِل
+  /// المنادي إجماليَّ السطر (مسارُ الخادم).
+  final double? total;
   final double discount;
   final double taxRate;
   final double? taxAmount;
@@ -38,6 +90,22 @@ class PurchaseEditLine {
   final double quantityInBase;
   final String? batchNumber;
   final DateTime? expiryDate;
+}
+
+/// صافي سطرٍ مخزَّن قبل الضريبة، بدقّته: من إجماليّه لا من تكلفة وحدته المقرَّبة.
+///
+/// والصفُّ الذي لا يتّفق إجماليُّه مع تكلفة وحدته إلّا بأكثرَ من تقريبها (كتبته
+/// نسخةٌ أقدمُ على قاعدةٍ أخرى) يُقرأ من التكلفة كما كان.
+double storedPurchaseLineNet({
+  required double quantity,
+  required double unitCost,
+  required double total,
+  required double taxAmount,
+}) {
+  final byUnit = quantity * unitCost;
+  final net = FinancialUtils.round(total - taxAmount);
+  final roundingRoom = FinancialUtils.halfMinorUnit * (quantity.abs() + 1);
+  return (net - byUnit).abs() <= roundingRoom + 1e-9 ? net : byUnit;
 }
 
 /// `true` ⇒ السطورُ والخصمُ والضريبةُ والمدفوعُ كما هي مخزَّنة.
@@ -62,11 +130,23 @@ bool isPurchaseEditUnchanged({
       requestedDocument > explicitSum ? requestedDocument : explicitSum;
   if (effectiveDiscount != FinancialUtils.round(storedDiscount)) return false;
 
-  final screenGross = resolvePurchaseLineGross(
-    netPerLine: [for (final l in stored) l.quantity * l.unitCost],
-    explicitDiscountPerLine: [for (final l in stored) l.discount],
-    documentDiscount: storedDiscount,
-  );
+  final storedNets = [
+    for (final l in stored)
+      storedPurchaseLineNet(
+        quantity: l.quantity,
+        unitCost: l.unitCost,
+        total: l.total ?? 0,
+        taxAmount: l.taxAmount ?? 0,
+      ),
+  ];
+  List<double> grossOf(List<double> nets) => resolvePurchaseLineGross(
+        netPerLine: nets,
+        explicitDiscountPerLine: [for (final l in stored) l.discount],
+        documentDiscount: storedDiscount,
+      );
+  final screenGross = grossOf(storedNets);
+  final echoedGross =
+      grossOf([for (final l in stored) l.quantity * l.unitCost]);
   final requestedGross = [for (final l in requested) l.quantity * l.unitCost];
   final requestedNets = resolvePurchaseLineNets(
     grossPerLine: requestedGross,
@@ -85,7 +165,9 @@ bool isPurchaseEditUnchanged({
     final match = unmatched.indexWhere(
       (s) => _sameLine(
         stored: stored[s],
+        storedNet: storedNets[s],
         storedScreenGross: screenGross[s],
+        storedEchoedGross: echoedGross[s],
         requested: requested[r],
         requestedNet: requestedNets[r],
         requestedTax: requestedTaxes[r],
@@ -111,7 +193,9 @@ bool isPurchaseEditUnchanged({
 
 bool _sameLine({
   required PurchaseEditLine stored,
+  required double storedNet,
   required double storedScreenGross,
+  required double storedEchoedGross,
   required PurchaseEditLine requested,
   required double requestedNet,
   required double requestedTax,
@@ -139,7 +223,13 @@ bool _sameLine({
   }
 
   final storedTax = stored.taxAmount ?? 0;
-  if (!_near(stored.taxRate, requested.taxRate)) return false;
+  // الخادمُ يملأ نسبةَ الصنف على سطرٍ معفىً لم يُرسَل إجماليُّه: نسبةٌ بلا ضريبةٍ
+  // في الطرفين ليست تغييراً من العميل.
+  final rateFilledByServer =
+      requested.total == null && storedTax == 0 && requestedTax == 0;
+  if (!_near(stored.taxRate, requested.taxRate) && !rateFilledByServer) {
+    return false;
+  }
   if (stored.taxRate > 0) {
     if ((storedTax > 0) != (requestedTax > 0)) return false;
   } else if (requestedTax > 0 &&
@@ -149,12 +239,14 @@ bool _sameLine({
 
   final screenUnitCost =
       stored.quantity > 0 ? storedScreenGross / stored.quantity : 0.0;
-  if (_near(requested.unitCost, screenUnitCost) ||
-      _near(requested.unitCost, FinancialUtils.round(screenUnitCost))) {
-    return true;
-  }
+  if (_near(requested.unitCost, screenUnitCost)) return true;
   final net = FinancialUtils.round(requestedNet);
-  return net == FinancialUtils.round(stored.total - storedTax) ||
+  if (net == FinancialUtils.round(storedNet)) return true;
+  if (requested.total != null) return false;
+  final echoedUnitCost =
+      stored.quantity > 0 ? storedEchoedGross / stored.quantity : 0.0;
+  return _near(requested.unitCost, echoedUnitCost) ||
+      _near(requested.unitCost, FinancialUtils.round(echoedUnitCost)) ||
       net == FinancialUtils.round(stored.quantity * stored.unitCost);
 }
 

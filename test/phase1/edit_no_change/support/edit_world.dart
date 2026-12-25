@@ -58,6 +58,8 @@ class EditWorld {
       PermissionCodes.posPaymentTransfer,
       PermissionCodes.posPaymentMultiple,
       PermissionCodes.voidPaidInvoice,
+      // ترحيلُ البيع على PostgreSQL يقفل الفاتورة، فتعديلُها يلزمه هذا الكود.
+      PermissionCodes.modifyLockedInvoice,
     ]) {
       final p = await (db.select(db.permissions)
             ..where((x) => x.code.equals(code))
@@ -176,7 +178,15 @@ class EditWorld {
     final header = (await purchases.getRawInvoiceById(invoiceId))!;
     final rows = await purchases.getInvoiceItemsWithProduct(invoiceId);
     final gross = resolvePurchaseLineGross(
-      netPerLine: [for (final r in rows) r.item.quantity * r.item.unitCost],
+      netPerLine: [
+        for (final r in rows)
+          storedPurchaseLineNet(
+            quantity: r.item.quantity,
+            unitCost: r.item.unitCost,
+            total: r.item.total,
+            taxAmount: r.item.taxAmount,
+          ),
+      ],
       explicitDiscountPerLine: [for (final r in rows) r.item.discount],
       documentDiscount: header.discount,
     );
@@ -207,7 +217,7 @@ class EditWorld {
   }
 
   /// يفتح الفاتورةَ ويحفظها؛ وما لم يُمرَّر يبقى كما عرضته الشاشة.
-  Future<void> resave(
+  Future<PurchaseEditOutcome> resave(
     int invoiceId, {
     List<PicPosInvoiceLine> Function(List<PicPosInvoiceLine>)? editLines,
     double? paid,
@@ -221,7 +231,7 @@ class EditWorld {
     final lines = editLines?.call(form.lines) ?? form.lines;
     final totals = PicPosInvoiceTotals.from(lines,
         headerDiscount: form.headerDiscount, kind: PicPosInvoiceKind.purchase);
-    await purchases.updateInvoice(UpdatePurchaseInvoiceParams(
+    return purchases.updateInvoice(UpdatePurchaseInvoiceParams(
       invoiceId: invoiceId,
       supplierId: supplier ?? form.header.supplierId,
       warehouseId: warehouse ?? form.header.warehouseId,

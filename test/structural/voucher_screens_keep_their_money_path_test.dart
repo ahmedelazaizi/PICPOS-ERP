@@ -62,7 +62,8 @@ void main() {
       //    إلى الخادم بمبلغٍ ومحلّيّاً بآخر.
       expect(
         _count(code, 'amount: c.amount'),
-        2,
+        // الخادمُ ثمّ المحلّيُّ ثمّ حصّةُ الشيك من توزيع الفواتير (PAY-1).
+        3,
         reason:
             '🔴 كتابةٌ من الكتابتَين لا تقرأ مبلغَ الشيك في $f — '
             'فثلاثةُ شيكاتٍ بـ١٠٠٠ و٢٠٠٠ و٣٠٠٠ تُكتَب ٢٠٠٠ لكلٍّ منها، '
@@ -141,16 +142,15 @@ void main() {
         isTrue,
         reason: 'الحارسُ لا يرتدّ فعلاً في $f',
       );
-      if (f == _receipt) {
-        final shared = _code('lib/services/voucher_allocation_save.dart');
-        expect(code.contains('recordReceiptAllocations('), isTrue);
-        expect(shared.contains('if (request.voucherRowId <= 0 || request.allocations.isEmpty) return;'), isTrue);
-        expect(shared.contains('recordVoucherAllocations('), isTrue);
-      } else {
-        expect(code.contains('recordVoucherAllocations('), isTrue,
-            reason: 'لوحُ التوزيع لا يكتب شيئاً في $f');
-      }
+      // كاتبٌ واحدٌ للشاشتَين والحوارَين، لا نسخةٌ لكلٍّ منها.
+      expect(code.contains('recordReceiptAllocations('), isTrue,
+          reason: 'لوحُ التوزيع لا يكتب شيئاً في $f');
+      expect(code.contains('recordVoucherAllocations('), isFalse,
+          reason: 'كاتبٌ ثانٍ للتوزيع في $f');
     }
+    final shared = _code('lib/services/voucher_allocation_save.dart');
+    expect(shared.contains('if (request.voucherRowId <= 0 || request.allocations.isEmpty) return;'), isTrue);
+    expect(shared.contains('recordVoucherAllocations('), isTrue);
   });
 
   test('🔴 و«أودِعه فوراً» ينقل الحالةَ بقيدها', () {

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/repositories/purchases_repository.dart';
 import '../../domain/models/purchase_return_settlement.dart';
 import '../database/database.dart';
+import '../database/daos/purchase_return_reversal.dart';
 import '../../domain/entities/invoice_entity.dart';
 import '../../services/accounting_service.dart';
 import '../../services/client_write_interceptor.dart';
@@ -35,8 +36,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
 
   final AppDatabase _db;
   final AccountingService _accountingService;
+  final int? Function()? _actor; // voidPaidInvoice gate
 
-  PurchasesRepositoryImpl(this._db, this._accountingService);
+  PurchasesRepositoryImpl(this._db, this._accountingService, [this._actor]);
 
   @override
   Future<int> createInvoice(CreatePurchaseInvoiceParams params) async {
@@ -235,7 +237,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
   }
 
   @override
-  Future<void> updateInvoice(UpdatePurchaseInvoiceParams params) async {
+  Future<PurchaseEditOutcome> updateInvoice(UpdatePurchaseInvoiceParams params) async {
     // ح-6 — REVERTED 2026-07-25 after the sync review.
     //
     // A client gate was added here (routing the edit to the server like
@@ -253,14 +255,14 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // Doing this correctly requires threading `globalId` through
     // `_CwiCatalog.updatePurchase` AND resolving globalId → id server-side in
     // `putPurchase` before any mutation; that is separate work, not a gate.
-    await _db.transaction(() async {
+    return _db.transaction(() async {
       if (params.items case final lines?) {
         await PurchaseCostPolicy(_db).enforce(params.userId, [
           for (final i in lines)
             (productId: i.productId, unitCost: i.stockUnitCost),
         ], invoiceId: params.invoiceId);
       }
-      await _db.updatePurchaseInvoice(
+      return _db.updatePurchaseInvoice(
         invoiceId: params.invoiceId,
         supplierId: params.supplierId ?? 0,
         warehouseId: params.warehouseId ?? 1,
@@ -453,6 +455,8 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     if (invoice.status == 'voided') {
       throw Exception('الفاتورة ملغية بالفعل');
     }
+    // The host's own check, before anything is sent or marked here.
+    if (isClientMode) await _db.assertNoStandingPurchaseReturn(invoiceId);
 
     // R9 — mint ONE deterministic globalId for this void's reversal JE, and
     // thread the SAME value into the server submit (client/mirror) or the
@@ -496,6 +500,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
               invoiceNumber: invoice.invoiceNumber,
               reason: reason,
               globalId: voidGlobalId,
+              userId: _actor?.call(),
             ).then((accepted) {
               debugPrint(
                 '[PURCHASE-VOID-SYNC] Server response: accepted=$accepted',
@@ -545,6 +550,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     await _db.voidPurchaseInvoice(
       invoiceId,
       reason: reason,
+      deletedBy: _actor?.call(),
       globalId: voidGlobalId,
     );
   }
@@ -1300,8 +1306,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       await _db.recalculateProductWAC(item.productId);
     }
 
-    // 2) Recompute the original gross / balance / cash split exactly the
-    //    way _processPurchaseReturnBody computed it for the original post.
+    // 2) The balance / cash split the standing returns posted.
     double oldVatReturn = 0;
     for (final item in oldReturnItems) {
       if (item.returnQuantity <= 0) continue;
@@ -1310,17 +1315,12 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
             item.taxAmount * (item.returnQuantity / item.originalQuantity);
       }
     }
-    // ونفسُ الصيغة في العكس — وإلّا عاد ما لم يُخصَم.
-    final oldSettlement = resolvePurchaseReturnSettlement(
-      returnNet: oldTotalReturnAmount,
-      returnVat: oldVatReturn,
-      invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+    final (ap: oldBalanceCorrection, cash: oldCashReturn) =
+        await _db.purchaseReturnToReverse(
+      invoice,
+      net: oldTotalReturnAmount,
+      vat: oldVatReturn,
     );
-    // ignore: unused_local_variable
-    final oldGrossReturn = oldSettlement.gross;
-    final oldBalanceCorrection = oldSettlement.apPortion;
-    final oldCashReturn = oldSettlement.cashPortion;
 
     final reverseVoucher =
         'PRET-REV-${invoice.id}-${DateTime.now().millisecondsSinceEpoch}';
