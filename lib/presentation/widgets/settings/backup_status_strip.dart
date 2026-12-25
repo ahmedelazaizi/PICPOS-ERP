@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
@@ -24,8 +25,7 @@ class BackupStatusStrip extends StatelessWidget {
         : tr('آخر نسخة ناجحة: {p0}', {
             'p0': '${lastBackup.year}-${lastBackup.month.toString().padLeft(2, '0')}-'
                 '${lastBackup.day.toString().padLeft(2, '0')} '
-                '${lastBackup.hour.toString().padLeft(2, '0')}:'
-                '${lastBackup.minute.toString().padLeft(2, '0')}',
+                '${formatClock(lastBackup)}',
           });
 
     String? warningText;

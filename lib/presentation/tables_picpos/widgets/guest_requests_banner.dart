@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -157,8 +158,7 @@ class _RequestTileState extends ConsumerState<_RequestTile> {
             ),
             const SizedBox(width: 10),
             Text(
-              '${r.at.hour.toString().padLeft(2, '0')}:'
-              '${r.at.minute.toString().padLeft(2, '0')}',
+              formatClock(r.at),
               style: TextStyle(color: context.picposMuted, fontSize: FontScale.micro),
             ),
           ],

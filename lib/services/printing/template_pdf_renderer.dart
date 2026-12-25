@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'dart:convert';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -394,8 +395,7 @@ class TemplatePdfRenderer {
     final label = isEn ? (el.labelEn ?? el.labelAr ?? '') : (el.labelAr ?? el.labelEn ?? '');
     final formatter = intl.NumberFormat('#,##0.00');
     final dateStr = '${data.date.day}/${data.date.month}/${data.date.year}';
-    final timeStr =
-        '${data.date.hour.toString().padLeft(2, '0')}:${data.date.minute.toString().padLeft(2, '0')}';
+    final timeStr = formatClock(data.date, arabic: !isEn);
 
     String withLabel(String value) =>
         label.isNotEmpty ? '$label: $value' : value;
@@ -499,7 +499,7 @@ class TemplatePdfRenderer {
       case 'date':
         return '${data.date.day}/${data.date.month}/${data.date.year}';
       case 'time':
-        return '${data.date.hour.toString().padLeft(2, '0')}:${data.date.minute.toString().padLeft(2, '0')}';
+        return formatClock(data.date, arabic: data.locale != 'en');
       case 'customer_name':
         return data.customerName ?? 'عميل نقدي';
       case 'customer_phone':

@@ -1,6 +1,6 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design_system/type_scale.dart';
@@ -171,8 +171,7 @@ class _CloudSyncConflictsScreenState
           Text([
             tr('المحاولات: {n}', {'n': conflict.attempts}),
             if (conflict.updatedAt != null)
-              tr('آخر محاولة: {t}', {'t': DateFormat('yyyy-MM-dd HH:mm')
-                  .format(conflict.updatedAt!)}),
+              tr('آخر محاولة: {t}', {'t': formatDateClock(conflict.updatedAt!)}),
           ].join(' · '), style: TextStyle(fontSize: FontScale.micro,
               color: context.picposMuted)),
           if (conflict.retryRequested)

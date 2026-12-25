@@ -65,7 +65,8 @@ class HomeKpiStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fmt = NumberFormat('#,##0.00', 'ar');
+    final fmt = NumberFormat.decimalPatternDigits(
+        locale: 'ar', decimalDigits: AppConstants.decimalPlaces);
     final cur = AppConstants.currencySymbolEn;
     final branchId =
         ref.watch(dashboardFilterProvider.select((f) => f.branchId));

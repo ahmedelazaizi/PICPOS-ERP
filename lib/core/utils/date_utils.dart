@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:intl/intl.dart';
 
 /// Date utility functions
@@ -8,7 +9,6 @@ class DateUtils {
   static final DateFormat _timeFormat = DateFormat('HH:mm:ss');
   static final DateFormat _dateTimeFormat = DateFormat('yyyy-MM-dd HH:mm:ss');
   static final DateFormat _displayDateFormat = DateFormat('dd/MM/yyyy');
-  static final DateFormat _displayTimeFormat = DateFormat('hh:mm a');
 
   /// Format date for storage/API
   static String formatDate(DateTime date) => _dateFormat.format(date);
@@ -25,8 +25,7 @@ class DateUtils {
       _displayDateFormat.format(date);
 
   /// Format time for display
-  static String formatDisplayTime(DateTime time) =>
-      _displayTimeFormat.format(time);
+  static String formatDisplayTime(DateTime time) => formatClock(time);
 
   /// Format datetime for display
   static String formatDisplayDateTime(DateTime dateTime) {

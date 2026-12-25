@@ -218,7 +218,7 @@ abstract final class _TemplatedElementContent {
         );
       case 'time':
         return pw.Text(
-          '${eLbl ?? 'الوقت'}: ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+          '${eLbl ?? 'الوقت'}: ${pv.formatClock(date, arabic: locale != 'en')}',
           style: style,
           textAlign: align,
         );

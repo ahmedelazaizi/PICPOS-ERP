@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async';
 
@@ -151,7 +152,7 @@ class _ClockBlockState extends State<_ClockBlock> {
 
   @override
   Widget build(BuildContext context) {
-    final time = '${_two(_now.hour)}:${_two(_now.minute)}:${_two(_now.second)}';
+    final time = formatClock(_now, seconds: true);
     final date = '${_now.year}/${_two(_now.month)}/${_two(_now.day)}';
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,

@@ -4,7 +4,9 @@ import 'package:intl/intl.dart';
 
 import '../../core/constants/app_constants.dart';
 
-final NumberFormat _money = NumberFormat('#,##0.00', 'en');
+// تُبنى عند كلِّ قراءة: العملةُ (وخاناتُها) تُضبط من الإعدادات أثناء التشغيل.
+NumberFormat get _money => NumberFormat.decimalPatternDigits(
+    locale: 'en', decimalDigits: AppConstants.decimalPlaces);
 final NumberFormat _compact = NumberFormat.compact(locale: 'en');
 final DateFormat _date = DateFormat('yyyy-MM-dd', 'en');
 

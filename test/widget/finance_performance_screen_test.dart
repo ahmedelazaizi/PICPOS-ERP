@@ -325,15 +325,15 @@ void main() {
         await _pump(tester, svc, size: size, dark: dark);
 
         // بطاقاتُ الأداء الأربع.
-        expect(find.text('22,800.00 JOD'), findsOneWidget); // صافي المبيعات
-        expect(find.text('7,000.00 JOD'), findsOneWidget); // الربح الإجمالي
+        expect(find.text('22,800.000 JOD'), findsOneWidget); // صافي المبيعات
+        expect(find.text('7,000.000 JOD'), findsOneWidget); // الربح الإجمالي
         expect(find.text('هامش الربح الإجمالي 30.7%'), findsOneWidget);
-        expect(find.text('48,700.00 JOD'), findsOneWidget); // نقد + بنوك
+        expect(find.text('48,700.000 JOD'), findsOneWidget); // نقد + بنوك
         expect(
-          find.text('النقدية 9,100.00 · البنوك 39,600.00'),
+          find.text('النقدية 9,100.000 · البنوك 39,600.000'),
           findsOneWidget,
         );
-        expect(find.text('3,420.00 JOD'), findsOneWidget); // الضريبة
+        expect(find.text('3,420.000 JOD'), findsOneWidget); // الضريبة
         expect(find.text('الضريبة المستحقة'), findsOneWidget);
         // المخطّط والدونات.
         expect(find.text('الأداء المالي حسب الفترة'), findsOneWidget);
@@ -345,8 +345,8 @@ void main() {
         expect(find.text('إيجار'), findsWidgets);
         expect(find.text('أخرى'), findsWidgets);
         // المتابعة.
-        expect(find.text('12,400.00 JOD'), findsOneWidget);
-        expect(find.text('3,150.00 JOD'), findsOneWidget);
+        expect(find.text('12,400.000 JOD'), findsOneWidget);
+        expect(find.text('3,150.000 JOD'), findsOneWidget);
         expect(find.text('قيود بانتظار الاعتماد'), findsWidgets);
         // الجداول (صفوفٌ ساكنة).
         expect(find.text('SV-1092'), findsOneWidget);
@@ -486,7 +486,7 @@ void main() {
         reason: 'شرائحُ الدونات لا تُرسَم بلا الصلاحيّة',
       );
       expect(
-        find.text('22,800.00 JOD'),
+        find.text('22,800.000 JOD'),
         findsOneWidget,
         reason: 'بطاقاتُ الأرقام تبقى بـdashboard_finance_view',
       );
@@ -631,7 +631,7 @@ void main() {
       svc.gate!.complete();
       await tester.pumpAndSettle();
       expect(find.byType(FinanceSkeleton), findsNothing);
-      expect(find.text('22,800.00 JOD'), findsOneWidget);
+      expect(find.text('22,800.000 JOD'), findsOneWidget);
     });
 
     testWidgets('خطأٌ في قسمٍ واحدٍ لا يُفرغ الباقي، وإعادةُ المحاولة تُصلحه', (
@@ -642,7 +642,7 @@ void main() {
 
       expect(find.text('تعذّر تحميل المؤشرات المالية'), findsOneWidget);
       expect(
-        find.text('22,800.00 JOD'),
+        find.text('22,800.000 JOD'),
         findsOneWidget,
         reason: 'بقيّةُ الأقسام سليمة',
       );
@@ -693,7 +693,7 @@ void main() {
         );
       await _pump(tester, svc);
 
-      expect(find.text('0.00 JOD'), findsNWidgets(4));
+      expect(find.text('0.000 JOD'), findsNWidgets(4));
       // 4 بطاقات + مخطّط + دونات + متابعة.
       expect(find.text('لا بيانات'), findsNWidgets(7));
       expect(

@@ -112,6 +112,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('first_run_account_result')), findsOneWidget);
     expect(find.textContaining('كاشير / فرع عمّان'), findsOneWidget);
+    expect(find.textContaining('pos_access'), findsNothing,
+        reason: 'لا رموزَ صلاحياتٍ خاماً أمام المستخدم');
     await h.teardown(tester);
   });
 

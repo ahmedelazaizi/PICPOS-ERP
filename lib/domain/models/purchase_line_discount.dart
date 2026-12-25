@@ -35,6 +35,8 @@
 import 'dart:math' as math;
 import '../../core/utils/financial_utils.dart';
 
+export 'purchase_edit_change.dart';
+
 /// قيمُ السطور **بعد** الخصم — بنفس ترتيب [grossPerLine].
 ///
 /// [explicitDiscountPerLine] بنفس الطول؛ صفرٌ يعني «لا خصمَ صريحٌ لهذا

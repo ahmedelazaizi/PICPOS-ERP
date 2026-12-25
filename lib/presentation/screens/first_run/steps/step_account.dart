@@ -131,12 +131,6 @@ class _StepAccountState extends ConsumerState<StepAccount> {
                   tr('عدد الصلاحيات: {p0}', {'p0': acc.permissionCount}),
                   style: TextStyle(color: context.picposMuted),
                 ),
-                if (acc.topPermissions.isNotEmpty)
-                  Text(
-                    acc.topPermissions.join('  ·  '),
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(color: context.picposMuted, fontSize: 12),
-                  ),
               ],
             ),
           ),

@@ -413,38 +413,8 @@ void main() {
 
   // ═══════════════════════════════════════════════════════════════════════
   group('ت0-6 تعديل تاريخ فاتورة قديمة', () {
-    test('تجميد: لا واجهة لتعديل تاريخ الفاتورة؛ إعادة حفظ بلا تغيير تحرّك '
-        'الحركات «الآن» وتُبقي تاريخ الفاتورة', () async {
-      final first = await buy(100, 10);
-      await buy(100, 14);
-      final before = await snap();
-      // `updatePurchaseInvoice` بلا معامل `invoiceDate` (purchase_update_dao.dart:7-31).
-      final err = await attempt(() => edit(first, 100, 10));
-      expect(err, isNull);
-      final after = await snap();
-      log('ت0-6 before', before);
-      log('ت0-6 after', after);
-      final inv = await db.getPurchaseInvoiceById(first);
-      expect(inv!.invoiceDate, oldDate, reason: 'التاريخ لا يتغير');
-      expect(after.stock, closeTo(before.stock, 0.001));
-      expect(after.cost, closeTo(_t06.cost, 0.001),
-          reason: 'حتى بلا تغيير سعر: عكس وإعادة يحرّكان المتوسط ($_editFlow)');
-      expect(after.book, closeTo(_t06.book, 0.001),
-          reason: 'الوثيقة توقّعت «لا أثر على التكلفة»؛ الفعلي: الدفتر ينزل 400 '
-              'بإعادة حفظ بلا تغيير (عكس @14 ثم إدخال @10)');
-      expect(after.inv, closeTo(_t06.inv, 0.001));
-      expect(after.delta, closeTo(_t06.delta, 0.001));
-      expect(after.gap, closeTo(-400, 0.001));
-      final recent = await db.customSelect(
-        'SELECT COUNT(*) c FROM stock_movements WHERE reference_id = ? '
-        "AND movement_type IN ('adjustment','purchase') AND notes LIKE 'تعديل%'",
-        variables: [Variable<int>(first)],
-      ).getSingle();
-      expect(recent.data['c'], 2, reason: 'حركتان جديدتان (عكس + إدخال)');
-    });
-
-    test('المواصفة (متخطّى): إعادة حفظ بلا تغيير لا تحرّك الدفتر ولا الأستاذ',
-        () async {
+    // كان مجمَّداً على العيب (DEFECT-181: الدفترُ ينزل 400 بإعادة حفظٍ بلا تغيير).
+    test('إعادة حفظ بلا تغيير لا تحرّك الدفتر ولا الأستاذ ولا التاريخ', () async {
       final first = await buy(100, 10);
       await buy(100, 14);
       final before = await snap();
@@ -453,7 +423,9 @@ void main() {
       expect(after.book, closeTo(before.book, 0.001));
       expect(after.cost, closeTo(before.cost, 0.001));
       expect(after.gap, closeTo(0, 0.001));
-    }, skip: _skip1);
+      expect(after.moves, before.moves);
+      expect((await db.getPurchaseInvoiceById(first))!.invoiceDate, oldDate);
+    });
   });
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -1071,7 +1043,6 @@ const _t03 = _Exp(cost: 12, stock: 80, book: 960, inv: 1120, cogs: 1480, delta: 
 const _t04 = _Exp(cost: 13, book: 2200, inv: 2600, delta: 0);
 const _t05 = _Exp(
     cost: 9.428571428571429, stock: 70, book: 660, inv: 860, delta: -200);
-const _t06 = _Exp(cost: 12, stock: 200, book: 2000, inv: 2400, delta: 0);
 const _t07v = _Exp(cost: 10, book: 1000, inv: 1000, delta: 0);
 const _t07vs =
     _Exp(ok: true, cost: 12, stock: -20, book: -440, inv: -440, delta: 200);

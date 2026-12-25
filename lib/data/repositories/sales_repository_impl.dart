@@ -733,6 +733,7 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
       );
     }
 
+    final submittedItems = items;
     // B3: «معفى» items are re-taxed at 0 % on edit too (shared rule).
     items = applyTaxExemptProductIds(
       items,
@@ -740,27 +741,20 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
     );
 
     await db.transaction(() async {
-      final currentItems = await db.getSalesInvoiceItems(invoiceId);
-      final sameLines = currentItems.length == items.length &&
-          List<int>.generate(currentItems.length, (index) => index).every((index) {
-            final current = currentItems[index];
-            final edited = items[index];
-            return current.productId == edited.productId &&
-                current.quantity == edited.quantity &&
-                current.unitPrice == edited.unitPrice &&
-                current.discount == edited.discountAmount &&
-                current.unitName == edited.selectedUnitName &&
-                current.quantityInBase == edited.quantityInBase &&
-                current.taxRate == edited.taxRate;
-          });
-      if (sameLines &&
-          oldInvoice.customerId == customerId &&
+      final unchanged = !changeRevenueAccount &&
           oldInvoice.warehouseId == warehouseId &&
           oldInvoice.paid == paid &&
           oldInvoice.paymentMethod == paymentMethod &&
-          oldInvoice.notes == notes &&
           oldInvoice.costCenterId == costCenterId &&
-          !changeRevenueAccount) {
+          await SalesInvoiceEditReconciler(db)
+              .keepsPartyAndLines(oldInvoice, customerId, submittedItems);
+      if (unchanged) {
+        // Notes are on no posted row: they never cost a reversal and a repost.
+        if (oldInvoice.notes != notes) {
+          await (db.update(db.salesInvoices)
+                ..where((i) => i.id.equals(invoiceId)))
+              .write(SalesInvoicesCompanion(notes: Value(notes)));
+        }
         return;
       }
 

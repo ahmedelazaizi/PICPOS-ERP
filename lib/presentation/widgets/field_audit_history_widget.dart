@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
@@ -134,7 +135,7 @@ class FieldAuditHistoryWidget extends ConsumerWidget {
   }
 
   String _formatDate(DateTime date) {
-    return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')} - ${date.day}/${date.month}/${date.year}';
+    return '${formatClock(date)} - ${date.day}/${date.month}/${date.year}';
   }
 }
 

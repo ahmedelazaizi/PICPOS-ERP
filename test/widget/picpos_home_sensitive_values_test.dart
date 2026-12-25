@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/database/database.dart' as db;
@@ -35,7 +36,7 @@ db.Branche _branch(int id, String name) => db.Branche(
       rowVersion: 1,
     );
 
-final _fmt = NumberFormat('#,##0.00', 'ar');
+final _fmt = NumberFormat('#,##0.000', 'ar');
 
 void main() {
   late db.AppDatabase testDb;
@@ -97,6 +98,25 @@ void main() {
   }
 
   Finder key(String k) => find.byKey(Key(k));
+
+  testWidgets('بطاقاتُ الرئيسية بخانات العملة: ٣ للدينار و٢ للجنيه',
+      (tester) async {
+    addTearDown(() => AppConstants.setCurrency('JOD'));
+    for (final (code, receivables) in [
+      ('JOD', '12,400.000'),
+      ('EGP', '12,400.00'),
+    ]) {
+      AppConstants.setCurrency(code);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpHome(tester, perms: [PermissionCodes.dashboardFinanceView]);
+      expect(
+          find.descendant(
+              of: key('home_kpi_receivables'),
+              matching: find.text(receivables)),
+          findsOneWidget,
+          reason: code);
+    }
+  });
 
   group('بلا أكواد: بطاقاتٌ مقفلة وصفرُ استعلام', () {
     testWidgets('الأربعُ مقفلةٌ، لا قيمةَ ولا نداءَ للخدمة ولا ديالوج مدير',

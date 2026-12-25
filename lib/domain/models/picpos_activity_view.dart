@@ -13,6 +13,7 @@
 //
 // ⚠️ **ولا حقلَ مخترَعاً**: كلُّ خليّةٍ مشتقّةٌ من عمودٍ في `activity_logs`
 // أو من بحثٍ عن مفتاحٍ أجنبيٍّ فيه. راجع §الحقولُ الغائبة في النهاية.
+import 'package:picpos_erp/core/utils/time_display.dart';
 import '../../core/constants/app_constants.dart';
 
 /// صفٌّ واحدٌ في جدول سجل العمليات.
@@ -58,10 +59,8 @@ class PicPosActivityRow {
   /// مرجعُ المستند — `#42`. فارغٌ حين لا معرّفَ للكيان، فلا يُطبع `#null`.
   String get refLabel => entityId == null ? '' : '#$entityId';
 
-  /// `14:05` — ساعةٌ ودقيقةٌ بخانتَين.
-  String get timeLabel =>
-      '${time.hour.toString().padLeft(2, '0')}:'
-      '${time.minute.toString().padLeft(2, '0')}';
+  /// `14:05` أو `2:05 م` — بحسب إعداد الجهاز.
+  String get timeLabel => formatClock(time);
 
   /// `21/8` — يومٌ وشهرٌ مختصران، تحت الوقت.
   String get dateLabel => '${time.day}/${time.month}';

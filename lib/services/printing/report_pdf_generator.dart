@@ -1,4 +1,5 @@
 // ignore_for_file: avoid_dynamic_calls
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'printing_models.dart';
@@ -178,7 +179,7 @@ class ReportPdfGenerator {
   }) {
     final now = DateTime.now();
     final dateStr =
-        '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+        '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')} ${formatClock(now, arabic: true)}';
     return pw.Column(
       children: [
         pw.Divider(),
@@ -449,8 +450,7 @@ class ReportPdfGenerator {
   ) {
     final stamp =
         '${printedAt.year}/${printedAt.month}/${printedAt.day} '
-        '${printedAt.hour.toString().padLeft(2, '0')}:'
-        '${printedAt.minute.toString().padLeft(2, '0')}';
+        '${formatClock(printedAt, arabic: true)}';
     return pw.Container(
       margin: const pw.EdgeInsets.only(top: 6),
       padding: const pw.EdgeInsets.only(top: 4),

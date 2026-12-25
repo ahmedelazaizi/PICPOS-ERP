@@ -1,6 +1,7 @@
 // T2: counts submitted from the warehouse phones waiting for approval on the
 // desktop — the list and the review/approve dialog. Approval and recount go
 // through ICycleCountRepository → the same WhCountService the phone API uses.
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -53,7 +54,7 @@ class PhoneCountPendingList extends StatelessWidget {
                     style: TextStyle(color: _varColor(s.varianceValue))),
                 if (s.recountNeeded)
                   Text(tr('يلزم عدّ ثانٍ'), style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w700)),
-                if (s.submittedAt != null) Text(DateFormat('yyyy/MM/dd HH:mm').format(s.submittedAt!), style: theme.textTheme.bodySmall),
+                if (s.submittedAt != null) Text(formatDateClock(s.submittedAt!, datePattern: 'yyyy/MM/dd'), style: theme.textTheme.bodySmall),
               ]),
               trailing: FilledButton(
                 key: Key('cc.pending.review.${s.taskId}'),

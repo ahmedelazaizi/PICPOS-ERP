@@ -292,7 +292,7 @@ mixin _ActivityLogItemsPicposMixin on ConsumerState<ActivityLogPicposScreen> {
           ],
         ),
         trailing: Text(
-          '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}\n${log.createdAt.day}/${log.createdAt.month}',
+          '${formatClock(log.createdAt)}\n${log.createdAt.day}/${log.createdAt.month}',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
@@ -326,7 +326,7 @@ mixin _ActivityLogItemsPicposMixin on ConsumerState<ActivityLogPicposScreen> {
                 _detailRow(tr('المبلغ'), tr('{p0} د.أ', {'p0': log.amount!.toStringAsFixed(AppConstants.decimalPlaces)})),
               _detailRow(
                 tr('التاريخ'),
-                '${log.createdAt.day}/${log.createdAt.month}/${log.createdAt.year} ${log.createdAt.hour}:${log.createdAt.minute.toString().padLeft(2, '0')}',
+                '${log.createdAt.day}/${log.createdAt.month}/${log.createdAt.year} ${formatClock(log.createdAt)}',
               ),
               if (log.entityId != null)
                 FieldAuditHistoryWidget(
@@ -411,7 +411,7 @@ mixin _ActivityLogItemsPicposMixin on ConsumerState<ActivityLogPicposScreen> {
         sheet
             .cell(xls.CellIndex.indexByColumnRow(columnIndex: 2, rowIndex: row))
             .value = xls.TextCellValue(
-          '${log.createdAt.hour.toString().padLeft(2, '0')}:${log.createdAt.minute.toString().padLeft(2, '0')}',
+          formatClock(log.createdAt),
         );
         sheet
             .cell(xls.CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: row))

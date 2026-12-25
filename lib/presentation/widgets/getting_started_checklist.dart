@@ -116,12 +116,8 @@ class _GettingStartedChecklistState
   }
 
   Future<bool> _hasAnyInvoice(SalesRepository salesRepo) async {
-    try {
-      // Simple check: attempt to get recent invoices
-      return true; // If sales repo exists, assume setup is done
-    } catch (_) {
-      return false;
-    }
+    final invoices = await salesRepo.getInvoicesPaged(limit: 1);
+    return invoices.isNotEmpty;
   }
 
   Future<void> _dismiss() async {
