@@ -33,7 +33,9 @@ class MockPurchasesRepository implements PurchasesRepository {
   Future<void> recordPayment(int invoiceId, double amount, {int? userId}) async {}
 
   @override
-  Future<void> updateInvoice(UpdatePurchaseInvoiceParams params) async {}
+  Future<PurchaseEditOutcome> updateInvoice(
+          UpdatePurchaseInvoiceParams params) async =>
+      PurchaseEditOutcome.reposted;
 
   @override
   Future<List<InvoiceEntity>> getPurchasesReport(DateTime start, DateTime end) async => [];

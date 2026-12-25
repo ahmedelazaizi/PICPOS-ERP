@@ -20,9 +20,11 @@ class _MockPurchasesRepository implements PurchasesRepository {
   }
 
   @override
-  Future<void> updateInvoice(UpdatePurchaseInvoiceParams params) async {
+  Future<PurchaseEditOutcome> updateInvoice(
+      UpdatePurchaseInvoiceParams params) async {
     if (shouldFail) throw Exception('DB error');
     updateCalled = true;
+    return PurchaseEditOutcome.reposted;
   }
 
   @override

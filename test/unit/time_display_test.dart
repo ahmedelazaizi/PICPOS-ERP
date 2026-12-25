@@ -7,6 +7,8 @@ import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/utils/windows_time_pattern_io.dart';
 import 'package:picpos_erp/domain/printing/print_values.dart';
 import 'package:picpos_erp/presentation/hr_picpos/hr_attendance_labels.dart';
+import 'package:picpos_erp/presentation/treasury_picpos/widgets/treasury_movements_list_picpos.dart'
+    show formatMovementTime;
 
 final _midnight = DateTime(2026, 12, 24, 0, 5, 9);
 final _morning = DateTime(2026, 12, 24, 9, 5);
@@ -64,6 +66,7 @@ void main() {
     );
     expect(resolveKnownContentValue('time', payload), '3:05 م');
     expect(hrTime(_evening), '3:05 م');
+    expect(formatMovementTime(_evening, _noon), 'اليوم 3:05 م');
   });
 
   test('القارئُ الأصليّ يعيد sShortTime المسجَّل في ويندوز', () async {

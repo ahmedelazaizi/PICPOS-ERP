@@ -164,6 +164,42 @@ extension PurchasePaymentsDao on AppDatabase {
     return primarySafeId;
   }
 
+  /// The part of `paid` on [invoiceId] that vouchers and cheques settled. It
+  /// left the safe on the voucher's own rows, so the invoice neither reverses
+  /// it nor records it again. A returned cheque nets itself out.
+  Future<double> _purchaseVoucherSettled(int invoiceId) async {
+    final row = await customSelect(
+      'SELECT COALESCE(SUM(allocated_amount), 0.0) AS total '
+      'FROM payment_allocations '
+      "WHERE invoice_id = ? AND invoice_type = 'purchase' "
+      'AND deleted_at IS NULL',
+      variables: [Variable<int>(invoiceId)],
+      readsFrom: {paymentAllocations},
+    ).getSingle();
+    return FinancialUtils.round(asNumOrNull(row.data['total'])?.toDouble() ?? 0);
+  }
+
+  /// The treasury payment an edit records for the invoice itself: [paid] less
+  /// what vouchers settled. Throws [PurchaseEditBlockedException] when the
+  /// edited invoice could no longer hold those allocations.
+  Future<double> _directPaymentOfEdit(
+    PurchaseInvoiceData old, {
+    required int supplierId,
+    required double total,
+    required double paid,
+  }) async {
+    final settled = await _purchaseVoucherSettled(old.id);
+    if (settled <= 0) return paid;
+    if (supplierId != old.supplierId) {
+      throw PurchaseEditBlockedException.supplier(settled);
+    }
+    final direct = FinancialUtils.round(paid - settled);
+    if (direct < 0 || FinancialUtils.round(total - settled) < 0) {
+      throw PurchaseEditBlockedException.amount(settled);
+    }
+    return direct;
+  }
+
   /// Add payment to a purchase invoice.
   ///
   /// P2 (batch B7 / S-FAILLOUD): this used to move cash out of the safe

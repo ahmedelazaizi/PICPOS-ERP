@@ -79,18 +79,20 @@ class SalesInvoiceEditReconciler {
     if (!sameParty) return false;
     final lines = await _db.getSalesInvoiceItems(invoice.id);
     if (lines.length != items.length) return false;
-    for (var i = 0; i < lines.length; i++) {
-      final line = lines[i];
-      final item = items[i];
-      if (line.productId != item.productId ||
-          line.quantity != item.quantity ||
-          line.unitPrice != item.unitPrice ||
-          line.discount != item.discountAmount ||
-          line.unitName != item.selectedUnitName ||
-          line.quantityInBase != item.quantityInBase ||
-          line.taxRate != item.taxRate) {
-        return false;
-      }
+    // بلا اعتمادٍ على الترتيب: استعلاما الشاشة والمحرّك بلا `ORDER BY`،
+    // وPostgreSQL يعيد البنودَ فيهما بترتيبين مختلفين.
+    final unmatched = [...lines];
+    for (final item in items) {
+      final at = unmatched.indexWhere((line) =>
+          line.productId == item.productId &&
+          line.quantity == item.quantity &&
+          line.unitPrice == item.unitPrice &&
+          line.discount == item.discountAmount &&
+          line.unitName == item.selectedUnitName &&
+          line.quantityInBase == item.quantityInBase &&
+          line.taxRate == item.taxRate);
+      if (at < 0) return false;
+      unmatched.removeAt(at);
     }
     return true;
   }

@@ -91,6 +91,9 @@ extension PartyProfileDao on AppDatabase {
   ///
   /// الضمُّ خارجيٌّ عمداً: دفعةٌ بلا تخصيصٍ **هي بالضبط** ما يبحث عنه التقرير،
   /// وضمٌّ داخليٌّ كان سيُخفيها.
+  ///
+  /// والعدُّ للفواتير ذات الصافي الموجب لا للصفوف: ارتدادُ الشيك وإعادةُ إيداعه
+  /// يكتبان صفّين آخرين على الفاتورة نفسِها.
   Future<List<PartyPaymentMatchRow>> getPartyPaymentMatches({
     required int partyId,
     DateTime? from,
@@ -103,18 +106,30 @@ extension PartyProfileDao on AppDatabase {
       '''
       SELECT
         p.id, p.payment_number, p.payment_date, p.amount, p.payment_method,
-        COALESCE(SUM(a.allocated_amount), 0) AS allocated,
-        COUNT(a.id) AS invoice_count
+        COALESCE(SUM(a.net), 0) AS allocated,
+        COUNT(CASE WHEN a.net > ${FinancialUtils.halfMinorUnit} THEN 1 END)
+          AS invoice_count
       FROM payments p
-      LEFT JOIN payment_allocations a
-        ON a.payment_id = p.id AND a.deleted_at IS NULL
+      LEFT JOIN (
+        SELECT payment_id, invoice_type, invoice_id,
+               SUM(allocated_amount) AS net
+        FROM payment_allocations
+        WHERE deleted_at IS NULL
+          AND payment_id IN (SELECT id FROM payments WHERE party_id = ?)
+        GROUP BY payment_id, invoice_type, invoice_id
+      ) a ON a.payment_id = p.id
       WHERE p.party_id = ?
         AND p.is_deleted = 0
         AND p.payment_date BETWEEN ? AND ?
       GROUP BY p.id, p.payment_number, p.payment_date, p.amount, p.payment_method
       ORDER BY p.payment_date DESC
       ''',
-      variables: [Variable(partyId), dateVar(start), dateVar(end)],
+      variables: [
+        Variable(partyId),
+        Variable(partyId),
+        dateVar(start),
+        dateVar(end),
+      ],
       readsFrom: {payments, paymentAllocations},
     ).get();
 

@@ -13,6 +13,19 @@ extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
     return ApiErrors.fail(e, 'Failed to record purchase payment', st: st);
   }
 
+  /// The lines of an edit as the engine's no-change check reads them. A client
+  /// that sent a total meant that price; one that sent none may only be echoing
+  /// the stored (rounded) unit cost, so the total the server filled in is left
+  /// out and the check can tell the two apart.
+  List<PurchaseInvoiceItemsCompanion> _editLines(Map<String, dynamic> data,
+      List<dynamic> rawItems, List<PurchaseInvoiceItemsCompanion> items) {
+    final priced = data['total'] != null ||
+        rawItems.any((m) => (m as Map<String, dynamic>)['total'] != null);
+    return priced
+        ? items
+        : [for (final i in items) i.copyWith(total: const Value.absent())];
+  }
+
   /// Resolve a client-provided userId to a valid server userId.
   /// Primary: exact ID match. Fallback: username lookup (handles client/server
   /// auto-increment divergence when user was created in client mode).

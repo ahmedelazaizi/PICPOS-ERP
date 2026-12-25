@@ -348,6 +348,31 @@ void main() {
           older: (300, 'paid'), newer: (200, 'partial'), balance: 200);
     });
 
+    scenario('$side, saved but not allocated: the voucher is still in the activity log', (tester, s) async {
+      final d = await s.debt(supplier: supplier);
+      final action = supplier ? 'expense' : 'receipt';
+      Future<int> logged() => s.onDb(() async => (await (s.db
+                  .select(s.db.activityLogs)
+                ..where((l) => l.action.equals(action)))
+              .get())
+          .length);
+      expect(await logged(), 0);
+      // Another device settles the invoices between the check and the write.
+      await s.onDb(() => s.db.customStatement(
+          'CREATE TRIGGER fix40_refuse BEFORE INSERT ON payment_allocations '
+          "BEGIN SELECT RAISE(ABORT, 'settled elsewhere'); END"));
+      await s.showDialogOf(supplier
+          ? PaymentVoucherDialogPicpos(initialParty: d.party)
+          : ReceiptVoucherDialogPicpos(initialParty: d.party));
+      await s.amountInDialog('300');
+      await s.tapText('حفظ');
+      expect(find.textContaining('حُفظ السند لكن تعذّر توزيع الفواتير'),
+          findsOneWidget);
+      await s.expectPaid(supplier, d,
+          older: (0, 'pending'), newer: (0, 'pending'), balance: 400);
+      expect(await logged(), 1);
+    });
+
     scenario('$side, network client: says it only goes on account', (tester, s) async {
       final d = await s.debt(supplier: supplier);
       await s.showDialogOf(

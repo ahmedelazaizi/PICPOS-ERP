@@ -6,6 +6,7 @@
 
 import '../../core/constants/payment_methods.dart';
 import '../../data/services/purchase_cost_policy.dart';
+import '../../domain/models/purchase_edit_change.dart';
 import '../../domain/models/purchase_return_settlement.dart';
 import '../../domain/models/import_purchase_plan.dart';
 import 'dart:async';
@@ -1413,11 +1414,11 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
       ], invoiceId: invoiceIdUp);
-      await db.updatePurchaseInvoice(
+      final outcome = await db.updatePurchaseInvoice(
         invoiceId: invoiceIdUp,
         supplierId: parseInt(data['supplierId']),
         warehouseId: resolvedWhIdUp,
-        items: items,
+        items: _editLines(data, rawItems, items),
         paid: parseDoubleNullable(data['paid']) ?? 0,
         paymentMethod: data['paymentMethod'] as String? ?? 'cash',
         notes: data['notes'] as String?,
@@ -1439,9 +1440,11 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       broadcast('purchases');
       broadcast('products');
       db.markTablesUpdated({db.purchaseInvoices});
-      return jsonResponse({'success': true, ...await _supplierRefFields(invoiceIdUp, sr.dup)});
+      return jsonResponse({'success': true, 'changed': outcome != PurchaseEditOutcome.unchanged, ...await _supplierRefFields(invoiceIdUp, sr.dup)});
     } on PurchaseCostEditForbidden catch (e) {
       return jsonResponse({'error': e.errorCode, 'message': '$e'}, statusCode: 422);
+    } on PurchaseEditBlockedException catch (e) {
+      return errorResponse(e.message, statusCode: 409);
     } on PermissionDeniedException catch (e) {
       // The DAO's purchases_edit gate throws this. It is a 403, not a 500 —
       // otherwise the client outbox treats it as a retryable server error and

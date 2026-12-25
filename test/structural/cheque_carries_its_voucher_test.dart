@@ -42,11 +42,26 @@ void main() {
         code.contains('voucherRowId = await treasuryRepo.createPaymentVoucher('),
         isTrue,
         reason: '$_paymentDialog لا يلتقط معرّفَ السند — فلا شيءَ يُمرَّر للورقة');
-    expect(
-      code.contains('sourceVoucherId: voucherRowId > 0 ? voucherRowId : null,'),
-      isTrue,
-      reason: '$_paymentDialog لا يمرّر السندَ إلى الورقة — فالعمودُ يبقى بلا كاتب',
-    );
+    // PAY-1: السندُ يُثبَّت في `sourceVoucherId` **قبل** حلقة الشيكات، لأنّ
+    // `voucherRowId` يصير داخلَها معرّفَ أوّلِ ورقةٍ حين لا صفَّ للسند — فلو
+    // قرأته الورقةُ الثانيةُ لحملت رقمَ ورقةٍ على أنّه سندُها. والسلسلةُ:
+    // التقاطٌ ← تثبيتٌ ← حلقةٌ ← ورقة.
+    var at = -1;
+    for (final (link, broken) in const [
+      ('voucherRowId = await treasuryRepo.createPaymentVoucher(', 'التقاطُ السند'),
+      ('final sourceVoucherId = voucherRowId;', 'تثبيتُ السند قبل الحلقة'),
+      ('for (int i = 0; i < count; i++) {', 'حلقةُ الشيكات'),
+      ('cpRepo.createPaper(', 'كتابةُ الورقة'),
+      ('sourceVoucherId: sourceVoucherId > 0 ? sourceVoucherId : null,', 'تمريرُ السند إلى الورقة'),
+    ]) {
+      final next = code.indexOf(link, at + 1);
+      expect(next, greaterThan(at),
+          reason: '$_paymentDialog: انقطعت السلسلةُ عند «$broken» — '
+              'فالعمودُ يبقى بلا كاتب');
+      at = next;
+    }
+    expect('sourceVoucherId:'.allMatches(code).length, 1,
+        reason: 'ورقةٌ ثانيةٌ تُكتَب بسندٍ لا يقيسه هذا الحارس');
   });
 
   test('🔴 (P4-ج) والسلسلةُ في حوار القبض صارت داخل `createChequeReceipt`', () {

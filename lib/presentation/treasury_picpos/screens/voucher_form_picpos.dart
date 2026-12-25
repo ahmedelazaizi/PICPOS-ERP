@@ -366,8 +366,8 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
     final partyId = _partyId ?? 0;
     final invoices =
         _partyId == null || widget.networkClient ? const <VoucherInvoiceOption>[] : widget.openInvoices;
-    if (_allocations.needsSynchronization(partyId, _netAmount, invoices)) {
-      _allocations.synchronize(partyId, _netAmount, invoices);
+    if (_allocations.needsSynchronization(partyId, _allocatable, invoices)) {
+      _allocations.synchronize(partyId, _allocatable, invoices);
     }
   }
 
@@ -419,6 +419,10 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
       _isDeliveryCompany ? _grossAmount * (_commissionPercent / 100) : 0;
 
   double get _netAmount => _grossAmount - _discount - _commissionAmount;
+
+  /// ما يُوزَّع على الفواتير: سندُ القبض يُدخل الصافيَ إلى الخزنة، وسندُ الصرف
+  /// يُخرج الإجماليَّ كاملاً والخصمُ فوقه — كما يوزّع الحواران.
+  double get _allocatable => widget.kind.isReceipt ? _netAmount : _grossAmount;
 
   double get _allocatedTotal => _allocations.total;
 
@@ -487,9 +491,12 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
     if (_partyId != null && !widget.networkClient && !widget.invoicesReady) {
       return tr('انتظر تحميل الفواتير المفتوحة قبل الحفظ.');
     }
-    // 🔴 التوزيعُ لا يتجاوز الصافي: تخصيصٌ أكبرُ يُقفل فواتيرَ بمالٍ لم يُقبَض.
-    if (_allocatedTotal > _netAmount + 0.001) {
-      return tr('التوزيع ({p0}) يتجاوز الصافي ({p1}).', {'p0': _money.format(_allocatedTotal), 'p1': _money.format(_netAmount)});
+    // 🔴 التوزيعُ لا يتجاوز ما دُفع: تخصيصٌ أكبرُ يُقفل فواتيرَ بمالٍ لم يُدفَع.
+    if (_allocatedTotal > _allocatable + 0.001) {
+      final p = {'p0': _money.format(_allocatedTotal), 'p1': _money.format(_allocatable)};
+      return widget.kind.isReceipt
+          ? tr('التوزيع ({p0}) يتجاوز الصافي ({p1}).', p)
+          : tr('التوزيع ({p0}) يتجاوز مبلغ السند ({p1}).', p);
     }
     return null;
   }
@@ -1102,7 +1109,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
       : VoucherAllocationEditor(
           state: _allocations,
           invoices: _partyId == null ? const [] : widget.openInvoices,
-          amount: _netAmount,
+          amount: _allocatable,
           partySelected: _partyId != null,
           partyLabel: widget.kind.partyLabel,
           accent: widget.kind.accent,

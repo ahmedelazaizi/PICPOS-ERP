@@ -25,6 +25,7 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/domain/models/purchase_edit_change.dart';
 
 /// Id of the seeded `admin` user (role_id 1 = مدير النظام), who holds
 /// `purchases_edit` via the system-admin bypass.
@@ -307,9 +308,10 @@ void main() {
     expect((await db.getAccountByCode('1111'))!.balance, closeTo(-400, 0.001),
         reason: 'payment JE credited cash 400 (net credit 400)');
 
-    // EDIT: keep the same line and the same paid (400). The re-post must NOT
-    // credit cash a second time on top of the still-live 'payment' JE.
-    await db.updatePurchaseInvoice(
+    // EDIT: qty 10 → 11, same paid (400). The re-post must NOT credit cash a
+    // second time on top of the still-live 'payment' JE. (An unchanged save
+    // reposts nothing, so it would not reach the reversal under test.)
+    final outcome = await db.updatePurchaseInvoice(
       invoiceId: invoiceId,
       supplierId: supplierId,
       warehouseId: warehouseId,
@@ -319,13 +321,14 @@ void main() {
         PurchaseInvoiceItemsCompanion.insert(
           invoiceId: invoiceId,
           productId: productId,
-          quantity: 10,
+          quantity: 11,
           unitCost: 100,
-          total: 1000,
+          total: 1100,
         ),
       ],
       userId: await _permittedEditorId(db),
     );
+    expect(outcome, PurchaseEditOutcome.reposted);
 
     // (1) F02-1 core: cash GL nets to the ACTUAL total paid (400), NOT 800.
     final cashBalance = (await db.getAccountByCode('1111'))!.balance;
@@ -333,12 +336,12 @@ void main() {
         reason: 'F02-1: cash credited once (400), not double-counted (800)');
 
     // (2) Payables (supplier has no sub-account → routes to control 2111) nets
-    //     to the true remaining (600), NOT the double-counted 200.
-    expect((await db.getAccountByCode('2111'))!.balance, closeTo(-600, 0.001),
-        reason: 'F02-1: payables Cr == remaining 600, not under-credited 200');
+    //     to the true remaining (700), NOT the double-counted 300.
+    expect((await db.getAccountByCode('2111'))!.balance, closeTo(-700, 0.001),
+        reason: 'F02-1: payables Cr == remaining 700, not under-credited 300');
 
-    // (3) Inventory GL tracks the (unchanged) subtotal 1000.
-    expect((await db.getAccountByCode('1136'))!.balance, closeTo(1000, 0.001));
+    // (3) Inventory GL tracks the new subtotal 1100.
+    expect((await db.getAccountByCode('1136'))!.balance, closeTo(1100, 0.001));
 
     // (4) Safe balance movement == GL cash movement: safe moved out 400, and
     //     the GL cash account net credit is 400. Pre-fix cash moved 800 ≠ 400.

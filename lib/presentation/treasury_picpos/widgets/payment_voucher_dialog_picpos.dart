@@ -1042,14 +1042,15 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
         }
       }
 
+      final user = ref.read(authProvider).user;
+      final activityLogRepo = ref.read(activityLogRepositoryProvider);
+      var allocated = true;
       // شيكاتٌ لم يُكتَب منها شيء لا تسدّد فاتورة.
       if (allocationDb != null && voucherRowId > 0 && (paymentMethod != 'check' || cheques.isNotEmpty)) {
         final saved = allocation!.withVoucherRowId(voucherRowId, voucherNumber: voucherNumber, cheques: cheques);
-        if (!await finishReceiptDialogAllocations(context.mounted ? context : null, allocationDb, saved)) return;
+        allocated = await finishReceiptDialogAllocations(context.mounted ? context : null, allocationDb, saved);
       }
 
-      final user = ref.read(authProvider).user;
-      final activityLogRepo = ref.read(activityLogRepositoryProvider);
       await activityLogRepo.logActivity(
         userId: user?.id,
         userName: user?.displayName ?? tr('مجهول'),
@@ -1059,6 +1060,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
             tr('سند صرف {paymentMethod} رقم {voucherNumber} بمبلغ {p0}', {'paymentMethod': paymentMethod, 'voucherNumber': voucherNumber, 'p0': amount.toStringAsFixed(AppConstants.decimalPlaces)}),
         amount: amount,
       );
+      if (!allocated) return;
 
       if (context.mounted && paymentMethod == 'cash') {
         unawaited(openDrawerAfterCashVoucher(ref, context));

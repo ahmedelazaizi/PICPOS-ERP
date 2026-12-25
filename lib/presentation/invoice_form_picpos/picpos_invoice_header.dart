@@ -21,9 +21,7 @@ class _PicPosDocBar extends StatelessWidget {
         context,
         icon: PhosphorIconsBold.calendarBlank,
         label: tr('التاريخ والوقت'),
-        value: '${state._date.toString().substring(0, 10)} · '
-            '${state._date.hour.toString().padLeft(2, '0')}:'
-            '${state._date.minute.toString().padLeft(2, '0')}',
+        value: '${state._date.toString().substring(0, 10)} · ${formatClock(state._date)}',
         trailing: PhosphorIconsBold.caretDown,
         onTap: () async {
           final picked = await showDatePicker(

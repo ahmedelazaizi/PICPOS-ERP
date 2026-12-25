@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
+import 'package:picpos_erp/domain/models/purchase_edit_change.dart';
 import 'package:picpos_erp/data/providers/providers.dart'
     show salesRepositoryProvider;
 import '../audit_repro/financial_statements/_fs_world.dart';
@@ -29,17 +30,18 @@ void main() {
           total: qty * cost,
         );
 
-    Future<void> edit(int id, int supplier, int p,
+    Future<PurchaseEditOutcome> edit(int id, int supplier, int p,
         {required double qty,
         required double discount,
-        required double paid}) async {
+        required double paid,
+        String method = 'cash'}) async {
       await w.grant(PermissionCodes.purchasesEdit);
-      await w.db.updatePurchaseInvoice(
+      return w.db.updatePurchaseInvoice(
         invoiceId: id,
         supplierId: supplier,
         warehouseId: w.warehouseId,
         paid: paid,
-        paymentMethod: 'cash',
+        paymentMethod: method,
         discount: discount,
         userId: w.userId,
         items: [line(p, qty, 100)],
@@ -73,8 +75,12 @@ void main() {
       expect(inv2.total, closeTo(220.4, 0.0005)); // (200−10)×1.16
       expect(await w.partyBalance(supplier), closeTo(100.4, 0.0005));
 
-      // وتعديلٌ بلا تغيير في المبالغ لا يحرّك الرصيد.
-      await edit(id, supplier, p, qty: 2, discount: 10, paid: 120);
+      // وتعديلٌ بلا تغيير في المبالغ لا يحرّك الرصيد: الطريقةُ وحدَها تتغيّر،
+      // فيُعكس الترحيلُ ويُعاد.
+      expect(
+          await edit(id, supplier, p,
+              qty: 2, discount: 10, paid: 120, method: 'credit'),
+          PurchaseEditOutcome.reposted);
       expect(await w.partyBalance(supplier), closeTo(100.4, 0.0005));
       expect(await w.unbalancedEntries(), isEmpty);
     });

@@ -16,6 +16,7 @@ import 'package:picpos_erp/presentation/invoice_form_picpos/picpos_invoice_form.
 import 'package:picpos_erp/presentation/purchases_picpos/screens/purchases_picpos_screen.dart';
 import 'package:picpos_erp/presentation/screens/purchases/purchase_invoices_controller.dart';
 
+
 import 'support/edit_scenarios.dart';
 import 'support/edit_world.dart';
 
@@ -65,7 +66,12 @@ void main() {
           ..where((u) => u.id.equals(w.userId)))
         .getSingle());
 
-    Future<void> openAndSave(int id, {String? note}) async {
+    /// يفتح ويحفظ، ويتأكّد أنّ الرسالةَ [says] وأنّ السجلَّ زاد [logged].
+    Future<void> openAndSave(int id,
+        {String? note,
+        ({int product, String typed})? price,
+        required String says,
+        required int logged}) async {
       final header = await real(() => w.db.getPurchaseInvoiceById(id));
       final edits = await real(
           () => w.count('activity_logs', "action = 'edit_purchase'"));
@@ -112,14 +118,23 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pump();
       }
+      if (price != null) {
+        // حرفاً ثمّ الباقي: نصٌّ يساوي المعروضَ دفعةً واحدةً لا يُعَدّ كتابة.
+        final field = find.byKey(ValueKey('price_${price.product}'));
+        await tester.enterText(field, '0');
+        await tester.enterText(field, price.typed);
+        await tester.pump();
+      }
       await tester.tap(find.byKey(const Key('picpos_invoice_approve')));
       await until(() => form.evaluate().isEmpty, 'إغلاقُ النموذج بعد الحفظ');
-      // سجلُّ النشاط يُكتَب بعد نجاح الحفظ وحدَه: بلا هذا يمرّ حفظٌ مرفوض.
+      await tester.pump(const Duration(milliseconds: 400));
+      // الرسالةُ تفرّق حفظاً بلا أثرٍ من حفظٍ مرفوض.
+      expect(find.text(says), findsOneWidget);
       expect(
           await real(
               () => w.count('activity_logs', "action = 'edit_purchase'")),
-          edits + 1,
-          reason: 'الحفظُ لم ينجح');
+          edits + logged,
+          reason: 'سجلُّ النشاط');
       await tester.pump(const Duration(seconds: 6)); // رسالةُ النجاح
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
@@ -150,15 +165,39 @@ void main() {
             notes: 'ملاحظة أولى');
       });
       final before = await real(w.books);
-      await openAndSave(id);
+      final total = (await real(() => w.db.getPurchaseInvoiceById(id)))!
+          .total
+          .toStringAsFixed(3);
+      await openAndSave(id,
+          says: 'لا تغيير: الفاتورة كما هي بإجمالي $total', logged: 0);
       expect(await real(w.books), before, reason: '${shape.name} — $payment');
       if (i == 0) {
-        await openAndSave(id, note: 'ملاحظة ثانية');
+        await openAndSave(id,
+            note: 'ملاحظة ثانية',
+            says: 'حُفظت بيانات الفاتورة، ومبالغها كما هي بإجمالي $total',
+            logged: 1);
         expect(await real(w.books), before, reason: 'الملاحظةُ وحدَها');
         expect((await real(() => w.db.getPurchaseInvoiceById(id)))!.notes,
             'ملاحظة ثانية');
       }
     }
+
+    // سعرٌ أدقُّ من المعروض: الشاشةُ تعرض 0.012 و124.000، وكتابةُ 0.012 تعني 120.
+    final product = await real(w.product);
+    final fine = await real(() => w.buy([
+          PicPosInvoiceLine(
+              productId: product,
+              productName: 'p',
+              quantity: 10000,
+              unitPrice: 0.0124),
+        ]));
+    await openAndSave(fine,
+        says: 'لا تغيير: الفاتورة كما هي بإجمالي 124.000', logged: 0);
+    await openAndSave(fine,
+        price: (product: product, typed: '0.012'),
+        says: 'تم الحفظ بنجاح',
+        logged: 1);
+    expect((await real(() => w.db.getPurchaseInvoiceById(fine)))!.total, 120);
     w.container.dispose();
   });
 }

@@ -257,6 +257,40 @@ void main() {
       await teardownTree(tester);
     });
 
+    testWidgets('🔴 يُوزَّع في الصرف كلُّ ما يخرج من الخزنة، وفي القبض الصافي',
+        (tester) async {
+      // نموذجُ الصرف بلا حقلِ خصمٍ ولا عمولة، ولو لشركة توصيل: الموزَّعُ هو المصروف.
+      // ومن يضيف الحقلَ يوماً يوزّع الإجماليّ، فالخصمُ فوقه لا منه.
+      const field = Key('voucher_alloc_sales#11');
+      for (final (kind, party, allocated, over) in [
+        (PicPosVoucherKind.payment, 'توصيل سريع', 95.0, 'يتجاوز مبلغ السند (95.00)'),
+        (PicPosVoucherKind.receipt, 'شركة النور', 90.0, 'يتجاوز الصافي (90.00)'),
+      ]) {
+        submitted.clear();
+        await pump(tester, kind: kind, invoices: _invoices);
+        await pickParty(tester, party);
+        await tester.enterText(find.byKey(const Key('voucher_amount')), '95');
+        final discount = find.byKey(const Key('voucher_discount'));
+        if (kind.isReceipt) {
+          await tester.enterText(discount, '5');
+        } else {
+          expect(discount, findsNothing);
+          expect(find.byKey(const Key('voucher_commission')), findsNothing);
+        }
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(field), '95.01');
+        await tester.pumpAndSettle();
+        expect(find.textContaining(over), findsOneWidget, reason: '$kind');
+        await tester.ensureVisible(find.text('توزيع تلقائي على الأقدم'));
+        await tester.tap(find.text('توزيع تلقائي على الأقدم'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('مراجعة واعتماد'));
+        await tester.pumpAndSettle();
+        expect(submitted.single.allocations.single.amount, allocated,
+            reason: '$kind');
+        await teardownTree(tester);
+      }
+    });
     testWidgets('⚠️ والتوزيعُ اختياريٌّ لا إلزاميّ', (tester) async {
       await pump(tester, invoices: _invoices);
       await pickParty(tester, 'شركة النور');

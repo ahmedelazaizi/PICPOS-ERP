@@ -235,7 +235,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
   }
 
   @override
-  Future<void> updateInvoice(UpdatePurchaseInvoiceParams params) async {
+  Future<PurchaseEditOutcome> updateInvoice(UpdatePurchaseInvoiceParams params) async {
     // ح-6 — REVERTED 2026-07-25 after the sync review.
     //
     // A client gate was added here (routing the edit to the server like
@@ -253,14 +253,14 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // Doing this correctly requires threading `globalId` through
     // `_CwiCatalog.updatePurchase` AND resolving globalId → id server-side in
     // `putPurchase` before any mutation; that is separate work, not a gate.
-    await _db.transaction(() async {
+    return _db.transaction(() async {
       if (params.items case final lines?) {
         await PurchaseCostPolicy(_db).enforce(params.userId, [
           for (final i in lines)
             (productId: i.productId, unitCost: i.stockUnitCost),
         ], invoiceId: params.invoiceId);
       }
-      await _db.updatePurchaseInvoice(
+      return _db.updatePurchaseInvoice(
         invoiceId: params.invoiceId,
         supplierId: params.supplierId ?? 0,
         warehouseId: params.warehouseId ?? 1,

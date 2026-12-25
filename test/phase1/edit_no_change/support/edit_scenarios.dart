@@ -100,8 +100,10 @@ void editScenarios(Future<AppDatabase> Function() open) {
         for (final payment in payments) {
           final id = await buyShape(shape, payment);
           final before = await w.books();
-          await w.resave(id);
-          await w.resave(id);
+          for (var i = 0; i < 2; i++) {
+            expect(await w.resave(id), PurchaseEditOutcome.unchanged,
+                reason: '$payment');
+          }
           expect(await w.books(), before, reason: '$payment');
         }
       });
@@ -184,7 +186,8 @@ void editScenarios(Future<AppDatabase> Function() open) {
     test('الملاحظاتُ وحدَها تُحفَظ بلا أيّ أثرٍ ماليّ', () async {
       final id = await buyTenAtFive();
       final before = await w.books();
-      await w.resave(id, notes: 'ملاحظة جديدة');
+      expect(await w.resave(id, notes: 'ملاحظة جديدة'),
+          PurchaseEditOutcome.textOnly);
       expect(await w.books(), before);
       expect((await w.db.getPurchaseInvoiceById(id))!.notes, 'ملاحظة جديدة');
     });
@@ -214,6 +217,30 @@ void editScenarios(Future<AppDatabase> Function() open) {
       expect(product.costPrice, closeTo(5, 0.0005));
       expect((await w.db.getPartyById(w.supplierId))!.balance,
           closeTo(0, 0.0005));
+      await w.expectSoundLedger();
+    });
+
+    test('سعرٌ أدقُّ من ثلاث منازل: يُعرَض المخزَّن، وكتابةُ المقرَّب تعديل', () async {
+      final id = await w.buy([
+        PicPosInvoiceLine(
+            productId: await w.product(),
+            productName: 'p',
+            quantity: 10000,
+            unitPrice: 0.0124),
+      ]);
+      final form = await w.reopen(id);
+      expect(form.header.total, 124);
+      expect(form.lines.single.lineNet, closeTo(124, 0.0005));
+      final before = await w.books();
+      expect(await w.resave(id), PurchaseEditOutcome.unchanged);
+      expect(await w.books(), before);
+
+      expect(
+          await w.resave(id,
+              editLines: (l) => [l.single.copyWith(unitPrice: 0.012)]),
+          PurchaseEditOutcome.reposted);
+      expect((await w.db.getPurchaseInvoiceById(id))!.total, 120);
+      expect((await w.db.getPartyById(w.supplierId))!.balance, 120);
       await w.expectSoundLedger();
     });
 
@@ -283,10 +310,14 @@ void editScenarios(Future<AppDatabase> Function() open) {
 
     /// ما يرسله حوارُ التعديل: القيمُ المخزَّنةُ كما قُرئت.
     Future<void> resave(int id,
-        {String? notes, bool detachCustomer = false, double? firstQty}) async {
+        {String? notes,
+        bool detachCustomer = false,
+        double? firstQty,
+        bool reversed = false}) async {
       final inv = (await w.db.getSalesInvoiceById(id))!;
       final repo = w.container.read(salesRepositoryProvider);
-      final rows = await repo.getInvoiceItemsWithProduct(id);
+      final read = await repo.getInvoiceItemsWithProduct(id);
+      final rows = reversed ? read.reversed.toList() : read;
       await repo.updateFullSalesInvoice(
         invoiceId: id,
         userId: w.userId,
@@ -353,6 +384,23 @@ void editScenarios(Future<AppDatabase> Function() open) {
         expect(await w.books(), before, reason: 'ملاحظة على $id');
         expect((await w.db.getSalesInvoiceById(id))!.notes, 'ملاحظة');
       }
+    });
+
+    // قراءتا الشاشة والمحرّك بلا `ORDER BY`، وPostgreSQL يعيدهما بترتيبين.
+    test('ترتيبُ البنود ليس تغييراً، وكمّيّةُ بندٍ منها تغيير', () async {
+      final a = await w.product(cost: 4, stock: 100);
+      final b = await w.product(cost: 2, stock: 100);
+      final id = await sell([
+        w.saleLine(a, 3, 6),
+        w.saleLine(a, 1, 9),
+        w.saleLine(b, 2, 3),
+      ], paid: 33);
+      final before = await w.books();
+      await resave(id, reversed: true);
+      expect(await w.books(), before);
+      final entries = await w.count('journal_entries');
+      await resave(id, reversed: true, firstQty: 1);
+      expect(await w.count('journal_entries'), greaterThan(entries));
     });
 
     test('«بلا عميل» على فاتورة «عميل نقدي» ليس تغييراً، وعلى عميلٍ مسجَّل تغيير',
