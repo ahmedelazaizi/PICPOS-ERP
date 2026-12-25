@@ -410,7 +410,8 @@ void main() {
         closeTo(initialSafeBalance, 0.001),
         reason: 'default safe untouched at creation');
 
-    // EDIT: same line, same paid — updatePurchaseInvoice takes NO safeId, so the
+    // EDIT: qty 10 → 11, same paid (an unchanged save reposts nothing, so it
+    // would not reach the re-record) — updatePurchaseInvoice takes NO safeId, so the
     // re-record must honour the ORIGINAL payment's safe (the non-default one).
     await db.updatePurchaseInvoice(
       invoiceId: invoiceId,
@@ -422,9 +423,9 @@ void main() {
         PurchaseInvoiceItemsCompanion.insert(
           invoiceId: invoiceId,
           productId: productId,
-          quantity: 10,
+          quantity: 11,
           unitCost: 100,
-          total: 1000,
+          total: 1100,
         ),
       ],
       userId: await _permittedEditorId(db),

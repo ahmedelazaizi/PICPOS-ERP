@@ -65,6 +65,36 @@ class SalesInvoiceEditReconciler {
     );
   }
 
+  /// هل يُبقي التعديلُ العميلَ والسطورَ كما خُزِّنت؟
+  ///
+  /// «بلا عميل» على فاتورةِ «عميل نقدي» ليس تغييراً: البيعُ المسدَّدُ بلا عميلٍ
+  /// يُختَم عليه عند الإنشاء (`walkInCustomerFor`).
+  Future<bool> keepsPartyAndLines(
+    SalesInvoiceData invoice,
+    int? customerId,
+    List<CartItemEntity> items,
+  ) async {
+    final sameParty = invoice.customerId == customerId ||
+        (customerId == null && await _db.isCashCustomer(invoice.customerId));
+    if (!sameParty) return false;
+    final lines = await _db.getSalesInvoiceItems(invoice.id);
+    if (lines.length != items.length) return false;
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      final item = items[i];
+      if (line.productId != item.productId ||
+          line.quantity != item.quantity ||
+          line.unitPrice != item.unitPrice ||
+          line.discount != item.discountAmount ||
+          line.unitName != item.selectedUnitName ||
+          line.quantityInBase != item.quantityInBase ||
+          line.taxRate != item.taxRate) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   Future<Map<int, double>> _captureCurrentCosts(
     List<CartItemEntity> items,
   ) async {
