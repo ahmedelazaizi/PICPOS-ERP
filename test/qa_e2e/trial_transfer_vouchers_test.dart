@@ -7,6 +7,7 @@ import 'dart:io' show HttpOverrides;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart';
+import 'package:picpos_erp/core/edition/license_claims.dart';
 import 'package:picpos_erp/core/trial/trial_limits.dart';
 import 'package:picpos_erp/core/trial/trial_policy.dart';
 import 'package:picpos_erp/core/trial/trial_state.dart';
@@ -149,6 +150,9 @@ void main() {
     });
 
     test('transfer journal replay counts once and forged source/flag cannot bypass quota', () async {
+      // القيد اليدوي عبر /api/journals محجوب في «لايت» (LITE-1)؛ الحصة تُختبر في «الكاملة».
+      EffectiveEdition.debugOverride = kEditionFull;
+      addTearDown(() => EffectiveEdition.debugOverride = null);
       final response = await api(true, 'f7-once');
       expect(response.statusCode, 200, reason: await response.readAsString());
       final entry = (await db.select(db.journalEntries).get()).single;

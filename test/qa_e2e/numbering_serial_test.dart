@@ -28,6 +28,7 @@ Future<_F> _fresh() async {
   addTearDown(q.dispose);
   final cat = await q.seedCatalog(stockA: 200, stockB: 200);
   final cashier = await q.user(QaRole.cashier);
+  await q.grantReturns(cashier);
   final shift = await q.openShift(cashier);
   return (q: q, cat: cat, cashier: cashier, shift: shift);
 }

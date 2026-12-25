@@ -8,6 +8,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
+import 'package:picpos_erp/core/edition/license_claims.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/database/permission_grant_mode.dart';
@@ -74,6 +76,10 @@ void main() {
 
   _Op journal() => ('قيد يومية', PermissionCodes.accountingJournal,
       (d, u) async {
+        // القيد اليدوي عملية يومية في «الكاملة» فقط (LITE-1: «لايت» ترفضه حتى للمدير)؛
+        // بقية العمليات تبقى على الإصدار الافتراضي.
+        EffectiveEdition.debugOverride = kEditionFull;
+        addTearDown(() => EffectiveEdition.debugOverride = null);
         final accounts = await co.db.select(co.db.accounts).get();
         final leaves = accounts
             .where((a) => !accounts.any((child) => child.parentId == a.id))

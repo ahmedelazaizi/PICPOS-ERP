@@ -33,6 +33,7 @@ void main() {
       final cat = await q.seedCatalog();
       final cashier = await q.user(QaRole.cashier);
       final shift = await q.openShift(cashier, opening: 100);
+      await q.grantReturns(cashier);
 
       // بيع 4A بضريبة 14%: 400 + 56 = 456
       final inv = await q.sell(cashier, [q.line(cat.a, 4, 100)], tax: true);
@@ -188,6 +189,7 @@ void main() {
       addTearDown(q.dispose);
       final cat = await q.seedCatalog();
       final cashier = await q.user(QaRole.cashier);
+      await q.grantReturns(cashier);
       await q.grant(cashier, PermissionCodes.posPaymentCredit);
       final accountant = await q.user(QaRole.accountant);
       final manager = await q.user(QaRole.branchManager);
