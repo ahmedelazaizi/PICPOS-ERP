@@ -56,11 +56,9 @@ class SalesInvoicesScreenState {
   final Map<int, int?> warehouseBranchId;
   final Map<int, String> branchNames;
   final Map<int, String> costCenterNames;
-  // returnedAmounts[invoiceId] = total returned for this invoice (sum of
-  // safe_transactions tagged with referenceType='sales_return'). Used to
-  // subtract the refund value from each row's "المتبقي" so a partially
-  // returned invoice doesn't keep showing its original outstanding amount.
+  /// معرّفُ الفاتورة ← قيمةُ مرتجعِها كلِّه، و← المتبقي المفتوح عليها.
   final Map<int, double> returnedAmounts;
+  final Map<int, double> openRemaining;
   final bool isLoading;
   final DateTimeRange? dateRange;
   // Issue 8 — multi-select status. Empty set == "all" (no filter applied).
@@ -108,6 +106,7 @@ class SalesInvoicesScreenState {
     this.branchNames = const {},
     this.costCenterNames = const {},
     this.returnedAmounts = const {},
+    this.openRemaining = const {},
     this.isLoading = true,
     this.dateRange,
     this.statusFilters = const {},
@@ -138,6 +137,7 @@ class SalesInvoicesScreenState {
     Map<int, String>? branchNames,
     Map<int, String>? costCenterNames,
     Map<int, double>? returnedAmounts,
+    Map<int, double>? openRemaining,
     bool? isLoading,
     DateTimeRange? dateRange,
     /// ‏`true` ⇒ امسح المدى. وعَلَمٌ صريحٌ لا `null` لأن `null` في
@@ -175,6 +175,7 @@ class SalesInvoicesScreenState {
       branchNames: branchNames ?? this.branchNames,
       costCenterNames: costCenterNames ?? this.costCenterNames,
       returnedAmounts: returnedAmounts ?? this.returnedAmounts,
+      openRemaining: openRemaining ?? this.openRemaining,
       isLoading: isLoading ?? this.isLoading,
       dateRange: clearDateRange ? null : (dateRange ?? this.dateRange),
       statusFilters: statusFilters ?? this.statusFilters,
@@ -497,13 +498,8 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
         isLoading: false,
       );
 
-      // Pull returned amounts for ALL loaded invoices — not just those
-      // with a returned/partial_return status. The original status flip
-      // is best-effort (legacy data, late server flips, manual edits)
-      // so an invoice can have refund records without the badge. The
-      // DAO query is keyed on referenceId / notes so non-matching rows
-      // simply return nothing and the cost stays low even with a long
-      // history.
+      // ALL loaded invoices, not only returned statuses: the status flip is
+      // best-effort, so refund records can exist without the badge.
       try {
         final allIds = invoices
             .where((inv) => inv.id != null)
@@ -512,8 +508,11 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
         if (allIds.isNotEmpty) {
           final db = ref.read(databaseProvider);
           final returned = await db.getReturnedAmountsForInvoices(allIds);
+          final open = await db.getOpenRemainingForInvoices(allIds,
+              supplier: false);
           if (!_disposed) {
-            state = state.copyWith(returnedAmounts: returned);
+            state = state.copyWith(
+                returnedAmounts: returned, openRemaining: open);
           }
         }
       } catch (e) {
@@ -638,18 +637,15 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
       });
     }
 
-    // Calculate summaries — subtract any returned amount from each invoice's
-    // remaining so the dashboard total reflects refunds, not just payments.
     final totalAmount = filtered.fold(0.0, (sum, inv) => sum + inv.total);
     final totalPaid = filtered.fold(0.0, (sum, inv) => sum + inv.paid);
     final totalReturned = filtered.fold(
       0.0,
       (sum, inv) => sum + (state.returnedAmounts[inv.id] ?? 0.0),
     );
-    // المتبقي = الإجمالي − المحصل من الفواتير − المرتجعات. Receipt vouchers
-    // intentionally don't reduce المتبقي because they may not be linked to
-    // a specific invoice in this filter — including them would over-credit.
-    final totalRemaining = totalAmount - totalPaid - totalReturned;
+    // Unallocated receipt vouchers don't reduce it: they belong to no invoice.
+    final totalRemaining = filtered.fold(
+        0.0, (sum, inv) => sum + (state.openRemaining[inv.id] ?? 0.0));
     final invoiceCount = filtered.length;
 
     state = state.copyWith(

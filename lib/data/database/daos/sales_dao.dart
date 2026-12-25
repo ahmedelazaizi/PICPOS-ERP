@@ -108,6 +108,9 @@ class SalesInvoiceSummary {
   final double totalReturns;
   final double refunded;
 
+  /// المتبقي على العملاء: Σ المفتوح ([OpenInvoiceBalance.openInvoicesSql]).
+  final double totalRemaining;
+
   /// عددُ الفواتير المدفوعةِ بالكامل في نفس المدى والنطاق.
   ///
   /// الثلاثةُ تُحسَب في **نفس** استعلام الإجماليات، ومجموعُها
@@ -126,6 +129,7 @@ class SalesInvoiceSummary {
     required this.totalAmount,
     required this.totalPaid,
     required this.totalReturns,
+    required this.totalRemaining,
     this.refunded = 0,
     this.paidCount = 0,
     this.partialCount = 0,
@@ -134,9 +138,6 @@ class SalesInvoiceSummary {
 
   /// البند 2 — «صافي المبيعات» الذي طلبه العميل صراحةً.
   double get netSales => totalAmount - totalReturns;
-
-  /// المتبقي على العملاء = الإجمالي − المحصّل − المرتجعات.
-  double get totalRemaining => totalAmount - totalPaid - totalReturns + refunded;
 }
 
 /// Extension for Sales-related database operations
@@ -1189,6 +1190,7 @@ extension SalesDao on AppDatabase {
       totalAmount: total,
       totalPaid: paid,
       totalReturns: returned,
+      totalRemaining: await sumOpenRemaining(scope, vars, supplier: false),
       refunded: await refundedIn(scope, vars),
       paidCount: (sales.data['n_paid'] as num?)?.toInt() ?? 0,
       partialCount: (sales.data['n_partial'] as num?)?.toInt() ?? 0,

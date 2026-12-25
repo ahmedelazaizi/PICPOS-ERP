@@ -114,6 +114,8 @@ extension PurchaseSummaryDao on AppDatabase {
       totalAmount: num_('total', head.data),
       totalPaid: num_('paid', head.data),
       totalReturns: num_('total', returns.data),
+      totalRemaining:
+          await sumOpenRemaining(invScope, invVars, supplier: true),
       paidCount: int_('n_paid', head.data),
       partialCount: int_('n_partial', head.data),
       unpaidCount: int_('n_unpaid', head.data),

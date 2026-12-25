@@ -1,4 +1,5 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 // DEVELOPER TOOLS SCREEN — locked behind the developer password
 // ═══════════════════════════════════════════════════════════════════════════
@@ -400,8 +401,7 @@ class _SnapshotPanel extends StatelessWidget {
     required this.session,
   });
 
-  String _hhmm(DateTime dt) =>
-      '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+  String _hhmm(DateTime dt) => formatClock(dt);
 
   @override
   Widget build(BuildContext context) {

@@ -134,6 +134,43 @@ extension OpenInvoiceBalance on AppDatabase {
         asNumOrNull(row?.data['open_remaining'])?.toDouble() ?? 0);
   }
 
+  /// [getInvoiceOpenRemaining] لعدّة فواتير — لصفوف القوائم والتقارير.
+  Future<Map<int, double>> getOpenRemainingForInvoices(
+    List<int> invoiceIds, {
+    required bool supplier,
+  }) async {
+    final out = {for (final id in invoiceIds) id: 0.0};
+    if (out.isEmpty) return out;
+    final rows = await customSelect(
+      'SELECT o.id, o.open_remaining '
+      'FROM (${openInvoicesSql(supplier: supplier)}) o '
+      'WHERE o.id IN (${List.filled(out.length, '?').join(',')})',
+      variables: [for (final id in out.keys) Variable<int>(id)],
+      readsFrom: openInvoicesReads(supplier: supplier),
+    ).get();
+    for (final r in rows) {
+      out[r.data['id'] as int] = FinancialUtils.round(
+          asNumOrNull(r.data['open_remaining'])?.toDouble() ?? 0);
+    }
+    return out;
+  }
+
+  /// مجموعُ المفتوح على فواتير [scope] (شرطٌ على أعمدتها) — لبطاقات المجاميع.
+  Future<double> sumOpenRemaining(
+    String scope,
+    List<Variable> vars, {
+    required bool supplier,
+  }) async {
+    final row = await customSelect(
+      'SELECT COALESCE(SUM(open_remaining), 0) AS total '
+      'FROM (${openInvoicesSql(supplier: supplier)}) o WHERE $scope',
+      variables: vars,
+      readsFrom: openInvoicesReads(supplier: supplier),
+    ).getSingle();
+    return FinancialUtils.round(
+        asNumOrNull(row.data['total'])?.toDouble() ?? 0);
+  }
+
   /// هل يتجاوز [amount] المتبقي المفتوح؟ السقفُ الواحدُ لكلّ مسارات السداد؛
   /// والمقارنةُ بالوحدات الصغرى.
   Future<bool> exceedsOpenRemaining(

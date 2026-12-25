@@ -120,6 +120,8 @@ class SalesInvoicesTable extends ConsumerWidget {
         salesInvoicesControllerProvider.select((s) => s.selectedInvoices));
     final returnedAmounts = ref.watch(
         salesInvoicesControllerProvider.select((s) => s.returnedAmounts));
+    final openRemaining = ref.watch(
+        salesInvoicesControllerProvider.select((s) => s.openRemaining));
 
     // Build warehouse name map for branch indicator on all devices
     final warehousesList = ref.watch(allWarehousesProvider).value ?? [];
@@ -257,6 +259,7 @@ class SalesInvoicesTable extends ConsumerWidget {
                     selected: selectedInvoices.contains(invoice.id),
                     onToggleSelect: () => notifier.toggleSelection(invoice.id!),
                     returnedAmount: returnedAmounts[invoice.id] ?? 0.0,
+                    remaining: openRemaining[invoice.id],
                     customerNames: customerNames,
                     warehouseNames: warehouseNames,
                     warehouseBranchId: warehouseBranchId,
@@ -360,6 +363,7 @@ class _InvoiceCard extends StatelessWidget {
     required this.selected,
     required this.onToggleSelect,
     required this.returnedAmount,
+    required this.remaining,
     required this.customerNames,
     required this.warehouseNames,
     required this.warehouseBranchId,
@@ -380,6 +384,9 @@ class _InvoiceCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onToggleSelect;
   final double returnedAmount;
+
+  /// المتبقي المفتوح؛ `null` ⇒ لم يُقرأ.
+  final double? remaining;
   final Map<int, String> customerNames;
   final Map<int, String> warehouseNames;
   final Map<int, int?> warehouseBranchId;
@@ -409,20 +416,13 @@ class _InvoiceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = _mutedOf(context);
 
-    // Returns reduce the invoice's effective receivable, so subtract them
-    // from the displayed remaining. A negative value means the refund
-    // exceeds the unpaid balance and we owe the customer the difference —
-    // color it accordingly so the cashier notices.
-    //
-    // الفاتورةُ المقبوضةُ يخرج مرتجعُها نقداً فلا يبقى متبقٍّ سالب، وحالتُها
-    // تُقرأ من الصافي (٣٤٫٦٥٠ − ١٠٫٠٠٠ مسدَّدٌ) لا «غير مدفوع».
-    final remaining = salesInvoiceNetRemaining(
-        total: invoice.total, paid: invoice.paid, returned: returnedAmount);
+    // حالةُ المرتجَعة تُقرأ من المتبقي المعروض لا «غير مدفوع».
     final shownStatus = salesInvoiceSettlementStatus(
         status: invoice.status,
         total: invoice.total,
         paid: invoice.paid,
-        returned: returnedAmount);
+        returned: returnedAmount,
+        openRemaining: remaining);
     final isPaid = shownStatus == InvoiceStatus.paid;
     final isPartial = shownStatus == InvoiceStatus.partial;
     final isCancelled = invoice.status == InvoiceStatus.cancelled;

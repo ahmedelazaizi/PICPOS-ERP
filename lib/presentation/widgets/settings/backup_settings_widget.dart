@@ -1,11 +1,11 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/backup_failure_provider.dart';
@@ -135,7 +135,6 @@ class _BackupSettingsWidgetState extends ConsumerState<BackupSettingsWidget> {
     final totalSize = _stats['totalSize'] ?? 0;
     final lastBackup = _stats['lastBackup'] as DateTime?;
     final sizeInMB = (totalSize / (1024 * 1024)).toStringAsFixed(1);
-    final dateFormat = DateFormat('yyyy-MM-dd HH:mm');
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -156,7 +155,7 @@ class _BackupSettingsWidgetState extends ConsumerState<BackupSettingsWidget> {
           const SizedBox(width: 24),
           _buildStatChip(
             PhosphorIconsBold.clockCounterClockwise,
-            lastBackup != null ? dateFormat.format(lastBackup) : tr('لا يوجد'),
+            lastBackup != null ? formatDateClock(lastBackup) : tr('لا يوجد'),
             tr('آخر نسخة'),
           ),
           const Spacer(),
@@ -240,7 +239,6 @@ class _BackupSettingsWidgetState extends ConsumerState<BackupSettingsWidget> {
     final name = backupPath.split(Platform.pathSeparator).last;
     final stat = file.statSync();
     final sizeKB = (stat.size / 1024).toStringAsFixed(0);
-    final dateFormat = DateFormat('yyyy-MM-dd HH:mm');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -281,7 +279,7 @@ class _BackupSettingsWidgetState extends ConsumerState<BackupSettingsWidget> {
           ],
         ),
         subtitle: Text(
-          '${dateFormat.format(stat.modified)} • $sizeKB KB',
+          '${formatDateClock(stat.modified)} • $sizeKB KB',
           style: TextStyle(fontSize: 11, color: Colors.grey[500]),
         ),
         trailing: Row(

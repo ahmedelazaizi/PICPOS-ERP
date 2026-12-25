@@ -107,7 +107,7 @@ class _DailyClosingDialogState extends ConsumerState<DailyClosingDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
-    final numberFormat = NumberFormat('#,##0.00', 'ar');
+    final numberFormat = NumberFormat.decimalPatternDigits(locale: 'ar', decimalDigits: AppConstants.decimalPlaces);
 
     return AlertDialog(
       title: Row(

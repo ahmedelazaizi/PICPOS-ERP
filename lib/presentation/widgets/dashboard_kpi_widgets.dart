@@ -8,10 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 
-final _fmt = NumberFormat('#,##0.00');
+NumberFormat get _fmt => NumberFormat.decimalPatternDigits(
+    decimalDigits: AppConstants.decimalPlaces);
 
 /// Aging bucket data for AR/AP
 class AgingBucket {

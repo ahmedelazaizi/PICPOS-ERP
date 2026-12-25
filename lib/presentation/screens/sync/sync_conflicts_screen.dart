@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/design_system/typography.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -378,7 +379,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
-                            '${_resolutionLabel(c.resolution)} • ${c.detectedAt.toString().substring(0, 16)}',
+                            '${_resolutionLabel(c.resolution)} • ${formatDateClock(c.detectedAt)}',
                           ),
                           trailing: Container(
                             padding: const EdgeInsets.symmetric(

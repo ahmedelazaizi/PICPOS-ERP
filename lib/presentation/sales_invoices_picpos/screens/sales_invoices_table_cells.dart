@@ -12,19 +12,17 @@ class _CollectionCell extends StatelessWidget {
   });
 
   final double paid;
-  final double remaining;
+  final double? remaining;
   final double total;
   final double returned;
 
   @override
   Widget build(BuildContext context) {
     final muted = _mutedOf(context);
-    // متبقٍّ سالبٌ يعني أن المرتجعَ تجاوز الرصيدَ غيرَ المسدَّد، فنحن مدينون
-    // للعميل بالفرق — لونٌ مختلفٌ كي ينتبه الكاشير.
-    final remainingColor = remaining > 0
-        ? AppColors.error
-        : remaining < 0
-            ? AppColors.warning
+    final remainingColor = remaining == null
+        ? muted
+        : remaining! > 0
+            ? AppColors.error
             : AppColors.success;
 
     return PermissionGuard.allOf(
@@ -75,7 +73,8 @@ class _CollectionCell extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                tr('متبقي {p0}', {'p0': fmt(remaining)}),
+                tr('متبقي {p0}',
+                    {'p0': remaining == null ? '—' : fmt(remaining!)}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,

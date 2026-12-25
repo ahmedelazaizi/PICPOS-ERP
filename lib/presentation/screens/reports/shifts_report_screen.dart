@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/time_display.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
@@ -54,7 +55,6 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
   /// لنفس الرقم يفترقان، وهو بعينه ما جعل «الشاشةُ تقول غيرَ الورقة» عطباً
   /// متكرّراً في هذا المستودع.
   List<UserShiftSummary> _byUser = const [];
-  final _dateFormat = DateFormat('yyyy-MM-dd HH:mm');
   final _currencyFormat = NumberFormat.currency(symbol: '', decimalDigits: AppConstants.decimalPlaces);
   int? _selectedUserId;
   // 072 (D3-004 + D3-005): cost-center and safe dropdowns dropped — the
@@ -397,12 +397,12 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
                                       ),
                                       DataCell(Text(s.userName)),
                                       DataCell(
-                                        Text(_dateFormat.format(s.startTime)),
+                                        Text(formatDateClock(s.startTime)),
                                       ),
                                       DataCell(
                                         Text(
                                           s.endTime != null
-                                              ? _dateFormat.format(s.endTime!)
+                                              ? formatDateClock(s.endTime!)
                                               : '---',
                                         ),
                                       ),
@@ -513,9 +513,9 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
                   style: const TextStyle(fontSize: FontScale.title),
                 ),
                 const SizedBox(height: 8),
-                Text(tr('البداية: {p0}', {'p0': _dateFormat.format(shift.startTime)})),
+                Text(tr('البداية: {p0}', {'p0': formatDateClock(shift.startTime)})),
                 if (shift.endTime != null)
-                  Text(tr('النهاية: {p0}', {'p0': _dateFormat.format(shift.endTime!)})),
+                  Text(tr('النهاية: {p0}', {'p0': formatDateClock(shift.endTime!)})),
                 const Divider(),
                 if (shift.status == 'closed') ...[
                   Row(
@@ -740,8 +740,8 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
         ..._shifts.map<List<dynamic>>((s) => [
               s.id,
               s.userName,
-              _dateFormat.format(s.startTime),
-              s.endTime != null ? _dateFormat.format(s.endTime!) : '---',
+              formatDateClock(s.startTime),
+              s.endTime != null ? formatDateClock(s.endTime!) : '---',
               s.openingBalance,
               s.expectedCash ?? 0,
               s.actualCash ?? 0,

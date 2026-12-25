@@ -172,7 +172,7 @@ class TreasuryHeroAmountPicpos extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           Text(
-            a == null ? '...' : NumberFormat('#,##0.00', 'ar').format(a),
+            a == null ? '...' : NumberFormat.decimalPatternDigits(locale: 'ar', decimalDigits: AppConstants.decimalPlaces).format(a),
             maxLines: 1,
             style: const TextStyle(
               color: Colors.white,
@@ -322,22 +322,8 @@ class PicPosTreasurySplitChips extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                  // ⚠️ **نفسُ تنسيق بقيّة الشاشة، لا `valueLabel`.**
-                  //
-                  // `PicPosTreasurySlice.valueLabel` يستعمل
-                  // `AppConstants.decimalPlaces` وهو **ثابتُ ترجمةٍ = ٣**
-                  // (دقّةُ الدينار)، بينما المجموعَ وبطاقاتِ الصناديق وصفوفَ
-                  // الحركات كلُّها `NumberFormat('#,##0.00')`. فظهر على
-                  // الشاشة الواحدة رقمان بدقّتَين: «0.00» فوق و«0.000» تحته
-                  // — وهو ما رآه المالك.
-                  //
-                  // 🔴 **والجذرُ أعمقُ من العرض ولا يُصلَح هنا:**
-                  // `setCurrency` يبدّل الرمزَ والكودَ و**لا يمسّ**
-                  // `decimalPlaces`، فتنصيبةٌ بالجنيه تحسب بثلاث خانات.
-                  // و`FinancialUtils._precision` مبنيٌّ عليه — أي أنّ تبديلَه
-                  // يغيّر تدويرَ المحرّك المحاسبيّ كلِّه وحدَّ اتّزان القيود.
-                  // فهو قرارٌ يُعرَض لا تعديلٌ يُدسّ في إصلاح بطاقة.
-                  NumberFormat('#,##0.00', 'ar').format(s.value),
+                  // خاناتُ العملة، كالمجموع وبطاقاتِ الصناديق وصفوفِ الحركات.
+                  NumberFormat.decimalPatternDigits(locale: 'ar', decimalDigits: AppConstants.decimalPlaces).format(s.value),
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: FontScale.title,

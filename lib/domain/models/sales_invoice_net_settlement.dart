@@ -21,18 +21,20 @@ double salesInvoiceNetRemaining({
   return raw > 0 ? raw : 0.0;
 }
 
-/// حالةُ الدفع المعروضة: للمرتجَعة (كلياً/جزئياً) تُحسب من الصافي، وغيرُها كما هي.
+/// حالةُ الدفع المعروضة: للمرتجَعة (كلياً/جزئياً) تُحسب من المتبقي، وغيرُها كما
+/// هي. [openRemaining] هو ما يعرضه عمودُ «المتبقي» (`getInvoiceOpenRemaining`).
 InvoiceStatus salesInvoiceSettlementStatus({
   required InvoiceStatus status,
   required double total,
   required double paid,
   required double returned,
+  double? openRemaining,
 }) {
   if (status != InvoiceStatus.returned &&
       status != InvoiceStatus.partialReturn) {
     return status;
   }
-  final remaining =
+  final remaining = openRemaining ??
       salesInvoiceNetRemaining(total: total, paid: paid, returned: returned);
   if (remaining <= 0) return InvoiceStatus.paid;
   return paid > 0 ? InvoiceStatus.partial : InvoiceStatus.pending;

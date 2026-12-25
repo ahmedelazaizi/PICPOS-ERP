@@ -49,10 +49,9 @@ class PurchaseInvoicesScreenState {
   final int? selectedCostCenterId;
   final Set<int> selectedInvoices;
 
-  // returnedAmounts[invoiceId] = total purchase-return value (computed
-  // from stock_movements with reference_type='purchase_return'). Used
-  // to adjust each row's remaining and to surface "إجمالي المرتجعات".
+  /// معرّفُ الفاتورة ← قيمةُ مرتجعِها كلِّه، و← المتبقي المفتوح عليها.
   final Map<int, double> returnedAmounts;
+  final Map<int, double> openRemaining;
 
   // Summaries
   final double totalAmount;
@@ -102,6 +101,7 @@ class PurchaseInvoicesScreenState {
     this.branchNames = const {},
     this.costCenterNames = const {},
     this.returnedAmounts = const {},
+    this.openRemaining = const {},
     this.isLoading = true,
     this.dateRange,
     this.statusFilter = 'all',
@@ -135,6 +135,7 @@ class PurchaseInvoicesScreenState {
     Map<int, String>? branchNames,
     Map<int, String>? costCenterNames,
     Map<int, double>? returnedAmounts,
+    Map<int, double>? openRemaining,
     bool? isLoading,
     DateTimeRange? dateRange,
     /// ‏`true` ⇒ امسح المدى. وعَلَمٌ صريحٌ لا `null` لأن `null` في
@@ -176,6 +177,7 @@ class PurchaseInvoicesScreenState {
       branchNames: branchNames ?? this.branchNames,
       costCenterNames: costCenterNames ?? this.costCenterNames,
       returnedAmounts: returnedAmounts ?? this.returnedAmounts,
+      openRemaining: openRemaining ?? this.openRemaining,
       isLoading: isLoading ?? this.isLoading,
       dateRange: clearDateRange ? null : (dateRange ?? this.dateRange),
       statusFilter: statusFilter ?? this.statusFilter,
@@ -325,11 +327,7 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
         clearPostedInvoiceIds: true,
       );
 
-      // Pull purchase-return amounts for every loaded invoice. Source is
-      // stock_movements with reference_type='purchase_return' (see
-      // PurchaseDao.getPurchaseReturnedAmountsForInvoices). Done after
-      // the main load so the table renders quickly even on slow disks;
-      // the second setState retriggers _applyFilters with the new map.
+      // المرتجعاتُ والمتبقي بعد التحميل الأوّل كي تُرسَم القائمةُ سريعاً.
       try {
         final ids = invoices
             .where((inv) => inv.id != null)
@@ -339,12 +337,15 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
           final db = ref.read(databaseProvider);
           final returned =
               await db.getPurchaseReturnedAmountsForInvoices(ids);
+          final open =
+              await db.getOpenRemainingForInvoices(ids, supplier: true);
           if (!_disposed) {
-            state = state.copyWith(returnedAmounts: returned);
+            state = state.copyWith(
+                returnedAmounts: returned, openRemaining: open);
           }
         }
       } catch (e) {
-        // Non-fatal — list still works, just without returns adjustment.
+        // Non-fatal — rows show «—» for the remaining.
       }
 
       // وحالةُ الترحيل: تُقرأ من **الأستاذ نفسِه** لا من `isLocked` التي
@@ -472,9 +473,6 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
       filtered = filtered.where((InvoiceEntity inv) => inv.status == InvoiceStatus.pending).toList();
     }
 
-    // Calculate summaries — subtract any purchase-return amount from
-    // each invoice's remaining so the dashboard total reflects refunds
-    // received, not just payments made.
     final totalAmount = filtered.fold(0.0, (double sum, InvoiceEntity inv) => sum + inv.total);
     final totalPaid = filtered.fold(0.0, (double sum, InvoiceEntity inv) => sum + inv.paid);
     final totalReturned = filtered.fold(
@@ -482,7 +480,8 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
       (double sum, InvoiceEntity inv) =>
           sum + (state.returnedAmounts[inv.id] ?? 0.0),
     );
-    final totalRemaining = totalAmount - totalPaid - totalReturned;
+    final totalRemaining = filtered.fold(
+        0.0, (double sum, inv) => sum + (state.openRemaining[inv.id] ?? 0.0));
     final invoiceCount = filtered.length;
 
     // القائمةُ المعروضةُ: فواتيرُ وأوامرُ معاً مرتّبةً بالأحدث.

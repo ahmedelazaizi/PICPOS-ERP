@@ -19,7 +19,6 @@ class _TransactionsTabState extends State<_TransactionsTab> {
   Widget build(BuildContext context) {
     final repo = widget.ref.watch(loyaltyRepositoryProvider);
     final partiesRepo = widget.ref.watch(partiesRepositoryProvider);
-    final dateFormat = DateFormat('yyyy/MM/dd hh:mm a', 'ar');
     return Column(
       children: [
         Padding(
@@ -115,7 +114,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
                         ],
                       ),
                       subtitle: Text(
-                        tx.notes ?? dateFormat.format(tx.createdAt),
+                        tx.notes ?? formatDateClock(tx.createdAt, datePattern: 'yyyy/MM/dd'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

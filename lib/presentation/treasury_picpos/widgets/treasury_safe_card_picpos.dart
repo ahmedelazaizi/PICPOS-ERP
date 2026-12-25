@@ -22,6 +22,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import 'treasury_picpos_tokens.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
@@ -136,7 +137,7 @@ class TreasurySafeCardPicpos extends StatelessWidget {
               // الأصفر والأسود.
               Flexible(
                 child: Text(
-                  NumberFormat('#,##0.00', 'ar').format(balance),
+                  NumberFormat.decimalPatternDigits(locale: 'ar', decimalDigits: AppConstants.decimalPlaces).format(balance),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
