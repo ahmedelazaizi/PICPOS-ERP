@@ -132,7 +132,8 @@ final quotationsRepositoryProvider = Provider<IQuotationsRepository>((ref) {
 final purchasesRepositoryProvider = Provider<PurchasesRepository>((ref) {
   final db = ref.watch(databaseProvider);
   final accountingService = ref.watch(accountingServiceProvider);
-  return PurchasesRepositoryImpl(db, accountingService);
+  return PurchasesRepositoryImpl(
+      db, accountingService, () => ref.read(authProvider).user?.id);
 });
 
 /// Inventory Repository provider

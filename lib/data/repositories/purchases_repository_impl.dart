@@ -35,8 +35,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
 
   final AppDatabase _db;
   final AccountingService _accountingService;
+  final int? Function()? _actor; // voidPaidInvoice gate
 
-  PurchasesRepositoryImpl(this._db, this._accountingService);
+  PurchasesRepositoryImpl(this._db, this._accountingService, [this._actor]);
 
   @override
   Future<int> createInvoice(CreatePurchaseInvoiceParams params) async {
@@ -496,6 +497,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
               invoiceNumber: invoice.invoiceNumber,
               reason: reason,
               globalId: voidGlobalId,
+              userId: _actor?.call(),
             ).then((accepted) {
               debugPrint(
                 '[PURCHASE-VOID-SYNC] Server response: accepted=$accepted',
@@ -545,6 +547,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     await _db.voidPurchaseInvoice(
       invoiceId,
       reason: reason,
+      deletedBy: _actor?.call(),
       globalId: voidGlobalId,
     );
   }

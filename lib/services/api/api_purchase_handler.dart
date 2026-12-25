@@ -1464,7 +1464,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       if (perm != null) return perm;
 
       final invoiceId = int.parse(id);
-      await db.deletePurchaseInvoice(invoiceId);
+      await db.deletePurchaseInvoice(invoiceId,
+          deletedBy: ApiUserCtx.userIdOf(request));
       broadcast('purchases');
       broadcast('products');
       broadcastRecordDeleted('purchase_invoices', invoiceId);

@@ -13140,5 +13140,7 @@
   "كمية كل صنف في العرض يجب أن تكون أكبر من صفر": "The quantity of every item in the offer must be greater than zero",
   "الحد الأدنى للكمية وحد الاستخدام أرقام صحيحة أكبر من صفر": "The minimum quantity and the usage limit must be whole numbers greater than zero",
   "تاريخ البداية يجب ألا يكون بعد تاريخ النهاية": "The start date must not be after the end date",
-  "وقت العرض: أدخل البداية والنهاية بصيغة HH:mm والبداية قبل النهاية": "Offer hours: enter the start and the end as HH:mm, with the start before the end"
+  "وقت العرض: أدخل البداية والنهاية بصيغة HH:mm والبداية قبل النهاية": "Offer hours: enter the start and the end as HH:mm, with the start before the end",
+  "تعذّر الحذف": "Could not delete",
+  "حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}": "Deleted {p0}; {p1} of the selected invoices were refused:\n{p2}"
 }
