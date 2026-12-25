@@ -1,13 +1,56 @@
-// طباعة سند القبض المحفوظ، وخزنةُ الشيك الضمنية — فُصلت عن حوار القبض.
+// طباعةُ السند المحفوظ ومعاينتُه، وخزنةُ الشيك الضمنية — فُصلت عن
+// حواري القبض والصرف.
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers/providers.dart';
 import '../../../services/generators/generators.dart';
 
-/// [printMode]: `none` | `thermal` | `a4`.
-Future<void> printSavedReceipt(
+/// معاينةُ A4 لسندٍ لم يُحفَظ؛ [voucherType]: `receipt` | `payment`.
+Future<void> printVoucherPreview(
   WidgetRef ref, {
+  required String voucherType,
+  required double amount,
+  required double discount,
+  required String? partyName,
+  required String description,
+  required String? safeName,
+  String? paperNumber,
+  String? paperBankName,
+  DateTime? paperDueDate,
+}) async {
+  final settingsRepo = ref.read(settingsRepositoryProvider);
+  final companyName = await settingsRepo.getSetting('company_name');
+  final companyPhone = await settingsRepo.getSetting('company_phone');
+  final companyAddress = await settingsRepo.getSetting('company_address');
+  final companyTaxId = await settingsRepo.getSetting('company_tax_id');
+
+  await VouchersPdfGenerator.printVoucher(
+    voucherNumber: 'PREVIEW',
+    voucherType: voucherType,
+    date: DateTime.now(),
+    amount: amount,
+    discount: discount,
+    partyName: partyName,
+    description: description,
+    safeName: safeName,
+    employeeName: ref.read(authProvider).user?.displayName,
+    paperNumber: paperNumber,
+    paperBankName: paperBankName,
+    paperDueDate: paperDueDate,
+    companyName: companyName,
+    companyPhone: companyPhone,
+    companyAddress: companyAddress,
+    companyTaxId: companyTaxId,
+    companyNameEn: await settingsRepo.getSetting('company_name_en'),
+    companyCrNumber: await settingsRepo.getSetting('company_cr_number'),
+  );
+}
+
+/// [printMode]: `none` | `thermal` | `a4`.
+Future<void> printSavedVoucher(
+  WidgetRef ref, {
+  required String voucherType,
   required String printMode,
   required String voucherNumber,
   required double amount,
@@ -30,7 +73,7 @@ Future<void> printSavedReceipt(
   if (printMode == 'thermal') {
     await ThermalVoucherGenerator.printVoucher(
       voucherNumber: voucherNumber,
-      voucherType: 'receipt',
+      voucherType: voucherType,
       date: DateTime.now(),
       amount: amount,
       companyName: companyName,
@@ -45,7 +88,7 @@ Future<void> printSavedReceipt(
   } else if (printMode == 'a4') {
     await VouchersPdfGenerator.printVoucher(
       voucherNumber: voucherNumber,
-      voucherType: 'receipt',
+      voucherType: voucherType,
       date: DateTime.now(),
       amount: amount,
       discount: discount,

@@ -39,6 +39,9 @@ class _CwiTradingPapers {
     // بالمعرّف العامّ ثمّ الرمز (`ApiDataHandler.postCommercialPaper`).
     int? drawerAccountId,
     String? drawerName,
+    // LAN-1 — ما يسدّده هذا الشيكُ من الفواتير، وردُّ المضيف عليه.
+    List<VoucherAllocationGuardRow> allocations = const [],
+    void Function(VoucherAllocationReply?)? onAllocation,
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     debugPrint('[ClientInterceptor] Routing commercial paper create to server');
@@ -76,13 +79,20 @@ class _CwiTradingPapers {
       'globalId': globalId,
       'drawerAccount': ?drawerAccount,
       'drawerName': ?drawerName,
+      if (db != null && allocations.isNotEmpty)
+        'allocations': await ClientAllocationWire.rows(db, allocations),
     };
     return ClientWriteInterceptor._tryOrQueue(
       tableName: 'commercial_papers',
       operation: 'insert',
       payload: payload,
-      serverCall: (reqIdemKey) =>
-          ClientWriteInterceptor._proxy.createCommercialPaper(payload),
+      serverCall: (reqIdemKey) async {
+        final body =
+            await ClientWriteInterceptor._proxy.createCommercialPaper(payload);
+        onAllocation?.call(
+            VoucherAllocationReply.read(body, allocatedTotal(allocations)));
+        return body['serverId'] as int?;
+      },
     );
   }
 
@@ -96,8 +106,12 @@ class _CwiTradingPapers {
     // (same pattern as partyGlobalId in Feature 044) so the JE posts
     // on the same account the cashier saw in the dropdown.
     int? counterAccountId,
+    // LAN-1 — شيكٌ محفوظٌ من قبل يسدّد به سندُ صرف.
+    List<VoucherAllocationGuardRow> allocations = const [],
+    void Function(VoucherAllocationReply?)? onAllocation,
   }) async {
     if (!SyncInterceptor.isClientMode) return false;
+    var wire = const <Map<String, dynamic>>[];
     debugPrint('[ClientInterceptor] Routing paper status update to server '
         '(counterAccountId=${counterAccountId ?? "null"})');
     // Feature 014 / Issue 3 — the client's `id` here is the LOCAL row id,
@@ -132,6 +146,7 @@ class _CwiTradingPapers {
             .getSingleOrNull();
         globalId = row?.globalId;
         isReceivedPaper = row?.direction == 'received';
+        wire = await ClientAllocationWire.rows(db, allocations);
 
         if (changedBy != null) {
           final u = await (db.select(db.users)
@@ -171,16 +186,22 @@ class _CwiTradingPapers {
         'counterAccountId': counterAccountId,
         if (counterAccountGlobalId != null && counterAccountGlobalId.isNotEmpty)
           'counterAccountGlobalId': counterAccountGlobalId,
+        if (wire.isNotEmpty) 'allocations': wire,
       },
-      serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy
-          .updateCommercialPaperStatus(id,
-              globalId: globalId,
-              status: status,
-              changedBy: changedBy,
-              changedByUsername: changedByUsername,
-              notes: notes,
-              counterAccountId: counterAccountId,
-              counterAccountGlobalId: counterAccountGlobalId),
+      serverCall: (reqIdemKey) async {
+        final body = await ClientWriteInterceptor._proxy
+            .updateCommercialPaperStatus(id,
+                globalId: globalId,
+                status: status,
+                changedBy: changedBy,
+                changedByUsername: changedByUsername,
+                notes: notes,
+                counterAccountId: counterAccountId,
+                counterAccountGlobalId: counterAccountGlobalId,
+                allocations: wire);
+        onAllocation?.call(
+            VoucherAllocationReply.read(body, allocatedTotal(allocations)));
+      },
     );
   }
 

@@ -3,10 +3,14 @@ import 'dart:io' show SocketException;
 import 'package:http/http.dart' as http show ClientException;
 import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart';
-import 'package:drift/drift.dart' show Value, Variable;
+import 'package:drift/drift.dart'
+    show BooleanExpressionOperators, StringExpressionOperators, Value, Variable;
 import 'server_proxy.dart';
 import 'server_rejected_exception.dart';
 import 'cheque_receipt_service.dart';
+import 'voucher_allocation_reply.dart';
+import '../presentation/treasury_picpos/screens/voucher_allocation_guard.dart'
+    show VoucherAllocationGuardRow;
 import 'pos_customer_receipt_rules.dart'
     show PosReceiptRejected, PosReceiptUnconfirmed;
 import 'customer_refund_service.dart'
@@ -50,5 +54,6 @@ part 'interceptor/cwi_sync_catalog.dart';
 part 'interceptor/cwi_sync_orders.dart';
 part 'interceptor/cwi_admin.dart';
 part 'interceptor/cwi_vouchers.dart';
+part 'interceptor/cwi_voucher_allocations.dart';
 part 'interceptor/cwi_pos_receipt.dart';
 part 'interceptor/cwi_inventory_locations.dart';

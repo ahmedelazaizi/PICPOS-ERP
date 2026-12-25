@@ -35,8 +35,10 @@ import '../../domain/models/voucher_book.dart';
 import '../cheque_receipt_jes.dart';
 import '../cheque_receipt_service.dart';
 import '../customer_refund_service.dart';
+import '../voucher_allocation_reply.dart';
 import 'api_handler_base.dart';
 import 'api_user_context.dart';
+import 'client_voucher_allocations.dart';
 
 /// A client account reference `{id, code, globalId}` → the server's account
 /// id: globalId, then the chart code (seeded identically on every device),
@@ -129,24 +131,28 @@ class ApiVoucherHandler extends ApiHandlerBase {
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postChequeReceipt',
         // لا `safes` (الشيكُ لا يحرّك الخزنة) ولا `voucher_books` (لا دفترَ هنا).
-        tables: const {
+        tables: {
           'safe_transactions',
           'commercial_papers',
           'parties',
           'journal_entries',
           'accounting',
+          ...ClientVoucherAllocations.tablesFor(body),
         },
         body: () async {
           try {
-            final result = await db.createChequeReceipt(
-                await _chequeRequest(request, body));
-            return jsonResponse({
+            final cheque = await _chequeRequest(request, body);
+            final (result, allocation) = await db.transaction(() async {
+              final saved = await db.createChequeReceipt(cheque);
+              return (saved, await _allocateCheques(body, cheque, saved));
+            });
+            return jsonResponse(withAllocationReply({
               'success': true,
               'serverId': result.voucherId,
               'voucherNumber': result.voucherNumber,
               'paperIds': result.paperIds,
               'duplicate': result.duplicate,
-            });
+            }, allocation));
           } on ChequeReceiptException catch (e) {
             return jsonResponse(
                 {'success': false, 'error': e.message, 'code': e.code},
@@ -160,6 +166,25 @@ class ApiVoucherHandler extends ApiHandlerBase {
       return ApiErrors.failClean(e,
           code: 'cheque_receipt_failed', st: st, statusCode: 409);
     }
+  }
+
+  /// لكلّ شيكٍ دفعةُ توزيعٍ باسم ورقته، بترتيب الشيكات (LAN-1).
+  Future<VoucherAllocationReply?> _allocateCheques(Map<String, dynamic> data,
+      ChequeReceiptRequest cheque, ChequeReceiptResult saved) async {
+    if (!ClientVoucherAllocations.isRequested(data)) return null;
+    final papers = await (db.select(db.commercialPapers)
+          ..where((p) => p.id.isIn(saved.paperIds))
+          ..orderBy([(p) => drift.OrderingTerm.asc(p.id)]))
+        .get();
+    return ClientVoucherAllocations.applyToVoucher(db, data,
+        rowId: saved.voucherId,
+        supplier: false,
+        partyId: cheque.partyId,
+        duplicate: saved.duplicate,
+        cheques: [
+          for (final p in papers)
+            (paperGid: p.globalId ?? 'cp-id-${p.id}', amount: p.amount),
+        ]);
   }
 
   /// فرعُ المستند: فرعُ العمل المرسَل، وإلّا فرعُ الخزينة المحدَّدة.
@@ -226,23 +251,27 @@ class ApiVoucherHandler extends ApiHandlerBase {
 
   Future<Response> _post(Request request, {required bool isReceipt}) async {
     try {
+      final data =
+          json.decode(await request.readAsString()) as Map<String, dynamic>;
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: isReceipt ? 'postReceiptVoucher' : 'postPaymentVoucher',
-        tables: _tables,
+        tables: {..._tables, ...ClientVoucherAllocations.tablesFor(data)},
         body: () async {
-          final data =
-              json.decode(await request.readAsString()) as Map<String, dynamic>;
           final gid = (data['globalId'] as String?)?.trim() ?? '';
           if (gid.isEmpty) {
             return errorResponse('globalId required', statusCode: 400);
           }
           final existing = await _existingVoucher(gid);
           if (existing != null) {
-            return jsonResponse({
+            return jsonResponse(withAllocationReply({
               'success': true,
               'duplicate': true,
               'serverId': existing,
-            });
+            }, await ClientVoucherAllocations.applyToVoucher(db, data,
+                rowId: existing,
+                supplier: !isReceipt,
+                partyId: null,
+                duplicate: true)));
           }
           // استرداد عميل (م12): صلاحيةٌ مستقلّة بفرع المستند (الفئةُ الجديدة وحدها —
           // عميلٌ قديمٌ لا يعرفها فيمرّ سندُه العاديُّ كما كان). والـDAO يفحصها
@@ -254,8 +283,10 @@ class ApiVoucherHandler extends ApiHandlerBase {
             if (denied != null) return denied;
           }
           try {
-            final id = await _write(request, data, gid, isReceipt: isReceipt);
-            return jsonResponse({'success': true, 'serverId': id});
+            final (id, allocation) =
+                await _write(request, data, gid, isReceipt: isReceipt);
+            return jsonResponse(withAllocationReply(
+                {'success': true, 'serverId': id}, allocation));
           } on CustomerRefundException catch (e) {
             return jsonResponse(
                 {'success': false, 'error': e.message, 'code': e.code},
@@ -291,7 +322,7 @@ class ApiVoucherHandler extends ApiHandlerBase {
     return row?.id;
   }
 
-  Future<int> _write(
+  Future<(int, VoucherAllocationReply?)> _write(
     Request request,
     Map<String, dynamic> data,
     String gid, {
@@ -423,7 +454,12 @@ class ApiVoucherHandler extends ApiHandlerBase {
         await db.assignVoucherBookLeaf(
             txnId: txnId, bookId: bookId, number: bookNumber!);
       }
-      return txnId;
+      // سندُ الشيك هنا مستندٌ بلا مال: توزيعُه يصل مع كلّ ورقة.
+      final allocation = isCheque
+          ? null
+          : await ClientVoucherAllocations.applyToVoucher(db, data,
+              rowId: txnId, supplier: !isReceipt, partyId: partyId);
+      return (txnId, allocation);
     });
   }
 

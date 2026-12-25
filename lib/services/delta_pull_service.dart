@@ -1174,6 +1174,7 @@ class DeltaPullService {
         _pullFailures.recordFailure(table, row, e); // SYNC-002
       }
       if (applied) await _resignInvoiceRow(table, localId);
+      if (applied) await DeltaPullReconcile.healAllocations(_db!, table, serverId, localId);
       if (applied && table == 'products') _db!.invalidateProductCache(localId);
       return;
     }

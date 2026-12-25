@@ -111,13 +111,15 @@ extension ServerProxyCashWrites on ServerProxy {
   /// E-fix ١ — سندُ قبضٍ/صرفٍ كاملٌ من جهاز العميل (`/api/vouchers/<kind>`):
   /// تحويلٌ محاسبيّ، مستفيدٌ من الدليل، ورقةُ دفتر. رفضُ الورقة (`409`)
   /// يعود [VoucherBookException] بنصّه ليقرأه المستخدم لا «خطأ خادم».
-  Future<int?> submitVoucher(Map<String, dynamic> data,
+  /// يعيد جسمَ الردّ (`serverId`، و`allocation` حين أُرسل توزيع).
+  Future<Map<String, dynamic>> submitVoucher(Map<String, dynamic> data,
       {String? idempotencyKey}) async {
-    final kind = data['kind'] == 'payment' ? 'payment' : 'receipt';
+    final payment = data['kind'] == 'payment';
+    final path = data['dialog'] == true
+        ? (payment ? '/api/expenses' : '/api/receipts')
+        : '/api/vouchers/${payment ? 'payment' : 'receipt'}';
     try {
-      final result = await post('/api/vouchers/$kind', data,
-          idempotencyKey: idempotencyKey);
-      return result['serverId'] as int?;
+      return await post(path, data, idempotencyKey: idempotencyKey);
     } on Exception catch (e) {
       throw ServerProxy.voucherBookRejectionOf(e) ?? e;
     }
@@ -297,12 +299,10 @@ extension ServerProxyCashWrites on ServerProxy {
   // Commercial Papers
   // ═══════════════════════════════════════════════════════════════
 
-  Future<int?> createCommercialPaper(Map<String, dynamic> data, {String? idempotencyKey}) async {
-    final result = await post('/api/commercial-papers', data, idempotencyKey: idempotencyKey);
-    return result['serverId'] as int?;
-  }
+  Future<Map<String, dynamic>> createCommercialPaper(Map<String, dynamic> data, {String? idempotencyKey}) =>
+      post('/api/commercial-papers', data, idempotencyKey: idempotencyKey);
 
-  Future<void> updateCommercialPaperStatus(
+  Future<Map<String, dynamic>> updateCommercialPaperStatus(
     int id, {
     required String status,
     int? changedBy,
@@ -316,6 +316,7 @@ extension ServerProxyCashWrites on ServerProxy {
     // and server (same remap pattern as partyGlobalId).
     int? counterAccountId,
     String? counterAccountGlobalId,
+    List<Map<String, dynamic>> allocations = const [],
   }) async {
     // Feature 014 / Issue 3 — the path id is the LOCAL id and does
     // NOT match the server's. The server resolves by `globalId` when
@@ -325,7 +326,7 @@ extension ServerProxyCashWrites on ServerProxy {
     // server can remap `changedBy` via `_resolveUserIdNullable`
     // (paper_status_history.changed_by NOT NULL FK to users(id) was
     // failing on every mirror status-change before this).
-    await put('/api/commercial-papers/$id/status', {
+    return put('/api/commercial-papers/$id/status', {
       'status': status,
       'changedBy': changedBy,
       if (changedByUsername != null && changedByUsername.isNotEmpty)
@@ -336,6 +337,7 @@ extension ServerProxyCashWrites on ServerProxy {
       'counterAccountId': ?counterAccountId,
       if (counterAccountGlobalId != null && counterAccountGlobalId.isNotEmpty)
         'counterAccountGlobalId': counterAccountGlobalId,
+      if (allocations.isNotEmpty) 'allocations': allocations,
     });
   }
 

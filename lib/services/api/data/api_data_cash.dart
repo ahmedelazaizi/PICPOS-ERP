@@ -24,9 +24,10 @@ extension ApiDataCashRoutes on ApiDataHandler {
       }
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postReceipt',
-        tables: const {
+        tables: {
           'safe_transactions', 'accounting', 'journal_entries',
           'commercial_papers',
+          ...ClientVoucherAllocations.tablesFor(data),
         },
         body: () async {
       // Issue 12 — globalId-based idempotency. Mirrors the postExpense
@@ -39,11 +40,15 @@ extension ApiDataCashRoutes on ApiDataHandler {
               ..limit(1))
             .getSingleOrNull();
         if (existing != null) {
-          return jsonResponse({
+          return jsonResponse(withAllocationReply({
             'success': true,
             'duplicate': true,
             'serverId': existing.id,
-          });
+          }, await ClientVoucherAllocations.applyToVoucher(db, data,
+              rowId: existing.id,
+              supplier: false,
+              partyId: null,
+              duplicate: true)));
         }
       }
 
@@ -132,6 +137,7 @@ extension ApiDataCashRoutes on ApiDataHandler {
         }
       }
 
+      final (id, allocation) = await db.transaction(() async {
       final id = await db.createReceiptVoucher(
         amount: parseDouble(data['amount']),
         category: data['category'] as String,
@@ -178,8 +184,15 @@ extension ApiDataCashRoutes on ApiDataHandler {
           );
         }
       }
+      return (
+        id,
+        await ClientVoucherAllocations.applyToVoucher(db, data,
+            rowId: id, supplier: false, partyId: resolvedRcpPartyId)
+      );
+      });
 
-      return jsonResponse({'success': true, 'serverId': id});
+      return jsonResponse(withAllocationReply(
+          {'success': true, 'serverId': id}, allocation));
         },
       );
     } catch (e) {

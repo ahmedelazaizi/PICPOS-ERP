@@ -10,13 +10,15 @@ class ClientPosReceiptInterceptor {
   /// `null` حين لا تُعترَض الكتابة (مضيف/مستقلّ): المنادي يكتب محلّياً.
   /// يرمي [PosReceiptRejected] برسالة المضيف، أو [PosReceiptUnconfirmed] حين
   /// لا يُعرف هل قُيّد — وإعادةُ الإرسال بنفس [globalId] آمنة.
-  static Future<bool?> submit({
+  static Future<({VoucherAllocationReply? allocation})?> submit({
     required double amount,
     required int partyId,
     required int safeId,
     required int userId,
     required String description,
     required String globalId,
+    List<VoucherAllocationGuardRow> allocations = const [],
+    String? method,
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     final db = _CwiCoreSupport.database;
@@ -36,6 +38,10 @@ class ClientPosReceiptInterceptor {
       'safeGlobalId': safe?.globalId,
       'userId': userId,
       'globalId': globalId,
+      if (allocations.isNotEmpty) ...{
+        'allocations': await ClientAllocationWire.rows(db, allocations),
+        'paymentMethod': method,
+      },
     };
     await _CwiCoreSupport.enrichPayloadWithUsername(payload);
     if (WriteRouter.isMirrorActive) {
@@ -49,7 +55,10 @@ class ClientPosReceiptInterceptor {
       final body = await ClientWriteInterceptor._proxy
           .post('/api/receipts', payload, idempotencyKey: key);
       _CwiCoreSupport._refreshAfterWrite();
-      return body['duplicate'] == true;
+      return (
+        allocation:
+            VoucherAllocationReply.read(body, allocatedTotal(allocations)),
+      );
     } on Exception catch (error) {
       final rejection = serverRejectionOf(error);
       if (rejection != null) throw PosReceiptRejected(rejection.message);

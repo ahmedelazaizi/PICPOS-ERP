@@ -31,6 +31,8 @@ import '../core/utils/uuid_v7.dart';
 import '../data/database/database.dart';
 import 'cheque_receipt_jes.dart';
 import 'cheque_receipt_preflight.dart';
+import 'voucher_allocation_reply.dart';
+import '../presentation/treasury_picpos/screens/voucher_allocation_guard.dart';
 
 /// رفضٌ **تجاريٌّ** لسند القبض بشيك — رسالتُه عربيّةٌ تُعرَض كما هي.
 class ChequeReceiptException implements Exception {
@@ -95,7 +97,13 @@ class ChequeReceiptRequest {
     this.currencyId,
     this.paymentRate,
     this.foreignAmount,
+    this.allocations = const [],
   });
+
+  /// LAN-1 — ما يُسدَّد من الفواتير: يُرسَل إلى المضيف وحدَه. وعلى الجهاز الذي
+  /// يكتب محلّيّاً يوزّعه الحوارُ بعد الحفظ (`recordReceiptAllocations`)، فلا
+  /// يقرؤه [ChequeReceiptDao.createChequeReceipt].
+  final List<VoucherAllocationGuardRow> allocations;
 
   /// معرّفُ السند — مفتاحُ عدم التكرار.
   final String globalId;
@@ -127,7 +135,11 @@ class ChequeReceiptResult {
     required this.voucherNumber,
     required this.paperIds,
     this.duplicate = false,
+    this.allocation,
   });
+
+  /// ما وزّعه المضيف؛ `null` على الجهاز الذي كتب محلّيّاً.
+  final VoucherAllocationReply? allocation;
 
   final int voucherId;
   final String voucherNumber;

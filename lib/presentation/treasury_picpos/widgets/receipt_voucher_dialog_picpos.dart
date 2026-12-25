@@ -13,7 +13,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
 import '../../../data/providers/providers.dart';
-import '../../../services/generators/generators.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/cheque_receipt_service.dart';
 import '../../../services/pos_customer_receipt_rules.dart'
@@ -31,6 +30,7 @@ import '../../picpos_shell/picpos_dialog.dart';
 import 'receipt_dialog_allocations.dart';
 import '../../../services/pos_receipt_mode.dart';
 import 'receipt_dialog_print.dart';
+import '../../../services/voucher_allocation_reply.dart';
 import '../../../services/voucher_allocation_save.dart';
 
 class ReceiptVoucherDialogPicpos extends ConsumerStatefulWidget {
@@ -216,7 +216,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       (category == 'other' && _isDeliveryCompany);
 
   bool get _allocateReceipt => _allocatable &&
-      selectedParty?.isCustomer == true && !ref.read(isClientModeProvider);
+      selectedParty?.isCustomer == true;
 
   @override
   Widget build(BuildContext context) {
@@ -878,31 +878,17 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       return;
     }
 
-    final settingsRepo = ref.read(settingsRepositoryProvider);
-    final companyName = await settingsRepo.getSetting('company_name');
-    final companyPhone = await settingsRepo.getSetting('company_phone');
-    final companyAddress = await settingsRepo.getSetting('company_address');
-    final companyTaxId = await settingsRepo.getSetting('company_tax_id');
-
-    await VouchersPdfGenerator.printVoucher(
-      voucherNumber: 'PREVIEW',
+    await printVoucherPreview(
+      ref,
       voucherType: 'receipt',
-      date: DateTime.now(),
       amount: amount,
       discount: _discountAmount + (_isDeliveryCompany ? _commissionAmount : 0),
       partyName: selectedParty?.name,
       description: descriptionController.text,
       safeName: selectedSafe?.name,
-      employeeName: ref.read(authProvider).user?.displayName,
       paperNumber: paymentMethod == 'check' ? paperNumberController.text : null,
       paperBankName: paymentMethod == 'check' ? paperBankController.text : null,
       paperDueDate: paymentMethod == 'check' ? paperDueDate : null,
-      companyName: companyName,
-      companyPhone: companyPhone,
-      companyAddress: companyAddress,
-      companyTaxId: companyTaxId,
-      companyNameEn: await settingsRepo.getSetting('company_name_en'),
-      companyCrNumber: await settingsRepo.getSetting('company_cr_number'),
     );
   }
 
@@ -1082,6 +1068,10 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       final operatingBranchId = ref.read(activeBranchIdProvider).value;
       var voucherRowId = 0;
       var cheques = const <AllocationCheque>[];
+      // على جهاز العميل يوزّع المضيف، ويعود هنا ما فعله (LAN-1).
+      final rows = allocation?.allocations ?? const [];
+      VoucherAllocationReply? hostAllocation;
+      var queued = false;
 
       if (paymentMethod == 'check') {
         // P4-ج — سندُ الشيك ذرّيّ: السندُ وكلُّ الأوراق والخصمُ في **نداءٍ واحد**
@@ -1116,6 +1106,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             currencyId: _showForeignFields ? _foreignCurrency!.id : null,
             paymentRate: _showForeignFields ? double.tryParse(paymentRateController.text) : null,
             foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
+            allocations: rows,
             lines: [
               for (int i = 0; i < count; i++)
                 ChequeReceiptLine(
@@ -1132,15 +1123,21 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
           ),
         );
         if (!clientMode) voucherRowId = chequeResult.voucherId;
+        hostAllocation = chequeResult.allocation;
       } else if (widget.pos != null) {
         voucherRowId = await widget.pos!.save(
           ref.read(databaseProvider), treasuryRepo,
           scope: posScope!, amount: netAmount, partyId: selectedParty!.id,
           safeId: selectedSafe!.id, description: description,
           globalId: sharedGlobalId,
+          allocations: rows, method: paymentMethod,
+          onAllocation: (reply) => hostAllocation = reply,
         );
       } else {
-        final intercepted = await ClientWriteInterceptor.createReceipt(
+        final sent = await ClientVoucherInterceptor.submit(
+          isReceipt: true,
+          transfer: false,
+          dialog: true,
           amount: netAmount,
           category: category,
           description: description,
@@ -1148,11 +1145,15 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
           safeId: selectedSafe!.id,
           branchId: operatingBranchId,
           costCenterId: selectedCostCenterId,
-          linkedAccountId: selectedAccount?.id,
+          beneficiaryAccountId: selectedAccount?.id,
           globalId: sharedGlobalId,
+          allocations: rows,
+          method: paymentMethod,
         );
-        if (intercepted == null) {
-          // Not in client mode or server handled it — write locally
+        hostAllocation = sent?.allocation;
+        queued = sent?.queued ?? false;
+        if (sent == null) {
+          // Not in client mode — write locally
           voucherRowId = await treasuryRepo.createReceiptVoucher(
             amount: netAmount,
             discount: totalDiscount,
@@ -1194,8 +1195,9 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
         unawaited(openDrawerAfterCashVoucher(ref, context));
       }
 
-      await printSavedReceipt(
+      await printSavedVoucher(
         ref,
+        voucherType: 'receipt',
         printMode: printMode,
         voucherNumber: voucherNumber,
         amount: grossAmount,
@@ -1210,7 +1212,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       );
       if (context.mounted) {
         Navigator.pop(context);
-        AppToast.show(context, tr('تم حفظ سند القبض بنجاح'));
+        showVoucherSaved(context, tr('تم حفظ سند القبض بنجاح'),
+            allocation: hostAllocation, queued: queued);
       }
     } catch (e) {
       if (e is PosReceiptUnconfirmed && mounted) {

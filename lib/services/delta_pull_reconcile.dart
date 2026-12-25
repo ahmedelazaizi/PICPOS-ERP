@@ -33,7 +33,46 @@ class DeltaPullReconcile {
     },
     // v201 §3-د: المنحة تُربط بالمستخدم المحلّي (دمج مدير النظام الأول).
     'user_branch_permissions': {'user_id': 'users'},
+    // LAN-1: شيكٌ أو دفعةٌ برقم طرفٍ أنشأه هذا الجهاز كانا يُرفضان بالمفتاح
+    // الخارجيّ، ويضيع معهما توزيعُهما.
+    'commercial_papers': {'party_id': 'parties'},
+    'payments': {
+      'party_id': 'parties',
+      'safe_id': 'safes',
+      'user_id': 'users',
+      'safe_transaction_id': 'safe_transactions',
+    },
+    'payment_allocations': {'payment_id': 'payments'},
   };
+
+  /// `invoice_type` ← جدولُ الفاتورة التي يشير إليها `payment_allocations`.
+  static const allocationInvoiceTables = {
+    'sales': 'sales_invoices',
+    'purchase': 'purchase_invoices',
+  };
+
+  /// صفوفُ توزيعٍ سُحبت برقم الفاتورة على الخادم قبل أن يُعرف مقابلُه هنا؛ تُصحَّح
+  /// حين تصل الفاتورةُ نفسُها (LAN-1).
+  static Future<void> healAllocations(
+      AppDatabase db, String table, int remoteId, int localId) async {
+    final type = allocationInvoiceTables.entries
+        .where((e) => e.value == table)
+        .firstOrNull
+        ?.key;
+    if (type == null) return;
+    await db.customUpdate(
+      'UPDATE payment_allocations SET invoice_id = ? '
+      'WHERE invoice_type = ? AND invoice_id = ? '
+      'AND NOT EXISTS (SELECT 1 FROM $table WHERE id = ?)',
+      variables: [
+        Variable.withInt(localId),
+        Variable.withString(type),
+        Variable.withInt(remoteId),
+        Variable.withInt(remoteId),
+      ],
+      updates: {db.paymentAllocations},
+    );
+  }
 
   /// Local id of the DEFAULT bin that the server's DEFAULT bin [row] must be
   /// merged into, or null (not a default bin / no local default yet).
@@ -87,8 +126,12 @@ class DeltaPullReconcile {
   /// Rewrites parent FK columns of [row] to the LOCAL parent ids.
   static Future<Map<String, dynamic>> remapParents(
       AppDatabase db, String table, Map<String, dynamic> row) async {
-    final fks = parentFks[table];
-    if (fks == null) return row;
+    final fks = {
+      ...?parentFks[table],
+      if (table == 'payment_allocations')
+        'invoice_id': ?allocationInvoiceTables[row['invoice_type']],
+    };
+    if (fks.isEmpty) return row;
     Map<String, dynamic>? out;
     for (final e in fks.entries) {
       final v = row[e.key];

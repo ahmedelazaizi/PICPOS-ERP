@@ -37,11 +37,13 @@ import '../../../data/providers/payment_numbering_provider.dart';
 import '../../../domain/models/cheque_book_plan.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../services/client_write_interceptor.dart';
+import '../../../services/voucher_allocation_reply.dart';
 import '../../../services/voucher_allocation_save.dart';
 import '../../widgets/permission_guard.dart';
 import 'cheque_books_picpos_screen.dart' show chequeBooksListProvider;
 import 'receipt_voucher_picpos_screen.dart' show voucherOpenInvoicesProvider;
 import '../voucher_sources.dart';
+import '../widgets/receipt_dialog_allocations.dart' show showVoucherSaved;
 import 'voucher_form_picpos.dart';
 import 'voucher_allocation_guard.dart';
 
@@ -75,8 +77,7 @@ class _PaymentVoucherPicposScreenState
     final costCenters =
         ref.watch(_costCentersProvider).value ?? const <CostCenter>[];
 
-    final networkClient = ref.watch(isClientModeProvider);
-    final invoices = _partyId == null || networkClient
+    final invoices = _partyId == null
         ? null
         : ref.watch(voucherOpenInvoicesProvider(
             (partyId: _partyId!, supplier: true)));
@@ -114,7 +115,6 @@ class _PaymentVoucherPicposScreenState
         ],
         openInvoices: invoices?.value ?? const [],
         invoicesReady: invoices?.hasValue ?? true,
-        networkClient: networkClient,
         chequeBooks: _bookOptions(),
         busy: _busy,
         onPartyPicked: (id) => setState(() => _partyId = id),
@@ -154,7 +154,7 @@ class _PaymentVoucherPicposScreenState
     _drawn = const [];
     try {
       final amount = v.grossAmount;
-      if (v.allocations.isNotEmpty && !ref.read(isClientModeProvider)) {
+      if (v.allocations.isNotEmpty) {
         try {
           await preflightReceiptAllocations(
             ref.read(treasuryRepositoryProvider),
@@ -227,7 +227,10 @@ class _PaymentVoucherPicposScreenState
         paperType: v.method == 'check' ? 'cheque' : null,
         bookId: v.bookId,
         bookNumber: v.bookNumber,
+        allocations: v.method == 'check' ? const [] : v.allocations,
+        method: v.method,
       );
+      var hostAllocation = intercepted?.allocation;
 
       // كُتب على الخادم (أو صُفّ) ⇒ لا كتابةَ محلّيّة، والصفُّ يصل بالمزامنة.
       int voucherRowId = 0;
@@ -279,7 +282,9 @@ userId: ref.read(authProvider).user?.id,
 
       var cheques = const <AllocationCheque>[];
       if (v.method == 'check') {
-        final papers = await _createCheques(v, voucherRowId, numbers);
+        final papers = await _createCheques(v, voucherRowId, numbers,
+            (reply) => hostAllocation =
+                hostAllocation == null ? reply : hostAllocation! + reply);
         cheques = papers.cheques;
         // سندُ الشيك الصادر بلا صفّ: ورقتُه هي المستندُ المكتوب هنا.
         if (voucherRowId == 0) voucherRowId = papers.firstId;
@@ -304,7 +309,9 @@ userId: ref.read(authProvider).user?.id,
       }
       if (!mounted) return;
       if (allocationError == null) {
-        _toast(tr('تم حفظ سند الصرف'), ToastType.success);
+        showVoucherSaved(context, tr('تم حفظ سند الصرف'),
+            allocation: hostAllocation,
+            queued: intercepted?.queued ?? false);
       } else {
         _toast(allocationError, ToastType.error);
       }
@@ -361,9 +368,11 @@ userId: ref.read(authProvider).user?.id,
     VoucherSubmission v,
     int voucherRowId,
     List<String> numbers,
+    void Function(VoucherAllocationReply?) onAllocation,
   ) async {
     final cpRepo = ref.read(commercialPapersRepositoryProvider);
     final written = <AllocationCheque>[];
+    final split = ChequeAllocationSplit(v.allocations);
     var firstId = 0;
     for (var i = 0; i < v.cheques.length; i++) {
       final c = v.cheques[i];
@@ -387,6 +396,8 @@ userId: ref.read(authProvider).user?.id,
         notes: notes,
         globalId: gid,
         drawerAccountId: c.drawerAccountId,
+        allocations: split.take(c.amount),
+        onAllocation: onAllocation,
       );
       final paperId = await cpRepo.createPaper(
         sourceVoucherId: voucherRowId > 0 ? voucherRowId : null,
@@ -425,10 +436,7 @@ userId: ref.read(authProvider).user?.id,
   }) async {
     if (v.partyId == null) return null;
     if (interceptedByServer) {
-      _toast(
-        tr('حُفظ السندُ على الخادم — والتوزيعُ على الفواتير لا يُسجَّل من جهازٍ عميل.'),
-        ToastType.info,
-      );
+      // وزّعه المضيفُ مع السند أو مع كلّ شيك (LAN-1).
       return null;
     }
     if (v.allocations.isEmpty) return null;

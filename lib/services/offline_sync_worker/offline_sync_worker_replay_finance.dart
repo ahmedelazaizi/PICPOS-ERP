@@ -18,7 +18,9 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
           // `null` فمفيش mapping — والعمليات اللاحقة (تجديد · تحصيل جزئي ·
           // إيداع · إعادة إصدار) بتبعت الـid **المحلي** في مسار الـURL،
           // فبتضرب ورقة تانية خالص على السيرفر ليها نفس الرقم.
-          return proxy.createCommercialPaper(payload, idempotencyKey: idempotencyKey);
+          final body = await proxy.createCommercialPaper(payload, idempotencyKey: idempotencyKey);
+          VoucherAllocationReply.announceReplay(payload, body);
+          return body;
         } else if (operation == 'update_status') {
           // رد المحاسب 29-11 س-ج3: لا إلغاء شيك مستلم. صفٌّ قديم في الصندوق الصادر
           // (عميل 200/201) يحمل `cancelled` لمستلمة **لا يُرسَل ولا يُطوى إلى نجاح**:
@@ -36,7 +38,7 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
               throw StateError(const ChequeCancelNotAllowedException().toString());
             }
           }
-          await proxy.updateCommercialPaperStatus(
+          final body = await proxy.updateCommercialPaperStatus(
             payload['id'] as int,
             status: payload['status'] as String,
             changedBy: payload['changedBy'] as int?,
@@ -54,7 +56,12 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
             counterAccountId: payload['counterAccountId'] as int?,
             counterAccountGlobalId:
                 payload['counterAccountGlobalId'] as String?,
+            allocations: [
+              for (final a in payload['allocations'] as List? ?? const [])
+                Map<String, dynamic>.from(a as Map),
+            ],
           );
+          VoucherAllocationReply.announceReplay(payload, body);
         } else if (operation == 'renew') {
           await proxy.renewCommercialPaper(
             payload['id'] as int,

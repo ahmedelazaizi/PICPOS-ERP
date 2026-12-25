@@ -14,13 +14,14 @@ import '../../picpos_shell/picpos_dialog.dart';
 
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/payment_numbering_provider.dart';
-import '../../../services/generators/generators.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../core/utils/uuid_v7.dart';
 import 'customer_refund_section_picpos.dart';
 import 'receipt_dialog_allocations.dart';
+import 'receipt_dialog_print.dart';
 import 'safe_shortfall_dialog.dart';
+import '../../../services/voucher_allocation_reply.dart';
 import '../../../services/voucher_allocation_save.dart';
 
 import 'package:picpos_erp/l10n/app_localizations.dart';
@@ -765,31 +766,17 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
       return;
     }
 
-    final settingsRepo = ref.read(settingsRepositoryProvider);
-    final companyName = await settingsRepo.getSetting('company_name');
-    final companyPhone = await settingsRepo.getSetting('company_phone');
-    final companyAddress = await settingsRepo.getSetting('company_address');
-    final companyTaxId = await settingsRepo.getSetting('company_tax_id');
-
-    await VouchersPdfGenerator.printVoucher(
-      voucherNumber: 'PREVIEW',
+    await printVoucherPreview(
+      ref,
       voucherType: 'payment',
-      date: DateTime.now(),
       amount: amount,
       discount: double.tryParse(discountController.text) ?? 0,
       partyName: selectedParty?.name,
       description: descriptionController.text,
       safeName: selectedSafe?.name,
-      employeeName: ref.read(authProvider).user?.displayName,
       paperNumber: paymentMethod == 'check' ? paperNumberController.text : null,
       paperBankName: paymentMethod == 'check' ? paperBankController.text : null,
       paperDueDate: paymentMethod == 'check' ? paperDueDate : null,
-      companyName: companyName,
-      companyPhone: companyPhone,
-      companyAddress: companyAddress,
-      companyTaxId: companyTaxId,
-      companyNameEn: await settingsRepo.getSetting('company_name_en'),
-      companyCrNumber: await settingsRepo.getSetting('company_cr_number'),
     );
   }
 
@@ -875,12 +862,17 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
     try {
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
       ReceiptAllocationSave? allocation;
-      if (_allocatable && selectedParty!.isSupplier && !ref.read(isClientModeProvider)) {
+      if (_allocatable && selectedParty!.isSupplier) {
         allocation = await prepareSupplierAllocations(ref, _allocations,
             partyId: selectedParty!.id, safeId: selectedSafe?.id, amount: amount, method: paymentMethod);
       }
-      final allocationDb = allocation?.allocations.isNotEmpty == true ? ref.read(databaseProvider) : null;
+      final rows = allocation?.allocations ?? const [];
+      final allocationDb = rows.isNotEmpty && !ref.read(isClientModeProvider) ? ref.read(databaseProvider) : null;
       final cheques = <AllocationCheque>[];
+      // على جهاز العميل يوزّع المضيف: مع السند، أو مع كلّ شيكٍ بحصّته (LAN-1).
+      final split = ChequeAllocationSplit(rows);
+      VoucherAllocationReply? hostAllocation;
+      void onAllocation(VoucherAllocationReply? reply) => hostAllocation = hostAllocation == null ? reply : hostAllocation! + reply;
       final voucherNumber = await ref.read(paymentNumberAllocatorProvider)();
 
       String description = descriptionController.text.isEmpty
@@ -901,6 +893,23 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
       // ── Client mode: route to server first ──
       final actorId = ref.read(authProvider).user?.id;
+      final sent = _refund ? null : await ClientVoucherInterceptor.submit(
+        isReceipt: false,
+        transfer: false,
+        dialog: true,
+        globalId: UuidV7.generate(),
+        amount: amount,
+        category: category,
+        description: description,
+        partyId: selectedParty?.id,
+        safeId: paymentMethod == 'check' ? null : selectedSafe?.id,
+        branchId: operatingBranchId,
+        costCenterId: selectedCostCenterId,
+        paperType: paymentMethod == 'check' ? 'cheque' : null,
+        allocations: paymentMethod == 'check' ? const [] : rows,
+        method: paymentMethod,
+      );
+      onAllocation(sent?.allocation);
       final intercepted = _refund
           ? await submitCustomerRefundToHost(
               amount: amount,
@@ -912,20 +921,11 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
               branchId: operatingBranchId,
               userId: actorId,
             )
-          : await ClientWriteInterceptor.createExpense(
-        amount: amount,
-        category: category,
-        description: description,
-        partyId: selectedParty?.id,
-        safeId: paymentMethod == 'check' ? null : selectedSafe?.id,
-        branchId: operatingBranchId,
-        costCenterId: selectedCostCenterId,
-        paperType: paymentMethod == 'check' ? 'cheque' : null,
-      );
+          : (sent == null ? null : sent.serverId ?? 0);
       // معرّفُ صفِّ السند (يبقى صفراً في وضع العميل: الكتابةُ على الخادم).
       int voucherRowId = 0;
       if (intercepted == null) {
-        // Not in client mode or server handled it — write locally
+        // Not in client mode — write locally
         voucherRowId = await treasuryRepo.createPaymentVoucher(
           amount: amount,
           discount: double.tryParse(discountController.text) ?? 0,
@@ -970,7 +970,8 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
               // Non-fatal: the voucher is saved; the note is diagnostic only.
               final existing = preExisting.first;
               // شيكُ مورّدٍ آخر أنقص رصيدَ ذاك المورّد، فلا يسدّد فواتيرَ هذا.
-              if (existing.partyId == selectedParty?.id) {
+              final ownCheque = existing.partyId == selectedParty?.id;
+              if (ownCheque) {
                 cheques.add((paperGid: existing.globalId ?? 'cp-id-${existing.id}', amount: existing.amount));
                 if (voucherRowId == 0) voucherRowId = existing.id;
               }
@@ -982,6 +983,8 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                   existing.status,
                   changedBy: ref.read(authProvider).user?.id,
                   notes: note,
+                  allocations: ownCheque ? split.take(existing.amount) : const [],
+                  onAllocation: onAllocation,
                 );
                 await cpRepo.updatePaperStatus(
                   existing.id,
@@ -1018,6 +1021,8 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
               accountNumber: null,
               notes: paperNotes,
               globalId: perCheckGlobalId,
+              allocations: split.take(paperAmount),
+              onAllocation: onAllocation,
             );
             final paperId = await cpRepo.createPaper(
               sourceVoucherId: sourceVoucherId > 0 ? sourceVoucherId : null,
@@ -1066,55 +1071,25 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
         unawaited(openDrawerAfterCashVoucher(ref, context));
       }
 
-      if (printMode != 'none') {
-        final settingsRepo = ref.read(settingsRepositoryProvider);
-        final companyName = await settingsRepo.getSetting('company_name');
-        final companyPhone = await settingsRepo.getSetting('company_phone');
-        final companyAddress = await settingsRepo.getSetting('company_address');
-        final companyTaxId = await settingsRepo.getSetting('company_tax_id');
-
-        if (printMode == 'thermal') {
-          await ThermalVoucherGenerator.printVoucher(
-            voucherNumber: voucherNumber,
-            voucherType: 'payment',
-            date: DateTime.now(),
-            amount: amount,
-            companyName: companyName,
-            companyPhone: companyPhone,
-            companyAddress: companyAddress,
-            partyName: selectedParty?.name,
-            partyPhone: selectedParty?.phone,
-            description: description,
-            safeName: selectedSafe?.name,
-            employeeName: user?.displayName,
-          );
-        } else if (printMode == 'a4') {
-          await VouchersPdfGenerator.printVoucher(
-            voucherNumber: voucherNumber,
-            voucherType: 'payment',
-            date: DateTime.now(),
-            amount: amount,
-            discount: double.tryParse(discountController.text) ?? 0,
-            partyName: selectedParty?.name,
-            description: description,
-            safeName: selectedSafe?.name,
-            employeeName: user?.displayName,
-            paperNumber: paymentMethod == 'check' ? paperNumberController.text : null,
-            paperBankName: paymentMethod == 'check' ? paperBankController.text : null,
-            paperDueDate: paymentMethod == 'check' ? paperDueDate : null,
-            companyName: companyName,
-            companyPhone: companyPhone,
-            companyAddress: companyAddress,
-            companyTaxId: companyTaxId,
-            companyNameEn: await settingsRepo.getSetting('company_name_en'),
-            companyCrNumber: await settingsRepo.getSetting('company_cr_number'),
-          );
-        }
-      }
-
+      await printSavedVoucher(
+        ref,
+        voucherType: 'payment',
+        printMode: printMode,
+        voucherNumber: voucherNumber,
+        amount: amount,
+        discount: double.tryParse(discountController.text) ?? 0,
+        party: selectedParty,
+        description: description,
+        safeName: selectedSafe?.name,
+        employeeName: user?.displayName,
+        paperNumber: paymentMethod == 'check' ? paperNumberController.text : null,
+        paperBankName: paymentMethod == 'check' ? paperBankController.text : null,
+        paperDueDate: paymentMethod == 'check' ? paperDueDate : null,
+      );
       if (context.mounted) {
         Navigator.pop(context);
-        AppToast.show(context, tr('تم حفظ سند الصرف بنجاح'));
+        showVoucherSaved(context, tr('تم حفظ سند الصرف بنجاح'),
+            allocation: hostAllocation, queued: sent?.queued ?? false);
       }
     } catch (e) {
       if (context.mounted) {
