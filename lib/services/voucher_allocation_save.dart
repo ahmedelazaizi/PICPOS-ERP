@@ -7,6 +7,34 @@ import '../presentation/treasury_picpos/screens/voucher_allocation_guard.dart';
 /// شيكٌ من شيكات السند: معرّفُ ورقته ومبلغُه.
 typedef AllocationCheque = ({String paperGid, double amount});
 
+/// معرّفُ دفعة التوزيع التي حملها سندٌ أرسله جهازُ عميل: مشتقٌّ من معرّف السند،
+/// فإعادةُ إرساله تجدها ولا تكتب ثانيةً.
+String voucherAllocationGid(String voucherGid) => 'vch-alloc-$voucherGid';
+
+/// يقسم توزيعَ السند على شيكاته بترتيبها: كلُّ شيكٍ يأخذ من الفواتير بقدر مبلغه.
+class ChequeAllocationSplit {
+  ChequeAllocationSplit(this._rows)
+      : _due = [for (final a in _rows) FinancialUtils.toMinorUnits(a.amount)];
+
+  final List<VoucherAllocationGuardRow> _rows;
+  final List<int> _due;
+
+  List<VoucherAllocationGuardRow> take(double chequeAmount) {
+    var left = FinancialUtils.toMinorUnits(chequeAmount);
+    final taken = <VoucherAllocationGuardRow>[];
+    for (var i = 0; i < _due.length && left > 0; i++) {
+      final part = _due[i] < left ? _due[i] : left;
+      if (part <= 0) continue;
+      taken.add((invoiceType: _rows[i].invoiceType,
+          invoiceId: _rows[i].invoiceId,
+          amount: FinancialUtils.fromMinorUnits(part)));
+      _due[i] -= part;
+      left -= part;
+    }
+    return taken;
+  }
+}
+
 /// توزيعُ سندٍ حُفظ — قبضاً من عميل، أو صرفاً لمورد حين [supplier].
 class ReceiptAllocationSave {
   const ReceiptAllocationSave({
@@ -21,6 +49,7 @@ class ReceiptAllocationSave {
     required this.allocations,
     this.supplier = false,
     this.cheques = const [],
+    this.allocationGid,
   });
 
   /// الصفُّ الذي كُتب على هذا الجهاز: السندُ، أو ورقةُ الشيك الصادر (سندُه بلا
@@ -39,6 +68,9 @@ class ReceiptAllocationSave {
   /// شيكاتُ السند؛ لكلٍّ دفعةُ توزيعٍ باسمه كي يعيد ارتدادُه ما سدّده هو وحدَه.
   final List<AllocationCheque> cheques;
 
+  /// معرّفُ الدفعة حين يُشتقّ من السند ([voucherAllocationGid]).
+  final String? allocationGid;
+
   VoucherAllocationPreflightRequest get preflight => VoucherAllocationPreflightRequest(
     voucherAmount: amount, partyId: partyId, forSupplier: supplier,
     allocations: allocations,
@@ -50,28 +82,19 @@ class ReceiptAllocationSave {
     date: date, amount: amount, method: method, safeId: safeId,
     partyId: partyId, userId: userId, allocations: allocations,
     supplier: supplier, cheques: cheques ?? this.cheques,
+    allocationGid: allocationGid,
   );
 
   /// الدفعاتُ التي تُكتَب: واحدةٌ للسند، أو واحدةٌ لكلّ شيكٍ بترتيب الشيكات.
   List<({String? gid, double amount, List<VoucherAllocationGuardRow> rows})>
       get payments {
-    if (cheques.isEmpty) return [(gid: null, amount: amount, rows: allocations)];
-    final due = [
-      for (final a in allocations) FinancialUtils.toMinorUnits(a.amount),
-    ];
+    if (cheques.isEmpty) {
+      return [(gid: allocationGid, amount: amount, rows: allocations)];
+    }
+    final split = ChequeAllocationSplit(allocations);
     final parts = <({String? gid, double amount, List<VoucherAllocationGuardRow> rows})>[];
     for (final cheque in cheques) {
-      var left = FinancialUtils.toMinorUnits(cheque.amount);
-      final rows = <VoucherAllocationGuardRow>[];
-      for (var i = 0; i < due.length && left > 0; i++) {
-        final taken = due[i] < left ? due[i] : left;
-        if (taken <= 0) continue;
-        rows.add((invoiceType: allocations[i].invoiceType,
-            invoiceId: allocations[i].invoiceId,
-            amount: FinancialUtils.fromMinorUnits(taken)));
-        due[i] -= taken;
-        left -= taken;
-      }
+      final rows = split.take(cheque.amount);
       if (rows.isEmpty) continue;
       parts.add((gid: chequeAllocationGid(cheque.paperGid),
           amount: cheque.amount, rows: rows));

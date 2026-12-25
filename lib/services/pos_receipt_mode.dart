@@ -1,8 +1,10 @@
 // تخصيص حوار سند القبض حين يُفتح من البيع السريع (`pos_customer_receipt`).
 import '../data/database/database.dart';
 import '../domain/repositories/treasury_repository.dart';
+import '../presentation/treasury_picpos/screens/voucher_allocation_guard.dart';
 import 'client_write_interceptor.dart';
 import 'pos_customer_receipt_rules.dart';
+import 'voucher_allocation_reply.dart';
 
 class ReceiptPosMode {
   const ReceiptPosMode({
@@ -61,6 +63,8 @@ class ReceiptPosMode {
 
   /// يحفظ السند: من جهاز العميل إلى المضيف وحده، وإلا محلّياً. يعيد معرّف
   /// الصفّ المكتوب محلّياً، أو 0 (على العميل، أو حين قُيّد [globalId] من قبل).
+  /// [allocations] يوزّعها المضيف ويعود ردُّه إلى [onAllocation]؛ والكاتبُ محلّياً
+  /// يوزّعها بعد الحفظ.
   Future<int> save(
     AppDatabase db,
     ITreasuryRepository treasury, {
@@ -70,6 +74,9 @@ class ReceiptPosMode {
     required int safeId,
     required String description,
     required String globalId,
+    List<VoucherAllocationGuardRow> allocations = const [],
+    String? method,
+    void Function(VoucherAllocationReply?)? onAllocation,
   }) async {
     final sent = await ClientPosReceiptInterceptor.submit(
       amount: amount,
@@ -78,8 +85,13 @@ class ReceiptPosMode {
       userId: userId,
       description: description,
       globalId: globalId,
+      allocations: allocations,
+      method: method,
     );
-    if (sent != null) return 0;
+    if (sent != null) {
+      onAllocation?.call(sent.allocation);
+      return 0;
+    }
     // إعادةُ «حفظ» بعد خطأ تلا الكتابة (طباعة، سجلّ) لا تقيّد سنداً ثانياً.
     final saved = await (db.select(db.safeTransactions)
           ..where((t) => t.globalId.equals(globalId)))

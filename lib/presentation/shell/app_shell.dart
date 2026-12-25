@@ -23,6 +23,7 @@ import '../widgets/permission_guard.dart' show hasPermissionWithAdminBypass;
 import '../../data/providers/providers.dart';
 import 'dart:async';
 import '../../services/offline_sync_worker.dart';
+import '../../services/voucher_allocation_reply.dart';
 import '../../services/network_service.dart';
 import '../../data/database/sync_interceptor.dart';
 import '../../services/sync_event_bus.dart';
@@ -175,7 +176,22 @@ class _AppShellState extends ConsumerState<AppShell> {
       };
       OfflineSyncWorker.instance.lastDeadLetterEvent
           .addListener(_deadLetterListener!);
+      VoucherAllocationReply.lateNotice.addListener(_showLateAllocation);
     });
+  }
+
+  /// LAN-1: سندٌ وصل المضيفَ من الصندوق الصادر ولم يُوزَّع كلُّه على فواتيره.
+  void _showLateAllocation() {
+    final notice = VoucherAllocationReply.lateNotice.value;
+    if (notice == null) return;
+    _showSyncBanner(
+      message: notice,
+      color: AppColors.warning,
+      icon: PhosphorIconsBold.receipt,
+      actionLabel: tr('مراجعة'),
+      onAction: () => SyncManagementDialog.show(context),
+      autoDismiss: const Duration(seconds: 12),
+    );
   }
 
   /// Cluster 025 / Issues 2+7: shared helper that surfaces sync events as a
@@ -237,6 +253,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       OfflineSyncWorker.instance.lastDeadLetterEvent
           .removeListener(_deadLetterListener!);
     }
+    VoucherAllocationReply.lateNotice.removeListener(_showLateAllocation);
     super.dispose();
   }
 

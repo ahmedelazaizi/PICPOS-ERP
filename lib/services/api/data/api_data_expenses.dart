@@ -13,17 +13,18 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.posExpense);
       if (perm != null) return perm;
+      final data =
+          json.decode(await request.readAsString()) as Map<String, dynamic>;
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postExpense',
         // Cheque branch additionally creates a commercial_paper row; the
         // declared set is the maximum (Spec 129 contract §5 Q2).
-        tables: const {
+        tables: {
           'safe_transactions', 'accounting', 'journal_entries',
           'commercial_papers',
+          ...ClientVoucherAllocations.tablesFor(data),
         },
         body: () async {
-      final data =
-          json.decode(await request.readAsString()) as Map<String, dynamic>;
       final paperType = data['paperType'] as String?;
       final isCheckPayment = paperType == 'cheque' || paperType == 'check';
 
@@ -38,12 +39,20 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
               ..limit(1))
             .getSingleOrNull();
         if (existing != null) {
-          return jsonResponse({
+          return jsonResponse(withAllocationReply({
             'success': true,
             'duplicate': true,
             'serverId': existing.id,
-          });
+          }, await ClientVoucherAllocations.applyToVoucher(db, data,
+              rowId: existing.id,
+              supplier: true,
+              partyId: null,
+              duplicate: true)));
         }
+      }
+      // A negative expense would put money INTO the safe.
+      if (!(parseDouble(data['amount']) > 0)) {
+        return refuseVoucher('المبلغ يجب أن يكون أكبر من صفر.', 'amount_not_positive');
       }
 
       // Resolve costCenterId — prefer explicit value, otherwise derive from
@@ -80,6 +89,12 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
             .getSingleOrNull();
         if (maybeSafe != null) targetSafeId = maybeSafe.id;
       }
+      // LAN-2: the voucher dialog names the safe the operator chose; it is that
+      // safe or a refusal, never another one. The quick expense names none.
+      final named =
+          await resolveClientVoucherSafe(request, db, data, payment: true);
+      if (named.refused != null) return named.refused!;
+      targetSafeId = named.safeId ?? targetSafeId;
       if (targetSafeId == null) {
         // Default cash safe (any branch) — keep `.limit(1)` so a stale
         // duplicate doesn't crash with "Too many elements".
@@ -126,9 +141,16 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
         );
       }
 
+      final (id, allocation) = await db.transaction(() async {
       final id = await db.createPaymentVoucher(
         amount: parseDouble(data['amount']),
         category: data['category'] as String,
+        // LAN-2: the voucher dialog's settlement discount and currency; the
+        // quick expense sends neither.
+        discount: parseDouble(data['discount']),
+        currencyId: await resolveClientCurrencyId(db, data),
+        paymentRate: parseDoubleNullable(data['exchangeRate']),
+        foreignAmount: parseDoubleNullable(data['foreignAmount']),
         description: data['description'] as String?,
         partyId: resolvedPartyId,
         safeId: targetSafeId,
@@ -154,13 +176,20 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
         // the client) instead of the target safe's branch.
         operatingBranchId: clientBranchId,
       );
+      return (
+        id,
+        await ClientVoucherAllocations.applyToVoucher(db, data,
+            rowId: id, supplier: true, partyId: resolvedPartyId)
+      );
+      });
       // Spec 081 — with skipSafeTransaction the DAO short-circuits and
       // returns id=0. Make the contract explicit so a future client doesn't
       // misinterpret 0 as a real serverId for a cheque.
       if (isCheckPayment) {
         return jsonResponse({'success': true, 'skipped': 'cheque'});
       }
-      return jsonResponse({'success': true, 'serverId': id});
+      return jsonResponse(withAllocationReply(
+          {'success': true, 'serverId': id}, allocation));
         },
       );
     } catch (e) {

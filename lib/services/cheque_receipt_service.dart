@@ -27,10 +27,13 @@
 
 import 'package:drift/drift.dart';
 
+import '../core/utils/financial_utils.dart';
 import '../core/utils/uuid_v7.dart';
 import '../data/database/database.dart';
 import 'cheque_receipt_jes.dart';
 import 'cheque_receipt_preflight.dart';
+import 'voucher_allocation_reply.dart';
+import '../presentation/treasury_picpos/screens/voucher_allocation_guard.dart';
 
 /// رفضٌ **تجاريٌّ** لسند القبض بشيك — رسالتُه عربيّةٌ تُعرَض كما هي.
 class ChequeReceiptException implements Exception {
@@ -95,7 +98,13 @@ class ChequeReceiptRequest {
     this.currencyId,
     this.paymentRate,
     this.foreignAmount,
+    this.allocations = const [],
   });
+
+  /// LAN-1 — ما يُسدَّد من الفواتير: يُرسَل إلى المضيف وحدَه. وعلى الجهاز الذي
+  /// يكتب محلّيّاً يوزّعه الحوارُ بعد الحفظ (`recordReceiptAllocations`)، فلا
+  /// يقرؤه [ChequeReceiptDao.createChequeReceipt].
+  final List<VoucherAllocationGuardRow> allocations;
 
   /// معرّفُ السند — مفتاحُ عدم التكرار.
   final String globalId;
@@ -127,7 +136,11 @@ class ChequeReceiptResult {
     required this.voucherNumber,
     required this.paperIds,
     this.duplicate = false,
+    this.allocation,
   });
+
+  /// ما وزّعه المضيف؛ `null` على الجهاز الذي كتب محلّيّاً.
+  final VoucherAllocationReply? allocation;
 
   final int voucherId;
   final String voucherNumber;
@@ -239,7 +252,9 @@ extension ChequeReceiptDao on AppDatabase {
   }
 }
 
-double _roundMoney(double v) => (v * 100).round() / 100;
+/// بخانات العملة (الدينار ثلاث): خانتان كانتا تجعلان السندَ أقلَّ من شيكاته،
+/// فيترك توزيعُه فلوساً مفتوحةً على الفاتورة (LAN-2).
+double _roundMoney(double v) => FinancialUtils.writerRound(v);
 
 /// فحصُ الحمولة قبل فتح المعاملة — رفضٌ عربيٌّ واضح بلا أثر.
 void _validateChequeReceipt(ChequeReceiptRequest r) {
@@ -279,6 +294,12 @@ void _validateChequeReceipt(ChequeReceiptRequest r) {
       throw ChequeReceiptException(
           'الشيك رقم $number: يجب تحديد العميل صاحب الشيك قبل الحفظ.',
           code: 'cheque_party_required');
+    }
+    // الشيكُ ينقص رصيدَ صاحبه، والتوزيعُ يسدّد فواتيرَ صاحب السند.
+    if (linePartyId != partyId) {
+      throw ChequeReceiptException(
+          'الشيك رقم $number باسم طرفٍ غير صاحب السند.',
+          code: 'cheque_party_mismatch');
     }
     if (!(l.amount > 0)) {
       throw ChequeReceiptException(

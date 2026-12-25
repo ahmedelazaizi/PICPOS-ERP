@@ -140,7 +140,9 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
         // E-fix ١ — سندُ العميل الكامل (`ClientVoucherInterceptor`). الخادمُ
         // يُطابق على `globalId` فالتصريفُ المكرَّرُ لا يقيّد مرّتين.
         if (operation == 'insert') {
-          return proxy.submitVoucher(payload, idempotencyKey: idempotencyKey);
+          final body = await proxy.submitVoucher(payload, idempotencyKey: idempotencyKey);
+          VoucherAllocationReply.announceReplay(payload, body);
+          return body;
         }
         break;
 

@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'package:drift/drift.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/services/delta_pull_reconcile.dart';
 import 'package:picpos_erp/services/sync/sync_strategy.dart';
 import 'package:flutter/foundation.dart';
 
@@ -30,7 +31,13 @@ class PaymentAllocationSyncStrategy extends SyncStrategy {
     for (final a in allocations) {
       final map = a as Map<String, dynamic>;
       final invoiceType = map['invoiceType'] as String? ?? 'sales';
-      final invoiceId = parseInt(map['invoiceId']);
+      // LAN-1: فاتورةٌ أنشأها هذا الجهازُ لها هنا رقمٌ غيرُ رقمها على الخادم.
+      final invoiceTable =
+          DeltaPullReconcile.allocationInvoiceTables[invoiceType];
+      final remoteInvoiceId = parseInt(map['invoiceId']);
+      final invoiceId = invoiceTable == null
+          ? remoteInvoiceId
+          : await db.resolveItemFk(invoiceTable, remoteInvoiceId);
 
       await db.into(db.paymentAllocations).insertOnConflictUpdate(
         PaymentAllocationsCompanion(

@@ -28,16 +28,15 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // `recordVoucherAllocations` — **سجلٌّ لا حركةُ مالٍ ثانية**: السندُ قيَّد
 // Dr Safe / Cr Customer سلفاً. راجع رأسَ `payment_allocations_dao.dart`.
 //
-// ⚠️ **ولا يُنادى في وضع العميل**: الكتابةُ تقع على الخادم فيعود
-// `voucherRowId = 0`، والمعرّفاتُ المحلّيّةُ تتصادم مع معرّفات الخادم عند
-// السحب. فالتوزيعُ يُكتَب حين تقع الكتابةُ محلّيّاً وحدَها، ويُقال ذلك.
+// ⚠️ **ولا يُنادى في وضع العميل**: المعرّفاتُ المحلّيّةُ تتصادم مع معرّفات الخادم
+// عند السحب. فالتوزيعُ يسافر مع السند (أو مع كلّ شيك) ويكتبه المضيفُ بعد أن
+// يفحصه هو (`ClientVoucherAllocations`)، ويعود صفُّه بالمزامنة.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/permissions/permission_codes.dart';
-import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
@@ -45,6 +44,9 @@ import '../../../services/cheque_receipt_preflight.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
 import '../voucher_sources.dart';
+import '../widgets/receipt_dialog_allocations.dart' show showVoucherSaved;
+import '../widgets/voucher_attempt.dart';
+import '../../../services/voucher_allocation_reply.dart';
 import '../../../services/voucher_allocation_save.dart';
 import 'voucher_form_picpos.dart';
 import 'voucher_allocation_guard.dart';
@@ -93,6 +95,9 @@ class _ReceiptVoucherPicposScreenState
   /// نظيفة. راجع `finishVoucherSave` في `voucher_form_picpos.dart`.
   int _formEpoch = 0;
 
+  /// معرّفُ السند ثابتٌ في إعادة حفظه بعد ردٍّ ضاع (LAN-2).
+  final _attempt = VoucherAttempt();
+
   @override
   Widget build(BuildContext context) {
     final parties = ref.watch(allPartiesProvider).value ?? const <Party>[];
@@ -100,8 +105,7 @@ class _ReceiptVoucherPicposScreenState
     final costCenters =
         ref.watch(_costCentersProvider).value ?? const <CostCenter>[];
 
-    final networkClient = ref.watch(isClientModeProvider);
-    final invoices = _partyId == null || networkClient
+    final invoices = _partyId == null
         ? null
         : ref.watch(voucherOpenInvoicesProvider(
             (partyId: _partyId!, supplier: false)));
@@ -144,7 +148,6 @@ class _ReceiptVoucherPicposScreenState
         ],
         openInvoices: invoices?.value ?? const [],
         invoicesReady: invoices?.hasValue ?? true,
-        networkClient: networkClient,
         busy: _busy,
         onPartyPicked: (id) => setState(() => _partyId = id),
         onCancel: _finish,
@@ -200,7 +203,7 @@ class _ReceiptVoucherPicposScreenState
         _toast(tr('اختر الخزينة.'), ToastType.error);
         return;
       }
-      if (v.allocations.isNotEmpty && !ref.read(isClientModeProvider)) {
+      if (v.allocations.isNotEmpty) {
         try {
           await preflightReceiptAllocations(
             ref.read(treasuryRepositoryProvider),
@@ -231,7 +234,10 @@ class _ReceiptVoucherPicposScreenState
 
       // Issue 12 — معرّفٌ عامٌّ **مشترَكٌ** بين الكتابة المحلّيّة ونسخةِ
       // الخادم، وإلّا رأى الكاشيرُ السندَ مرّتين بعد السحب.
-      final sharedGlobalId = UuidV7.generate();
+      if (!mounted) return;
+      final sharedGlobalId = await _attempt.begin(
+          context, voucherSignature(v), client: ref.read(isClientModeProvider));
+      if (sharedGlobalId == null) return;
       // Spec 135 BUG-C — فرعُ المشغِّل لا فرعُ الخزنة.
       final operatingBranchId = ref.read(activeBranchIdProvider).value;
 
@@ -255,7 +261,10 @@ class _ReceiptVoucherPicposScreenState
         paperType: v.method == 'check' ? 'cheque' : null,
         bookId: v.bookId,
         bookNumber: v.bookNumber,
+        allocations: v.method == 'check' ? const [] : v.allocations,
+        method: v.method,
       );
+      var hostAllocation = intercepted?.allocation;
 
       // ⚠️ يبقى صفراً في وضع العميل: الكتابةُ على الخادم والصفُّ يصل
       //    بالمزامنة. وصفرٌ يعني «لا سندَ محلّيّاً» لا خطأً.
@@ -305,7 +314,10 @@ userId: ref.read(authProvider).user?.id,
       if (v.bookId != null) ref.invalidate(voucherBookOptionsProvider);
 
       final cheques = v.method == 'check'
-          ? await _createCheques(v, voucherNumber, voucherRowId)
+          ? await _createCheques(v, voucherNumber, voucherRowId,
+              (reply) => hostAllocation = hostAllocation == null
+                  ? reply
+                  : hostAllocation! + reply)
           : const <AllocationCheque>[];
 
       final allocationError = await _recordAllocations(
@@ -327,12 +339,15 @@ userId: ref.read(authProvider).user?.id,
       }
       if (!mounted) return;
       if (allocationError == null) {
-        _toast(tr('تم حفظ سند القبض'), ToastType.success);
+        showVoucherSaved(context, tr('تم حفظ سند القبض'),
+            allocation: hostAllocation,
+            queued: intercepted?.queued ?? false);
       } else {
         _toast(allocationError, ToastType.error);
       }
       _finish();
     } catch (e) {
+      _attempt.failed(e);
       _toast(tr('خطأ في الحفظ: {e}', {'e': e}), ToastType.error);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -361,11 +376,13 @@ userId: ref.read(authProvider).user?.id,
     VoucherSubmission v,
     String voucherNumber,
     int voucherRowId,
+    void Function(VoucherAllocationReply?) onAllocation,
   ) async {
     final cpRepo = ref.read(commercialPapersRepositoryProvider);
     final written = <AllocationCheque>[];
-    for (final c in v.cheques) {
-      final gid = UuidV7.generate();
+    final split = ChequeAllocationSplit(v.allocations);
+    for (final (i, c) in v.cheques.indexed) {
+      final gid = _attempt.paper(i);
       final dueDate =
           c.dueDate ?? DateTime.now().add(const Duration(days: 30));
       final bank = c.bank.isEmpty ? null : c.bank;
@@ -391,6 +408,8 @@ userId: ref.read(authProvider).user?.id,
         globalId: gid,
         drawerAccountId: c.drawerAccountId,
         drawerName: c.drawer.isEmpty ? null : c.drawer,
+        allocations: split.take(c.amount),
+        onAllocation: onAllocation,
       );
 
       final paperId = await cpRepo.createPaper(
@@ -443,11 +462,7 @@ userId: ref.read(authProvider).user?.id,
   }) async {
     if (v.partyId == null) return null;
     if (interceptedByServer) {
-      // ⚠️ راجع رأسَ الملفّ: المعرّفاتُ المحلّيّةُ تتصادم مع معرّفات الخادم.
-      _toast(
-        tr('حُفظ السندُ على الخادم — والتوزيعُ على الفواتير لا يُسجَّل من جهازٍ عميل.'),
-        ToastType.info,
-      );
+      // ⚠️ راجع رأسَ الملفّ: وزّعه المضيف، والمعرّفاتُ المحلّيّةُ تتصادم مع معرّفاته.
       return null;
     }
     if (v.allocations.isEmpty) return null;
@@ -477,6 +492,7 @@ userId: ref.read(authProvider).user?.id,
   void _finish() {
     if (!mounted) return;
     _partyId = null;
+    _attempt.done();
     ref.invalidate(voucherOpenInvoicesProvider);
     if (finishVoucherSave(context)) setState(() => _formEpoch++);
   }

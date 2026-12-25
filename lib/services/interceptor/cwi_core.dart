@@ -121,13 +121,15 @@ class ClientWriteInterceptor implements SyncInterceptor {
   static Future<bool> submitSalesPayment({required int salesId, String? salesGlobalId, String? invoiceNumber, required double amount, required String globalId, int? userId}) => _CwiTradingSales.submitSalesPayment(salesId: salesId, salesGlobalId: salesGlobalId, invoiceNumber: invoiceNumber, amount: amount, globalId: globalId, userId: userId);
   static Future<bool> adjustStock({required int productId, required int warehouseId, required double quantity, String? type, String? notes, String? adjustmentEventGid}) => _CwiTradingInventory.adjustStock(productId: productId, warehouseId: warehouseId, quantity: quantity, type: type, notes: notes, adjustmentEventGid: adjustmentEventGid);
   static Future<int> reconcileOpeningStocks() => _CwiTradingInventory.reconcileOpeningStocks();
-  static Future<int?> createCommercialPaper({required String paperNumber, required String type, required String direction, required int partyId, required double amount, required DateTime issueDate, required DateTime dueDate, String? bankName, int? safeId, String? accountNumber, String? notes, String? globalId, int? drawerAccountId, String? drawerName}) => _CwiTradingPapers.createCommercialPaper(paperNumber: paperNumber, type: type, direction: direction, partyId: partyId, amount: amount, issueDate: issueDate, dueDate: dueDate, bankName: bankName, safeId: safeId, accountNumber: accountNumber, notes: notes, globalId: globalId, drawerAccountId: drawerAccountId, drawerName: drawerName);
+  static Future<int?> createCommercialPaper({required String paperNumber, required String type, required String direction, required int partyId, required double amount, required DateTime issueDate, required DateTime dueDate, String? bankName, int? safeId, String? accountNumber, String? notes, String? globalId, int? drawerAccountId, String? drawerName, List<VoucherAllocationGuardRow> allocations = const [], void Function(VoucherAllocationReply?)? onAllocation}) => _CwiTradingPapers.createCommercialPaper(paperNumber: paperNumber, type: type, direction: direction, partyId: partyId, amount: amount, issueDate: issueDate, dueDate: dueDate, bankName: bankName, safeId: safeId, accountNumber: accountNumber, notes: notes, globalId: globalId, drawerAccountId: drawerAccountId, drawerName: drawerName, allocations: allocations, onAllocation: onAllocation);
   static Future<bool> updateCommercialPaperStatus(int id, String status,
-          {int? changedBy, String? notes, int? counterAccountId}) =>
+          {int? changedBy, String? notes, int? counterAccountId, List<VoucherAllocationGuardRow> allocations = const [], void Function(VoucherAllocationReply?)? onAllocation}) =>
       _CwiTradingPapers.updateCommercialPaperStatus(id, status,
           changedBy: changedBy,
           notes: notes,
-          counterAccountId: counterAccountId);
+          counterAccountId: counterAccountId,
+          allocations: allocations,
+          onAllocation: onAllocation);
   static Future<bool> renewCommercialPaper(int id, DateTime newDueDate, {int? changedBy, String? notes}) => _CwiTradingPapers.renewCommercialPaper(id, newDueDate, changedBy: changedBy, notes: notes);
   static Future<bool> endorseCommercialPaper(int id, int toPartyId, {int? changedBy, String? notes}) => _CwiTradingPapers.endorseCommercialPaper(id, toPartyId, changedBy: changedBy, notes: notes);
   static Future<bool> depositPaperForCollection(int id, int bankSafeId, {int? changedBy, String? notes}) => _CwiTradingPapers.depositPaperForCollection(id, bankSafeId, changedBy: changedBy, notes: notes);

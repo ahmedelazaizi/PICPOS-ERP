@@ -620,6 +620,7 @@ class DeltaPullService {
   @visibleForTesting
   Future<void> upsertRowForTest(String table, Map<String, dynamic> row) async {
     await _upsertRow(table, row);
+    await DeltaPullReconcile.history(_db!, table, row);
     await _flushLedgerDirty(_db!);
   }
 
@@ -823,7 +824,7 @@ class DeltaPullService {
       await _db!.transaction(() async {
         for (final row in chunk) {
           try {
-            await _db!.transaction(() => _upsertRow(table, row));
+            await _db!.transaction(() => _upsertRow(table, row).then((_) => DeltaPullReconcile.history(_db!, table, row)));
           } catch (e) {
             _pullFailures.recordFailure(table, row, e);
           }
@@ -1174,6 +1175,7 @@ class DeltaPullService {
         _pullFailures.recordFailure(table, row, e); // SYNC-002
       }
       if (applied) await _resignInvoiceRow(table, localId);
+      if (applied) await DeltaPullReconcile.healAllocations(_db!, table, serverId, localId);
       if (applied && table == 'products') _db!.invalidateProductCache(localId);
       return;
     }

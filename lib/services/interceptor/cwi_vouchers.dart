@@ -25,7 +25,17 @@ class ClientVoucherInterceptor {
 
   /// `null` when writes are not intercepted (server / standalone): the caller
   /// writes locally. Otherwise the server's id, or `queued` when offline.
-  static Future<({int? serverId, bool queued})?> submit({
+  ///
+  /// [allocations] settle invoices on the host (LAN-1); `allocation` is what it
+  /// did with them (`null` while queued: the outbox replay announces it).
+  /// [dialog]: the two treasury dialogs keep `/api/receipts` and
+  /// `/api/expenses`, whose permissions their users hold.
+  static Future<
+      ({
+        int? serverId,
+        bool queued,
+        VoucherAllocationReply? allocation
+      })?> submit({
     required bool isReceipt,
     required bool transfer,
     required String globalId,
@@ -47,6 +57,9 @@ class ClientVoucherInterceptor {
     double? exchangeRate,
     double? foreignAmount,
     String? reason,
+    List<VoucherAllocationGuardRow> allocations = const [],
+    String? method,
+    bool dialog = false,
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     final db = _CwiCoreSupport.database;
@@ -75,6 +88,16 @@ class ClientVoucherInterceptor {
       foreignAmount: foreignAmount,
       reason: reason,
     );
+    final wire = await ClientAllocationWire.rows(db, allocations);
+    if (wire.isNotEmpty) {
+      payload['allocations'] = wire;
+      payload['paymentMethod'] = method;
+    }
+    if (dialog) {
+      payload['dialog'] = true;
+      // The dialogs' endpoint reads the chosen account under its older name.
+      payload['linkedAccountId'] = beneficiaryAccountId;
+    }
     await _CwiCoreSupport.enrichPayloadWithUsername(payload);
     final mirror = WriteRouter.isMirrorActive;
     if (mirror) {
@@ -84,12 +107,37 @@ class ClientVoucherInterceptor {
     final key = const Uuid().v7();
     payload['idempotency_key'] = key;
     ApprovalProofCarrier.instance.stamp(payload); // P5: survives the outbox
+    Future<({int? serverId, bool queued, VoucherAllocationReply? allocation})>
+        queue() async {
+      await db.addToSyncOutbox(
+        tableName: kVoucherOutboxTable,
+        recordId: globalId,
+        operation: 'insert',
+        payload: payload,
+        idempotencyKey: key,
+      );
+      await _cacheCashReceipt(db, payload, partyId: partyId, safeId: safeId);
+      return (serverId: null, queued: true, allocation: null);
+    }
+
+    if (!mirror &&
+        !WriteRouter.isWebClient &&
+        await ClientAllocationWire.awaitsInvoice(db, wire)) {
+      final queued = await queue();
+      _CwiCoreSupport._refreshAfterWrite();
+      return queued;
+    }
     try {
-      final id = await ClientWriteInterceptor._proxy
+      final body = await ClientWriteInterceptor._proxy
           .submitVoucher(payload, idempotencyKey: key);
       _CwiCoreSupport._refreshAfterWrite();
       await _cacheCashReceipt(db, payload, partyId: partyId, safeId: safeId);
-      return (serverId: id, queued: false);
+      return (
+        serverId: body['serverId'] as int?,
+        queued: false,
+        allocation:
+            VoucherAllocationReply.read(body, allocatedTotal(allocations)),
+      );
     } catch (error) {
       if (category == kCustomerRefundCategory) {
         final rejection = serverRejectionOf(error);
@@ -99,22 +147,21 @@ class ClientVoucherInterceptor {
               rejection.code ?? 'refund_rejected', rejection.message);
         }
       }
-      if (!_CwiCoreSupport._isNetworkException(error)) rethrow;
+      if (!_CwiCoreSupport._isNetworkException(error)) {
+        // The dialogs always queued what the host never answered for (an
+        // expired session, a 5xx); only its refusal reaches the operator.
+        if (dialog && !mirror && serverRejectionOf(error) == null) {
+          return queue();
+        }
+        rethrow;
+      }
       // استرداد العميل **لا يُصفّ**: سقفُه يُفحص على المضيف لحظةَ التنفيذ.
       if (category == kCustomerRefundCategory) {
         throw const CustomerRefundException('refund_needs_server',
             'استرداد العميل يتطلب الاتصال بالخادم لفحص المتاح للاسترداد.');
       }
       if (mirror) throw MirrorOfflineException.network(error.toString());
-      await db.addToSyncOutbox(
-        tableName: kVoucherOutboxTable,
-        recordId: globalId,
-        operation: 'insert',
-        payload: payload,
-        idempotencyKey: key,
-      );
-      await _cacheCashReceipt(db, payload, partyId: partyId, safeId: safeId);
-      return (serverId: null, queued: true);
+      return queue();
     }
   }
 
@@ -158,6 +205,11 @@ class ClientVoucherInterceptor {
             ..limit(1))
           .getSingleOrNull();
     }
+    final currency = currencyId == null
+        ? null
+        : await (db.select(db.currencies)
+              ..where((c) => c.id.equals(currencyId)))
+            .getSingleOrNull();
     String? bookGlobalId;
     if (bookId != null) {
       final row = await db.customSelect(
@@ -189,6 +241,7 @@ class ClientVoucherInterceptor {
       'bookGlobalId': bookGlobalId,
       'bookNumber': bookNumber,
       'currencyId': currencyId,
+      'currencyCode': ?currency?.code,
       'exchangeRate': exchangeRate,
       'foreignAmount': foreignAmount,
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
@@ -242,6 +295,7 @@ class ClientVoucherInterceptor {
               transactionType: 'receipt',
               category: payload['category'] as String,
               amount: amount,
+              discount: Value((payload['discount'] as num? ?? 0).toDouble()),
               balanceAfter: (safe?.balance ?? 0) + amount,
               partyId: Value(partyId),
               description: Value(payload['description'] as String?),
@@ -296,6 +350,8 @@ class ClientChequeReceiptInterceptor {
             (id as num).toInt(),
         ],
         duplicate: body['duplicate'] == true,
+        allocation:
+            VoucherAllocationReply.read(body, allocatedTotal(r.allocations)),
       );
     } catch (error) {
       final rejection = serverRejectionOf(error);
@@ -352,6 +408,8 @@ class ClientChequeReceiptInterceptor {
       'currencyId': r.currencyId,
       'exchangeRate': r.paymentRate,
       'foreignAmount': r.foreignAmount,
+      if (r.allocations.isNotEmpty)
+        'allocations': await ClientAllocationWire.rows(db, r.allocations),
       'cheques': [
         for (final l in r.lines)
           {

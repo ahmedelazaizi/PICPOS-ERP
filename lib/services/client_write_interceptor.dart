@@ -1,12 +1,17 @@
 import 'dart:async';
+import 'dart:convert' show jsonDecode;
 import 'dart:io' show SocketException;
 import 'package:http/http.dart' as http show ClientException;
 import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart';
-import 'package:drift/drift.dart' show Value, Variable;
+import 'package:drift/drift.dart'
+    show BooleanExpressionOperators, StringExpressionOperators, Value, Variable;
 import 'server_proxy.dart';
 import 'server_rejected_exception.dart';
 import 'cheque_receipt_service.dart';
+import 'voucher_allocation_reply.dart';
+import '../presentation/treasury_picpos/screens/voucher_allocation_guard.dart'
+    show VoucherAllocationGuardRow;
 import 'pos_customer_receipt_rules.dart'
     show PosReceiptRejected, PosReceiptUnconfirmed;
 import 'customer_refund_service.dart'
@@ -19,6 +24,7 @@ import 'write_router.dart';
 import 'mirror_connectivity.dart';
 import 'approval/approval_proof_carrier.dart';
 import 'auth/remote_password_reset.dart';
+import '../core/i18n/tr.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
 import '../data/database/sync_interceptor.dart';
@@ -50,5 +56,6 @@ part 'interceptor/cwi_sync_catalog.dart';
 part 'interceptor/cwi_sync_orders.dart';
 part 'interceptor/cwi_admin.dart';
 part 'interceptor/cwi_vouchers.dart';
+part 'interceptor/cwi_voucher_allocations.dart';
 part 'interceptor/cwi_pos_receipt.dart';
 part 'interceptor/cwi_inventory_locations.dart';

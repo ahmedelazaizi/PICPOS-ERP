@@ -24,9 +24,10 @@ extension ApiDataCashRoutes on ApiDataHandler {
       }
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postReceipt',
-        tables: const {
+        tables: {
           'safe_transactions', 'accounting', 'journal_entries',
           'commercial_papers',
+          ...ClientVoucherAllocations.tablesFor(data),
         },
         body: () async {
       // Issue 12 — globalId-based idempotency. Mirrors the postExpense
@@ -39,12 +40,20 @@ extension ApiDataCashRoutes on ApiDataHandler {
               ..limit(1))
             .getSingleOrNull();
         if (existing != null) {
-          return jsonResponse({
+          return jsonResponse(withAllocationReply({
             'success': true,
             'duplicate': true,
             'serverId': existing.id,
-          });
+          }, await ClientVoucherAllocations.applyToVoucher(db, data,
+              rowId: existing.id,
+              supplier: false,
+              partyId: null,
+              duplicate: true)));
         }
+      }
+      if (!quickSale) {
+        final refused = await refusedClientReceipt(request, db, data);
+        if (refused != null) return refused;
       }
 
       // Issue 12 — resolve `safeId` to a server-side id. Client and server
@@ -132,6 +141,7 @@ extension ApiDataCashRoutes on ApiDataHandler {
         }
       }
 
+      final (id, allocation) = await db.transaction(() async {
       final id = await db.createReceiptVoucher(
         amount: parseDouble(data['amount']),
         category: data['category'] as String,
@@ -150,7 +160,11 @@ extension ApiDataCashRoutes on ApiDataHandler {
         // the category-default account and diverges from what the local JE
         // posted on the client. Null means "no override" — the existing
         // category-derived behavior runs unchanged.
-        linkedAccountId: parseIntNullable(data['linkedAccountId']),
+        linkedAccountId: await resolveClientAccountId(db, data['beneficiaryAccount']) ??
+            parseIntNullable(data['linkedAccountId']),
+        currencyId: await resolveClientCurrencyId(db, data),
+        paymentRate: parseDoubleNullable(data['exchangeRate']),
+        foreignAmount: parseDoubleNullable(data['foreignAmount']),
         globalId: incomingGlobalId,
         skipJournalEntry: receiptIsCheque,
         skipSafeTransaction: receiptIsCheque,
@@ -178,8 +192,15 @@ extension ApiDataCashRoutes on ApiDataHandler {
           );
         }
       }
+      return (
+        id,
+        await ClientVoucherAllocations.applyToVoucher(db, data,
+            rowId: id, supplier: false, partyId: resolvedRcpPartyId)
+      );
+      });
 
-      return jsonResponse({'success': true, 'serverId': id});
+      return jsonResponse(withAllocationReply(
+          {'success': true, 'serverId': id}, allocation));
         },
       );
     } catch (e) {

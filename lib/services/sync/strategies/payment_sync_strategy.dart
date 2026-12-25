@@ -45,6 +45,7 @@ class PaymentSyncStrategy extends SyncStrategy {
     final serverDeletedAt = DateTime.tryParse(map['deletedAt']?.toString() ?? '');
     final serverDeletedBy = parseIntNullable(map['deletedBy']);
     final serverUpdatedAt = DateTime.tryParse(map['updatedAt']?.toString() ?? '');
+    final partyId = await resolveLocalPartyId(parseIntNullable(map['partyId']));
 
     try {
       var result = _SyncResult.skipped;
@@ -102,7 +103,7 @@ class PaymentSyncStrategy extends SyncStrategy {
             amount: Value(parseDouble(map['amount'])),
             paymentMethod: Value(map['paymentMethod'] as String? ?? 'cash'),
             safeId: Value(parseInt(map['safeId'])),
-            partyId: Value(parseIntNullable(map['partyId'])),
+            partyId: Value(partyId),
             paymentType: Value(map['paymentType'] as String? ?? 'receipt'),
             notes: Value(map['notes'] as String?),
             userId: Value(parseIntNullable(map['userId'])),

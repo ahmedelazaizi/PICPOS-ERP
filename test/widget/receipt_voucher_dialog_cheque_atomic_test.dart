@@ -181,6 +181,10 @@ void main() {
           chequeReceiptGatewayProvider.overrideWithValue(submitter),
           treasuryRepositoryProvider.overrideWithValue(_FakeTreasuryRepo(invoices)),
           isClientModeProvider.overrideWithValue(client),
+          // جهازُ العميل لا يكتب محلّياً: لمسُ قاعدته يُفشل الحفظ.
+          if (client)
+            databaseProvider.overrideWith(
+                (ref) => throw StateError('client wrote locally')),
           accountingRepositoryProvider.overrideWithValue(_FakeAccountingRepo()),
           activityLogRepositoryProvider.overrideWithValue(_FakeActivityLog()),
           allPartiesProvider.overrideWith((ref) => Stream.value([party])),
@@ -295,14 +299,19 @@ void main() {
     await _finish(tester);
   });
 
-  testWidgets('network client never shows local invoice allocation', (tester) async {
-    await open(tester, _FakeSubmitter(), client: true, invoices: [
+  testWidgets('network client sends the invoice allocation and never writes it locally', (tester) async {
+    final submitter = _FakeSubmitter();
+    await open(tester, submitter, client: true, invoices: [
       OpenInvoiceSnapshot(invoiceType: 'sales', id: 1, number: 'OPEN',
-          date: DateTime(2026, 1), total: 5, paid: 0),
+          date: DateTime(2026, 1), total: 700, paid: 0),
     ]);
-    await tester.enterText(find.widgetWithText(TextField, 'المبلغ'), '5');
-    await _settle(tester);
-    expect(find.text('توزيع المبلغ على الفواتير'), findsNothing);
+    await fill(tester);
+    expect(find.text('توزيع المبلغ على الفواتير'), findsOneWidget);
+    await save(tester);
+    expect(submitter.requests.single.allocations,
+        [(invoiceType: 'sales', invoiceId: 1, amount: 700.0)]);
+    expect(find.text('تم حفظ سند القبض بنجاح'), findsOneWidget);
+    expect(pops.pops, 1);
     await _finish(tester);
   });
 

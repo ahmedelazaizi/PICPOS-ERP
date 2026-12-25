@@ -34,11 +34,12 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
           debugPrint('[API] postCommercialPaper: globalId '
               '"$incomingGlobalId" already exists → idempotent return '
               '(serverId=${existing.id})');
-          return jsonResponse({
+          return jsonResponse(withAllocationReply({
             'success': true,
             'serverId': existing.id,
             'duplicate': true,
-          });
+          }, await ClientVoucherAllocations.applyToPaper(db, data, existing.id,
+              duplicate: true)));
         }
       }
       // Feature 044 — remap the client's local `partyId` via globalId.
@@ -65,6 +66,14 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
             'partyGlobalId="$cpPartyGid", partyName="$cpPartyName").');
       }
 
+      return await ApiHandlerBase.withBroadcast<Response>(
+        endpointLabel: 'postCommercialPaper',
+        tables: {
+          'commercial_papers',
+          ...ClientVoucherAllocations.tablesFor(data),
+        },
+        body: () async {
+      final (id, allocation) = await db.transaction(() async {
       final id = await db.createCommercialPaper(
         paperNumber: data['paperNumber'] as String,
         type: data['type'] as String,
@@ -83,8 +92,16 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
       await db.setCommercialPaperDrawer(id,
           accountId: await resolveClientAccountId(db, data['drawerAccount']),
           name: data['drawerName'] as String?);
-      broadcast('commercial_papers');
-      return jsonResponse({'success': true, 'serverId': id});
+      return (
+        id,
+        await ClientVoucherAllocations.applyToPaper(db, data, id,
+            userId: ApiUserCtx.userIdOf(request))
+      );
+      });
+      return jsonResponse(withAllocationReply(
+          {'success': true, 'serverId': id}, allocation));
+        },
+      );
     } catch (e) {
       debugPrint('[API] postCommercialPaper error: $e');
       return ApiErrors.fail(e, 'Failed to create commercial paper');
@@ -98,16 +115,17 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.commercialPapersManage);
       if (perm != null) return perm;
+      final data =
+          json.decode(await request.readAsString()) as Map<String, dynamic>;
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'putCommercialPaperStatus',
-        tables: const {
+        tables: {
           'commercial_papers',
           'journal_entries', 'accounting',
           'safe_transactions',
+          ...ClientVoucherAllocations.tablesFor(data),
         },
         body: () async {
-      final data =
-          json.decode(await request.readAsString()) as Map<String, dynamic>;
       // Feature 014 / Issue 3 — accept an optional `globalId` from the
       // body. Mirror/client devices send it because their LOCAL paper id
       // does NOT match the server's auto-increment; the server resolves
@@ -192,6 +210,7 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
         }
       }
 
+      final allocation = await db.transaction(() async {
       await db.changePaperStatus(
         paperId: resolvedPaperId,
         newStatus: data['status'] as String,
@@ -200,7 +219,15 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
         endorsedToPartyId: parseIntNullable(data['endorsedToPartyId']),
         counterAccountId: resolvedCounterAccountId,
       );
-      return jsonResponse({'success': true});
+      // LAN-1: شيكٌ صادرٌ محفوظٌ اختاره سندُ صرفٍ على جهاز عميل — ما زال قائماً،
+      // فيسدّد الآن؛ وغيرُ هاتين الحالتين حركةُ شيكٍ لا سند.
+      if (!const {'pending', 'in_portfolio'}.contains(data['status'])) {
+        return null;
+      }
+      return ClientVoucherAllocations.applyToPaper(db, data, resolvedPaperId,
+          userId: resolvedChangedBy);
+      });
+      return jsonResponse(withAllocationReply({'success': true}, allocation));
         },
       );
     } catch (e) {

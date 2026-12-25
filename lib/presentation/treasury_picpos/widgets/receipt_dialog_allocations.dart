@@ -10,6 +10,7 @@ import '../../../data/providers/providers.dart';
 import '../screens/receipt_voucher_picpos_screen.dart' show voucherOpenInvoicesProvider;
 import '../screens/voucher_allocation_guard.dart';
 import '../screens/voucher_form_picpos.dart' show VoucherInvoiceOption;
+import '../../../services/voucher_allocation_reply.dart';
 import 'voucher_allocation_fifo.dart';
 import '../../../services/voucher_allocation_save.dart';
 import 'voucher_allocation_section.dart';
@@ -39,6 +40,17 @@ Future<bool> finishReceiptDialogAllocations(
     }
     return false;
   }
+}
+
+/// رسالةُ الحفظ [saved]، ومعها على جهاز العميل ما لم يوزّعه المضيف، أو أنّ السند
+/// ينتظر الاتصال.
+void showVoucherSaved(BuildContext context, String saved,
+    {VoucherAllocationReply? allocation, bool queued = false}) {
+  final notice = queued
+      ? tr('لم يصل السند الجهاز الرئيسي بعد: هو في قائمة الإرسال، ويُوزَّع على الفواتير حين يصل.')
+      : allocation?.notice;
+  AppToast.show(context, notice == null ? saved : '$saved — $notice',
+      type: notice == null ? ToastType.success : ToastType.warning);
 }
 
 /// يجهّز توزيعَ سند الصرف من الحوار ويفحصه على المفتوح الآن، قبل أيّ كتابة.
@@ -197,8 +209,6 @@ class VoucherAllocationEditor extends StatelessWidget {
 class VoucherOnAccountNotice extends StatelessWidget {
   const VoucherOnAccountNotice(this.message, {super.key});
 
-  /// جهازُ عميل: المضيفُ يحفظ السندَ على الطرف ولا يستقبل قائمةَ الفواتير.
-  static String get networkClient => tr('هذا جهاز عميل: يُحفظ المبلغ دفعةً على حساب الطرف ولا يُوزَّع على الفواتير. لسداد فاتورة بعينها سجّل السند من الجهاز الرئيسي.');
 
   /// نوعُ السند ليس تحصيلاً من عميل ولا دفعاً لمورد، والطرفُ ما زال عليه.
   static String get otherCategory => tr('هذا النوع يُحفظ على حساب الطرف بلا توزيع على الفواتير.');
@@ -241,9 +251,7 @@ class _ReceiptDialogAllocationSectionState extends ConsumerState<ReceiptDialogAl
     if (!widget.allocatable) {
       return VoucherOnAccountNotice(VoucherOnAccountNotice.otherCategory);
     }
-    if (ref.watch(isClientModeProvider)) {
-      return VoucherOnAccountNotice(VoucherOnAccountNotice.networkClient);
-    }
+
     if (widget.amount <= 0) return const SizedBox.shrink();
     final invoices = ref.watch(voucherOpenInvoicesProvider((partyId: partyId, supplier: widget.supplier)));
     return invoices.when(
