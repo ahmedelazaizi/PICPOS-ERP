@@ -1826,6 +1826,7 @@ extension DatabaseStartup on AppDatabase {
         );
       }
     }
+    await reportCashCustomerShortfalls(); // CASH-1، قراءة فقط
     final auditRows =
         await (select(activityLogs)
               ..where((l) => l.hash.isNotNull())

@@ -83,6 +83,9 @@ void main() {
   });
 
   test('PostgreSQL screen repository edit preserves cost and stock', () async {
+    // CASH-1: the edit leaves 6.99 unpaid, which only a registered customer may owe.
+    final customerId = await db.insertParty(PartiesCompanion.insert(
+        name: 'phase1b edit', isCustomer: const Value(true)));
     final sales = SalesTransactionOrchestrator(
       db,
       container.read(accountingServiceProvider),
@@ -95,6 +98,7 @@ void main() {
         quantity: 2,
         unitPrice: 6.99,
       )],
+      customerId: customerId,
       warehouseId: warehouseId,
       userId: userId,
       paymentMethod: 'cash',
@@ -107,6 +111,7 @@ void main() {
     await container.read(salesRepositoryProvider).updateFullSalesInvoice(
       invoiceId: original.invoiceId!,
       userId: userId,
+      customerId: customerId,
       warehouseId: warehouseId,
       paid: 13.98,
       paymentMethod: 'cash',

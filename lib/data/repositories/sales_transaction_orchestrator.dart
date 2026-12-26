@@ -789,10 +789,6 @@ class SalesTransactionOrchestrator {
             ? 0.0
             : finalTotal - effectivePaid;
 
-    // DEFECT-010: لا ذمّة بلا عميل.
-    final noParty = await SaleCreditPartyGuard(_db)
-        .check(request, outstanding: outstandingAfterRounding());
-    if (noParty != null) return SaleResult.failure(noParty);
     // 2b. Credit limit enforcement + delivery-company override.
     // Merged into a single block to avoid double-fetching the party.
     if (!request.isReturn && request.customerId != null) {
@@ -906,6 +902,11 @@ class SalesTransactionOrchestrator {
         }
       }
     }
+
+    // CASH-1: لا باقيَ على بيعٍ نقدي.
+    final noParty = await SaleCreditPartyGuard(_db).check(request,
+        outstanding: finalTotal - effectivePaid - roundingAdjustment);
+    if (noParty != null) return SaleResult.failure(noParty);
 
     // ── ح‑١ لمسار نقطة البيع ── قبل تفرّعِ `isClientMode` عمداً (شقُّ العميل
     // لا يمرّ بـ`createSalesInvoice`)، ويُقاس على المبالغ **الفعليّة** بعد

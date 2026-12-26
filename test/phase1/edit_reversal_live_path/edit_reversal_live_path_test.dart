@@ -16,7 +16,10 @@ void main() {
   tearDown(() => world.dispose());
 
   test('sales invoice screen repository edit reposts cost and stock', () async {
-    final sale = await world.sell([world.line(productId, 2, 6.99)]);
+    // CASH-1: the edit leaves 6.99 unpaid, which only a registered customer may owe.
+    final customerId = await world.addCustomer('live edit');
+    final sale =
+        await world.sell([world.line(productId, 2, 6.99)], customerId: customerId);
     final cashBeforeEdit = await world.safeBalance();
     final originalEntry = await world.db.customSelect(
       "SELECT id FROM journal_entries WHERE reference_type IN ('sale','sales_invoice','cash_sale','credit_sale') AND reference_id=? AND is_deleted=0 ORDER BY id LIMIT 1",
@@ -28,6 +31,7 @@ void main() {
     await world.container.read(salesRepositoryProvider).updateFullSalesInvoice(
       invoiceId: sale.invoiceId!,
       userId: world.userId,
+      customerId: customerId,
       warehouseId: world.warehouseId,
       paid: 13.98,
       paymentMethod: 'cash',
@@ -125,13 +129,16 @@ void main() {
   });
 
   test('edited quantity snapshots WAC before returning the old stock', () async {
-    final sale = await world.sell([world.line(productId, 2, 6.99)]);
+    final customerId = await world.addCustomer('wac edit'); // CASH-1
+    final sale =
+        await world.sell([world.line(productId, 2, 6.99)], customerId: customerId);
     await (world.db.update(world.db.products)
           ..where((row) => row.id.equals(productId)))
         .write(const ProductsCompanion(costPrice: Value(7)));
     await world.container.read(salesRepositoryProvider).updateFullSalesInvoice(
       invoiceId: sale.invoiceId!,
       userId: world.userId,
+      customerId: customerId,
       warehouseId: world.warehouseId,
       paid: 13.98,
       paymentMethod: 'cash',

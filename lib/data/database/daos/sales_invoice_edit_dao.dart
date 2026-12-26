@@ -159,6 +159,8 @@ extension SalesInvoiceEditDao on AppDatabase {
       // مخطط 201 §2: فاتورةٌ لها إذنُ تسليمٍ غيرُ ملغى لا تُعدَّل (حتى تحت open).
       await requireNoActiveDeliveryNote(invoiceId);
       if (!invoiceChanged) return;
+      await requireCashSalePaidInFull(oldInvoice.customerId,
+          total - paid - oldInvoice.roundingAdjustment);
 
       // Preserve locked invoice behavior; unlocked posted POS invoices also
       // reverse and repost whenever their header or lines have changed.

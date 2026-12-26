@@ -53,11 +53,19 @@ void main() {
   test('partial-cash sale with NO customer posts a balanced JE', () async {
     // total 114 = net 100 + 14 VAT; paid only 60; customerId null.
     // Remainder 54 must hit the receivables control account so debits == 114.
+    //
+    // CASH-1: such a sale can no longer be created, but older databases hold
+    // them and the JE repair still posts them. Build that row: sell to a
+    // registered customer, detach the customer, then run the same auto-post.
+    final customer = await db
+        .into(db.parties)
+        .insert(PartiesCompanion.insert(name: 'legacy walk-in'));
     final invoiceId = await db.createSalesInvoice(
       invoiceNumber: 'INV-PC-NOCUST-001',
       warehouseId: warehouseId,
       userId: userId,
-      customerId: null,
+      customerId: customer,
+      deferAutoPost: true,
       subtotal: 100.0,
       discount: 0.0,
       tax: 14.0,
@@ -76,6 +84,10 @@ void main() {
         ),
       ],
     );
+
+    await (db.update(db.salesInvoices)..where((i) => i.id.equals(invoiceId)))
+        .write(const SalesInvoicesCompanion(customerId: Value(null)));
+    await db.dispatchSaleAutoPost((await db.getSalesInvoiceById(invoiceId))!);
 
     final entry = await (db.select(db.journalEntries)
           ..where((e) =>

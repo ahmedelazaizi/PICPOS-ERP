@@ -642,6 +642,7 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
       total: chargeTotal,
       cashAmount: result.cashAmount,
       bankAmount: result.bankAmount,
+      clickAmount: result.clickAmount,
       bankSafeId: ref.read(cartControllerProvider).bankSafeId,
       customerId: result.customerId,
     );

@@ -126,6 +126,10 @@ void main() {
     final gid = UuidV7.generate();
     final invoiceId = await db.createSalesInvoice(
       invoiceNumber: 'GO-VOID-${DateTime.now().microsecondsSinceEpoch}',
+      // CASH-1: الآجلُ يلزمه عميلٌ مسجَّل.
+      customerId: await db
+          .into(db.parties)
+          .insert(PartiesCompanion.insert(name: 'عميل آجل')),
       warehouseId: warehouseId,
       userId: userId,
       subtotal: 50.0 * qty,

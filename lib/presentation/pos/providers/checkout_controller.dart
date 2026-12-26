@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_exceptions.dart';
+import '../../../core/utils/sale_rejection_text.dart';
 import '../../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../../domain/usecases/sales/cart_settlement_plan.dart';
 import '../../../domain/repositories/sales_repository.dart';
@@ -368,9 +369,10 @@ class CheckoutController extends Notifier<CheckoutState> {
       } else {
         final failure = result is SaleFailure ? result : null;
         final costId = failure?.costRequiredProductId;
+        final reason = result.errorMessage;
         state = state.copyWith(
           isProcessing: false,
-          error: result.errorMessage,
+          error: reason == null ? null : saleRejectionText(reason),
           costRequired: costId == null
               ? null
               : CostRequiredException(

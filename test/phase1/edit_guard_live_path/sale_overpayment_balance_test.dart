@@ -225,12 +225,14 @@ void main() {
     });
 
     test('تعديل: مدفوع سالب صغير مرفوض ولا قيد جديد', () async {
-      final sale = await w.sell([w.line(product, 2, 8)]);
+      // CASH-1: بلا عميل يسبق رفضُ البيع النقدي الناقص رفضَ الموازِن المقيس هنا.
+      final c = await w.addCustomer('negative paid edit');
+      final sale = await w.sell([w.line(product, 2, 8)], customerId: c);
       final id = sale.invoiceId!;
       final before = (await w.db.customSelect('SELECT COUNT(*) n FROM journal_entries').getSingle())
           .read<int>('n');
       await expectLater(
-          edit(id, paid: -0.001),
+          edit(id, customerId: c, paid: -0.001),
           throwsA(predicate((e) => e.toString().contains('لا يساوي الدائن'),
               'رفض الموازِن لا حجز صامت')));
       final after = (await w.db.customSelect('SELECT COUNT(*) n FROM journal_entries').getSingle())

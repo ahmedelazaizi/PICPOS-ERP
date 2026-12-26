@@ -77,6 +77,10 @@ const String kCashLinkWalkInSettingKey = 'cash_link_walk_in_sales';
 /// (`kCustomerRequiredForCreditCode`) نفسُه كي يتعرّف عليه كلُّ مستدعٍ قائم.
 const String kCashCreditRejectCode = 'customer_required_for_credit';
 
+/// نصُّ رفض البيع النقدي الناقص (CASH-1، قرار المالك 26-12).
+const String kCashSaleFullPaymentText =
+    'البيع النقدي يتطلب دفع كامل المبلغ؛ اختر عميلاً للبيع الآجل';
+
 /// معرّفُ «عميل نقدي» المخزَّن لكلّ مثيلِ قاعدة. يُتحقَّق منه بقراءةٍ واحدةٍ
 /// على المفتاح الأساسيّ في كلّ بيع، فلا يُصدَّق وحده أبداً.
 class _CashLinkCache {
@@ -246,6 +250,18 @@ extension CashLinkWalkIn on AppDatabase {
     }
   }
 
+  /// CASH-1: يرمي إن بقي على بيعٍ بلا عميل (أو على «عميل نقدي») [remaining]
+  /// بمقدار وحدةٍ صغرى فأكثر. خطُّ الدفاع الأخير داخل المعاملة نفسها: يُسقط
+  /// الإنشاءَ والتعديلَ كلَّه بلا أثر، من أيّ منادٍ (محلّيٍّ أو خادم).
+  Future<void> requireCashSalePaidInFull(
+    int? customerId,
+    double remaining,
+  ) async {
+    if (!FinancialUtils.hasShortfall(remaining)) return;
+    if (customerId != null && !await isCashCustomer(customerId)) return;
+    throw Exception('$kCashCreditRejectCode — $kCashSaleFullPaymentText');
+  }
+
   /// قرارُ المالك: بيعٌ مسدَّدٌ بالكامل بلا عميل ⇒ «عميل نقدي» النظاميّ.
   /// أيُّ تعذّرٍ في الربط ⇒ [customerId] كما هو ويُنبَّه مرّةً للجلسة. والاستثناءُ
   /// الوحيد: قرارا المحاسب ن-2/ن-3 — «عميل نقدي» المحدَّدُ صراحةً لا يُباع عليه
@@ -258,6 +274,10 @@ extension CashLinkWalkIn on AppDatabase {
     required bool isBooking,
     required double remaining,
   }) async {
+    if (saleType != 'return' && !isBooking) {
+      await requireCashSalePaidInFull(customerId, remaining);
+      if (customerId != null) return customerId;
+    }
     if (customerId != null) {
       // وكذلك المرتجعُ (ن-3): ما لم يُردَّ نقداً يُقيَّد لصالح العميل فيصير
       // رصيدُ «عميل نقدي» سالباً — فلا مرتجعَ آجلاً عليه.

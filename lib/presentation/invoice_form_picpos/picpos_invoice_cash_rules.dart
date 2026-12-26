@@ -2,20 +2,19 @@
 //
 // • «نقدي» (وهو الافتراضيّ) بلا عميل ⇒ يُختار العميلُ النقديّ النظاميّ، وتصير
 //   خانةُ العميل حقلاً نصّيّاً لاسمه (لا حسابَ يُفتح — الاسمُ على الفاتورة).
-// • مع العميل النقديّ يُعطَّل «آجل» ويُرفض النقصُ في المدفوع قبل الحفظ؛ وهذا
-//   يطابق ما يفرضه `SaleCreditPartyGuard` في الخادم (خطُّ الدفاع الباقي).
+// • مع العميل النقديّ يُعطَّل «آجل» ويُرفض النقصُ في المدفوع قبل الحفظ — ولو
+//   بفلسٍ واحد (CASH-1) — وهذا يطابق `SaleCreditPartyGuard` في الخادم.
 //
 // ⚠️ المنطقُ هنا مستقلٌّ عن موضع الودجت: المرحلةُ ٥ تنقل طريقةَ الدفع إلى
 // الترويسة فلا يتغيّر إلّا مَن ينادي هذه الدوالّ.
 part of 'picpos_invoice_form.dart';
 
-/// هل المدفوعُ يغطّي الصافيَ ضمن تسامح النقص؟
+/// هل المدفوعُ يغطّي الصافيَ ضمن تسامح النقص؟ **للعميل المسجَّل** (متى يُسأل عن
+/// الباقي ذمّةً). أمّا العميلُ النقديُّ فلا تسامحَ معه: [_cashShortPaymentReason].
 ///
-/// **حدٌّ واحد:** `kSettlementEpsilon` (0.01 = ١٠ فلسات بثلاث خانات) — قاعدةُ
-/// النظام نفسُها: `SaleCreditPartyGuard.kUnpaidEpsilon` وحالةُ الفاتورة في DAO
-/// المبيعات و`FinancialUtils.balanceTolerance` كلُّها 0.01، فالواجهةُ تطابق
-/// الخادمَ حرفاً. والباقي يُقرَّب إلى خانات العملة (`remainingAfter`) قبل
-/// المقارنة فلا يُخطئ الحدُّ بكسور الفاصلة العائمة (10 − 9.99 = 0.0099999…).
+/// `kSettlementEpsilon` (0.01 = ١٠ فلسات بثلاث خانات) هو حدُّ حالةِ الفاتورة في
+/// DAO المبيعات. والباقي يُقرَّب إلى خانات العملة (`remainingAfter`) قبل المقارنة
+/// فلا يُخطئ الحدُّ بكسور الفاصلة العائمة (10 − 9.99 = 0.0099999…).
 bool picPosPaidInFull(PicPosInvoiceTotals totals, double paidRaw) =>
     totals.remainingAfter(paidRaw) <= kSettlementEpsilon;
 
@@ -126,7 +125,9 @@ extension _CashRulesState on _PicPosInvoiceFormState {
   /// منعٌ مبكرٌ: البيعُ على العميل النقديّ يُسدَّد كاملاً.
   String? _cashShortPaymentReason() {
     if (!_creditBlocked) return null;
-    if (picPosPaidInFull(_totals, _paidRaw)) return null;
+    if (!FinancialUtils.hasShortfall(_totals.remainingAfter(_paidRaw))) {
+      return null;
+    }
     return tr('البيع النقدي يُسدَّد كاملاً');
   }
 }

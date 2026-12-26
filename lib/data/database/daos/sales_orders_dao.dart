@@ -331,13 +331,8 @@ extension SalesOrdersDao on AppDatabase {
       }
       if (selection.isEmpty) throw Exception(kSoAlreadyConverted);
 
-      // DEFECT-010: التحويل آجل بالكامل ⇒ يحتاج عميلاً حقيقياً.
-      final soCustomer = so.customerId;
-      if (so.total > 0.01 &&
-          (soCustomer == null || await isCashCustomer(soCustomer))) {
-        throw Exception('customer_required_for_credit — '
-            'تحويل طلب البيع إلى فاتورة آجلة يتطلّب عميلاً غير العميل النقدي');
-      }
+      // DEFECT-010 / CASH-1: التحويل آجل بالكامل ⇒ يحتاج عميلاً حقيقياً.
+      await requireCashSalePaidInFull(so.customerId, so.total);
 
       // تحديثٌ شرطي لكلّ سطر: لا تحويل مكرَّر ولا تجاوزُ الكمية.
       for (final (item, q) in selection) {

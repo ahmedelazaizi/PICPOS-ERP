@@ -185,9 +185,11 @@ void main() {
     });
 
     test('T07/T08 Ø¢Ø¬Ù„ÙŒ Ø£Ùˆ Ø¬Ø²Ø¦ÙŠÙ‘ Ø¨Ù„Ø§ Ø¹Ù…ÙŠÙ„: Ø§Ù„Ù‚Ø§Ø¹Ø¯Ø©Ù Ù„Ø§ ØªÙ„Ù…Ø³Ù‡Ø› ÙˆØ§Ù„Ø­Ø§Ø±Ø³Ù ÙŠØ±ÙØ¶Ù‡', () async {
-      final id = await sale(paid: 40, paymentMethod: 'credit');
-      expect(await customerOf(id), isNull,
-          reason: 'Ø¨Ø§Ù‚Ù ØºÙŠØ± Ù…Ø³Ø¯ÙŽÙ‘Ø¯ â‡’ Ù„Ø§ Ø±Ø¨Ø· (Ù„Ø§ Ø¯ÙŠÙ†ÙŽ Ø¹Ù„Ù‰ Â«Ø¹Ù…ÙŠÙ„ Ù†Ù‚Ø¯ÙŠÂ»)');
+      // CASH-1: the DAO itself refuses the shortfall (it used to store the sale without a customer).
+      await expectLater(sale(paid: 40, paymentMethod: 'credit'),
+          throwsA(predicate((e) => isCustomerRequiredForCredit(
+              '$e'.replaceFirst('Exception: ', '')))));
+      expect(await db.select(db.salesInvoices).get(), isEmpty);
       final msg = await SaleCreditPartyGuard(db)
           .checkParty(null, outstanding: 60);
       expect(isCustomerRequiredForCredit(msg), isTrue);
@@ -370,7 +372,8 @@ void main() {
           .insert(PartiesCompanion.insert(name: 'Ø¹'));
       spy.selects.clear();
       await sale(customerId: other);
-      await sale(paid: 10, paymentMethod: 'credit');
+      // CASH-1: an unpaid sale needs a registered customer.
+      await sale(customerId: other, paid: 10, paymentMethod: 'credit');
       // a fully refunded customer-less return now follows the rule (one read);
       // an unrefunded one does not.
       await sale(saleType: 'return', total: 5, paid: 0);
@@ -424,7 +427,7 @@ void main() {
     Future<void> scenario() async {
       await sale();
       await sale(total: 55.5);
-      await sale(paid: 20, paymentMethod: 'credit');
+      await sale(paymentMethod: 'credit'); // CASH-1: paid in full (was 20 of 100)
       await sale(isBooking: true);
       await sale(saleType: 'return', total: 10, paid: 10);
     }

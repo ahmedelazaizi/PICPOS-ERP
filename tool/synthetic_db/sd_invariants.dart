@@ -210,6 +210,19 @@ List<InvResult> checkInvariants(Database db, {Map<String, int> expected = const 
   out.add(InvResult('INV-06b', 'لا فاتورة بيع بإجمالي/مدفوع شاذ (سالب أو مدفوع > إجمالي)', badInv.isEmpty, 'bad=${badInv.length}',
       [for (final r in badInv) '#${r['id']} ${r['invoice_number']} total=${r['total']} paid=${r['paid']}']));
 
+  // 13) CASH-1 (قرار المالك): لا باقٍ على بيعٍ بلا عميل أو على «عميل نقدي»، ولا رصيدَ عليه — بفلسٍ واحد.
+  final cashDue = db.select('''SELECT i.id, i.invoice_number, i.total, i.paid FROM sales_invoices i
+      LEFT JOIN parties p ON p.id=i.customer_id
+      WHERE i.is_deleted=0 AND COALESCE(i.sale_type,'default')<>'return'
+        AND (i.customer_id IS NULL OR p.system_role='cash_customer')
+        AND i.total-i.paid-COALESCE(i.rounding_adjustment,0) > 0.0005 ORDER BY i.id''');
+  final cashBal = db.select("SELECT id, balance FROM parties WHERE system_role='cash_customer' AND ABS(balance)>0.0005");
+  out.add(InvResult('INV-13', 'لا باقٍ على العميل النقدي (فواتير بلا عميل أو عليه، ورصيده صفر)', cashDue.isEmpty && cashBal.isEmpty,
+      'underpaid=${cashDue.length} nonZeroCashParty=${cashBal.length}', [
+    for (final r in cashDue.take(10)) '#${r['id']} ${r['invoice_number']} total=${r['total']} paid=${r['paid']}',
+    for (final r in cashBal) 'party#${r['id']} balance=${r['balance']}',
+  ]));
+
   // 7) رصيد الحساب المخزَّن = مجموع قيوده. كان يستثني is_deleted/deleted_at ولا يفحص is_posted، بسماحية 0.01،
   // ويقبل أي إشارة (b+g) فيمرّ رصيد معكوس. صار بالتعريف الصارم نفسه (ledgerBalanceMismatches)، ويبقى INV-07s بجواره.
   final m7 = ledgerBalanceMismatches(db);

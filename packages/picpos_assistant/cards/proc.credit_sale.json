@@ -29,7 +29,7 @@
   "anchors": [
     {
       "file": "lib/data/repositories/sale_credit_party_guard.dart",
-      "value": "البيع الآجل أو المدفوع جزئياً يتطلّب تحديد عميل (غير العميل النقدي)"
+      "value": "البيع النقدي يتطلب دفع كامل المبلغ؛ اختر عميلاً للبيع الآجل"
     },
     {
       "file": "lib/presentation/invoice_form_picpos/picpos_invoice_cash_rules.dart",
