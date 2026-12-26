@@ -108,7 +108,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     if (_selectedMethod == 'credit' && _selectedCustomerId == null) return false;
     if (_selectedMethod == 'multiple') {
       final total = _cashAmount + _cardAmount + _clickAmount;
-      if (total < widget.totalAmount - 0.01) return false;
+      // CASH-1: الأجزاءُ تغطّي الإجماليَّ إلى آخر وحدةٍ صغرى.
+      if (FinancialUtils.hasShortfall(widget.totalAmount - total)) return false;
     }
     return true;
   }

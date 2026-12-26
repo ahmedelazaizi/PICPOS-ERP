@@ -1,3 +1,4 @@
+import '../../core/utils/sale_rejection_text.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/models/exchange_payment.dart';
 import '../../domain/models/exchange_result.dart';
@@ -69,7 +70,7 @@ Future<ExchangeSaleLeg> postExchangeSaleLeg({
   if (!saleResult.isSuccess) {
     throw ExchangeFailedException(
       'تعذّر تنفيذ شقّ البيع — أُلغي الاستبدالُ كاملاً ولم يُحفظ مردودٌ '
-      'ولا فاتورة. السبب: ${saleResult.errorMessage ?? 'غير معروف'}',
+      'ولا فاتورة. السبب: ${saleRejectionText(saleResult.errorMessage ?? 'غير معروف')}',
     );
   }
   final saleInvoiceId = saleResult.invoiceId!;

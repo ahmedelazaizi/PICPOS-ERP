@@ -26,6 +26,7 @@ import '../../services/offline_sync_worker.dart';
 import '../../services/voucher_allocation_reply.dart';
 import '../../services/network_service.dart';
 import '../../data/database/sync_interceptor.dart';
+import '../../services/server_rejected_exception.dart' show outboxReasonText;
 import '../../services/sync_event_bus.dart';
 import '../pos/providers/cart_controller.dart';
 import '../pos/providers/cfd_controller.dart';
@@ -161,9 +162,9 @@ class _AppShellState extends ConsumerState<AppShell> {
         }
         _lastSeenDeadLetterAt = event.timestamp;
         if (!mounted) return;
-        final reasonShort = event.reason.length > 100
-            ? '${event.reason.substring(0, 100)}…'
-            : event.reason;
+        final reason = outboxReasonText(event.reason);
+        final reasonShort =
+            reason.length > 100 ? '${reason.substring(0, 100)}…' : reason;
         _showSyncBanner(
           message:
               tr('عملية {p0} ({p1}) فشلت نهائياً: {reasonShort}', {'p0': event.table, 'p1': event.operation, 'reasonShort': reasonShort}),

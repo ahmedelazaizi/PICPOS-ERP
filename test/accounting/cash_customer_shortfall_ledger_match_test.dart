@@ -4,6 +4,11 @@
 // الفرعيّ لـ«عميل نقدي»، فالبطاقةُ تحمله كذلك؛ وبعكس البيع يعود كلاهما صفراً.
 //
 // المقارنةُ بالوحدات الصغرى (الفلس) بلا سماحية، وبالخدمات التي تناديها الشاشات.
+//
+// CASH-1: هذا حارسُ **تطابقٍ** للبيانات القديمة لا سماحٌ بالنقص. البيعُ النقديُّ
+// الناقصُ صار مرفوضاً (`cash_customer_full_payment_test.dart`)، فتُبنى حالتُه هنا
+// كما خلّفتها نسخةٌ سابقة: [legacyCashSale] يبيع لطرفٍ مسجَّل ثم يصير الطرفُ نفسُه
+// «عميل نقدي» النظاميّ. المبالغُ والتوكيداتُ كما كانت.
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
@@ -76,6 +81,29 @@ void main() {
     return r.invoiceId!;
   }
 
+  /// [count] مبيعاتٍ ناقصةٌ على «عميل نقدي» كما في قاعدةٍ قديمة؛ تعيد آخرَها.
+  Future<int> legacyCashSale({
+    required double paid,
+    String method = 'cash',
+    double? cash,
+    double? bank,
+    int count = 1,
+  }) async {
+    final party = await w.addCustomer('عميل نقدي قديم');
+    var id = 0;
+    for (var i = 0; i < count; i++) {
+      id = await sell(
+          paid: paid, method: method, cash: cash, bank: bank, customerId: party);
+    }
+    await w.db.customStatement(
+        'UPDATE parties SET system_role = NULL WHERE id = $cashId');
+    await w.db.customStatement(
+        "UPDATE parties SET system_role = '$kSystemRoleCashCustomer' WHERE id = $party");
+    w.db.invalidateCashLinkCache();
+    cashId = party;
+    return id;
+  }
+
   Future<void> edit(int invoiceId, {required double paid, int? customerId}) async {
     await w.grant(PermissionCodes.modifyLockedInvoice);
     await w.container.read(salesRepositoryProvider).updateFullSalesInvoice(
@@ -90,7 +118,7 @@ void main() {
   }
 
   test('بيع نقدي 12.343 قُبض عنه 12.34: الرصيد والقيد كلاهما 0.003', () async {
-    final id = await sell(paid: 12.34);
+    final id = await legacyCashSale(paid: 12.34);
     final invoice = (await w.db.getSalesInvoiceById(id))!;
     expect(invoice.customerId, cashId);
     expect(invoice.status, 'completed');
@@ -98,7 +126,7 @@ void main() {
   });
 
   test('دفع مختلط 6.17 نقداً + 6.17 بنكاً من 12.343: كلاهما 0.003', () async {
-    await sell(paid: 12.34, method: 'multiple', cash: 6.17, bank: 6.17);
+    await legacyCashSale(paid: 12.34, method: 'multiple', cash: 6.17, bank: 6.17);
     await expectCashCustomer(3, 'البيع المختلط');
   });
 
@@ -108,20 +136,19 @@ void main() {
   });
 
   test('عشرة مبيعات ناقصة 3 فلوس تتراكم 0.030 في الطرفين بلا انجراف', () async {
-    for (var i = 0; i < 10; i++) {
-      await sell(paid: 12.34);
-    }
+    await legacyCashSale(paid: 12.34, count: 10);
     await expectCashCustomer(30, 'عشرة مبيعات');
   });
 
   test('مرتجع كامل من شاشة المرتجعات يعيد الطرفين إلى صفر', () async {
-    final id = await sell(paid: 12.34, method: 'multiple', cash: 6.17, bank: 6.17);
+    final id = await legacyCashSale(
+        paid: 12.34, method: 'multiple', cash: 6.17, bank: 6.17);
     expect(await w.returnItems(id, product, 1), isTrue);
     await expectCashCustomer(0, 'المرتجع');
   });
 
   test('إلغاء الفاتورة يعيد الطرفين إلى صفر', () async {
-    final id = await sell(paid: 12.34);
+    final id = await legacyCashSale(paid: 12.34);
     await w.container
         .read(salesRepositoryProvider)
         .voidInvoice(id, userId: w.userId, reason: 'MONEY-1');
@@ -129,14 +156,14 @@ void main() {
   });
 
   test('تعديل المقبوض إلى الإجماليّ الكامل يعيد الطرفين إلى صفر', () async {
-    final id = await sell(paid: 12.34);
+    final id = await legacyCashSale(paid: 12.34);
     await edit(id, paid: price, customerId: cashId);
     await expectCashCustomer(0, 'التعديل');
   });
 
   test('نقل الفاتورة إلى عميل مسجَّل ينقل الفرقَ معها', () async {
     final registered = await w.addCustomer('عميل مسجَّل');
-    final id = await sell(paid: 12.34);
+    final id = await legacyCashSale(paid: 12.34);
     await edit(id, paid: 12.34, customerId: registered);
     await expectCashCustomer(0, 'نقل الفاتورة');
     expect(await ledgerFils(registered), 3);

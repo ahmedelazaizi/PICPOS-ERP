@@ -107,9 +107,11 @@ void main() {
     required double tax,
     required double paid,
     required double roundingAdjustment,
+    int? customerId,
   }) =>
       db.createSalesInvoice(
         invoiceNumber: number,
+        customerId: customerId,
         warehouseId: warehouseId,
         userId: userId,
         subtotal: total - tax,
@@ -215,6 +217,9 @@ void main() {
         () async {
       final id = await createSale(
         number: 'ANCHOR-1',
+        // CASH-1: الباقي (0.02) يلزمه عميلٌ مسجَّل؛ وبلا حسابٍ فرعيٍّ يبقى على 1121.
+        customerId: await db.into(db.parties).insert(
+            PartiesCompanion.insert(name: 'عميل المرساة')),
         total: 114.07,
         tax: 14.01,
         paid: 114.05,

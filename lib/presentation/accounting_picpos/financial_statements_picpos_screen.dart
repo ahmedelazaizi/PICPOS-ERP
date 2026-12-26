@@ -30,6 +30,7 @@ import '../../services/network_service.dart';
 // سابقٌ للحارس، والفوركُ ملفٌّ جديدٌ فيسري عليه.
 // و`isClientModeProvider` يكشف نفسَ المعلومة عبر مزوِّدٍ قائمٍ في
 // `inventory_providers.dart` — فالإصلاحُ توصيلٌ لا اختراع.
+import '../../services/server_rejected_exception.dart' show outboxReasonText;
 import '../../services/sync/sync_worker.dart';
 import '../../core/constants/app_constants.dart';
 import '../widgets/report_components.dart';
@@ -1545,7 +1546,7 @@ class _FinancialStatementsPicPosScreenState
                         ),
                         if (item.lastError != null)
                           Text(
-                            item.lastError!.replaceAll('DEAD_LETTER: ', ''),
+                            outboxReasonText(item.lastError!),
                             style: TextStyle(
                               fontSize: FontScale.micro,
                               color: isDeadLetter ? AppColors.error : AppColors.warning,

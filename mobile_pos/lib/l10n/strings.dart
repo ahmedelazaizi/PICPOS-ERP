@@ -536,6 +536,10 @@ abstract final class S {
       'رفض جهاز المكتب الطلب.',
       'The desktop rejected the request.',
     ),
+    'err_customer_required_for_credit': (
+      'البيع النقدي يتطلب دفع كامل المبلغ؛ اختر عميلاً للبيع الآجل',
+      'A cash sale must be paid in full; select a customer for a credit sale',
+    ),
     'err_shift_not_found': (
       'لم يُعثر على الوردية في جهاز المكتب. افتح وردية ثم أعد المحاولة.',
       'The shift was not found on the desktop. Open a shift and try again.',

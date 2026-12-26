@@ -42,6 +42,12 @@ void main() {
   }) async {
     final id = await db.createSalesInvoice(
       invoiceNumber: '$number-${sequence++}',
+      // CASH-1: بيعٌ عليه باقٍ يلزمه عميلٌ مسجَّل.
+      customerId: saleType != 'return' && paid < total
+          ? await db
+              .into(db.parties)
+              .insert(PartiesCompanion.insert(name: 'عميل آجل'))
+          : null,
       warehouseId: warehouseId,
       userId: userId,
       subtotal: total,

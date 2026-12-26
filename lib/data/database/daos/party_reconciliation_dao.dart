@@ -321,6 +321,78 @@ extension PartyReconciliationDao on AppDatabase {
     }).toList();
   }
 
+  /// CASH-1 — فواتيرُ البيع النقدي (بلا عميل، أو على «عميل نقدي») التي بقي
+  /// عليها باقٍ. القاعدةُ تمنعها اليوم؛ هذا كشفٌ للقديم **قراءةً فقط**.
+  Future<
+    List<
+      ({
+        int invoiceId,
+        String invoiceNumber,
+        int? customerId,
+        double total,
+        double paid,
+        double remaining,
+      })
+    >
+  >
+  getCashCustomerShortfalls() async {
+    final rows = await customSelect(
+      'SELECT o.id, o.invoice_number, o.customer_id, o.total, o.paid, '
+      'o.open_remaining FROM (${openInvoicesSql(supplier: false)}) o '
+      'LEFT JOIN parties p ON p.id = o.customer_id '
+      'WHERE o.open_remaining > 0 '
+      "AND (o.customer_id IS NULL OR p.system_role = '$kSystemRoleCashCustomer') "
+      'ORDER BY o.id',
+      readsFrom: {...openInvoicesReads(supplier: false), parties},
+    ).get();
+    double money(QueryRow r, String k) => (r.data[k] as num).toDouble();
+    return [
+      for (final r in rows)
+        (
+          invoiceId: (r.data['id'] as num).toInt(),
+          invoiceNumber: r.data['invoice_number'] as String,
+          customerId: (r.data['customer_id'] as num?)?.toInt(),
+          total: money(r, 'total'),
+          paid: money(r, 'paid'),
+          remaining: FinancialUtils.round(money(r, 'open_remaining')),
+        ),
+    ];
+  }
+
+  /// بندُ [getCashCustomerShortfalls] في فحص سلامة الأرصدة: سجلٌّ تشخيصيّ
+  /// وتنبيهٌ للمدير، ولا تنبيهَ ثانياً ما دام الأوّلُ غيرَ مقروء.
+  Future<void> reportCashCustomerShortfalls() async {
+    final found = await getCashCustomerShortfalls();
+    if (found.isEmpty) return;
+    await DiagnosticLogger.log(
+      'CASH-CUSTOMER-SHORTFALL',
+      '${found.length} cash sales carry an unpaid remainder: '
+      '${found.take(kPartyMismatchListCap).map((f) => '${f.invoiceNumber}=${f.remaining}').join(', ')}',
+    );
+    const entity = 'cash_customer_shortfall';
+    final admin = await (select(users)
+          ..where((u) => u.username.equals('admin'))
+          ..limit(1))
+        .getSingleOrNull();
+    if (admin == null) return;
+    final pending = await (select(notifications)
+          ..where((n) =>
+              n.userId.equals(admin.id) &
+              n.relatedEntityType.equals(entity) &
+              n.isRead.equals(false))
+          ..limit(1))
+        .getSingleOrNull();
+    if (pending != null) return;
+    await createNotification(
+      userId: admin.id,
+      title: 'فواتير نقدية عليها نقص',
+      body: 'يوجد ${found.length} فاتورة بلا عميل أو على «عميل نقدي» عليها باقٍ '
+          'غير مدفوع وتحتاج إلى مراجعة',
+      type: 'warning',
+      relatedEntityType: entity,
+    );
+  }
+
   /// Recompute stored party balances from posted, non-deleted ledger lines.
   Future<int> recalculatePartyBalancesFromLedger(int userId) async {
     await PermissionEnforcer(userHasPermission).requireCriticalOp(

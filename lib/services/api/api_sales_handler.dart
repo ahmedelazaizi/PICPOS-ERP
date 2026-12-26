@@ -25,6 +25,7 @@ import '../../data/database/daos/sales_return_leg_posting.dart';
 import '../../data/repositories/sale_credit_party_guard.dart';
 import '../../data/repositories/sale_replay.dart';
 import 'api_sale_credit_party.dart';
+import 'api_sale_rounding.dart';
 import '../../domain/models/exchange_sync_payload.dart';
 import '../../domain/models/return_original_link.dart'
     show SalesVoidBlockedException, InvoiceEditPolicy, InvoiceLockedException, kInvoiceLockedCode;
@@ -45,6 +46,7 @@ import 'server_return_exchange_guard.dart';
 import 'server_invoice_number.dart';
 import 'server_sale_cost.dart';
 import 'server_sale_unit_factor.dart';
+import '../../core/utils/financial_utils.dart';
 import '../../core/utils/client_invoice_number.dart';
 
 part 'api_sales_post_support.dart';
@@ -267,7 +269,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       // ن-11: الاسمُ لمرّةٍ واحدة لا يُنشئ عميلاً (انظر _resolveSaleCustomer).
       final resolvedCustomerId = await _resolveSaleCustomer(data);
       final cashParty = await creditPartyDenial(db, data, serverTotal,
-          partyId: resolvedCustomerId);
+          partyId: resolvedCustomerId, resolved: true);
       if (cashParty != null) return cashParty;
 
       final soldStockPolicy =
@@ -836,6 +838,11 @@ class ApiSalesHandler extends ApiHandlerBase {
               });
             }
           }
+          // CASH-1: 422 قبل أيّ كتابة، لا 500 من داخل المعاملة.
+          final unpaid = await creditPartyDenial(
+              db, saleData, parseDouble(saleData['total']),
+              partyId: parseIntNullable(saleData['customerId']));
+          if (unpaid != null) return unpaid;
 
           // حلُّ الأصلية **قبل** أيّ كتابة: مفتاحُ الربط يُبنى على معرِّف
           // الخادم، وكتابتُه بمعرِّف العميل تُسنِد المردودَ إلى صفٍّ لا يطابق
@@ -1096,7 +1103,7 @@ class ApiSalesHandler extends ApiHandlerBase {
     );
     final legDenied = await SaleCreditPartyGuard(db).checkParty(
         resolvedCustomerId,
-        outstanding: saleUnpaidOf(sale, parseDouble(sale['total'])));
+        outstanding: await saleUnpaidOf(db, sale, parseDouble(sale['total'])));
     if (legDenied != null) throw Exception(legDenied);
     final clientCostCenterId = parseIntNullable(sale['costCenterId']);
     final saleGlobalId = sale['globalId'] as String?;

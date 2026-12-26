@@ -54,6 +54,10 @@ class FinancialUtils {
   static bool hasMinorUnitDifference(double difference) =>
       writerMinorUnits(difference).abs() > balanceToleranceMinorUnits;
 
+  /// CASH-1: هل [remaining] (المستحق − المقبوض) نقصٌ حقيقيٌّ بخانات العملة؟
+  /// وحدةٌ صغرى واحدةٌ فأكثر «نقص»؛ وغبارُ الفاصلة العائمة والفكّةُ ليسا نقصاً.
+  static bool hasShortfall(double remaining) => writerMinorUnits(remaining) > 0;
+
   /// نصفُ وحدةٍ صغرى بالعملة الحالية: عتبةُ SQL مكافئةٌ لـ
   /// [hasMinorUnitDifference] (`ABS(diff) > half`).
   static double get halfMinorUnit => 0.5 / _multiplier;

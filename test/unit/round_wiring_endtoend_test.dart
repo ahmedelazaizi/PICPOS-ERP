@@ -652,7 +652,10 @@ void main() {
   group('٧ · طلبُ توصيلٍ نقديٌّ غيرُ مسلَّم', () {
     test('لا يُقرَّب، والقيدُ يتوازن، والبيعةُ لا تُجهَض', () async {
       await setRounding('1');
-      final r = await ringUp(deliveryStatus: 'pending');
+      // CASH-1: غيرُ المسلَّم لا يُقرَّب فيبقى 0.02 باقياً: يلزمه عميلٌ مسجَّل.
+      final customer = await db.insertParty(PartiesCompanion.insert(
+          name: 'عميل توصيل', isCustomer: const Value(true)));
+      final r = await ringUp(deliveryStatus: 'pending', customerId: customer);
       expect(r.isSuccess, isTrue, reason: r.errorMessage);
       final inv = await invoice(r.invoiceId!);
       expect(inv.roundingAdjustment, 0,

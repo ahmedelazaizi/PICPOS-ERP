@@ -100,23 +100,18 @@ void main() {
     expect(await w.db.select(w.db.salesInvoices).get(), isEmpty);
   });
 
-  // الحدّ: الفرقُ يُقرَّب لخانات العملة (ثلاث) قبل مقارنته بـ`kSettlementEpsilon`
-  // في الخادم (orchestrator.outstandingAfterRounding) كما تفعل الواجهةُ
-  // (`picPosPaidInFull`)، فيُقبل النقصُ حتى 0.010 شاملاً (99.990 من 100 رغم أنّ
-  // |99.99 − 100| = 0.010000000000005 بالفاصلة العائمة) ويُرفض 0.011 فأكثر.
-  test('a shortfall inside the 0.01 tolerance (0.009) passes the server guard',
-      () async {
-    final r = await w.sales.completeSalesTransaction(
-        request(customerId: cashId, method: 'cash', paid: 99.991));
-    expect(r.isSuccess, isTrue, reason: r.errorMessage);
-  });
-
-  test('a shortfall exactly at the 0.010 boundary (99.990) is accepted',
-      () async {
-    final r = await w.sales.completeSalesTransaction(
-        request(customerId: cashId, method: 'cash', paid: 99.990));
-    expect(r.isSuccess, isTrue, reason: r.errorMessage);
-  });
+  // CASH-1 (قرار المالك 26-12): لا نقصَ على العميل النقدي ولو بفلسٍ واحد. كانت
+  // سماحيةُ 0.010 شاملةً تُقبل هنا (99.991 و99.990)، فصارت تُرفض بلا أثر.
+  for (final paid in [99.999, 99.991, 99.990]) {
+    test('a shortfall inside the former 0.01 tolerance ($paid) is rejected',
+        () async {
+      final r = await w.sales.completeSalesTransaction(
+          request(customerId: cashId, method: 'cash', paid: paid));
+      expect(r.isFailure, isTrue);
+      expect(r.errorMessage, contains('customer_required_for_credit'));
+      expect(await w.db.select(w.db.salesInvoices).get(), isEmpty);
+    });
+  }
 
   test('exact payment (100.000) is accepted', () async {
     final r = await w.sales.completeSalesTransaction(

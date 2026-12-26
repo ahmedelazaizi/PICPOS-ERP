@@ -9,6 +9,7 @@
 import 'dart:convert';
 
 import '../core/i18n/tr.dart';
+import '../core/utils/sale_rejection_text.dart';
 
 /// HTTP statuses that mean "HQ answered and said no": every 4xx EXCEPT
 /// 401 (expired token — recoverable, the worker re-mints it), 408 (request
@@ -114,6 +115,19 @@ bool isTerminalClientRejection(Object error) {
 }
 
 final RegExp _legacyServerError = RegExp(r'Server error \((\d{3})\): ([\s\S]*)');
+
+/// The reason a queue row / dead-letter banner shows for [lastError].
+///
+/// CASH-1: an old queued cash sale with a shortfall is refused by the host; the
+/// cashier must read why, not a clipped `Server error (422): {json}`. Every
+/// other error keeps its text.
+String outboxReasonText(String lastError) {
+  final raw = lastError.replaceAll('DEAD_LETTER: ', '');
+  final rejection = serverRejectionOf(raw);
+  return rejection != null && rejection.code == kCustomerRequiredForCreditCode
+      ? saleRejectionText(rejection.message)
+      : raw;
+}
 
 /// The rejection carried by [error], or `null` when [error] is anything else
 /// (network failure, timeout, 5xx, …) and the write belongs in the outbox.

@@ -13,6 +13,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 
+import '../../core/utils/sale_rejection_text.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
 import '../../domain/entities/cart_item_entity.dart';
@@ -176,7 +177,8 @@ class QuotationConversionService {
         // لا معاملةَ قاعدةٍ حول الشبكة: الفاتورةُ ثم ختمُ العرض محلّياً فوراً.
         final r = await _executeSale(request);
         if (!r.isSuccess) {
-          throw QuotationConversionException(r.errorMessage ?? 'فشل التحويل');
+          throw QuotationConversionException(
+              saleRejectionText(r.errorMessage ?? 'فشل التحويل'));
         }
         final id = r.invoiceId!;
         await (_db.update(_db.quotations)..where((t) => t.id.equals(quotationId)))
@@ -194,7 +196,8 @@ class QuotationConversionService {
         final r = await _executeSale(request);
         if (!r.isSuccess) {
           // رميٌ لإلغاء المعاملة بكاملها (قد تكون الفاتورةُ كُتبت جزئياً).
-          throw QuotationConversionException(r.errorMessage ?? 'فشل التحويل');
+          throw QuotationConversionException(
+              saleRejectionText(r.errorMessage ?? 'فشل التحويل'));
         }
         final id = r.invoiceId!;
         await (_db.update(_db.quotations)

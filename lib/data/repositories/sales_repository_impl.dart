@@ -813,6 +813,9 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
         paymentMethod: paymentMethod,
         cashAmount: oldInvoice.cashPaid, // الفكّة تُرَدّ من حصّة النقد المخزَّنة
       ).paid;
+      // CASH-1: التعديلُ لا يترك باقياً على بيعٍ نقدي (الرميُ يُرجِّع المعاملة).
+      await db.requireCashSalePaidInFull(
+          customerId, total - paid - oldInvoice.roundingAdjustment);
       final status = FinancialUtils.toMinorUnits(paid) >=
               FinancialUtils.toMinorUnits(total)
           ? 'paid'

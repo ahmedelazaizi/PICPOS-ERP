@@ -11,6 +11,7 @@ import '../../data/providers/providers.dart';
 import '../../services/client_write_interceptor.dart'
     show ClientAllocationWire, UnsentVoucher, kVoucherOutboxTable;
 import '../../services/delta_pull_service.dart';
+import '../../services/server_rejected_exception.dart' show outboxReasonText;
 import '../../services/sync/sync_worker.dart';
 import '../../services/sync_event_bus.dart';
 import 'package:picpos_erp/core/theme/readable_colors.dart';
@@ -357,7 +358,7 @@ class _OutboxTab extends ConsumerWidget {
               // الانتظارُ ليس خطأً.
               item.lastError == ClientAllocationWire.waitingReason
                   ? item.lastError!
-                  : tr('خطأ: {p0}', {'p0': item.lastError!.replaceAll('DEAD_LETTER: ', '')}),
+                  : tr('خطأ: {p0}', {'p0': outboxReasonText(item.lastError!)}),
               style: TextStyle(
                 color: isDeadLetter ? AppColors.error : AppColors.warning,
                 fontSize: FontScale.micro,

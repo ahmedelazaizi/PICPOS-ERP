@@ -294,7 +294,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
         if (context.mounted) {
           AppToast.show(
             context,
-            tr('خطأ: {p0}', {'p0': result.errorMessage}),
+            tr('خطأ: {p0}', {'p0': saleRejectionText('${result.errorMessage}')}),
             type: ToastType.error,
           );
         }

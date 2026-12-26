@@ -111,4 +111,19 @@ void main() {
     );
     expect(confirm.onPressed, isNotNull);
   });
+
+  testWidgets('CASH-1: a split one fils short keeps confirm disabled', (tester) async {
+    await openDialog(tester, initialMethod: 'multiple');
+    ElevatedButton confirm() => tester.widget<ElevatedButton>(find.ancestor(
+          of: find.text('إتمام الدفع'),
+          matching: find.byType(ElevatedButton),
+        ));
+    expect(confirm().onPressed, isNotNull);
+    await tester.enterText(find.byType(TextField).first, '99.999');
+    await tester.pump();
+    expect(confirm().onPressed, isNull);
+    await tester.enterText(find.byType(TextField).first, '100');
+    await tester.pump();
+    expect(confirm().onPressed, isNotNull);
+  });
 }

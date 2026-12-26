@@ -8,6 +8,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
 import '../../widgets/searchable_dropdown.dart';
 import 'package:picpos_erp/core/constants/app_constants.dart';
+import 'package:picpos_erp/core/utils/financial_utils.dart';
 import 'package:picpos_erp/core/utils/number_utils.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -92,8 +93,10 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       final cash = double.tryParse(_cashController.text) ?? 0;
       final bank = double.tryParse(_bankController.text) ?? 0;
       final click = double.tryParse(_clickController.text) ?? 0;
-      // Allow if total is covered (with small tolerance for rounding)
-      if (cash + bank + click < roundedTotal - 0.01) return false;
+      // CASH-1: the parts must cover the total to the last minor unit.
+      if (FinancialUtils.hasShortfall(roundedTotal - (cash + bank + click))) {
+        return false;
+      }
     }
     return true;
   }

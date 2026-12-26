@@ -238,10 +238,12 @@ Future<SaleOutcome> issueSale(
     case 'partial':
       req = build('credit', r2(total * (0.2 + 0.4 * rng.nextDouble())));
     default:
+      // CASH-1: المقسّمُ يسدّد الإجماليَّ كاملاً بخانات العملة (الساقُ الأخيرة
+      // تأخذ الباقي)؛ تقريبُها إلى خانتين كان يترك فلوساً على «عميل نقدي».
       final c = r2(total * (0.3 + 0.3 * rng.nextDouble()));
       final k = rng.chance(0.5) ? r2((total - c) * 0.5) : 0.0;
-      final b = r2(total - c - k);
-      req = build('multiple', r2(c + b + k), cash: c, bank: b, click: k);
+      final b = FinancialUtils.round(total - c - k);
+      req = build('multiple', total, cash: c, bank: b, click: k);
   }
   try {
     final r = await w.sales.completeSalesTransaction(req);
@@ -332,5 +334,4 @@ Future<bool> returnSale(SynthWorld w, SynthState s, Rng rng, IssuedInvoice inv, 
     return false;
   }
 }
-
 

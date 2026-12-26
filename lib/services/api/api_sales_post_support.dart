@@ -242,7 +242,19 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     final serverSubtotal = pricesIncludeTax
         ? totals.subtotal - totals.taxAmount
         : totals.subtotal;
-    final serverTotal = totals.total + deliveryFee + rounding;
+    // CASH-1: أجهزتُنا ترسل الإجماليَّ **الحقيقيّ** ومعه فرقُ التقريب (إجمالي −
+    // مقبوض)؛ فإن أسندته السياسةُ فهو الإجمالي كما هو. والصيغةُ الأقدم
+    // (الفرقُ مضافٌ إلى الإجمالي) تبقى لمن سواها.
+    final realTotal = totals.total + deliveryFee;
+    final suppliedTotal = finiteAmount(data['total']);
+    final sentReal = suppliedTotal != null &&
+        rounding != 0 &&
+        !FinancialUtils.hasMinorUnitDifference(suppliedTotal - realTotal) &&
+        await isPolicyCashRounding(db,
+            total: realTotal,
+            adjustment: rounding,
+            paymentMethod: data['paymentMethod'] as String?);
+    final serverTotal = sentReal ? realTotal : realTotal + rounding;
     final mismatch = <String>[];
     for (final entry in <String, double>{
       'subtotal': serverSubtotal,
