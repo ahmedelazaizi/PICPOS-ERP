@@ -1,8 +1,9 @@
-// ترويسةُ الفاتورة المضغوطة بصفّين — تتحوّل لثلاثة أعمدة عند ضيق الحاوية.
-// نُقلت من picpos_invoice_form.dart (حدُّ حجم الملف) ثم أُعيد تخطيطُها.
+// عمودُ بيانات المستند (التصميم B «.docside»): الطرفُ ← القابلُ للتحرير ←
+// المشتقُّ بقفل. يتمرّر وحدَه فلا يدفع البنودَ ولا الشريط.
+// نُقلت من picpos_invoice_form.dart (حدُّ حجم الملف).
 part of 'picpos_invoice_form.dart';
 
-/// شريطُ بيانات المستند — كتلةُ الطرف ثمّ حقولٌ متساوية.
+/// بياناتُ المستند — كتلةُ الطرف ثمّ الحقولُ عموداً واحداً.
 class _PicPosDocBar extends StatelessWidget {
   const _PicPosDocBar({required this.state});
   final _PicPosInvoiceFormState state;
@@ -10,16 +11,12 @@ class _PicPosDocBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = _fMuted(context);
     final w = state.widget;
     final party = state._party;
 
-    final d = state._density;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
     final fields = <String, Widget>{
       'date': _field(
         context,
-        icon: PhosphorIconsBold.calendarBlank,
         label: tr('التاريخ والوقت'),
         value: '${state._date.toString().substring(0, 10)} · ${formatClock(state._date)}',
         trailing: PhosphorIconsBold.caretDown,
@@ -35,27 +32,19 @@ class _PicPosDocBar extends StatelessWidget {
           }
         },
       ),
-      'number': _field(
+      // مقفولٌ كما في التصميم: الرقمُ يولّده الخادمُ تسلسليّاً، وحقلٌ
+      // يقبل تحريراً ثمّ يُتجاهَل أسوأُ من حقلٍ مقفول.
+      'number': _locked(
         context,
-        icon: PhosphorIconsBold.hash,
         label: tr('رقم الفاتورة'),
         value: w.invoiceNumberPreview,
-        // مقفولٌ كما في التصميم: الرقمُ يولّده الخادمُ تسلسليّاً، وحقلٌ
-        // يقبل تحريراً ثمّ يُتجاهَل أسوأُ من حقلٍ مقفول.
         trailing: PhosphorIconsBold.lockSimple,
-        valueColor: muted,
       ),
       if (!w.kind.isSales)
         'seller': _supplierInvoiceField(context)
       else if (w.userName.isNotEmpty)
-        'seller': _field(
-          context,
-          icon: PhosphorIconsBold.user,
-          label: tr('البائع'),
-          value: w.userName,
-          // بلا سهمٍ: عرضٌ لا اختيار (اقرأ `userName` في الودجت).
-          trailing: null,
-        ),
+        // عرضٌ لا اختيار (اقرأ `userName` في الودجت).
+        'seller': _locked(context, label: tr('البائع'), value: w.userName),
       // 🔴 **الفرعُ مقفولٌ على فرع المخزن** — قرارُ المالك على تصميم
       //    `12.02.29`.
       //
@@ -64,9 +53,8 @@ class _PicPosDocBar extends StatelessWidget {
       //    `warehouses.branch_id` حين لا يمرّره المنادي — وهذه الشاشةُ لا
       //    تمرّره. فمنتقي فرعٍ كان يَعِد بما لا يقع: يختار المستخدمُ فرعاً
       //    ويُختَم المستندُ على فرع المخزن، ثمّ يبحث عنه في تقارير فرعٍ آخر.
-      'branch': _field(
+      'branch': _locked(
         context,
-        icon: PhosphorIconsBold.buildings,
         label: tr('الفرع'),
         value: state._selectedWarehouse == null
             ? tr('يتبع المخزن')
@@ -77,12 +65,11 @@ class _PicPosDocBar extends StatelessWidget {
         //    قبل الحفظ أرخصُ من اكتشافه آخرَ الشهر.
         valueColor: state._selectedWarehouse != null &&
                 state._selectedWarehouse!.branchName == null
-            ? AppColors.warning
-            : muted,
+            ? context.picposInk(PicPosTone.warn)
+            : null,
       ),
       'warehouse': _field(
         context,
-        icon: PhosphorIconsBold.warehouse,
         label: tr('المخزن'),
         value: w.warehouses
                 .where((x) => x.id == state._warehouseId)
@@ -101,22 +88,19 @@ class _PicPosDocBar extends StatelessWidget {
       ),
       // الضريبةُ: عرضٌ مقفولٌ من إعداد «الأسعار شاملة الضريبة» (لا اختيارَ هنا).
       // والمشترياتُ دائماً غيرُ شاملة — الضريبةُ تُضاف على صافي السطر.
-      'tax': _field(
+      'tax': _locked(
         context,
         key: const Key('picpos_invoice_tax_mode_field'),
-        icon: PhosphorIconsBold.percent,
         label: tr('الضريبة'),
         value: w.kind.isSales && w.pricesIncludeTax
             ? tr('شامل الضريبة')
             : tr('غير شامل الضريبة'),
         trailing: PhosphorIconsBold.lockSimple,
-        valueColor: muted,
       ),
       // مركزُ الكلفة: **مثبَّتٌ للمبيعات** حين يحمله نطاقُ المستخدم/الفرع
       // (`initialCostCenterId`) وحرٌّ للمشتريات — قرارُ المالك 5.
       'cost': _field(
         context,
-        icon: PhosphorIconsBold.crosshair,
         label: tr('مركز التكلفة'),
         value: w.costCenters
                 .where((x) => x.id == state._costCenterId)
@@ -129,12 +113,12 @@ class _PicPosDocBar extends StatelessWidget {
         onTap: _costCenterLocked
             ? null
             : () => _pick(
-          context,
-          title: tr('مركز التكلفة'),
-          options: w.costCenters,
-          selected: state._costCenterId,
-          onPick: (id) => state.setState(() => state._costCenterId = id),
-        ),
+                context,
+                title: tr('مركز التكلفة'),
+                options: w.costCenters,
+                selected: state._costCenterId,
+                onPick: (id) => state.setState(() => state._costCenterId = id),
+              ),
       ),
       // C2 — «حساب المبيعات»: اختيارٌ حرٌّ من كلّ حسابات الإيراد التفصيليّة
       // النشطة، وافتراضُه الحسابُ المربوطُ لغرض المبيعات.
@@ -142,7 +126,6 @@ class _PicPosDocBar extends StatelessWidget {
         'revAccount': _field(
           context,
           key: const Key('picpos_revenue_account_field'),
-          icon: PhosphorIconsBold.chartLineUp,
           label: tr('حساب المبيعات'),
           value: w.revenueAccounts
                   .where((x) => x.id == state._revenueAccountId)
@@ -164,7 +147,6 @@ class _PicPosDocBar extends StatelessWidget {
         'purAccount': _field(
           context,
           key: const Key('picpos_purchase_account_field'),
-          icon: PhosphorIconsBold.shoppingBag,
           label: tr('حساب المشتريات'),
           value: w.purchaseAccounts
                   .where((x) => x.id == state._purchaseAccountId)
@@ -182,90 +164,52 @@ class _PicPosDocBar extends StatelessWidget {
         ),
     };
 
-    // ═══ ترويسةٌ بصفّين على العريض، وثلاثةُ أعمدةٍ حين تضيق الحاوية ═══
-    //
-    // نقطةُ التحوّل تُقاس بعرض **الحاوية** (LayoutBuilder) لا النافذة، فتتبدّل
-    // فورَ طيّ القائمة الجانبية أو إخفائها أو إظهارها، وتتضاعف بمقياس الخط.
-    // الصفّ الأوّل: الطرف + الفرع + المخزن + مركز الكلفة + رقم الفاتورة + التاريخ.
-    // والثاني: البائع (أو رقمُ فاتورة المورّد) + حساب المبيعات/المشتريات.
-    // طريقةُ الدفع وتاريخُ الاستحقاق انتقلا إلى الشريط السفليّ (المرحلة ٢)، فصار
-    // الصفُّ الثاني: البائع/رقم فاتورة المورّد + الضريبة (من الإعداد، مقفول) +
-    // مركز الكلفة + حساب المبيعات/المشتريات — توزيعُ التصميم، وكلُّ صفٍّ يملأ العرضَ.
-    final partyCell = _partyBlock(context, party);
-    final row1 = <Widget>[
-      partyCell,
-      for (final k in const ['number', 'date', 'branch', 'warehouse'])
+    // طريقةُ الدفع وتاريخُ الاستحقاق في الشريط السفليّ.
+    List<Widget> pick(List<String> keys) => [
+      for (final k in keys)
         if (fields[k] != null) fields[k]!,
     ];
-    final row2Keys = <String>[
-      for (final k in const ['seller', 'tax', 'cost', 'revAccount', 'purAccount'])
-        if (fields[k] != null) k,
-    ];
-    final row2 = <Widget>[for (final k in row2Keys) fields[k]!];
-    const row2Flex = {
-      'seller': 15,
-      'tax': 13,
-      'cost': 15,
-      'revAccount': 24,
-      'purAccount': 24,
-    };
-    final cellH = d.headerCellHeightAt(scale);
-    final pad = d.cellPad;
-    final gap = d.gap + 2;
-    return Container(
+    const rule = Divider(height: 9);
+    return Material(
       key: const Key('picpos_invoice_header_card'),
-      padding: EdgeInsets.all(pad + 4),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(color: theme.dividerColor),
+      color: theme.cardColor,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: theme.dividerColor),
       ),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          Widget cell(Widget child) => SizedBox(
-                height: cellH,
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: theme.dividerColor),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: child,
-                ),
-              );
-          if (picPosHeaderIsThreeColumns(c.maxWidth, scale)) {
-            final cellW = (c.maxWidth - gap * 2) / 3;
-            return Wrap(
-              key: const Key('picpos_invoice_header_three_columns'),
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final w in [...row1, ...row2])
-                  SizedBox(width: cellW, child: cell(w)),
-              ],
-            );
-          }
-          // كلُّ صفٍّ يملأ العرضَ بلا فراغٍ في طرفه (لا `Spacer`).
-          Widget row(List<Widget> cells, List<int> flex) => Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < cells.length; i++) ...[
-                    if (i > 0) SizedBox(width: gap),
-                    Expanded(flex: flex[i], child: cell(cells[i])),
-                  ],
-                ],
-              );
-          return Column(
-            key: const Key('picpos_invoice_header_two_rows'),
-            children: [
-              row(row1, const [26, 14, 17, 16, 17].sublist(0, row1.length)),
-              if (row2.isNotEmpty) ...[
-                SizedBox(height: gap),
-                row(row2, [for (final k in row2Keys) row2Flex[k]!]),
-              ],
+      clipBehavior: Clip.antiAlias,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: _partyBlock(context, party),
+              ),
+            ),
+            if (state._showOneTimeCustomer)
+              _PicPosOneTimeCustomerBar(state: state),
+            // موضعُ حقل «موظف البيع» في فاتورة المبيعات (مهمّةٌ لاحقة): هنا،
+            // تحت العميل وأوّلَ الحقول القابلة للتحرير. «البائع» أدناه هو
+            // مستخدمُ الجلسة، عرضٌ لا اختيار.
+            if (!w.kind.isSales) ...pick(const ['seller', 'date']),
+            rule,
+            ...pick(
+              w.kind.isSales
+                  ? const ['warehouse', 'date', 'cost', 'revAccount']
+                  : const ['warehouse', 'cost', 'purAccount'],
+            ),
+            rule,
+            ...pick(['number', 'branch', 'tax', if (w.kind.isSales) 'seller']),
+            if (state._canLinkPurchaseOrder) ...[
+              rule,
+              _PicPosOrderLinkBar(state: state),
             ],
-          );
-        },
+          ],
+        ),
       ),
     );
   }
@@ -294,53 +238,66 @@ class _PicPosDocBar extends StatelessWidget {
     );
   }
 
-  Widget _supplierInvoiceField(BuildContext context) {
-    final muted = _fMuted(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // مرنٌ كنظيره في [_field]: عمودُ المستند يتقاسم عرضَه بين خمسةِ
-          // حقول، فعنوانٌ عاري النصِّ يفيض عن حصّته.
-          Row(
-            children: [
-              Icon(PhosphorIconsBold.fileText, size: 11, color: muted),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  tr('رقم فاتورة المورد'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: state._density.fieldLabel,
-                    fontWeight: FontWeight.w800,
-                    color: muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          TextField(
-            key: const Key('picpos_supplier_invoice_field'),
-            controller: state._supplierInvoiceController,
-            onChanged: (_) => state.setState(() {}),
-            style: TextStyle(fontSize: state._density.fieldText, fontWeight: FontWeight.w700),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.zero,
-              border: InputBorder.none,
-              hintText: tr('اختياري'),
-              hintStyle: TextStyle(
-                fontSize: state._density.fieldText,
+  /// تسميةٌ فوق خانةٍ بحدٍّ (`.f` في التصميم).
+  Widget _labelled(BuildContext context, String label, Widget control) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: state._density.fieldLabel,
                 fontWeight: FontWeight.w700,
-                color: muted,
+                color: _fMuted(context),
               ),
             ),
+            const SizedBox(height: 2),
+            control,
+          ],
+        ),
+      );
+
+  double _controlHeight(BuildContext context) =>
+      state._density.fieldHeightAt(MediaQuery.textScalerOf(context).scale(1));
+
+  Widget _supplierInvoiceField(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = TextStyle(
+      fontSize: state._density.fieldText,
+      fontWeight: FontWeight.w700,
+    );
+    return _labelled(
+      context,
+      tr('رقم فاتورة المورد'),
+      Container(
+        height: _controlHeight(context),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: AlignmentDirectional.centerStart,
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          border: Border.all(color: theme.dividerColor),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: TextField(
+          key: const Key('picpos_supplier_invoice_field'),
+          controller: state._supplierInvoiceController,
+          onChanged: (_) => state.setState(() {}),
+          style: style,
+          decoration: InputDecoration(
+            isDense: true,
+            filled: false,
+            contentPadding: EdgeInsets.zero,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            hintText: tr('اختياري'),
+            hintStyle: style.copyWith(color: _fMuted(context)),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -348,7 +305,6 @@ class _PicPosDocBar extends StatelessWidget {
   Widget _field(
     BuildContext context, {
     Key? key,
-    required IconData icon,
     required String label,
     required String value,
     IconData? trailing,
@@ -356,57 +312,93 @@ class _PicPosDocBar extends StatelessWidget {
     VoidCallback? onTap,
   }) {
     final theme = Theme.of(context);
-    final muted = _fMuted(context);
-    return Material(
+    return KeyedSubtree(
       key: key,
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 11, color: muted),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: state._density.fieldLabel,
-                        fontWeight: FontWeight.w800,
-                        color: muted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: state._density.fieldText,
-                        fontWeight: FontWeight.w700,
-                        color: valueColor ?? theme.textTheme.bodyLarge?.color,
-                      ),
-                    ),
-                  ),
-                  if (trailing != null)
-                    Icon(trailing, size: 11, color: muted),
-                ],
-              ),
-            ],
+      child: _labelled(
+        context,
+        label,
+        Material(
+          color: onTap == null ? _fField(context) : theme.cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: theme.dividerColor),
           ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: _controlHeight(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: state._density.fieldText,
+                          fontWeight: FontWeight.w700,
+                          color: valueColor ?? theme.textTheme.bodyLarge?.color,
+                        ),
+                      ),
+                    ),
+                    if (trailing != null)
+                      Icon(
+                        trailing,
+                        size: IconScale.micro,
+                        color: _fMuted(context),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// سطرٌ مشتقٌّ مقفول «تسمية … قيمة» (`.kv`).
+  Widget _locked(
+    BuildContext context, {
+    Key? key,
+    required String label,
+    required String value,
+    IconData? trailing,
+    Color? valueColor,
+  }) {
+    final muted = _fMuted(context);
+    final style = TextStyle(
+      fontSize: state._density.fieldLabel,
+      fontWeight: FontWeight.w800,
+    );
+    return InkWell(
+      key: key,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 25),
+        child: Row(
+          children: [
+            Text(
+              label,
+              style: style.copyWith(color: muted, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: style.copyWith(color: valueColor),
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: 5),
+              Icon(trailing, size: IconScale.micro, color: muted),
+            ],
+          ],
         ),
       ),
     );

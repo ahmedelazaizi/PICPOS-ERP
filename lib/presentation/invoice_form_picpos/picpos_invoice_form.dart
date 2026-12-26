@@ -32,6 +32,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 //    يُحفَظ (عمودٌ وهجرةٌ و`build_runner` مؤجَّلة).
 //  • **ولا ضريبةَ ١٤٪ مطبوعة**: التصميمُ يكتبها قيمةَ عيّنة، والنسبةُ تأتي
 //    من إعداد النظام. وطبعُها ثابتةً كان سيكذب على كلّ تنصيبٍ بنسبةٍ أخرى.
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -52,6 +53,8 @@ import '../../core/utils/time_display.dart';
 import '../../domain/models/import_purchase_plan.dart';
 import '../../domain/models/invoice_due_date.dart';
 import '../../domain/models/picpos_invoice_draft.dart';
+import '../picpos_shell/b/picpos_b.dart';
+import '../picpos_shell/picpos_dialog.dart';
 import '../picpos_shell/picpos_option_picker.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'picpos_line_discount_field.dart';
@@ -63,8 +66,10 @@ import 'picpos_credit_gate.dart';
 import 'picpos_invoice_density.dart';
 import 'picpos_invoice_scan_capture.dart';
 part 'picpos_invoice_bar.dart';
+part 'picpos_invoice_dialogs.dart';
 part 'picpos_invoice_header.dart';
 part 'picpos_invoice_layout.dart';
+part 'picpos_invoice_quick_add.dart';
 part 'picpos_invoice_lines.dart';
 part 'picpos_invoice_line_cells.dart';
 part 'picpos_invoice_tax_rate.dart';
@@ -391,6 +396,12 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
 
+  /// نطاقُ تركيز الشاشة **تحت** اختصاراتها: النقرُ خارج حقلٍ (`unfocus`) يُبقي
+  /// التركيزَ هنا فتبقى F2 وF9 وEsc عاملة. وTab يخرج منه إلى ما حوله.
+  final _formScope = FocusScopeNode(
+    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+  );
+
   int? _partyId;
 
   /// J3 — اسمُ/هاتفُ العميل لمرّةٍ واحدة على «عميل نقدي»، والعملاءُ الذين
@@ -466,27 +477,19 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   /// «تجاهل الفاتورة؟» — يرجع `true` إن وافق (ويُصفَّر الحارسُ فلا يسأل ثانيةً
   /// أثناء انتقال الإغلاق).
   Future<bool> _confirmDiscard() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('تجاهل الفاتورة؟')),
-        content: Text(tr('في الفاتورة بنودٌ لم تُحفَظ — إن غادرتَها الآن ستضيع.')),
-        actions: [
-          TextButton(
-            key: const Key('picpos_invoice_discard_stay'),
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(tr('متابعة التحرير')),
-          ),
-          FilledButton(
-            key: const Key('picpos_invoice_discard_confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(tr('تجاهل ومغادرة')),
-          ),
-        ],
-      ),
+    final discard = await _invoiceConfirm(
+      context,
+      icon: PhosphorIconsBold.warning,
+      title: tr('تجاهل الفاتورة؟'),
+      message: tr('في الفاتورة بنودٌ لم تُحفَظ — إن غادرتَها الآن ستضيع.'),
+      cancel: tr('متابعة التحرير'),
+      cancelKey: const Key('picpos_invoice_discard_stay'),
+      confirm: tr('تجاهل ومغادرة'),
+      confirmKey: const Key('picpos_invoice_discard_confirm'),
+      danger: true,
     );
-    if (discard == true) _discarded = true;
-    return discard == true;
+    if (discard) _discarded = true;
+    return discard;
   }
 
   /// «رجوع»/Esc: يسأل قبل فقد البنود، ثمّ ينفّذ `onCancel` نفسَه (بلا تغيير).
@@ -584,6 +587,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     _supplierInvoiceController.dispose();
     _searchController.dispose();
     _searchFocus.dispose();
+    _formScope.dispose();
     super.dispose();
   }
 
@@ -954,6 +958,8 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
         ),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
+        // فوق الشريط السفليّ: لا تغطّي رسالةٌ زرَّ الاعتماد.
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 120),
       ),
     );
   }
@@ -977,13 +983,12 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
           // Esc = رجوعٌ (بالتأكيد قبل فقد البنود).
           const SingleActivator(LogicalKeyboardKey.escape): _requestCancel,
         },
-        // ═══ تخطيطُ المرجع (المرحلة C1) — عمودٌ واحدٌ كما في تصميم المالك ═══
+        // ═══ تخطيطُ B4 — عمودُ المستند والبنودُ والشريطُ السفليّ ═══
         //
-        // رأسُ الصفحة ← بطاقةُ الحقول ← سطرُ البحث ← البنود ← الإجماليّات
-        // والدفع ← «تفاصيل إضافية» المطويّة ← شريطُ الأفعال الثابت. والبناءُ
-        // في `picpos_invoice_layout.dart`؛ الأفعالُ هي نفسُها `_save` و
+        // البناءُ في `picpos_invoice_layout.dart`؛ الأفعالُ هي نفسُها `_save` و
         // `_saveDraft` و`_previewA4` و`onCancel` بلا مسارٍ جديد.
-        child: Focus(
+        child: FocusScope(
+          node: _formScope,
           autofocus: true,
           child: _PicPosInvoiceLayout(state: this),
         ),
@@ -1027,23 +1032,15 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     if (picked == null || !context.mounted) return;
 
     if (_lines.isNotEmpty) {
-      final replace = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title:  Text(tr('استبدال البنود؟')),
-          content:  Text(
-              tr('بنودُ أمر الشراء ستحلّ محلَّ البنود الحالية — لأنّ الأمرَ يُستهلَك كاملاً بهذه الفاتورة.')),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child:  Text(tr('إلغاء'))),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child:  Text(tr('استبدال'))),
-          ],
-        ),
+      final replace = await _invoiceConfirm(
+        context,
+        icon: PhosphorIconsBold.link,
+        title: tr('استبدال البنود؟'),
+        message: tr('بنودُ أمر الشراء ستحلّ محلَّ البنود الحالية — لأنّ الأمرَ يُستهلَك كاملاً بهذه الفاتورة.'),
+        cancel: tr('إلغاء'),
+        confirm: tr('استبدال'),
       );
-      if (replace != true) return;
+      if (!replace || !context.mounted) return;
     }
 
     final order = widget.purchaseOrders.where((o) => o.id == picked).firstOrNull;
@@ -1067,120 +1064,4 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     setState(() => _sourceOrderId = null);
   }
 
-}
-
-
-/// منتقٍ ببحثٍ — يُستعمل للطرف والمخزن ومركز التكلفة.
-///
-/// ⚠️ **والبحثُ ليس زينة**: قوائمُ الأطراف قد تبلغ آلافاً، ومنتقٍ بلا بحثٍ
-/// يجعل اختيارَ عميلٍ تمريراً لا ينتهي — وهو العطبُ نفسُه الذي عولج في
-/// قائمة العملاء والموردين.
-class _SearchPickerDialog extends StatefulWidget {
-  const _SearchPickerDialog({required this.title, required this.items});
-
-  final String title;
-  final List<({int id, String title, String subtitle})> items;
-
-  @override
-  State<_SearchPickerDialog> createState() => _SearchPickerDialogState();
-}
-
-class _SearchPickerDialogState extends State<_SearchPickerDialog> {
-  String _q = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = _fMuted(context);
-    final q = _q.trim().toLowerCase();
-    final items = q.isEmpty
-        ? widget.items
-        : widget.items
-            .where((i) =>
-                i.title.toLowerCase().contains(q) ||
-                i.subtitle.toLowerCase().contains(q))
-            .toList();
-
-    return Directionality(
-      textDirection: Directionality.maybeOf(context) ?? ui.TextDirection.rtl,
-      child: Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460, maxHeight: 560),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.title,
-                        style: const TextStyle(
-                          fontSize: FontScale.bodyLarge,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  autofocus: true,
-                  onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(
-                    hintText: tr('بحث...'),
-                    isDense: true,
-                    prefixIcon: Icon(PhosphorIconsBold.magnifyingGlass,
-                        size: 15, color: muted),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Flexible(
-                child: items.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(tr('لا نتائج'),
-                            style: TextStyle(color: muted)),
-                      )
-                    : ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: items.length,
-                        itemBuilder: (context, i) {
-                          final it = items[i];
-                          return ListTile(
-                            dense: true,
-                            title: Text(it.title,
-                                style: const TextStyle(
-                                    fontSize: FontScale.bodySmall,
-                                    fontWeight: FontWeight.w700)),
-                            subtitle: it.subtitle.isEmpty
-                                ? null
-                                : Text(it.subtitle,
-                                    style: TextStyle(
-                                        fontSize: FontScale.micro, color: muted)),
-                            onTap: () => Navigator.pop(context, it.id),
-                          );
-                        },
-                      ),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

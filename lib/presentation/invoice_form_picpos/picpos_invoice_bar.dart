@@ -1,62 +1,87 @@
-// الشريطُ السفليُّ الأفقيُّ الثابتُ لفاتورة PicPos (المرحلة ٢).
-//
-// يجمع في شريطٍ واحدٍ أسفلَ الفاتورة: الأزرار (اعتماد F9 / حفظ وطباعة / مسودة /
-// معاينة A4)، والإجماليّات (الفرعيّ، الخصم، الضريبة، الصافي)، وخصمَ الفاتورة
-// (نسبةٌ/قيمة)، وتاريخَ الاستحقاق (مقفولٌ مشتقّ)، وطريقةَ الدفع، والمدفوعَ
-// والمتبقّي، و«ملاحظات» و«رجوع»، وصندوقَ منع الحفظ عند تجاوز الحدّ الائتماني.
+// أفعالُ ترويسة المستند والشريطُ السفليُّ الثابتُ لفاتورة PicPos (التصميم B).
 //
 // ⚠️ **عرضٌ خالص**: الأرقامُ كلُّها من `state._totals` نفسِه الذي يذهب إلى
 // الحفظ (فالمعروضُ هو المحفوظ)، والأزرارُ تنادي `_save`/`_saveDraft`/
-// `_previewA4`/`_requestCancel` بلا مسارٍ جديد. يلتفّ الشريطُ إلى أسطرٍ على
-// العرض الضيّق وعند تكبير الخطّ، ولا يتجاوز نصفَ الارتفاع (يتمرّر داخلَه عندئذٍ).
+// `_previewA4`/`_requestCancel` بلا مسارٍ جديد. ولا يتجاوز الشريطُ نصفَ
+// الارتفاع (يتمرّر داخلَه عندئذٍ).
 part of 'picpos_invoice_form.dart';
 
-/// حوارُ سبب التجاوز — يملك متحكّمَه فيُتلَفه مع نهاية انتقال الإغلاق.
-class _CreditOverrideDialog extends StatefulWidget {
-  const _CreditOverrideDialog();
+/// أفعالُ المستند في ترويسة الصفحة: رجوعٌ · ملاحظات · معاينة A4.
+class _PicPosHeaderActions {
+  const _PicPosHeaderActions(this.state);
+  final _PicPosInvoiceFormState state;
 
-  @override
-  State<_CreditOverrideDialog> createState() => _CreditOverrideDialogState();
-}
-
-class _CreditOverrideDialogState extends State<_CreditOverrideDialog> {
-  final _reason = TextEditingController();
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = _reason.text.trim();
-    return AlertDialog(
-      key: const Key('picpos_credit_override_dialog'),
-      title: Text(tr('تجاوز الحد الائتماني بإذن مدير')),
-      content: TextField(
-        key: const Key('picpos_credit_override_reason'),
-        controller: _reason,
-        autofocus: true,
-        maxLines: 3,
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: tr('سبب التجاوز (إلزامي)')),
+  Widget back(BuildContext context) => Tooltip(
+    message: 'Esc',
+    child: OutlinedButton.icon(
+      key: const Key('picpos_invoice_back'),
+      onPressed: state._saving ? null : state._requestCancel,
+      icon: Icon(
+        Directionality.of(context) == ui.TextDirection.rtl
+            ? PhosphorIconsBold.caretRight
+            : PhosphorIconsBold.caretLeft,
+        size: IconScale.compact,
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(tr('إلغاء')),
-        ),
-        FilledButton(
-          key: const Key('picpos_credit_override_confirm'),
-          onPressed: text.isEmpty ? null : () => Navigator.pop(context, text),
-          child: Text(tr('تأكيد التجاوز')),
-        ),
-      ],
+      label: Text(tr('رجوع')),
+      style: _headerStyle(context),
+    ),
+  );
+
+  Widget notes(BuildContext context) {
+    final has = state._notesController.text.trim().isNotEmpty;
+    return OutlinedButton.icon(
+      key: const Key('picpos_invoice_notes_button'),
+      onPressed: () => _openNotes(context),
+      icon: const Icon(PhosphorIconsBold.notePencil, size: IconScale.compact),
+      label: Text(has ? '${tr('ملاحظات')} •' : tr('ملاحظات')),
+      style: _headerStyle(context),
     );
   }
+
+  /// `null` ⇒ لا رابطَ معاينةٍ فلا زرّ.
+  Widget? preview(BuildContext context) => state.widget.onPreviewA4 == null
+      ? null
+      : OutlinedButton.icon(
+          key: const Key('picpos_invoice_preview_a4'),
+          onPressed: state._saving ? null : state._previewA4,
+          icon: const Icon(PhosphorIconsBold.filePdf, size: IconScale.compact),
+          label: Text(tr('معاينة A4 (بلا حفظ)')),
+          style: _headerStyle(context),
+        );
+
+  ButtonStyle _headerStyle(BuildContext context) => OutlinedButton.styleFrom(
+    minimumSize: Size(
+      0,
+      state._density.buttonHeightAt(MediaQuery.textScalerOf(context).scale(1)),
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+  );
+
+  /// «ملاحظات على الفاتورة» ورقةً جانبيّةً لا تغطّي المستند.
+  Future<void> _openNotes(BuildContext context) => showPicPosSideSheet<void>(
+    context,
+    builder: (ctx) => PicPosDialog(
+      key: const Key('picpos_invoice_notes_dialog'),
+      icon: PhosphorIconsBold.notePencil,
+      title: tr('ملاحظات على الفاتورة'),
+      body: [_PicPosMoneyPanel(state: state, expand: false)._notes(ctx)],
+      ask: _DialogActions(
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(tr('تم')),
+          ),
+        ],
+      ),
+    ),
+  ).then((_) {
+    if (state.mounted) state.setState(() {});
+  });
 }
 
+/// الشريطُ السفليُّ الثابت (B4): خصمٌ واستحقاق · طريقةُ الدفع والمدفوع ·
+/// الإجماليّات · الصافي والاعتماد. وحين يضيق العرضُ تصير الإجماليّاتُ سطراً فوق
+/// المناطق الثلاث.
 class _PicPosBottomBar extends StatelessWidget {
   const _PicPosBottomBar({
     required this.state,
@@ -74,68 +99,170 @@ class _PicPosBottomBar extends StatelessWidget {
     final theme = Theme.of(context);
     final d = state._density;
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final ws = scale < 1 ? 1.0 : scale;
-    final bh = d.buttonHeightAt(scale);
-    final gap = d.gap + 2;
     final gate = state._creditGate;
 
-    final items = <Widget>[
-      ..._buttons(context, bh, d),
-      ..._totalsGroup(context, bh),
-      _discountField(context, bh, ws),
+    return Container(
+      key: const Key('picpos_invoice_bottom_bar'),
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: wide ? 8 : 4,
+        vertical: d.cellPad,
+      ),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        border: Border(top: BorderSide(color: theme.dividerColor)),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (gate != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                  child: _creditBox(context, gate),
+                ),
+              LayoutBuilder(
+                builder: (context, c) =>
+                    _zones(context, c.maxWidth / (scale < 1 ? 1 : scale)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _zones(BuildContext context, double width) {
+    final d = state._density;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final ws = scale < 1 ? 1.0 : scale;
+    final bh = d.buttonHeightAt(scale);
+    final zoneHeight = bh * 2 + 14;
+
+    // صفٌّ بارتفاع الزرّ يصغر محتواه بدل أن يفيض.
+    Widget fit(Widget child, {AlignmentGeometry? align}) => SizedBox(
+      height: bh,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: align ?? AlignmentDirectional.centerStart,
+        child: child,
+      ),
+    );
+    Widget zone(List<Widget> rows, {bool first = false}) => Container(
+      height: zoneHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: first
+          ? null
+          : BoxDecoration(
+              border: BorderDirectional(
+                start: BorderSide(color: Theme.of(context).dividerColor),
+              ),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: rows,
+      ),
+    );
+
+    final discount = [
+      fit(_discountField(context, bh, ws)),
       SizedBox(
-        width: 300 * ws,
         height: bh,
         child: _PicPosMoneyPanel(state: state, expand: false)._dueDate(context),
       ),
-      SizedBox(
-        width: 250 * ws,
-        child: _PicPosPaymentMethods(state: state),
-      ),
-      if (_showsPaid) ..._paidGroup(context, bh, ws),
-      _notesButton(context, bh, d),
-      _backButton(context, bh, d),
     ];
-
-    return Builder(
-      builder: (context) {
-        final maxH = maxHeight;
-        return Container(
-          key: const Key('picpos_invoice_bottom_bar'),
-          padding: EdgeInsetsDirectional.fromSTEB(
-              wide ? 16 : 10, d.cellPad + 2, wide ? 16 : 10, d.cellPad + 2),
-          decoration: BoxDecoration(
-            color: theme.cardColor,
-            border: Border(top: BorderSide(color: theme.dividerColor)),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x12000000), blurRadius: 14, offset: Offset(0, -4)),
-            ],
+    final payment = [
+      _PicPosPaymentMethods(state: state),
+      if (_showsPaid)
+        fit(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: _paidGroup(context, bh, ws),
           ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxH),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    key: const Key('picpos_invoice_bar_wrap'),
-                    spacing: gap,
-                    runSpacing: gap,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: items,
-                  ),
-                  if (gate != null) ...[
-                    SizedBox(height: gap),
-                    _creditBox(context, gate),
-                  ],
-                ],
+        )
+      else
+        SizedBox(height: bh),
+    ];
+    final draft = _draftButton(context, bh);
+    final net = [
+      SizedBox(
+        height: bh + 6,
+        child: Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: _netTotal(context),
               ),
             ),
+            if (draft != null) ...[
+              const SizedBox(width: 6),
+              Flexible(
+                child: FittedBox(fit: BoxFit.scaleDown, child: draft),
+              ),
+            ],
+          ],
+        ),
+      ),
+      fit(_saveButtons(context, bh), align: AlignmentDirectional.centerEnd),
+    ];
+    final ledger = _ledger(context);
+
+    Widget row(List<Widget> zones, List<int> flex) => Row(
+      key: const Key('picpos_invoice_bar_wrap'),
+      children: [
+        for (var i = 0; i < zones.length; i++)
+          Expanded(flex: flex[i], child: zones[i]),
+      ],
+    );
+
+    if (width >= 1080) {
+      return row(
+        [
+          zone(discount, first: true),
+          zone(payment),
+          zone([
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: ledger,
+              ),
+            ),
+          ]),
+          zone(net),
+        ],
+        const [29, 28, 17, 33],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+          child: Row(
+            children: [
+              for (var i = 0; i < ledger.length; i++) ...[
+                if (i > 0) const SizedBox(width: 24),
+                Expanded(child: ledger[i]),
+              ],
+            ],
           ),
-        );
-      },
+        ),
+        if (width >= 760)
+          row(
+            [zone(discount, first: true), zone(payment), zone(net)],
+            const [30, 29, 34],
+          )
+        else ...[
+          row([zone(discount, first: true), zone(payment)], const [1, 1]),
+          const SizedBox(height: 6),
+          zone(net, first: true),
+        ],
+      ],
     );
   }
 
@@ -146,251 +273,194 @@ class _PicPosBottomBar extends StatelessWidget {
   }
 
   // ── الأزرار ─────────────────────────────────────────────────────────────
-  List<Widget> _buttons(
-      BuildContext context, double bh, PicPosInvoiceDensity d) {
-    final theme = Theme.of(context);
-    final w = state.widget;
-    final busy = state._saving;
-    // منعُ الائتمان يعطّل الاعتمادَ والحفظَ والطباعة معاً (كلاهما يُصدر الفاتورة)؛
-    // المسودّةُ والمعاينةُ لا تُصدران فتبقيان.
-    final saveOff = busy || state._creditSaveBlocked;
-    final onPrimary = theme.colorScheme.onPrimary;
 
-    OutlinedButton outlined({
-      required Key key,
-      required IconData icon,
-      required String label,
-      required VoidCallback? onPressed,
-      Color? color,
-    }) =>
-        OutlinedButton.icon(
-          key: key,
-          onPressed: onPressed,
-          icon: Icon(icon, size: 15, color: color),
-          label: Text(
-            label,
-            style: TextStyle(
-                fontSize: d.button, fontWeight: FontWeight.w700, color: color),
-          ),
-          style: OutlinedButton.styleFrom(
-            minimumSize: Size(0, bh),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            side: BorderSide(color: theme.dividerColor),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-          ),
+  ButtonStyle _barStyle(double bh) => OutlinedButton.styleFrom(
+    minimumSize: Size(0, bh),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    padding: const EdgeInsets.symmetric(horizontal: 10),
+  );
+
+  /// المبيعاتُ وحدَها: المسودّةُ فيها **عرضُ سعر** (قرارُ المالك 2026-08-21).
+  Widget? _draftButton(BuildContext context, double bh) =>
+      state.widget.onSaveDraft == null
+      ? null
+      : OutlinedButton(
+          key: const Key('picpos_invoice_save_draft'),
+          onPressed: state._saving ? null : state._saveDraft,
+          style: _barStyle(bh),
+          child: Text(tr('حفظ مسودة (عرض سعر)')),
         );
 
-    return [
-      FilledButton.icon(
-        key: const Key('picpos_invoice_approve'),
-        onPressed: saveOff ? null : () => state._save(printAfterSave: false),
-        icon: const Icon(PhosphorIconsBold.checkCircle, size: IconScale.small),
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              // التحريرُ يقول ما يحدث: «اعتمادٌ» على تحريرٍ يوهم بإنشاء ثانية.
-              w.isEdit ? tr('حفظ التعديلات') : tr('مراجعة واعتماد'),
-              style: TextStyle(fontSize: d.button, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(width: 8),
-            // شارةُ F9 — الاختصارُ موصولٌ فعلاً في `CallbackShortcuts`.
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: onPrimary.withValues(alpha: .16),
-                borderRadius: BorderRadius.circular(5),
+  Widget _saveButtons(BuildContext context, double bh) {
+    final d = state._density;
+    final w = state.widget;
+    // منعُ الائتمان يعطّل الاعتمادَ والحفظَ والطباعة معاً (كلاهما يُصدر الفاتورة)؛
+    // المسودّةُ والمعاينةُ لا تُصدران فتبقيان.
+    final saveOff = state._saving || state._creditSaveBlocked;
+    // أبيضُ على الأزرق في الوضعين: onPrimary الداكنُ كان يُظهر الزرَّ كالمعطَّل.
+    const onPrimary = Colors.white;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        OutlinedButton.icon(
+          key: const Key('picpos_invoice_save_print'),
+          onPressed: saveOff ? null : () => state._save(printAfterSave: true),
+          icon: const Icon(PhosphorIconsBold.printer, size: IconScale.compact),
+          label: Text(tr('حفظ وطباعة')),
+          style: _barStyle(bh),
+        ),
+        const SizedBox(width: 8),
+        FilledButton.icon(
+          key: const Key('picpos_invoice_approve'),
+          onPressed: saveOff ? null : () => state._save(printAfterSave: false),
+          icon: const Icon(PhosphorIconsBold.checkCircle, size: IconScale.small),
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                // التحريرُ يقول ما يحدث: «اعتمادٌ» على تحريرٍ يوهم بإنشاء ثانية.
+                w.isEdit ? tr('حفظ التعديلات') : tr('مراجعة واعتماد'),
+                style: TextStyle(
+                  fontSize: d.button,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-              child: Text('F9',
+              const SizedBox(width: 8),
+              // شارةُ F9 — الاختصارُ موصولٌ فعلاً في `CallbackShortcuts`.
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: onPrimary.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  'F9',
                   style: TextStyle(
-                      fontSize: FontScale.micro,
-                      fontWeight: FontWeight.w700,
-                      color: onPrimary.withValues(alpha: .8))),
-            ),
-          ],
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: onPrimary,
-          minimumSize: Size(0, bh),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-        ),
-      ),
-      outlined(
-        key: const Key('picpos_invoice_save_print'),
-        icon: PhosphorIconsBold.printer,
-        label: tr('حفظ وطباعة'),
-        onPressed: saveOff ? null : () => state._save(printAfterSave: true),
-      ),
-      // المبيعاتُ وحدَها: المسودّةُ فيها **عرضُ سعر** (قرارُ المالك 2026-08-21).
-      if (w.onSaveDraft != null)
-        outlined(
-          key: const Key('picpos_invoice_save_draft'),
-          icon: PhosphorIconsBold.floppyDisk,
-          label: tr('حفظ مسودة (عرض سعر)'),
-          onPressed: busy ? null : state._saveDraft,
-        ),
-      if (w.onPreviewA4 != null)
-        outlined(
-          key: const Key('picpos_invoice_preview_a4'),
-          icon: PhosphorIconsBold.filePdf,
-          label: tr('معاينة A4 (بلا حفظ)'),
-          onPressed: busy ? null : state._previewA4,
-        ),
-    ];
-  }
-
-  Widget _notesButton(
-      BuildContext context, double bh, PicPosInvoiceDensity d) {
-    final has = state._notesController.text.trim().isNotEmpty;
-    return OutlinedButton.icon(
-      key: const Key('picpos_invoice_notes_button'),
-      onPressed: () => showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          key: const Key('picpos_invoice_notes_dialog'),
-          content: SizedBox(
-            width: 420,
-            child: _PicPosMoneyPanel(state: state, expand: false)._notes(ctx),
+                    fontSize: FontScale.micro,
+                    fontWeight: FontWeight.w700,
+                    color: onPrimary.withValues(alpha: .8),
+                  ),
+                ),
+              ),
+            ],
           ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(tr('تم')),
-            ),
-          ],
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: onPrimary,
+            minimumSize: Size(0, bh),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+          ),
         ),
-      ).then((_) => state.setState(() {})),
-      icon: const Icon(PhosphorIconsBold.notePencil, size: 15),
-      label: Text(
-        has ? '${tr('ملاحظات')} •' : tr('ملاحظات'),
-        style: TextStyle(fontSize: d.button, fontWeight: FontWeight.w700),
-      ),
-      style: OutlinedButton.styleFrom(
-        minimumSize: Size(0, bh),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        side: BorderSide(color: Theme.of(context).dividerColor),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-      ),
-    );
-  }
-
-  Widget _backButton(BuildContext context, double bh, PicPosInvoiceDensity d) {
-    return OutlinedButton.icon(
-      key: const Key('picpos_invoice_back'),
-      onPressed: state._saving ? null : state._requestCancel,
-      icon: Icon(
-        Directionality.of(context) == ui.TextDirection.rtl
-            ? PhosphorIconsBold.caretRight
-            : PhosphorIconsBold.caretLeft,
-        size: 15,
-      ),
-      label: Text(tr('رجوع'),
-          style: TextStyle(fontSize: d.button, fontWeight: FontWeight.w700)),
-      style: OutlinedButton.styleFrom(
-        minimumSize: Size(0, bh),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        side: BorderSide(color: Theme.of(context).dividerColor),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-      ),
+      ],
     );
   }
 
   // ── الإجماليّات ─────────────────────────────────────────────────────────
-  List<Widget> _totalsGroup(BuildContext context, double bh) {
-    final theme = Theme.of(context);
+
+  /// الصافي — أكبرُ رقمٍ في الصفحة.
+  Widget _netTotal(BuildContext context) {
     final muted = _fMuted(context);
     final d = state._density;
     final t = state._totals;
     final cur = state.widget.entryCurrency;
     String f(double v) => v.toStringAsFixed(AppConstants.decimalPlaces);
-
-    Widget stat(String label, String value, {Color? color}) => Container(
-          height: bh,
-          padding: const EdgeInsets.symmetric(horizontal: 9),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.dividerColor),
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label,
-                  maxLines: 1,
-                  style: TextStyle(
-                      fontSize: d.fieldLabel,
-                      fontWeight: FontWeight.w600,
-                      color: color ?? muted)),
-              const SizedBox(width: 6),
-              Text(value,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: d.number,
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
-                  )),
-            ],
-          ),
-        );
-
-    return [
-      Container(
-        key: const Key('picpos_invoice_grand_total'),
-        constraints: BoxConstraints(minHeight: bh),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Column(
+    return Column(
+      key: const Key('picpos_invoice_grand_total'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(tr('الصافي'),
-                maxLines: 1,
-                style: TextStyle(
-                    fontSize: d.fieldLabel,
-                    fontWeight: FontWeight.w700,
-                    color: muted)),
+            Text(
+              tr('الصافي'),
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: d.fieldLabel,
+                fontWeight: FontWeight.w700,
+                color: muted,
+              ),
+            ),
+            const SizedBox(width: 6),
             Text(
               '${f(t.net)} ${cur?.symbol ?? AppConstants.currencySymbolEn}',
               maxLines: 1,
               style: TextStyle(
-                fontSize: d.grandTotal,
+                fontSize: FontScale.emphasisMedium,
+                height: 1.2,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primary,
+                color: context.picposInk(PicPosTone.brand),
                 fontFeatures: const [ui.FontFeature.tabularFigures()],
               ),
             ),
-            // المقابلُ المحلّيُّ للمشتريات الخارجيّة — يُعرَض مع الأجنبيّ لا بدلَه.
-            if (cur != null)
-              Text(
-                '≈ ${foreignToLocal(foreign: t.net, localPerForeign: cur.localPerForeign).toStringAsFixed(AppConstants.decimalPlaces)}'
-                ' ${AppConstants.currencySymbolEn}'
-                '  ·  ${cur.code} 1 = ${cur.localPerForeign}',
-                key: const Key('invoice_local_equivalent'),
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: FontScale.micro,
-                  fontWeight: FontWeight.w700,
-                  color: muted,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
-                ),
-              ),
           ],
         ),
+        // المقابلُ المحلّيُّ للمشتريات الخارجيّة — يُعرَض مع الأجنبيّ لا بدلَه.
+        if (cur != null)
+          Text(
+            '≈ ${foreignToLocal(foreign: t.net, localPerForeign: cur.localPerForeign).toStringAsFixed(AppConstants.decimalPlaces)}'
+            ' ${AppConstants.currencySymbolEn}'
+            '  ·  ${cur.code} 1 = ${cur.localPerForeign}',
+            key: const Key('invoice_local_equivalent'),
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: FontScale.micro,
+              fontWeight: FontWeight.w700,
+              color: muted,
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// ثلاثةُ أسطرٍ دفتريّة «تسمية … قيمة».
+  List<Widget> _ledger(BuildContext context) {
+    final d = state._density;
+    final muted = _fMuted(context);
+    final t = state._totals;
+    String f(double v) => v.toStringAsFixed(AppConstants.decimalPlaces);
+
+    Widget line(String label, String value, {Color? color}) => Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: d.fieldLabel,
+              fontWeight: FontWeight.w700,
+              color: color ?? muted,
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          value,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: d.number,
+            fontWeight: FontWeight.w800,
+            color: color,
+            fontFeatures: const [ui.FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+
+    return [
+      line(tr('المجموع الفرعي'), f(t.subtotal)),
+      line(
+        tr('إجمالي الخصم'),
+        f(t.discountTotal),
+        color: context.picposInk(PicPosTone.warn),
       ),
-      stat(tr('المجموع الفرعي'), f(t.subtotal)),
-      stat(tr('إجمالي الخصم'), f(t.discountTotal), color: AppColors.warning),
-      stat(
-        tr('ضريبة {p0}%',
-            {'p0': state.widget.systemTaxRate.toStringAsFixed(0)}),
+      line(
+        tr('ضريبة {p0}%', {
+          'p0': state.widget.systemTaxRate.toStringAsFixed(0),
+        }),
         f(t.tax),
       ),
     ];

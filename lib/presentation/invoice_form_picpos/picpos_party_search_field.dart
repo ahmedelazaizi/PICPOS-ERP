@@ -122,9 +122,12 @@ class _PicPosPartySearchFieldState extends State<PicPosPartySearchField> {
       key: const Key('picpos_party_search_block'),
       color: widget.fieldColor,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        child: Row(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: LayoutBuilder(
+        builder: (context, box) => Row(
           children: [
+            // في عمود المستند الضيّق: بلا دائرة الأحرف (كما في التصميم B).
+            if (box.maxWidth >= 300) ...[
             Container(
               width: 38,
               height: 38,
@@ -143,6 +146,7 @@ class _PicPosPartySearchFieldState extends State<PicPosPartySearchField> {
               ),
             ),
             const SizedBox(width: 11),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,6 +193,7 @@ class _PicPosPartySearchFieldState extends State<PicPosPartySearchField> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

@@ -231,13 +231,21 @@ void main() {
         'picpos_remaining',
         'picpos_invoice_approve',
         'picpos_invoice_save_print',
-        'picpos_invoice_notes_button',
-        'picpos_invoice_back',
         'picpos_invoice_save_draft',
-        'picpos_invoice_preview_a4',
       ]) {
         final r = _rect(tester, find.byKey(Key(k)));
         expect(bar.contains(r.center), isTrue, reason: '$k خارج الشريط');
+      }
+      // B-W1: «رجوع» و«ملاحظات» و«معاينة» انتقلت إلى ترويسة المستند (التصميم B).
+      final header =
+          _rect(tester, find.byKey(const Key('picpos_invoice_page_header')));
+      for (final k in const [
+        'picpos_invoice_notes_button',
+        'picpos_invoice_back',
+        'picpos_invoice_preview_a4',
+      ]) {
+        final r = _rect(tester, find.byKey(Key(k)));
+        expect(header.contains(r.center), isTrue, reason: '$k خارج الترويسة');
       }
       for (final t in const [
         'المجموع الفرعي',
@@ -277,7 +285,7 @@ void main() {
       expect(bg!.b, greaterThan(bg.r), reason: 'ليس أزرق');
     });
 
-    testWidgets('عرضٌ ضيّق (حاوية ٨٢٤): الشريط يلتفّ إلى أسطرٍ بلا فيض',
+    testWidgets('عرضٌ ضيّق (حاوية ٨٢٤): الإجماليّاتُ سطرٌ فوق المناطق بلا فيض',
         (tester) async {
       final over = <String>[];
       await _capture(over, () async {
@@ -285,10 +293,6 @@ void main() {
       await _pickParty(tester, 'شركة النور');
       await _addItem(tester, 1);
       });
-      final approveTop = tester.getTopLeft(find.byKey(_approve)).dy;
-      final backTop = tester.getTopLeft(find.byKey(const Key('picpos_invoice_back'))).dy;
-      expect(backTop, greaterThan(approveTop + 20),
-          reason: 'لم يلتفّ: «رجوع» على سطر الاعتماد نفسِه');
       final bar = _rect(tester, find.byKey(_barKey));
       expect(bar.bottom, lessThanOrEqualTo(700.5));
       expect(bar.width, closeTo(824, 1));
@@ -600,33 +604,20 @@ void main() {
     });
   });
 
-  group('الترويسة: صفّان متوازنان', () {
-    testWidgets('كلُّ صفٍّ يملأ العرضَ نفسَه بلا فراغٍ في الطرف', (tester) async {
+  // B-W1: عمودُ المستند (B4) بدلَ صفَّي الترويسة — الحقولُ بعرضٍ واحد.
+  group('عمودُ بيانات المستند', () {
+    testWidgets('المخزنُ والتاريخُ ومركزُ التكلفة بعرضٍ واحدٍ داخلَ العمود',
+        (tester) async {
       await _pump(tester, width: 1166);
-      final two = find.byKey(const Key('picpos_invoice_header_two_rows'));
-      expect(two, findsOneWidget);
-      final cells = find.descendant(
-        of: two,
-        matching: find.byWidgetPredicate((w) =>
-            w is SizedBox && w.height != null && w.height! >= 70 && w.height! <= 100),
-      );
-      final rects = [
-        for (var i = 0; i < cells.evaluate().length; i++)
-          tester.getRect(cells.at(i))
+      final card = _rect(tester, find.byKey(const Key('picpos_invoice_header_card')));
+      final controls = [
+        for (final t in const ['المخزن', 'التاريخ والوقت', 'مركز التكلفة'])
+          _rect(tester, find.text(t))
       ];
-      final rows = <double, List<Rect>>{};
-      for (final r in rects) {
-        rows.putIfAbsent(r.top.roundToDouble(), () => []).add(r);
+      for (final r in controls) {
+        expect(card.contains(r.center), isTrue);
+        expect(r.right, closeTo(controls.first.right, 1.5));
       }
-      expect(rows.length, 2, reason: 'ليست صفّين');
-      final spans = [
-        for (final row in rows.values)
-          (row.map((r) => r.left).reduce((a, b) => a < b ? a : b),
-              row.map((r) => r.right).reduce((a, b) => a > b ? a : b))
-      ];
-      expect(spans[0].$1, closeTo(spans[1].$1, 1.5));
-      expect(spans[0].$2, closeTo(spans[1].$2, 1.5),
-          reason: 'فراغٌ في طرف أحد الصفّين');
       // الدفعُ والاستحقاقُ ليسا في الترويسة.
       final header = _rect(tester, find.byKey(const Key('picpos_invoice_header_card')));
       for (final t in const ['تاريخ الاستحقاق', 'خصم على الفاتورة']) {

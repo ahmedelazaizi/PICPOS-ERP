@@ -85,6 +85,7 @@ Future<_Pumped> _pumpAt(
               // كاملاً**، وما دونهما يفتح حوارَ المنتقي — فيبقى مفتوحاً
               // ويُقاس تخطيطُه بدل الجدول.
               barcode: '6221',
+              unitName: 'حبة',
             ),
           ],
           warehouses: const [
@@ -180,7 +181,8 @@ void main() {
           .descendant(of: headerRow, matching: find.text('الوحدة'))
           .evaluate()
           .isNotEmpty;
-      if (w >= _mid) {
+      // B-W1: عمودُ المستند يأخذ ٢٩٠ من عرض النافذة قبل الجدول (التصميم B).
+      if (w - 290 >= _mid) {
         expect(unitInHeader, isTrue,
             reason: 'الوحدةُ يجب أن تبقى عموداً مستقلاً على العريض عند $w');
       }
@@ -203,13 +205,29 @@ void main() {
 
   testWidgets('والمبيعاتُ سبعةٌ — بلا «الخصم» وبنفس البقيّة', (tester) async {
     for (final w in _widths) {
-      await _pumpAt(tester, w, kind: PicPosInvoiceKind.sales);
+      final p = await _pumpAt(tester, w, kind: PicPosInvoiceKind.sales);
       expect(find.text('الخصم'), findsNothing,
           reason: 'عمودُ خصمٍ في المبيعات يبتلع ما يُكتَب فيه — عرض $w');
-      for (final label in _purchaseHeaders.where((l) => l != 'الخصم')) {
+      // B-W1: عمودُ المستند (التصميم B) يضيّق الجدول، فدون العريض تُدمَج
+      // «الوحدة» شارةً في خانة الصنف — كما في المشتريات أعلاه.
+      final unitInHeader = find.text('الوحدة').evaluate().isNotEmpty;
+      if (w - 290 >= _mid) {
+        expect(unitInHeader, isTrue,
+            reason: 'الوحدةُ يجب أن تبقى عموداً مستقلاً على العريض عند $w');
+      }
+      for (final label in _purchaseHeaders.where(
+          (l) => l != 'الخصم' && (unitInHeader || l != 'الوحدة'))) {
         final t = label == 'سعر الشراء' ? 'سعر البيع' : label;
         expect(find.text(t), findsWidgets,
             reason: 'عنوانُ «$t» اختفى من المبيعات عند $w');
+      }
+      // والوحدةُ نفسُها لا تضيع: في عمودها أو في شارتها.
+      if (_layoutWidths.contains(w)) {
+        expect(p.hasLine, isTrue, reason: 'لم يدخل بندٌ عند $w');
+        expect(find.text('حبة'), findsOneWidget, reason: 'عرض $w');
+        expect(find.byKey(const Key('picpos_line_unit_chip_1')),
+            unitInHeader ? findsNothing : findsOneWidget,
+            reason: 'عرض $w');
       }
     }
   });

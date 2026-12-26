@@ -219,32 +219,23 @@ void main() {
     });
   });
 
-  group('الترويسةُ تتبع عرضَ الحاوية', () {
+  // B-W1: التصميم B (B4) استبدل صفَّي الترويسة/ثلاثةَ أعمدتها بعمودِ مستندٍ
+  // جانبيٍّ ٢٧٦ (٢٣٢ دون ١٠٠٠) بجانب البنود.
+  group('عمودُ المستند يتبع عرضَ الحاوية', () {
     for (final kind in PicPosInvoiceKind.values) {
-      testWidgets('${kind.name}: ١١٦٦ صفّان، ٨٢٤ ثلاثةُ أعمدة', (tester) async {
-        await _pump(tester, kind: kind, containerWidth: 1166);
-        expect(find.byKey(const Key('picpos_invoice_header_two_rows')),
-            findsOneWidget);
-        expect(find.byKey(const Key('picpos_invoice_header_three_columns')),
-            findsNothing);
-
-        await _pump(tester, kind: kind, containerWidth: 824);
-        expect(find.byKey(const Key('picpos_invoice_header_three_columns')),
-            findsOneWidget);
-        expect(find.byKey(const Key('picpos_invoice_header_two_rows')),
-            findsNothing);
+      testWidgets('${kind.name}: ١١٦٦ و١٣١٠ و١٣٦٦ عمودٌ ٢٧٦، ٨٢٤ عمودٌ ٢٣٢',
+          (tester) async {
+        for (final (w, side) in [(1166.0, 276), (1310.0, 276), (1366.0, 276), (824.0, 232)]) {
+          await _pump(tester, kind: kind, containerWidth: w);
+          final card =
+              tester.getRect(find.byKey(const Key('picpos_invoice_header_card')));
+          final lines =
+              tester.getRect(find.byKey(const Key('picpos_invoice_scroll')));
+          expect(card.width, side, reason: 'عرض $w');
+          expect(card.left, greaterThan(lines.right), reason: 'عرض $w');
+        }
       });
     }
-
-    testWidgets('الحاوية ١٣١٠ و١٣٦٦ (مطويّة/مخفيّة) صفّان فوراً', (tester) async {
-      for (final w in [1310.0, 1366.0]) {
-        await _pump(tester, kind: PicPosInvoiceKind.sales, containerWidth: w);
-        expect(find.byKey(const Key('picpos_invoice_header_two_rows')),
-            findsOneWidget,
-            reason: 'عرض $w');
-      }
-    });
-
     testWidgets('أسماءُ الحقول العربيّة كما في التصميم', (tester) async {
       await _pump(tester, kind: PicPosInvoiceKind.sales);
       for (final label in [
@@ -307,7 +298,7 @@ void main() {
       expect(find.byKey(const Key('picpos_lines_hscroll')), findsOneWidget);
     });
 
-    testWidgets('على ١٣٦٦ بخطّ ١٫٠ لا تمريرَ أفقيّاً ولا دمجَ للوحدة',
+    testWidgets('على ١٣٦٦ بخطّ ١٫٠ لا تمريرَ أفقيّاً ولا تمريرَ مع عمود المستند',
         (tester) async {
       await _pump(tester,
           kind: PicPosInvoiceKind.purchase,
@@ -317,7 +308,9 @@ void main() {
                 productId: 1, productName: 'صنف رقم 1', quantity: 1, unitPrice: 5),
           ]));
       expect(find.byKey(const Key('picpos_lines_hscroll')), findsNothing);
-      expect(find.text('الوحدة'), findsOneWidget);
+      // B-W1: عمودُ المستند (٢٧٦) يضيّق الجدول فتُدمَج الوحدةُ شارةً في خانة
+      // الصنف كما في التصميم B.
+      expect(find.byKey(const Key('picpos_line_unit_chip_1')), findsOneWidget);
     });
   });
 

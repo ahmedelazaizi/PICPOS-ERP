@@ -96,32 +96,21 @@ extension _CashRulesState on _PicPosInvoiceFormState {
   /// الدفعُ الجزئيُّ المشروعُ يبقى مسموحاً؛ المطلوبُ ألّا يصير ذمّةً بلا علم.
   Future<bool> _confirmPartialPayment(double remaining) async {
     final r = remaining.toStringAsFixed(AppConstants.decimalPlaces);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        key: const Key('picpos_partial_confirm'),
-        title: Text(tr('مدفوع أقل من الصافي')),
-        content: Text(tr(
-          'المدفوع أقل من صافي الفاتورة، وسيُسجَّل المتبقي {r} ذمّةً على العميل. متابعة الحفظ؟',
-          {'r': r},
-        )),
-        actions: [
-          TextButton(
-            key: const Key('picpos_partial_confirm_cancel'),
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(tr('رجوع للتعديل')),
-          ),
-          FilledButton(
-            key: const Key('picpos_partial_confirm_ok'),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(tr('حفظ بالمتبقي ذمّة')),
-          ),
-        ],
+    return _invoiceConfirm(
+      context,
+      key: const Key('picpos_partial_confirm'),
+      icon: PhosphorIconsBold.wallet,
+      title: tr('مدفوع أقل من الصافي'),
+      message: tr(
+        'المدفوع أقل من صافي الفاتورة، وسيُسجَّل المتبقي {r} ذمّةً على العميل. متابعة الحفظ؟',
+        {'r': r},
       ),
+      cancel: tr('رجوع للتعديل'),
+      cancelKey: const Key('picpos_partial_confirm_cancel'),
+      confirm: tr('حفظ بالمتبقي ذمّة'),
+      confirmKey: const Key('picpos_partial_confirm_ok'),
     );
-    return ok ?? false;
   }
-
   /// منعٌ مبكرٌ: البيعُ على العميل النقديّ يُسدَّد كاملاً.
   String? _cashShortPaymentReason() {
     if (!_creditBlocked) return null;
@@ -146,7 +135,7 @@ class _PicPosPaymentMethods extends StatelessWidget {
     ];
     final muted = _fMuted(context);
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: _fField(context),
         border: Border.all(color: Theme.of(context).dividerColor),
@@ -187,7 +176,7 @@ class _PicPosPaymentMethods extends StatelessWidget {
               },
         child: SizedBox(
           // ≥ ٣٦ (٤٤ للمس) — كثافةُ المرحلة ٢.
-          height: state._density.buttonHeight,
+          height: state._density.buttonHeight - 6,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

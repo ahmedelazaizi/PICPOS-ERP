@@ -312,11 +312,16 @@ void _expectBarVisibleWithoutScroll(WidgetTester tester, {double height = 768}) 
     'picpos_remaining',
     'picpos_invoice_approve',
     'picpos_invoice_save_print',
-    'picpos_invoice_notes_button',
-    'picpos_invoice_back',
   ]) {
     final r = tester.getRect(find.byKey(Key(k)));
     expect(bar.contains(r.center), isTrue, reason: '$k خارج الشريط');
+  }
+  // B-W1: «رجوع» و«ملاحظات» في ترويسة المستند (التصميم B).
+  final header =
+      tester.getRect(find.byKey(const Key('picpos_invoice_page_header')));
+  for (final k in const ['picpos_invoice_notes_button', 'picpos_invoice_back']) {
+    final r = tester.getRect(find.byKey(Key(k)));
+    expect(header.contains(r.center), isTrue, reason: '$k خارج الترويسة');
   }
   final scroll = tester.getRect(find.byKey(const Key('picpos_invoice_scroll')));
   expect(scroll.bottom, lessThanOrEqualTo(bar.top + .5), reason: 'الشريط يغطّي الجدول');
@@ -363,7 +368,7 @@ void main() {
     await _tearDown(tester);
   });
 
-  testWidgets('الطيّ ثمّ الإخفاء: ١١٦٦ ← ١٣١٠ ← ١٣٦٦ والترويسةُ صفّان',
+  testWidgets('الطيّ ثمّ الإخفاء: ١١٦٦ ← ١٣١٠ ← ١٣٦٦ وعمودُ المستند ثابت',
       (tester) async {
     await _open(tester);
     expect(_formWidth(tester), 1166);
@@ -372,8 +377,10 @@ void main() {
     await _settle(tester);
     expect(_sidebar(tester).width, 56);
     expect(_formWidth(tester), 1310, reason: 'يمتدّ فور الطيّ');
-    expect(find.byKey(const Key('picpos_invoice_header_two_rows')),
-        findsOneWidget);
+    // B-W1: عمودُ المستند (التصميم B) بدلَ صفَّي الترويسة.
+    expect(
+        tester.getSize(find.byKey(const Key('picpos_invoice_header_card'))).width,
+        276);
 
     // من المطويّة: ☰ يفتحها ٢٠٠ فيعود ١١٦٦.
     await tester.tap(find.byKey(_showKey));
@@ -391,29 +398,27 @@ void main() {
     await _tearDown(tester);
   });
 
-  testWidgets('نافذة ١٠٢٤ والقائمةُ مفتوحة: حاوية ٨٢٤ ← ثلاثةُ أعمدة',
+  // B-W1: العمودُ يضيق إلى ٢٣٢ دون ١٠٠٠ (كان: ترويسةٌ بثلاثة أعمدة).
+  testWidgets('نافذة ١٠٢٤ والقائمةُ مفتوحة: حاوية ٨٢٤ ← عمودُ مستندٍ ضيّق',
       (tester) async {
+    double side() => tester
+        .getSize(find.byKey(const Key('picpos_invoice_header_card')))
+        .width;
     await _open(tester, width: 1024);
     expect(_formWidth(tester), 824);
-    expect(find.byKey(const Key('picpos_invoice_header_three_columns')),
-        findsOneWidget);
-    // طيُّ القائمة يُبقيها ثلاثةً (٩٦٨ < ١٠٤٠).
+    expect(side(), 232);
     await tester.tap(find.byKey(_collapseKey));
     await _settle(tester);
     expect(_formWidth(tester), 968);
-    expect(find.byKey(const Key('picpos_invoice_header_three_columns')),
-        findsOneWidget);
-    // وإخفاؤها (١٠٢٤) يبقى ثلاثةً أيضاً.
+    expect(side(), 232);
     await tester.tap(find.byKey(_showKey));
     await _settle(tester);
     await tester.tap(find.byKey(_hideKey));
     await _settle(tester);
     expect(_formWidth(tester), 1024);
-    expect(find.byKey(const Key('picpos_invoice_header_three_columns')),
-        findsOneWidget);
+    expect(side(), 276);
     await _tearDown(tester);
   });
-
   testWidgets('فاتورةٌ فيها بنودٌ تُسجَّل «متّسخة» في سجلّ الشاشات',
       (tester) async {
     final registry = await _open(tester);
@@ -480,18 +485,13 @@ void main() {
     await _tearDown(tester);
   });
 
-  testWidgets('نافذة ١٠٢٤ والقائمةُ مفتوحة (حاوية ٨٢٤): ظاهرةٌ بلا تمرير والشريطُ يلتفّ',
+  testWidgets('نافذة ١٠٢٤ والقائمةُ مفتوحة (حاوية ٨٢٤): ظاهرةٌ بلا تمرير والإجماليّاتُ سطر',
       (tester) async {
     await _open(tester, width: 1024);
     await _pickParty(tester);
     await _addItems(tester);
     expect(_formWidth(tester), 824);
     _expectBarVisibleWithoutScroll(tester);
-    final approveTop =
-        tester.getTopLeft(find.byKey(const Key('picpos_invoice_approve'))).dy;
-    final backTop =
-        tester.getTopLeft(find.byKey(const Key('picpos_invoice_back'))).dy;
-    expect(backTop, greaterThan(approveTop + 20), reason: 'لم يلتفّ على ٨٢٤');
     await _tearDown(tester);
   });
 
