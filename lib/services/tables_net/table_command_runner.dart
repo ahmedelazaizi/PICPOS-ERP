@@ -34,12 +34,7 @@ class TableCommandRunner {
         final stored = await _claim(command);
         if (stored != null) return stored;
         final fresh = await body();
-        await (_db.update(_db.processedMessages)
-              ..where((p) => p.idempotencyKey.equals(command.idempotencyKey)))
-            .write(ProcessedMessagesCompanion(
-          responsePayload: Value(jsonEncode(
-              {'fingerprint': command.fingerprint, 'result': fresh})),
-        ));
+        await _store(command, fresh);
         executed = true;
         return fresh;
       });
@@ -56,6 +51,25 @@ class TableCommandRunner {
     }
     return result;
   }
+
+  /// يستبدل نتيجةً التزمت بما عُرف بعدها (نتيجةُ الطباعة)، فتعيدها إعادةُ
+  /// المفتاح. فشلُه لا يُفشل أمراً التزم.
+  Future<void> amend(TableCommand command, Map<String, dynamic> result) async {
+    try {
+      await _store(command, result);
+    } catch (e) {
+      await DiagnosticLogger.log(
+          'TABLE-CMD', '${command.actionType}: result not amended: $e');
+    }
+  }
+
+  Future<void> _store(TableCommand command, Map<String, dynamic> result) =>
+      (_db.update(_db.processedMessages)
+            ..where((p) => p.idempotencyKey.equals(command.idempotencyKey)))
+          .write(ProcessedMessagesCompanion(
+        responsePayload: Value(jsonEncode(
+            {'fingerprint': command.fingerprint, 'result': result})),
+      ));
 
   /// يحجز المفتاحَ بإدراج صفِّه، أو يعيد النتيجةَ المخزَّنة.
   ///
