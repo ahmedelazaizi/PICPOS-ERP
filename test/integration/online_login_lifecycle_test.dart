@@ -130,7 +130,9 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     debugResetKnownSessionKeyId();
-    ServerProxy.requestTimeout = const Duration(seconds: 5);
+    // In-process host with real Argon2id: under a loaded gate a healthy answer
+    // can pass 5 s. The offline cases use a refused port, not this timeout.
+    ServerProxy.requestTimeout = const Duration(seconds: 30);
     host = await LanHost.start();
     fx = await HostFixture.seed(host.db);
     base = await host.serve();

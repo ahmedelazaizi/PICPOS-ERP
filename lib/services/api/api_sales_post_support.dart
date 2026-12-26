@@ -115,16 +115,13 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
   /// (حقل غائب لا يُعدّ اختلافاً: لا نرفض عميلاً قديماً لا يرسل الإجمالي).
   String? _contentMismatch(Map<String, dynamic>? sent, double storedTotal, int? storedItems) {
     if (sent == null) return null;
-    final diffs = <String>[];
-    final sentTotal = finiteAmount(sent['total']);
-    if (sentTotal != null && (sentTotal.abs() - storedTotal.abs()).abs() > 0.01) {
-      diffs.add('total sent=$sentTotal stored=$storedTotal');
-    }
     final sentItems = sent['items'];
-    if (sentItems is List && storedItems != null && sentItems.length != storedItems) {
-      diffs.add('items sent=${sentItems.length} stored=$storedItems');
-    }
-    return diffs.isEmpty ? null : diffs.join(', ');
+    return saleContentMismatch(
+      sentTotal: finiteAmount(sent['total']),
+      storedTotal: storedTotal,
+      sentItems: sentItems is List ? sentItems.length : null,
+      storedItems: storedItems,
+    );
   }
 
   /// Branch prefix + expected server invoice number for a client sale.

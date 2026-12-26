@@ -49,6 +49,12 @@ class ServerProxy {
   /// default is 8 s; tests on slow runners may raise it (injectable, not a setting).
   static Duration requestTimeout = const Duration(seconds: 8);
 
+  /// `change-password` only: the main verifies the new password against EVERY
+  /// user's Argon2id hash (uniqueness) and then hashes it, so the cost grows
+  /// with the user count and can pass 8 s on a slow host. Online only and never
+  /// queued, so there is no outbox to fast-fail to.
+  static Duration passwordChangeTimeout = const Duration(seconds: 45);
+
   /// S-04: the token lives in secure storage only (SecureTokenStore migrates
   /// and removes any legacy plaintext SharedPreferences copy). The old-name
   /// → new-name secure-key migration (`StorageKeyMigration`) is preserved.

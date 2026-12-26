@@ -260,7 +260,7 @@ extension ServerProxyAuth on ServerProxy {
       final r = await TlsTrust.httpClient()
           .post(Uri.parse('$_baseUrl/api/auth/change-password'),
               headers: _authHeaders, body: json.encode(body))
-          .timeout(ServerProxy.requestTimeout);
+          .timeout(ServerProxy.passwordChangeTimeout);
       final data = _decodeObject(r.body);
       final code = data['code'] as String?;
       switch (r.statusCode) {

@@ -13,6 +13,7 @@ import '../../domain/repositories/sales_repository.dart';
 import 'offer_price_verifier.dart';
 import 'sale_credit_party_guard.dart';
 import 'sale_permission_gate.dart';
+import 'sale_replay.dart';
 import 'sale_server_verdict.dart';
 import 'sales_sync_items.dart';
 import 'client_sale_numbering.dart';
@@ -680,14 +681,6 @@ class SalesTransactionOrchestrator {
       0,
       (sum, item) => sum + (item.customPrice ?? item.unitPrice) * item.quantity,
     );
-    // استبدال النقاط (خصم قبل الضريبة): رفضٌ مبكر.
-    final loyDenied = await _db.loyaltyRedeemDenial(
-        customerId: request.customerId,
-        value: request.loyaltyRedeemValue,
-        net: FinancialUtils.round(subtotalBeforeDiscount - itemDiscountTotal) -
-            request.manualInvoiceDiscountOn(
-                subtotalBeforeDiscount - itemDiscountTotal));
-    if (loyDenied != null) return SaleResult.failure(loyDenied);
     final totals = FinancialUtils.calculateInvoiceTotals(
       items: request.items
           .map((item) => (
@@ -740,6 +733,22 @@ class SalesTransactionOrchestrator {
 
     final finalDiscount = totalDiscountValue;
     final finalTotal = totals.grandTotal;
+
+    // H7: إعادةُ الإرسال تُجاب بالأصل قبل أيّ فحصٍ استهلكه، وعند خسارة السباق.
+    Future<SaleResult?> replay() => replayedSale(_db, request, finalTotal);
+    final saved = await replay();
+    if (saved != null) return saved;
+
+    // استبدال النقاط (خصم قبل الضريبة): رفضٌ مبكر.
+    final loyDenied = await _db.loyaltyRedeemDenial(
+        customerId: request.customerId,
+        value: request.loyaltyRedeemValue,
+        net: FinancialUtils.round(subtotalBeforeDiscount - itemDiscountTotal) -
+            request.manualInvoiceDiscountOn(
+                subtotalBeforeDiscount - itemDiscountTotal));
+    if (loyDenied != null) {
+      return await replay() ?? SaleResult.failure(loyDenied);
+    }
 
     // 2a. Cluster 035 / Issue 3 — business rule: sales to a delivery-company
     // party are ALWAYS credit/آجل, regardless of what the cashier typed in the
@@ -823,7 +832,7 @@ class SalesTransactionOrchestrator {
             audit: false,
           );
         } on CreditLimitExceededException catch (e) {
-          return SaleResult.failure(e.toString());
+          return await replay() ?? SaleResult.failure(e.toString());
         }
       }
     }
@@ -1313,6 +1322,8 @@ class SalesTransactionOrchestrator {
         'سيتم إعادة المحاولة بعد إعادة المزامنة مع السيرفر.',
       );
     } catch (e, st) {
+      final winner = await replay();
+      if (winner != null) return winner;
       // Spec 131 (FR-006) — server-side "Strict Mapping Violation". The
       // existing 3-retry policy on submitSale fires this catch; we
       // short-circuit it by detecting the marker phrase in the error text
