@@ -32,7 +32,7 @@ class _EndorsePaperDialogState extends State<EndorsePaperDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            tr('تظهير الشيك رقم {p0} بمبلغ {p1}', {'p0': widget.paperNumber, 'p1': widget.amount.toStringAsFixed(2)}),
+            tr('تظهير الشيك رقم {p0} بمبلغ {p1}', {'p0': widget.paperNumber, 'p1': widget.amount.toStringAsFixed(3)}),
             style: GoogleFonts.cairo(fontSize: FontScale.bodySmall),
           ),
           const SizedBox(height: 16),

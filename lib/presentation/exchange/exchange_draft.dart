@@ -61,9 +61,12 @@ class ExchangeSummary {
     required this.difference,
   });
 
-  /// الحكمُ النصّيُّ الواضح للكاشير.
-  String get verdict {
-    final amount = difference.toStringAsFixed(2);
+  /// النص المخزَّن مع العملية يحتفظ بصيغته؛ العرض يُظهر وحدة العملة الصغرى.
+  String get verdict => _verdict(2);
+  String get displayVerdict => _verdict(3);
+
+  String _verdict(int decimals) {
+    final amount = difference.toStringAsFixed(decimals);
     switch (direction) {
       case ExchangeCashDirection.collect:
         return tr('يدفع العميل {p0}', {'p0': amount});

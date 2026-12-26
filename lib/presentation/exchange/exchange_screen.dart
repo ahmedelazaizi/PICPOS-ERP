@@ -420,7 +420,7 @@ class _ReturnedPanelState extends State<_ReturnedPanel> {
                         title: Text(tr('فاتورة #{p0}', {'p0': h.number})),
                         subtitle: Text(
                             '${h.customerName ?? ''} ${h.date.toIso8601String().substring(0, 10)}'),
-                        trailing: Text(h.total.toStringAsFixed(2)),
+                        trailing: Text(h.total.toStringAsFixed(3)),
                         onTap: () => _pick(h),
                       ),
                   ],
@@ -572,7 +572,7 @@ class _SummaryCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(children: [
           Expanded(child: Text(label)),
-          Text(v.toStringAsFixed(2),
+          Text(v.toStringAsFixed(3),
               style: TextStyle(fontWeight: FontWeight.w600, color: color)),
         ]),
       );
@@ -602,7 +602,7 @@ class _SummaryCard extends StatelessWidget {
           const Divider(),
           Text(tr('الفرق'), style: const TextStyle(fontSize: FontScale.caption)),
           Text(
-            s.difference.toStringAsFixed(2),
+            s.difference.toStringAsFixed(3),
             key: const ValueKey('exchange-difference'),
             style: TextStyle(
                 fontSize: FontScale.metricLarge, fontWeight: FontWeight.bold, color: verdictColor),
@@ -615,7 +615,7 @@ class _SummaryCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              s.verdict,
+              s.displayVerdict,
               key: const ValueKey('exchange-verdict'),
               style: TextStyle(
                   fontSize: FontScale.title, fontWeight: FontWeight.bold, color: verdictColor),

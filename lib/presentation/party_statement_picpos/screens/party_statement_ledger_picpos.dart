@@ -236,6 +236,9 @@ mixin _StatementLedgerMixin on _StatementTabsMixin {
         selectedVN: selectedEntry,
         onPrint: printStatement,
         onExport: exportToExcel,
+        openInvoices: open,
+        isSupplier: isSupplier,
+        onVoucher: (invoice) => openVoucher(invoice),
       ),
     );
   }

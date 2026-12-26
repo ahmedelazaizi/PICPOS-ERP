@@ -257,10 +257,10 @@ void main() {
         await _openDialog(tester);
         await _fillMinimum(tester);
 
-        // (64,000 − 4,000) ÷ 84 = 714.285714… ⇒ «714.29» بتنسيق اللوحة.
-        expect(find.text('60,000.00'), findsOneWidget); // القابل للإهلاك
-        expect(find.text('714.29'), findsOneWidget); // القسط الشهري
-        expect(find.text('8,571.43'), findsOneWidget); // القسط السنوي
+        // (64,000 − 4,000) ÷ 84 = 714.285714… ⇒ «714.286» بتنسيق اللوحة.
+        expect(find.text('60,000.000'), findsOneWidget); // القابل للإهلاك
+        expect(find.text('714.286'), findsOneWidget); // القسط الشهري
+        expect(find.text('8,571.429'), findsOneWidget); // القسط السنوي
 
         expect(tester.takeException(), isNull);
         await _teardown(tester);
@@ -276,8 +276,8 @@ void main() {
         await tester.pumpAndSettle();
 
         // 64,000 × 2/84 = 1,523.809523…
-        expect(find.text('1,523.81'), findsOneWidget);
-        expect(find.text('714.29'), findsNothing);
+        expect(find.text('1,523.810'), findsOneWidget);
+        expect(find.text('714.286'), findsNothing);
 
         expect(tester.takeException(), isNull);
         await _teardown(tester);

@@ -53,7 +53,7 @@ const _kColPlace = 135;
 const _kColTotal = 100;
 const _kColCollect = 155;
 const double _kColStatusW = 104;
-const double _kColActionsW = 172;
+const double _kColActionsW = 200;
 const double _kColCheckW = 38;
 
 /// زرُّ إجراءٍ صغيرٌ مربَّعٌ — إطارٌ رفيعٌ وأيقونةٌ ملوّنةٌ بمعناها.

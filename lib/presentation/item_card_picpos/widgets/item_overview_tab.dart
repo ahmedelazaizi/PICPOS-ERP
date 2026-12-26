@@ -39,7 +39,7 @@ class ItemStockLevelCard extends StatelessWidget {
           Text(tr('مستوى المخزون'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           Text(
-            '${money(total)} ${data.unitName ?? ''}'.trim(),
+            '${qty(total)} ${data.unitName ?? ''}'.trim(),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
@@ -51,10 +51,10 @@ class ItemStockLevelCard extends StatelessWidget {
             minHeight: 8,
           ),
           const SizedBox(height: 10),
-          _kv(tr('الحد الأدنى'), money(p.minStock)),
+          _kv(tr('الحد الأدنى'), qty(p.minStock)),
           _kv(
             tr('حد إعادة الطلب'),
-            data.reorderPoint == null ? '—' : money(data.reorderPoint!),
+            data.reorderPoint == null ? '—' : qty(data.reorderPoint!),
           ),
           const SizedBox(height: 8),
           Align(
@@ -108,9 +108,9 @@ class _ItemOverviewTabState extends ConsumerState<ItemOverviewTab> {
     _nameEn = TextEditingController(text: d.nameEn ?? '');
     _barcode = TextEditingController(text: d.product.barcode ?? '');
     _brand = TextEditingController(text: d.brand ?? '');
-    _minStock = TextEditingController(text: money(d.product.minStock));
+    _minStock = TextEditingController(text: qty(d.product.minStock));
     _reorder = TextEditingController(
-      text: d.reorderPoint == null ? '' : money(d.reorderPoint!),
+      text: d.reorderPoint == null ? '' : qty(d.reorderPoint!),
     );
     _categoryId = d.product.categoryId;
   }

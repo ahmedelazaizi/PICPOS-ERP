@@ -357,7 +357,7 @@ void main() {
       expect(find.text('نشط'), findsWidgets);
       // ملخّصُ المواقع من الواجهة (3 أصناف · 1234.50 · 2 مواقع · 1 فارغ).
       expect(find.text('3'), findsOneWidget);
-      expect(find.text('1234.50'), findsOneWidget);
+      expect(find.text('1234.500'), findsOneWidget);
       expect(find.text('A-01'), findsOneWidget);
     });
   }

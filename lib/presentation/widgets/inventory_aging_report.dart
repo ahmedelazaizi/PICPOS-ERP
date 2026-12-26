@@ -11,7 +11,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
-final _currFmt = NumberFormat('#,##0.00');
+final _currFmt = NumberFormat('#,##0.000');
 
 /// Aging bucket for inventory
 class InventoryAgingItem {

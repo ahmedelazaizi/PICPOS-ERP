@@ -310,11 +310,17 @@ class _StatementActionBar extends ConsumerWidget {
     required this.selectedVN,
     required this.onPrint,
     required this.onExport,
+    required this.openInvoices,
+    required this.isSupplier,
+    required this.onVoucher,
   });
 
   final ValueNotifier<PartyStatementEntry?> selectedVN;
   final Future<void> Function() onPrint;
   final Future<void> Function() onExport;
+  final List<PartyOpenInvoiceRow> openInvoices;
+  final bool isSupplier;
+  final Future<void> Function(PartyOpenInvoiceRow) onVoucher;
 
   /// مفرداتُ الكشف تلتقي مفرداتِ اليومية في خمسٍ وتفترق في واحدة.
   ///
@@ -332,6 +338,10 @@ class _StatementActionBar extends ConsumerWidget {
     return ValueListenableBuilder<PartyStatementEntry?>(
       valueListenable: selectedVN,
       builder: (context, selected, _) {
+        final invoice = selected?.referenceType ==
+                (isSupplier ? 'purchase_invoice' : 'sales_invoice')
+            ? openInvoices.where((o) => o.invoiceId == selected?.referenceId).firstOrNull
+            : null;
         final target = selected == null
             ? null
             : resolveJournalSourceTarget(
@@ -375,6 +385,12 @@ class _StatementActionBar extends ConsumerWidget {
                 ),
               ),
               const Spacer(),
+              OutlinedButton.icon(
+                onPressed: invoice == null ? null : () => unawaited(onVoucher(invoice)),
+                icon: const Icon(PhosphorIconsBold.handCoins, size: IconScale.small),
+                label: Text(isSupplier ? tr('سداد') : tr('تحصيل')),
+              ),
+              const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => unawaited(onExport()),
                 icon: const Icon(PhosphorIconsBold.downloadSimple, size: IconScale.small),

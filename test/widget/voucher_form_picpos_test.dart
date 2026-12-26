@@ -56,6 +56,7 @@ void main() {
     List<VoucherInvoiceOption> invoices = const [],
     List<VoucherCostCenterOption> costCenters = const [],
     List<VoucherChequeBookOption> chequeBooks = const [],
+    List<VoucherSafeOption> safes = _safes,
     double width = 1440,
   }) async {
     tester.view.physicalSize = Size(width, 1000);
@@ -66,7 +67,7 @@ void main() {
       home: PicPosVoucherForm(
         kind: kind,
         parties: _parties,
-        safes: _safes,
+        safes: safes,
         costCenters: costCenters,
         openInvoices: invoices,
         chequeBooks: chequeBooks,
@@ -92,6 +93,44 @@ void main() {
     await tester.tap(find.byKey(const Key('voucher_method_check')));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('cash and bank methods only offer matching safes', (tester) async {
+    await pump(tester, safes: const [
+      (id: 1, name: 'cash drawer', type: 'cash'),
+      (id: 2, name: 'bank account', type: 'bank'),
+      (id: 3, name: 'click transfer', type: 'click'),
+    ]);
+    await tester.tap(find.byKey(const Key('voucher_safe')));
+    await tester.pumpAndSettle();
+    expect(find.text('bank account'), findsNothing);
+    expect(find.text('click transfer'), findsNothing);
+    await tester.tap(find.text('cash drawer').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('voucher_method_bank')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('voucher_safe')));
+    await tester.pumpAndSettle();
+    expect(find.text('cash drawer'), findsNothing);
+    expect(find.text('bank account'), findsWidgets);
+    expect(find.text('click transfer'), findsOneWidget);
+    await teardownTree(tester);
+  });
+
+  testWidgets('cheques keep a safe when there is no cash drawer', (tester) async {
+    await pump(tester, safes: const [(id: 2, name: 'bank account', type: 'bank')]);
+    expect(find.text('bank account'), findsNothing);
+    await tester.tap(find.byKey(const Key('voucher_method_check')));
+    await tester.pumpAndSettle();
+    expect(find.text('bank account'), findsOneWidget);
+    await teardownTree(tester);
+  });
+
+  testWidgets('no matching cash safe explains why selection is unavailable', (tester) async {
+    await pump(tester, safes: const [(id: 2, name: 'bank account', type: 'bank')]);
+    await pickParty(tester, 'شركة النور');
+    expect(find.textContaining('لا توجد خزينة مناسبة لطريقة الدفع'), findsOneWidget);
+    await teardownTree(tester);
+  });
 
   /// يملأ الشيكَ رقمَ [i] (صفريَّ الأساس).
   Future<void> fillCheque(
@@ -263,8 +302,8 @@ void main() {
       // ومن يضيف الحقلَ يوماً يوزّع الإجماليّ، فالخصمُ فوقه لا منه.
       const field = Key('voucher_alloc_sales#11');
       for (final (kind, party, allocated, over) in [
-        (PicPosVoucherKind.payment, 'توصيل سريع', 95.0, 'يتجاوز مبلغ السند (95.00)'),
-        (PicPosVoucherKind.receipt, 'شركة النور', 90.0, 'يتجاوز الصافي (90.00)'),
+        (PicPosVoucherKind.payment, 'توصيل سريع', 95.0, 'يتجاوز مبلغ السند (95.000)'),
+        (PicPosVoucherKind.receipt, 'شركة النور', 90.0, 'يتجاوز الصافي (90.000)'),
       ]) {
         submitted.clear();
         await pump(tester, kind: kind, invoices: _invoices);

@@ -12,7 +12,7 @@ import '../../core/theme/app_colors.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 final _rateFmt = NumberFormat('#,##0.####');
-final _currFmt = NumberFormat('#,##0.00');
+final _currFmt = NumberFormat('#,##0.000');
 
 /// Currency item for dropdown
 class InvoiceCurrency {

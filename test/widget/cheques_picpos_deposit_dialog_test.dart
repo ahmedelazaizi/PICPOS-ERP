@@ -126,14 +126,14 @@ void main() {
         );
 
         // ‏18,000 + 8,400 = 26,400 — محسوبةٌ بيد.
-        expect(find.text('26400.00'), findsOneWidget);
+        expect(find.text('26400.000'), findsOneWidget);
 
         await tester.tap(find.textContaining('5540'));
         await tester.pumpAndSettle();
 
         // وبعد الرفع 18,000 بالضبط — لا «أقلّ من قبل».
-        expect(find.text('18000.00'), findsOneWidget);
-        expect(find.text('26400.00'), findsNothing);
+        expect(find.text('18000.000'), findsOneWidget);
+        expect(find.text('26400.000'), findsNothing);
 
         expect(tester.takeException(), isNull);
       });

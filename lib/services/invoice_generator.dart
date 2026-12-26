@@ -719,6 +719,7 @@ class InvoiceGenerator {
   /// Print detailed purchases report
   static Future<bool> printPurchasesReport({
     required List<dynamic> invoices,
+    required Map<int, double> openRemaining,
     required double totalPurchases,
     required int invoiceCount,
     DateTime? fromDate,
@@ -728,6 +729,7 @@ class InvoiceGenerator {
   }) {
     return ReportPdfGenerator.printPurchasesReport(
       invoices: invoices,
+      openRemaining: openRemaining,
       totalPurchases: totalPurchases,
       invoiceCount: invoiceCount,
       fromDate: fromDate,

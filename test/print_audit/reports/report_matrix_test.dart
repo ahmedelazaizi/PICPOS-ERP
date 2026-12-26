@@ -263,6 +263,7 @@ void main() {
             n,
             () => ReportGenerator.printSalesReport(
               invoices: invoices,
+              openRemaining: {for (final invoice in invoices) invoice.id: invoice.total - invoice.paid},
               totalSales: total,
               totalProfit: total * .2,
               invoiceCount: n,

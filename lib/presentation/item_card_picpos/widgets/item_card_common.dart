@@ -7,7 +7,10 @@ import '../../../domain/stock_level.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
-String money(double v) => v.toStringAsFixed(2);
+String money(double v) => v.toStringAsFixed(3);
+
+/// كمياتٌ ونِسَبٌ — ليست مبالغ، فلا تتبع خانات العملة.
+String qty(double v) => v.toStringAsFixed(2);
 String yesNo(bool v) => v ? tr('نعم') : tr('لا');
 
 /// رسالة نتيجة حفظ (null = نجاح) كـSnackBar.

@@ -153,7 +153,7 @@ Future<String?> _execute(
     final ok = await requestManagerApproval(
       context,
       actionName: tr('استبدال بلا فاتورة {p0} — فوق حدّ {p1}', {
-        'p0': draft.summary.returnedValue.toStringAsFixed(2),
+        'p0': draft.summary.returnedValue.toStringAsFixed(3),
         'p1': draft.noInvoiceCap.toStringAsFixed(0),
       }),
     );
@@ -186,7 +186,7 @@ Future<String?> _execute(
       context: context,
       ref: ref,
       subtitleBuilder: (amount) =>
-          tr('حركة نقدية {p0} تمرّ على الدرج.', {'p0': amount.toStringAsFixed(2)}),
+          tr('حركة نقدية {p0} تمرّ على الدرج.', {'p0': amount.toStringAsFixed(3)}),
       attempt: () async {
         final repo = ref.read(exchangeRepositoryProvider);
         if (draft.noInvoice) {
@@ -261,9 +261,9 @@ Future<String?> _execute(
   if (context.mounted) {
     final text = switch (r.direction) {
       ExchangeCashDirection.collect =>
-        tr('حُصِّل {p0}', {'p0': r.difference.toStringAsFixed(2)}),
+        tr('حُصِّل {p0}', {'p0': r.difference.toStringAsFixed(3)}),
       ExchangeCashDirection.refund =>
-        tr('رُدّ {p0}', {'p0': r.difference.toStringAsFixed(2)}),
+        tr('رُدّ {p0}', {'p0': r.difference.toStringAsFixed(3)}),
       ExchangeCashDirection.none => tr('بلا فرق'),
     };
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(

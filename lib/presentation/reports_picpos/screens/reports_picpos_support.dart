@@ -401,7 +401,7 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
         children: [
           Text(label),
           Text(
-            value.toStringAsFixed(2),
+            value.toStringAsFixed(3),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: highlight ? AppColors.error : null,

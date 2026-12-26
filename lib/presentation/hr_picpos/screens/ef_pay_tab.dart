@@ -120,7 +120,7 @@ class EfPayTab extends StatelessWidget {
                                   color: context.picposMuted)),
                         ),
                         Text(
-                          (form.allowancesTotal).toStringAsFixed(2),
+                          (form.allowancesTotal).toStringAsFixed(3),
                           key: const Key('ef_allowances_total'),
                           style: TextStyle(
                               fontSize: FontScale.compat135,

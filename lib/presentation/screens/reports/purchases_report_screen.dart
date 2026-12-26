@@ -45,6 +45,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
   PurchasesAnalytics? _analytics;
   List<PurchaseInvoiceWithSupplier> _invoices = [];
   List<PurchaseInvoiceWithSupplier> _filteredInvoices = [];
+  Map<int, double> _openRemaining = {};
   List<Map<String, dynamic>> _supplierAnalysis = [];
   String _searchQuery = '';
   final _searchController = TextEditingController();
@@ -188,6 +189,8 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
         costCenterId: _selectedCostCenterId,
         allowedBranchIds: _allowedBranchIds,
       );
+      final openRemaining = await ref.read(databaseProvider).getOpenRemainingForInvoices(
+        [for (final item in invoices) item.invoice.id], supplier: true);
       final supplierData = await repo.getPurchasesBySupplier(
         from: _dateRange.start,
         to: _dateRange.end,
@@ -206,6 +209,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
       setState(() {
         _analytics = analytics;
         _invoices = invoices;
+        _openRemaining = openRemaining;
         _supplierAnalysis = supplierData;
         _warehouseNames = whMap;
         _applyFilters();
@@ -473,7 +477,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
                                 ],
                                 rows: _filteredInvoices.map((item) {
                                   final p = item.invoice;
-                                  final remaining = p.total - p.paid;
+                                  final remaining = _openRemaining[p.id]!;
                                   return DataRow(
                                     cells: [
                                       DataCell(Text(p.invoiceNumber)),
@@ -713,8 +717,8 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
           _warehouseNames[p.warehouseId] ?? tr('غير محدد'),
           p.total,
           p.paid,
-          p.total - p.paid,
-          (p.total - p.paid) <= 0 ? tr('مسددة') : tr('آجلة'),
+          _openRemaining[p.id]!,
+          _openRemaining[p.id]! <= 0 ? tr('مسددة') : tr('آجلة'),
         ];
       }).toList(),
     );

@@ -96,7 +96,7 @@ class _AllocateDialog extends StatefulWidget {
 }
 
 class _AllocateDialogState extends State<_AllocateDialog> {
-  final _money = NumberFormat('#,##0.00', 'en');
+  final _money = NumberFormat('#,##0.000', 'en');
 
   int? _expenseId;
   final Set<int> _picked = {};

@@ -75,8 +75,8 @@ void main() {
     await open(tester, _report());
     expect(find.text('1121-00001'), findsOneWidget);
     expect(find.text('2111-00001'), findsOneWidget);
-    expect(find.text('100.00'), findsOneWidget);
-    expect(find.text('-50.00'), findsOneWidget);
+    expect(find.text('100.000'), findsOneWidget);
+    expect(find.text('-50.000'), findsOneWidget);
     expect(find.text('منفرد'), findsNothing);
     expect(find.text('شركة النور'), findsNothing,
         reason: 'dual parties are in their own tab');

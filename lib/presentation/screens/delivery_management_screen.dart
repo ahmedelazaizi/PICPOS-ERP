@@ -205,7 +205,7 @@ class _DeliveryManagementBodyState
                               parties
                                   .map((p) => p.balance)
                                   .fold<double>(0, (a, b) => a + b)
-                                  .toStringAsFixed(2),
+                                  .toStringAsFixed(3),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: FontScale.metric,
@@ -270,7 +270,7 @@ class _DeliveryManagementBodyState
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  balance.abs().toStringAsFixed(2),
+                                  balance.abs().toStringAsFixed(3),
                                   style: TextStyle(
                                     color: balColor,
                                     fontWeight: FontWeight.bold,

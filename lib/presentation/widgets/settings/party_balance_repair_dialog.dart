@@ -51,7 +51,7 @@ class _PartyBalanceRepairDialogState extends State<_PartyBalanceRepairDialog> {
         title:  Text(tr('تأكيد إعادة الاحتساب')),
         content: SingleChildScrollView(child: Text(
           '${tr('سيتم تحديث أرصدة الأطراف لتطابق القيود المرحّلة غير المحذوفة. هل تريد المتابعة؟')}\n\n'
-          '${diffs.take(20).map((m) => '• ${m.partyName}: ${m.cardBalance.toStringAsFixed(2)} → ${m.glBalance.toStringAsFixed(2)}').join('\n')}',
+          '${diffs.take(20).map((m) => '• ${m.partyName}: ${m.cardBalance.toStringAsFixed(3)} → ${m.glBalance.toStringAsFixed(3)}').join('\n')}',
         )),
         actions: [
           TextButton(
@@ -124,9 +124,9 @@ class _PartyBalanceRepairDialogState extends State<_PartyBalanceRepairDialog> {
                       dense: true,
                       title: Text(row.partyName),
                       subtitle: Text(
-                        tr('الرصيد: {p0} | الأستاذ: {p1}', {'p0': row.cardBalance.toStringAsFixed(2), 'p1': row.glBalance.toStringAsFixed(2)}),
+                        tr('الرصيد: {p0} | الأستاذ: {p1}', {'p0': row.cardBalance.toStringAsFixed(3), 'p1': row.glBalance.toStringAsFixed(3)}),
                       ),
-                      trailing: Text(row.delta.toStringAsFixed(2)),
+                      trailing: Text(row.delta.toStringAsFixed(3)),
                     ),
                   ),
                 ],

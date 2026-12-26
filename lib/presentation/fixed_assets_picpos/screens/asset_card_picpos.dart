@@ -55,7 +55,7 @@ import '../../picpos_shell/picpos_attachments_panel.dart';
 
 part 'asset_card_picpos_widgets.dart';
 
-final _money = NumberFormat('#,##0.00', 'en');
+final _money = NumberFormat('#,##0.000', 'en');
 final _dateFmt = DateFormat('dd-MM-yyyy');
 
 const _ok = Color(0xFF22C55E);

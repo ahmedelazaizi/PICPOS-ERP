@@ -259,7 +259,7 @@ void main() {
       );
       expect(find.text('المستودع غير موجود'), findsOneWidget);
       expect(find.text('مستودع-فرع-أ'), findsNothing);
-      expect(find.text('1234.50'), findsNothing);
+      expect(find.text('1234.500'), findsNothing);
     });
 
     testWidgets('بطاقة المستودع: القيمةُ وأرصدةُ المواقع بـ inventory_view', (
@@ -270,7 +270,7 @@ void main() {
         const WarehouseCardPicposScreen(warehouseId: 1),
         perms: const ['warehouses_view', 'inventory_view'],
       );
-      expect(find.text('1234.50'), findsOneWidget);
+      expect(find.text('1234.500'), findsOneWidget);
       expect(find.text('7.50'), findsOneWidget);
     });
 
@@ -283,7 +283,7 @@ void main() {
         perms: const ['warehouses_view'],
       );
       expect(find.text('مستودع-فرع-أ'), findsWidgets); // البطاقة نفسها تُعرض
-      expect(find.text('1234.50'), findsNothing);
+      expect(find.text('1234.500'), findsNothing);
       expect(find.text('7.50'), findsNothing);
     });
   });

@@ -185,11 +185,11 @@ void main() {
     await _pump(tester, productId: 1);
     await _openTab(tester, 'المستودعات');
     expect(find.text('مستودع إربد'), findsOneWidget);
-    expect(find.text('615.00'), findsOneWidget);
-    expect(find.text('860.00'), findsOneWidget);
+    expect(find.text('615.000'), findsOneWidget);
+    expect(find.text('860.000'), findsOneWidget);
     await _openTab(tester, 'التسعير');
-    expect(find.text('800.00'), findsOneWidget); // الجملة
-    expect(find.text('860.00'), findsOneWidget); // سعر مستودع
+    expect(find.text('800.000'), findsOneWidget); // الجملة
+    expect(find.text('860.000'), findsOneWidget); // سعر مستودع
   });
 
   testWidgets('الحركة والوحدات والإعدادات والمواقع من بياناتٍ حقيقيّة', (

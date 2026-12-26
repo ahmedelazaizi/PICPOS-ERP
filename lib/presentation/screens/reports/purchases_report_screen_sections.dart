@@ -10,6 +10,7 @@ extension _PurchasesReportScreenSectionsX on _PurchasesReportScreenState {
     try {
       await InvoiceGenerator.printPurchasesReport(
         invoices: _filteredInvoices,
+        openRemaining: _openRemaining,
         totalPurchases: _analytics!.totalPurchases,
         invoiceCount: _filteredInvoices.length,
         fromDate: _dateRange.start,

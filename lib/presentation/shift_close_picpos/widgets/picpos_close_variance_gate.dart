@@ -119,7 +119,7 @@ Future<String?> requestShiftVarianceApproval(
       permission: kShiftVarianceApprovalPermission,
       scope: kShiftVarianceApprovalScope,
       actionName: tr('اعتماد فرق وردية {p0} — فوق الحد الحرج {p1}', {
-        'p0': difference.abs().toStringAsFixed(2),
+        'p0': difference.abs().toStringAsFixed(AppConstants.decimalPlaces),
         'p1': limit.toStringAsFixed(0),
       }),
       onApproved: (d) => approver = d.approverName,

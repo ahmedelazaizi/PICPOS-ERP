@@ -1466,6 +1466,7 @@ class ReportPdfGenerator {
   /// Print detailed purchases report
   static Future<bool> printPurchasesReport({
     required List<dynamic> invoices,
+    required Map<int, double> openRemaining,
     required double totalPurchases,
     required int invoiceCount,
     DateTime? fromDate,
@@ -1494,7 +1495,7 @@ class ReportPdfGenerator {
           pw.Divider(),
           _buildPurchasesSummary(totalPurchases, invoiceCount),
           pw.SizedBox(height: 20),
-          _buildPurchasesTable(invoices),
+          _buildPurchasesTable(invoices, openRemaining),
         ],
       ),
     );
@@ -1525,7 +1526,7 @@ class ReportPdfGenerator {
     );
   }
 
-  static pw.Widget _buildPurchasesTable(List<dynamic> invoices) {
+  static pw.Widget _buildPurchasesTable(List<dynamic> invoices, Map<int, double> openRemaining) {
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey400),
       children: [
@@ -1550,7 +1551,7 @@ class ReportPdfGenerator {
               _tableCell(item.supplierName ?? '-'),
               _tableCell(inv.total.toStringAsFixed(AppConstants.decimalPlaces)),
               _tableCell(inv.paid.toStringAsFixed(AppConstants.decimalPlaces)),
-              _tableCell((inv.total - inv.paid) <= 0 ? 'مسددة' : 'آجلة'),
+              _tableCell(openRemaining[inv.id]! <= 0 ? 'مسددة' : 'آجلة'),
             ],
           );
         }),

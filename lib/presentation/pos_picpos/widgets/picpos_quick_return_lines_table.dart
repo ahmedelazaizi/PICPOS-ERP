@@ -74,7 +74,7 @@ class PicPosQuickReturnLinesTable extends StatelessWidget {
                 Text(tr('مبلغُ الاسترداد'), style: PicPosText.l(context, 13)),
                 const Spacer(),
                 Text(
-                  mode.refundTotal.toStringAsFixed(2),
+                  mode.refundTotal.toStringAsFixed(3),
                   key: const ValueKey('picpos_quick_return_refund_total'),
                   style: PicPosText.v(context, 16, color: refundInk),
                 ),
@@ -109,7 +109,7 @@ class PicPosQuickReturnLinesTable extends StatelessWidget {
                     'p0': line.soldQty.toStringAsFixed(2),
                     'p1': line.alreadyReturnedQty.toStringAsFixed(2),
                     'p2': line.availableQty.toStringAsFixed(2),
-                    'p3': mode.unitPriceOf(line.invoiceItemId).toStringAsFixed(2),
+                    'p3': mode.unitPriceOf(line.invoiceItemId).toStringAsFixed(3),
                   }),
                   style: PicPosText.l(context, 10, color: context.picposMuted),
                 ),

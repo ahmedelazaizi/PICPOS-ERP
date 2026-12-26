@@ -27,6 +27,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../widgets/permission_guard.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
+import '../voucher_safe_choices.dart';
 import 'receipt_dialog_allocations.dart';
 import 'voucher_attempt.dart';
 import '../../../services/pos_receipt_mode.dart';
@@ -108,13 +109,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
   void initState() {
     super.initState();
     // Initialize default safe
-    final safes = ref.read(scopedSafesProvider).value ?? [];
-    if (safes.isNotEmpty) {
-      selectedSafe = safes.whereType<SafeData>().firstWhere(
-        (s) => s.isDefault,
-        orElse: () => safes.whereType<SafeData>().first,
-      );
-    }
+    final safes = voucherSafesForMethod<SafeData>('cash', ref.read(scopedSafesProvider).value ?? [], (s) => s.safeType);
+    selectedSafe = voucherSelectedSafe(safes, null);
 
     if (widget.pos != null) selectedSafe = widget.pos!.drawer;
 
@@ -229,6 +225,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
   @override
   Widget build(BuildContext context) {
     final safes = ref.watch(scopedSafesProvider).value ?? [];
+    final choices = _safeChoices(safes);
+    selectedSafe = voucherSelectedSafe(choices, selectedSafe);
     final localizations = AppLocalizations.of(context)!;
 
     // نمطُ ديالوجات PicPos (تصميمُ 2026-08-21) — الغلافُ وحدَه تبدّل:
@@ -742,23 +740,19 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                 ),
                 const SizedBox(height: 16),
 
-                // Issue 13 — Safe + Cost Center side-by-side. Two short
-                // single-line dropdowns that paired vertically wasted
-                // half the wider dialog's space.
+                // Safe and cost center share the row.
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<int>(
-                        key: widget.pos == null ? null : ValueKey(paymentMethod),
+                        key: ValueKey('$paymentMethod:${selectedSafe?.id}'),
                         initialValue: selectedSafe?.id,
                         isExpanded: true,
-                        // Phase 5B.6 (Issue 7) — surface that the safe is
-                        // mandatory now that the DAO no longer falls back
-                        // to a default safe on client mode (5B.5).
+                        // A safe is mandatory in client mode too.
                         decoration: InputDecoration(
                           labelText: '${localizations.safe} *',
-                          helperText: tr('مطلوب'),
+                          helperText: choices.isEmpty ? tr('لا توجد خزينة مناسبة لطريقة الدفع') : tr('مطلوب'),
                         ),
                         items: _safeChoices(safes).map((s) {
                           return DropdownMenuItem<int>(
@@ -829,7 +823,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
 
   List<SafeData> _safeChoices(List<dynamic> safes) {
     final all = safes.whereType<SafeData>().toList();
-    return widget.pos?.safesFor(paymentMethod, all) ?? all;
+    return voucherSafesForMethod(paymentMethod, widget.pos?.safesFor(paymentMethod, all) ?? all, (s) => s.safeType);
   }
 
   Widget _buildPaymentMethodButton({

@@ -98,8 +98,8 @@ class DmTargetsTab extends ConsumerWidget {
                   PicPosTextCell(employees[t.salesRepId] ?? '#${t.salesRepId}',
                       icon: PhosphorIconsBold.userCircle,
                       tint: AppColors.primary),
-                  PicPosTextCell(t.targetAmount.toStringAsFixed(2)),
-                  PicPosTextCell(achieved.toStringAsFixed(2)),
+                  PicPosTextCell(t.targetAmount.toStringAsFixed(3)),
+                  PicPosTextCell(achieved.toStringAsFixed(3)),
                   PicPosBarCell('${(f * 100).toStringAsFixed(0)}%', f,
                       f >= 1 ? AppColors.success : AppColors.info),
                 ]);
@@ -133,7 +133,7 @@ class DmTargetsTab extends ConsumerWidget {
             '',
             collections
                 .fold<double>(0, (s, c) => s + c.amount)
-                .toStringAsFixed(2),
+                .toStringAsFixed(3),
           ],
           rows: [
             for (final c in collections)
@@ -143,7 +143,7 @@ class DmTargetsTab extends ConsumerWidget {
                 PicPosTextCell(employees[c.salesRepId] ?? '#${c.salesRepId}'),
                 PicPosTextCell(customers[c.customerId] ?? '#${c.customerId}'),
                 PicPosPillCell(_method(c.paymentMethod), AppColors.info),
-                PicPosTextCell(c.amount.toStringAsFixed(2)),
+                PicPosTextCell(c.amount.toStringAsFixed(3)),
               ]),
           ],
         ),

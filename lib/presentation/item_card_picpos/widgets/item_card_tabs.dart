@@ -48,8 +48,8 @@ class ItemWarehousesTab extends StatelessWidget {
       for (final w in data.warehouses)
         [
           trData(w.warehouseName),
-          money(w.quantity),
-          money(w.reserved),
+          qty(w.quantity),
+          qty(w.reserved),
           money(w.averageCost),
           w.warehousePrice == null ? '—' : money(w.warehousePrice!),
           _locs(w.warehouseId),
@@ -152,8 +152,8 @@ class _ItemMovementsTabState extends ConsumerState<ItemMovementsTab> {
                       m.createdAt.toIso8601String().substring(0, 10),
                       trData(m.warehouseName ?? ''),
                       m.movementType,
-                      money(m.quantity),
-                      money(m.balanceAfter),
+                      qty(m.quantity),
+                      qty(m.balanceAfter),
                     ],
                 ],
                 empty: tr('لا توجد حركات لهذا الصنف'),
@@ -211,9 +211,9 @@ class ItemSettingsTab extends ConsumerWidget {
             (tr('مقفل'), yesNo(p.isLocked)),
             (tr('أيام الصلاحية الافتراضية'), '${p.defaultShelfDays}'),
             (tr('التنبيه قبل (يوم)'), '${p.alertDaysBefore}'),
-            (tr('نسبة الضريبة'), money(p.taxRate)),
+            (tr('نسبة الضريبة'), qty(p.taxRate)),
             (tr('معفى من الضريبة'), yesNo(p.taxExempt)),
-            (tr('الحد الأدنى'), money(p.minStock)),
+            (tr('الحد الأدنى'), qty(p.minStock)),
           ]),
         ],
       ),
@@ -252,7 +252,7 @@ class ItemFilesTab extends StatelessWidget {
           Expanded(
             child: FactGrid([
               (tr('الوصف'), p.description ?? ''),
-              (tr('نسبة الضريبة'), money(p.taxRate)),
+              (tr('نسبة الضريبة'), qty(p.taxRate)),
               (tr('معفى من الضريبة'), yesNo(p.taxExempt)),
               (tr('كود EGS'), data.egsCode ?? ''),
               (tr('كود GPC'), data.gpcCode ?? ''),

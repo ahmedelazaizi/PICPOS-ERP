@@ -612,19 +612,19 @@ void main() {
         reason: 'صفُّ المؤشّرات نفسُه يجب أن يظهر بعد إنشاء الجلسة');
 
     expect(
-      find.descendant(of: kpiRow, matching: find.text('15,250.75')),
+      find.descendant(of: kpiRow, matching: find.text('15,250.750')),
       findsWidgets,
       reason: 'رصيدُ الدفتر يجب أن يأتي من `getReconciliationReport` '
           'المزيَّف',
     );
     expect(
-      find.descendant(of: kpiRow, matching: find.text('15,300.50')),
+      find.descendant(of: kpiRow, matching: find.text('15,300.500')),
       findsWidgets,
       reason: 'رصيدُ الكشف يجب أن يأتي من التقرير المزيَّف — لا من حقل '
           'الإدخال',
     );
     expect(
-      find.descendant(of: kpiRow, matching: find.text('49.75')),
+      find.descendant(of: kpiRow, matching: find.text('49.750')),
       findsWidgets,
       reason: 'الفرقُ يجب أن يأتي من التقرير المزيَّف',
     );

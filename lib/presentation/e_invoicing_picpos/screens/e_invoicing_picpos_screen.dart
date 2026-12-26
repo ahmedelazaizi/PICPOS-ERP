@@ -69,7 +69,7 @@ import '../../widgets/permission_guard.dart';
 
 part 'e_invoicing_picpos_screen_widgets.dart';
 
-final _money = NumberFormat('#,##0.00', 'en');
+final _money = NumberFormat('#,##0.000', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
 
 const _ok = AppColors.success;

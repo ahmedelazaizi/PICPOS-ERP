@@ -83,10 +83,11 @@ PartyStatementEntry _entry({
 
 /// مستودعٌ مزيَّفٌ **يسجّل الفرعَ الذي وصله**.
 class _Repo implements IPartiesRepository {
-  _Repo(this.parties, this.entries);
+  _Repo(this.parties, this.entries, this.openInvoices);
 
   final List<Party> parties;
   final List<PartyStatementEntry> entries;
+  final List<PartyOpenInvoiceRow> openInvoices;
 
   /// كلُّ قيمةِ `branchId` وصلت الاستعلامَ، بالترتيب.
   final List<int?> branchesAsked = [];
@@ -116,7 +117,7 @@ class _Repo implements IPartiesRepository {
     required bool supplier,
     DateTime? asOf,
     int? branchId,
-  }) async => const [];
+  }) async => openInvoices;
 
   // ⚠️ `TabBarView` يبني التبويبةَ المجاورةَ أيضاً، فاستعلاماتُها تُنادى ولو
   //    لم تُفتَح. وردُّها فارغاً يُبقي المقيسَ على «الحركة والرصيد» وحدَها.
@@ -193,11 +194,12 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(1500, 950),
     List<Branche> branches = const [],
+    List<PartyOpenInvoiceRow> openInvoices = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    final repo = _Repo([customer], entries);
+    final repo = _Repo([customer], entries, openInvoices);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -275,6 +277,23 @@ void main() {
       );
       await teardownTree(tester);
     });
+  });
+
+  testWidgets('collection is enabled only for a selected open invoice', (tester) async {
+    final date = DateTime(2026, 9, 8);
+    await open(tester, openInvoices: [PartyOpenInvoiceRow(
+      invoiceId: 11, invoiceNumber: 'INV-1042', invoiceDate: date,
+      dueDate: date, total: 300, paid: 140, daysLate: 1,
+    )]);
+    OutlinedButton action() => tester.widget(find.widgetWithText(OutlinedButton, 'تحصيل').first);
+    expect(action().onPressed, isNull);
+    await tester.tap(find.text('INV-1042'));
+    await tester.pumpAndSettle();
+    expect(action().onPressed, isNotNull);
+    await tester.tap(find.text('RV-0051'));
+    await tester.pumpAndSettle();
+    expect(action().onPressed, isNull);
+    await teardownTree(tester);
   });
 
   group('🔴 تخصيصُ الأعمدة', () {

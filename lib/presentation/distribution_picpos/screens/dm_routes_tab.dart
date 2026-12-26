@@ -185,7 +185,7 @@ class _RouteDetail extends ConsumerWidget {
                           fontWeight: FontWeight.w700,
                           color: context.picposText)),
                   subtitle: Text(
-                    '${c.phone ?? ''}  ${tr('الرصيد')}: ${c.balance.toStringAsFixed(2)}',
+                    '${c.phone ?? ''}  ${tr('الرصيد')}: ${c.balance.toStringAsFixed(3)}',
                     style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
                   ),
                   trailing: canManage

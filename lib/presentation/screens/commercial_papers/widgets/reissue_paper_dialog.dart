@@ -44,7 +44,7 @@ class _ReissuePaperDialogState extends State<ReissuePaperDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              tr('شيك رقم {p0} — {p1}', {'p0': widget.paperNumber, 'p1': widget.amount.toStringAsFixed(2)}),
+              tr('شيك رقم {p0} — {p1}', {'p0': widget.paperNumber, 'p1': widget.amount.toStringAsFixed(3)}),
               style: GoogleFonts.cairo(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 16),

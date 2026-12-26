@@ -199,6 +199,7 @@ class RepTransactionRow {
     this.routeName,
     this.paid = 0,
     this.mapsUrl,
+    this.openRemaining,
   });
   final DateTime date;
 
@@ -213,7 +214,11 @@ class RepTransactionRow {
   final String? customerName;
   final String? routeName;
   final double paid;
-  double get remaining => kind == 'invoice' ? amount - paid : 0;
+
+  /// المتبقي المفتوح للفاتورة (بعد المرتجع على الحساب والتقريب).
+  final double? openRemaining;
+  double get remaining =>
+      kind == 'invoice' ? openRemaining ?? amount - paid : 0;
 }
 
 /// Report 3 — one customer on a route.

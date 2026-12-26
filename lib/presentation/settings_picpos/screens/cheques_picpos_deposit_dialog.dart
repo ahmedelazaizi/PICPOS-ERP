@@ -298,7 +298,7 @@ class _DepositBatchDialogState extends State<_DepositBatchDialog> {
             (label: tr('عدد الشيكات'), value: '$n', color: null),
             (
               label: tr('إجمالي القيمة'),
-              value: _total.toStringAsFixed(2),
+              value: _total.toStringAsFixed(3),
               color: AppColors.success,
             ),
             (

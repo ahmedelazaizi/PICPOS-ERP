@@ -214,6 +214,19 @@ extension DistributionRepOpsDao on AppDatabase {
               s.isDeleted.equals(false)))
         .get();
     final echoedReturns = _echoedReturnKeys(invoices);
+    // المدى بمتغيّرَين لا بقائمة معرّفات: يقرؤه حسابُ الرواتب على فتراتٍ طويلة.
+    final openRemaining = {
+      for (final r in await customSelect(
+        'SELECT o.id, o.open_remaining '
+        'FROM (${openInvoicesSql(supplier: false)}) o '
+        'WHERE o.invoice_date >= ? AND o.invoice_date < ?',
+        variables: [dateVar(from), dateVar(to)],
+        readsFrom: openInvoicesReads(supplier: false),
+      ).get())
+        r.data['id'] as int:
+            FinancialUtils.round(
+                asNumOrNull(r.data['open_remaining'])?.toDouble() ?? 0),
+    };
     for (final inv in invoices) {
       final s = invoiceStamps[inv.id];
       if (!keep(s) || inv.status == 'cancelled') continue;
@@ -233,6 +246,8 @@ extension DistributionRepOpsDao on AppDatabase {
         number: inv.invoiceNumber,
         amount: inv.total,
         paid: inv.saleType == 'return' ? 0 : inv.paid,
+        // الملغاةُ والمرتجعةُ كاملاً خارج المفتوح ⇒ صفر.
+        openRemaining: openRemaining[inv.id] ?? 0,
         repEmployeeId: s!.repEmployeeId,
         customerName: partyNames[inv.customerId],
         routeName: routeNames[s.routeId],

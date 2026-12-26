@@ -215,19 +215,19 @@ void main() {
 
       expect(find.text('لوز انصاص'), findsOneWidget);
       expect(_qty(tester), '2');
-      expect(_refund(tester), '13.98');
+      expect(_refund(tester), '13.980');
       expect(_paymentTotal(tester), _refund(tester));
       expect(find.text('المبلغ المسترد'), findsOneWidget);
-      expect(find.text('استرداد 13.98'), findsOneWidget);
+      expect(find.text('استرداد 13.980'), findsOneWidget);
       expect(_payEnabled(tester), isTrue);
 
       await tester.tap(find.byTooltip('استبعادُ الصنف من المرتجع'));
       await tester.pump();
       await tester.pump();
       expect(_qty(tester), '0');
-      expect(_refund(tester), '0.00');
+      expect(_refund(tester), '0.000');
       expect(_paymentTotal(tester), _refund(tester));
-      expect(find.text('استرداد 0.00'), findsOneWidget);
+      expect(find.text('استرداد 0.000'), findsOneWidget);
       // قبل النسخ: تعديلٌ في المكان لا يُخطر اللوحةَ فيبقى «دفع» مفعَّلاً على صفر.
       expect(_payEnabled(tester), isFalse);
 
@@ -256,16 +256,16 @@ void main() {
     await tester.pump();
 
     expect(find.text('المبلغ المسترد'), findsOneWidget);
-    expect(_refund(tester), '13.98');
+    expect(_refund(tester), '13.980');
     expect(_paymentTotal(tester), _refund(tester));
-    expect(find.text('استرداد 13.98'), findsOneWidget);
+    expect(find.text('استرداد 13.980'), findsOneWidget);
 
     await tester.tap(find.byType(IconButton).first);
     await tester.pump();
     await tester.pump();
-    expect(_refund(tester), '6.99');
+    expect(_refund(tester), '6.990');
     expect(_paymentTotal(tester), _refund(tester));
-    expect(find.text('استرداد 6.99'), findsOneWidget);
+    expect(find.text('استرداد 6.990'), findsOneWidget);
   });
 
   test('الشاشة تعرض لوحة المرتجع وتوجّه البطاقة/المسح إليه', () {

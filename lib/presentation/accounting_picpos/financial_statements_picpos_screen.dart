@@ -1378,10 +1378,10 @@ class _FinancialStatementsPicPosScreenState
                           DataCell(Text(row['source'] as String)),
                           DataCell(Text('${row['invoiceNumber']}')),
                           DataCell(Text(dateStr)),
-                          DataCell(Text(NumberFormat('#,##0.00').format(row['invoiceTotal'] ?? 0))),
+                          DataCell(Text(NumberFormat('#,##0.000').format(row['invoiceTotal'] ?? 0))),
                           DataCell(Text(row['jeNumber']?.toString() ?? '-')),
-                          DataCell(Text(NumberFormat('#,##0.00').format(row['jeDebit'] ?? 0))),
-                          DataCell(Text(NumberFormat('#,##0.00').format(row['jeCredit'] ?? 0))),
+                          DataCell(Text(NumberFormat('#,##0.000').format(row['jeDebit'] ?? 0))),
+                          DataCell(Text(NumberFormat('#,##0.000').format(row['jeCredit'] ?? 0))),
                           DataCell(Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(

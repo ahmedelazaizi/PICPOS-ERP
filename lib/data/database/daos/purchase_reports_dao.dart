@@ -208,8 +208,7 @@ extension PurchaseReportsDao on AppDatabase {
       '''
       SELECT
         COUNT(*)                as cnt,
-        COALESCE(SUM(total), 0) as total_sum,
-        COALESCE(SUM(paid),  0) as paid_sum
+        COALESCE(SUM(total), 0) as total_sum
       FROM purchase_invoices
       -- H7 (نفسُ العلّة على جانب المشتريات) · `normalizedEnd` منتصفُ ليل
       -- اليوم التالي و`BETWEEN` شاملٌ للطرفين ⇒ فاتورةُ الحدّ تُحتسب في
@@ -224,11 +223,17 @@ extension PurchaseReportsDao on AppDatabase {
 
     final count = (result.data['cnt']       as num?)?.toInt()    ?? 0;
     final total = (result.data['total_sum'] as num?)?.toDouble() ?? 0.0;
-    final paid  = (result.data['paid_sum']  as num?)?.toDouble() ?? 0.0;
+    // «المستحقّ» هو المتبقي المفتوح كصفوف الجدول: بعد المرتجع على الحساب،
+    // وبلا الملغاة.
+    final outstanding = await sumOpenRemaining(
+      'o.invoice_date >= ? AND o.invoice_date < ?$filters',
+      [dateVar(normalizedStart), dateVar(normalizedEnd)],
+      supplier: true,
+    );
 
     return PurchasesAnalytics(
       totalPurchases: total,
-      totalOutstanding: total - paid,
+      totalOutstanding: outstanding,
       invoiceCount: count,
       averagePurchaseValue: count > 0 ? total / count : 0,
     );

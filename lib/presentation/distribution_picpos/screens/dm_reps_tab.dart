@@ -173,7 +173,7 @@ class _RepCard extends ConsumerWidget {
               tr('خزنة العهدة'),
               custody == null
                   ? tr('غير محدد')
-                  : '${custody.name} (${custody.balance.toStringAsFixed(2)})'),
+                  : '${custody.name} (${custody.balance.toStringAsFixed(3)})'),
           line(
               PhosphorIconsBold.books,
               tr('دفاتر السندات'),
@@ -477,7 +477,7 @@ Future<void> showDmHandoverDialog(BuildContext context, WidgetRef ref,
             children: [
               Text(
                 '${tr('خزنة العهدة')}: ${custody?.name ?? '—'} '
-                '(${(custody?.balance ?? 0).toStringAsFixed(2)})',
+                '(${(custody?.balance ?? 0).toStringAsFixed(3)})',
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<int>(

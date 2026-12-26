@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
+import '../voucher_safe_choices.dart';
 
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/payment_numbering_provider.dart';
@@ -103,13 +104,8 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
   void initState() {
     super.initState();
     // Initialize default safe
-    final safes = ref.read(scopedSafesProvider).value ?? [];
-    if (safes.isNotEmpty) {
-      selectedSafe = safes.whereType<SafeData>().firstWhere(
-        (s) => s.isDefault,
-        orElse: () => safes.whereType<SafeData>().first,
-      );
-    }
+    final safes = voucherSafesForMethod<SafeData>('cash', ref.read(scopedSafesProvider).value ?? [], (s) => s.safeType);
+    selectedSafe = voucherSelectedSafe(safes, null);
 
     // Initialize with provided party
     if (widget.initialParty != null) {
@@ -193,7 +189,8 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
   @override
   Widget build(BuildContext context) {
-    final safes = ref.watch(scopedSafesProvider).value ?? [];
+    final safes = voucherSafesForMethod<SafeData>(paymentMethod, ref.watch(scopedSafesProvider).value ?? [], (s) => s.safeType);
+    if (paymentMethod != 'check') selectedSafe = voucherSelectedSafe(safes, selectedSafe);
     final localizations = AppLocalizations.of(context)!;
 
     // Issue 13 — PicPos dialog shell; red accent: money goes out.
@@ -344,7 +341,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                                 .map((p) => DropdownMenuItem<int>(
                                       value: p.id,
                                       child: Text(
-                                        '${p.paperNumber}  •  ${p.amount.toStringAsFixed(2)}  •  ${p.bankName ?? ""}',
+                                        '${p.paperNumber}  •  ${p.amount.toStringAsFixed(3)}  •  ${p.bankName ?? ""}',
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ))
@@ -646,11 +643,11 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                     if (paymentMethod != 'check')
                       Expanded(
                         child: DropdownButtonFormField<int>(
+                          key: ValueKey('$paymentMethod:${selectedSafe?.id}'),
                           initialValue: selectedSafe?.id,
-                          // Issue 7: mandatory, as in the receipt dialog.
                           decoration: InputDecoration(
                             labelText: '${localizations.safe} *',
-                            helperText: tr('مطلوب'),
+                            helperText: safes.isEmpty ? tr('لا توجد خزينة مناسبة لطريقة الدفع') : tr('مطلوب'),
                           ),
                           items: safes.whereType<SafeData>().map((s) {
                             return DropdownMenuItem<int>(
