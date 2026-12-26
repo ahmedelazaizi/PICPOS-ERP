@@ -108,13 +108,13 @@ class CommercialPaperSyncStrategy extends SyncStrategy {
       );
       await _applyDrawer(serverId, m);
 
-      // Sync status history if present
+      // Sync status history if present. LAN-3: under a local id, as the update
+      // above does: the host's id may be another cheque's line here.
       final history = m['statusHistory'] as List? ?? [];
       for (final h in history) {
         final hm = h as Map<String, dynamic>;
-        await db.into(db.paperStatusHistory).insertOnConflictUpdate(
+        await db.into(db.paperStatusHistory).insert(
           PaperStatusHistoryCompanion(
-            id: Value(parseInt(hm['id'])),
             paperId: Value(serverId),
             fromStatus: Value(hm['fromStatus'] as String? ?? ''),
             toStatus: Value(hm['toStatus'] as String? ?? ''),

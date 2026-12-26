@@ -36,49 +36,90 @@ class ClientAllocationWire {
   /// حمولاتُ فواتيرَ خرجت إلى المضيف ولم يأتِ ردُّها: ليست في الصندوق الصادر بعد.
   static final _sending = <Map<String, dynamic>>{};
 
-  static void sending(String table, Map<String, dynamic> payload) {
-    if (_invoiceTables.contains(table)) _sending.add(payload);
+  static void sending(
+      String table, String operation, Map<String, dynamic> payload) {
+    if (operation == 'insert' && _invoiceTables.contains(table)) {
+      _sending.add(payload);
+    }
   }
 
   static void answered(Map<String, dynamic> payload) =>
       _sending.remove(payload);
 
+  /// هل [payload] إنشاءُ الفاتورة [gid] نفسِها؟ والاستبدالُ يحمل أيضاً معرّفَ
+  /// الفاتورة الأصليّة، وهي على المضيف من قبل.
+  static bool _creates(Map<String, dynamic> payload, String gid) {
+    final sale = payload['sale'];
+    return payload['globalId'] == gid ||
+        (sale is Map && sale['globalId'] == gid);
+  }
+
   /// هل بين [rows] فاتورةٌ لم تصل المضيفَ بعد؟ سندٌ يسبقها إليه لا يجدها فيبقى
   /// كلُّه على الحساب، ولا شيء يوزّعه لاحقاً. فاتورةٌ رُفضت أو استنفدت محاولاتها
   /// ما زالت تُنتظر: إعادةُ محاولتها أو حذفُها من شاشة المزامنة يُطلق السند.
+  /// العبرةُ بعمليّة **إنشائها** وحدَها (LAN-3): إلغاءٌ أو تحصيلٌ أو تعديلٌ فاشلٌ
+  /// يعني أنّها هناك.
   static Future<bool> awaitsInvoice(AppDatabase db, List<Object?> rows) async {
     for (final row in rows.whereType<Map>()) {
       final gid = row['invoiceGlobalId'];
       if (gid is! String || gid.isEmpty) continue;
-      if (_sending.any((p) => '$p'.contains(gid))) return true;
+      if (_sending.any((p) => _creates(p, gid))) return true;
       final queued = await (db.select(db.syncOutbox)
             ..where((o) =>
                 o.status.equals('synced').not() &
+                o.operation.equals('insert') &
                 o.targetTable.isIn(_invoiceTables) &
-                o.payload.contains(gid))
-            ..limit(1))
-          .getSingleOrNull();
-      if (queued != null) return true;
+                o.payload.contains(gid)))
+          .get();
+      if (queued.any((o) =>
+          _creates(jsonDecode(o.payload) as Map<String, dynamic>, gid))) {
+        return true;
+      }
     }
     return false;
   }
 
+  /// سببُ انتظار السند، على صفّه في شاشة المزامنة.
+  static String get waitingReason =>
+      tr('ينتظر وصول فاتورته إلى الجهاز الرئيسي.');
+
+  /// سندٌ بلا صندوقٍ صادر (قبضٌ بشيك، قبضُ البيع السريع) لا ينتظر: يُرفَض قبل
+  /// إرساله ولا يُكتب شيء، والحوارُ يبقى مفتوحاً. `null` = لا مانع.
+  static Future<String?> refusalBeforeInvoice(
+      AppDatabase db, Object? rows) async {
+    if (WriteRouter.isMirrorActive ||
+        WriteRouter.isWebClient ||
+        rows is! List ||
+        !await awaitsInvoice(db, rows)) {
+      return null;
+    }
+    return tr('الفاتورة لم تصل إلى الجهاز الرئيسي بعد. أرسلها من شاشة المزامنة ثم أعد الحفظ.');
+  }
+
+  static Future<void> _explain(AppDatabase db, int outboxId, String why) =>
+      (db.update(db.syncOutbox)..where((o) => o.id.equals(outboxId)))
+          .write(SyncOutboxCompanion(lastError: Value(why)));
+
   /// قبل إرسال [item] من الصندوق الصادر: `true` = سندٌ أو شيكٌ ينتظر فاتورتَه،
   /// فيبقى معلَّقاً ولا تُحسب عليه محاولة، والسببُ على صفّه في شاشة المزامنة.
+  /// وكذلك إقفالُ ورديّةٍ قبله سندٌ نقديٌّ من درجها لم يُرسَل (LAN-3).
   static Future<bool> holdsBack(AppDatabase db, SyncOutboxItem item) async {
-    if (!const [kVoucherOutboxTable, 'commercial_papers']
-        .contains(item.targetTable)) {
-      return false;
+    final String why;
+    if (item.targetTable == 'shifts' && item.operation == 'close') {
+      if (!await UnsentVoucher.precede(db, item)) return false;
+      why = tr('ينتظر إرسال سندٍ سابق من درج الوردية.');
+    } else {
+      if (!const [kVoucherOutboxTable, 'commercial_papers']
+          .contains(item.targetTable)) {
+        return false;
+      }
+      final rows =
+          (jsonDecode(item.payload) as Map<String, dynamic>)['allocations'];
+      if (rows is! List || !await awaitsInvoice(db, rows)) return false;
+      why = waitingReason;
     }
-    final rows =
-        (jsonDecode(item.payload) as Map<String, dynamic>)['allocations'];
-    if (rows is! List || !await awaitsInvoice(db, rows)) return false;
-    final why = tr('ينتظر وصول فاتورته إلى الجهاز الرئيسي.');
     // كتابةُ الصفّ توقظ العاملَ ثانيةً، فمرّةً واحدة.
-    if (item.lastError != why) {
-      await (db.update(db.syncOutbox)..where((o) => o.id.equals(item.id)))
-          .write(SyncOutboxCompanion(lastError: Value(why)));
-    }
+    if (item.lastError != why) await _explain(db, item.id, why);
     return true;
   }
 }

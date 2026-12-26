@@ -43,6 +43,9 @@ class ClientPosReceiptInterceptor {
         'paymentMethod': method,
       },
     };
+    final early = await ClientAllocationWire.refusalBeforeInvoice(
+        db, payload['allocations']);
+    if (early != null) throw PosReceiptRejected(early);
     await _CwiCoreSupport.enrichPayloadWithUsername(payload);
     if (WriteRouter.isMirrorActive) {
       MirrorConnectivity.ensureWritable();

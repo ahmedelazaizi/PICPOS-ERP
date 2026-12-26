@@ -239,6 +239,9 @@ class _CwiCatalogOperations {
         'userId=$userId localShiftId=$shiftId '
         'shiftGlobalId=$shiftGlobalId actualCash=$actualCash '
         'openingBalance=$openingBalance openedAt=$openedAt'));
+    // LAN-3: refuses while the drawer's vouchers cannot reach the host first;
+    // behind one that can, the close takes its place in the outbox.
+    final behind = await UnsentVoucher.beforeClose(shiftId);
     final ok = await ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'shifts',
       operation: 'close',
@@ -254,6 +257,7 @@ class _CwiCatalogOperations {
         'notes': 'userId=$userId,actualCard=$actualCard',
       },
       serverCall: (reqIdemKey) async {
+        if (behind) throw const _BehindItsInvoice();
         final response = await ClientWriteInterceptor._proxy.closeShift(
           shiftId,
           actualCash,

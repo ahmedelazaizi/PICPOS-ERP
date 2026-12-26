@@ -13157,5 +13157,11 @@
   "تاريخ البداية يجب ألا يكون بعد تاريخ النهاية": "The start date must not be after the end date",
   "وقت العرض: أدخل البداية والنهاية بصيغة HH:mm والبداية قبل النهاية": "Offer hours: enter the start and the end as HH:mm, with the start before the end",
   "تعذّر الحذف": "Could not delete",
-  "حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}": "Deleted {p0}; {p1} of the selected invoices were refused:\n{p2}"
+  "حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}": "Deleted {p0}; {p1} of the selected invoices were refused:\n{p2}",
+  "الفاتورة لم تصل إلى الجهاز الرئيسي بعد. أرسلها من شاشة المزامنة ثم أعد الحفظ.": "The invoice has not reached the main device yet. Send it from the sync screen, then save again.",
+  "ينتظر إرسال سندٍ سابق من درج الوردية.": "Waiting for an earlier voucher of the shift's drawer to be sent.",
+  "رفضه الجهاز الرئيسي.": "The main device refused it.",
+  "لم يُرسَل بعد.": "Not sent yet.",
+  "سندات لم تصل إلى الجهاز الرئيسي": "Vouchers that have not reached the main device",
+  "لا تُقفل الوردية الآن: سندات من درجها لم تصل إلى الجهاز الرئيسي، والإقفال قبلها يسجّل فرقاً وهمياً.\n{p0}\nأرسل الفاتورة أو السند من شاشة المزامنة، أو احذف السند منها، ثم أعد الإقفال.": "The shift cannot be closed now: vouchers of its drawer have not reached the main device, and closing before them would record a false difference.\n{p0}\nSend the invoice or the voucher from the sync screen, or delete the voucher there, then close again."
 }

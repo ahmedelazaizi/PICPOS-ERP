@@ -22,6 +22,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../data/providers/providers.dart';
 import '../../data/providers/manufacturing_providers.dart';
 import '../../services/invoice_generator.dart';
+import '../../services/client_write_interceptor.dart' show UnsentVoucher;
 import '../../services/network_service.dart';
 // لا استيرادَ مباشرٍ لـ`data/database` من طبقة العرض: حارسُ
 // `presentation_db_import_guard` يرفض أيَّ ملفٍّ **جديد** يفعلها، وقائمتُه
@@ -1517,7 +1518,8 @@ class _FinancialStatementsPicPosScreenState
                       children: [
                         Expanded(
                           child: Text(
-                            '${_syncTableTitle(item.targetTable)} #${item.recordId}',
+                            UnsentVoucher.of(item)?.title ??
+                                '${_syncTableTitle(item.targetTable)} #${item.recordId}',
                             style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           ),
                         ),
