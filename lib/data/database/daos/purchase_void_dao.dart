@@ -376,6 +376,7 @@ extension PurchaseVoidDao on AppDatabase {
 
       // Mark invoice as voided and soft-deleted (Phase 4)
       // PIR P0-01: record deletedBy for audit trail
+      await releaseInvoiceAllocations(invoiceId, supplier: true); // R-6
       await (update(purchaseInvoices)..where((i) => i.id.equals(invoiceId))).write(
         PurchaseInvoicesCompanion(
           status: const Value('voided'),
@@ -403,6 +404,21 @@ extension PurchaseVoidDao on AppDatabase {
         }
       }
     });
+  }
+
+  /// PERM-1: the delete/cancel permission, asked by the repositories (the local
+  /// paths; host routes ask it themselves). [userId] null is a system context.
+  /// A grant held globally or in the document's branch counts.
+  Future<void> assertMayRemove(int? userId,
+      {required String code, required String what, int? warehouseId}) async {
+    if (userId == null || userId == 0) return;
+    final branchId = warehouseId == null
+        ? null
+        : (await getWarehouseById(warehouseId))?.branchId;
+    await PermissionEnforcer((u, c) async =>
+            await userHasPermission(u, c) ||
+            await userHasPermission(u, c, branchId: branchId))
+        .requireCode(userId: userId, code: code, what: what);
   }
 
   /// Legacy delete — redirects to void for backward compatibility

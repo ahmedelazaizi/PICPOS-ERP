@@ -592,6 +592,32 @@ extension ChequeAllocationsDao on AppDatabase {
         await _setPaymentReversed(payment.id, false);
       });
 
+  /// R-6 — فاتورةٌ تُلغى لا تمسك سنداً: ما خُصِّص لها يعود على الحساب بصفوفٍ
+  /// سالبة. لا مالَ يتحرّك ولا قيد، فرصيدُ الطرف والأستاذُ لا يتغيّران.
+  Future<void> releaseInvoiceAllocations(int invoiceId,
+      {required bool supplier}) async {
+    final type = supplier ? 'purchase' : 'sales';
+    final rows = await (select(paymentAllocations)
+          ..where((a) =>
+              a.invoiceId.equals(invoiceId) &
+              a.invoiceType.equals(type) &
+              a.deletedAt.isNull()))
+        .get();
+    final net = <int, double>{};
+    for (final a in rows) {
+      net.update(a.paymentId, (v) => v + a.allocatedAmount,
+          ifAbsent: () => a.allocatedAmount);
+    }
+    for (final MapEntry(key: paymentId, :value) in net.entries) {
+      final amount = FinancialUtils.round(value);
+      if (amount <= 0) continue;
+      final row = (invoiceType: type, invoiceId: invoiceId, amount: -amount);
+      await _insertAllocation(paymentId, row);
+      await _lowerInvoicePaid(row);
+      await _resignInvoice(row);
+    }
+  }
+
   /// [a] بمبلغٍ سالب: يُنقص مسدَّدَ الفاتورة ولا ينزل به تحت الصفر.
   Future<void> _lowerInvoicePaid(VoucherAllocationInput a) async {
     final supplier = a.invoiceType == 'purchase';

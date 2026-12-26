@@ -237,8 +237,13 @@ class UpdatePurchaseInvoiceParams {
   final bool changePurchaseAccount;
   final int? purchaseAccountId;
 
+  /// The form's date. An edit cannot move a saved invoice to another day; a
+  /// different one is refused instead of dropped. Null = not collected.
+  final DateTime? date;
+
   const UpdatePurchaseInvoiceParams({
     required this.invoiceId,
+    this.date,
     this.supplierId,
     this.warehouseId,
     this.items,

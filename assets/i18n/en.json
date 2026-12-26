@@ -13163,5 +13163,10 @@
   "رفضه الجهاز الرئيسي.": "The main device refused it.",
   "لم يُرسَل بعد.": "Not sent yet.",
   "سندات لم تصل إلى الجهاز الرئيسي": "Vouchers that have not reached the main device",
-  "لا تُقفل الوردية الآن: سندات من درجها لم تصل إلى الجهاز الرئيسي، والإقفال قبلها يسجّل فرقاً وهمياً.\n{p0}\nأرسل الفاتورة أو السند من شاشة المزامنة، أو احذف السند منها، ثم أعد الإقفال.": "The shift cannot be closed now: vouchers of its drawer have not reached the main device, and closing before them would record a false difference.\n{p0}\nSend the invoice or the voucher from the sync screen, or delete the voucher there, then close again."
+  "لا تُقفل الوردية الآن: سندات من درجها لم تصل إلى الجهاز الرئيسي، والإقفال قبلها يسجّل فرقاً وهمياً.\n{p0}\nأرسل الفاتورة أو السند من شاشة المزامنة، أو احذف السند منها، ثم أعد الإقفال.": "The shift cannot be closed now: vouchers of its drawer have not reached the main device, and closing before them would record a false difference.\n{p0}\nSend the invoice or the voucher from the sync screen, or delete the voucher there, then close again.",
+  "إلغاء الفاتورة {p0} بانتظار الجهاز الرئيسي — تبقى قائمة حتى يقبله.": "Cancelling invoice {p0} is waiting for the main device — it stays active until the main device accepts.",
+  "{p0} من الفواتير المحددة بانتظار الجهاز الرئيسي — تبقى قائمة حتى يقبل إلغاءها": "{p0} of the selected invoices are waiting for the main device — they stay active until it accepts the cancellation",
+  "لا يمكن تغيير تاريخ فاتورة شراء محفوظة. أعد التاريخ كما كان، أو ألغِ الفاتورة وأنشئ غيرها بالتاريخ الصحيح.": "The date of a saved purchase invoice cannot be changed. Put the date back, or cancel the invoice and enter a new one with the right date.",
+  "حدّث الجهاز الرئيسي: إصداره لا يسجّل خصم سند الصرف ولا الدفع من البنك المختار. لم يُحفظ شيء.": "Update the main device: its version does not record a payment voucher discount or payment from the chosen bank. Nothing was saved.",
+  "تعذّر التأكد من أن الجهاز الرئيسي يسجّل الخصم أو البنك. أعد الحفظ عند الاتصال به. لم يُحفظ شيء.": "Could not confirm that the main device records the discount or the bank. Save again when it is reachable. Nothing was saved."
 }

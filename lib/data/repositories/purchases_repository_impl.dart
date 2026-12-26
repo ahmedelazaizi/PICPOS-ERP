@@ -1,7 +1,9 @@
 import '../../core/constants/payment_methods.dart';
+import '../../core/permissions/permission_codes.dart';
 import '../services/purchase_cost_policy.dart';
 import 'purchase_canonical_figures.dart';
 import '../../core/errors/app_exceptions.dart';
+import '../../core/i18n/tr.dart';
 import 'dart:async';
 
 import 'package:drift/drift.dart';
@@ -14,6 +16,8 @@ import '../database/daos/purchase_return_reversal.dart';
 import '../../domain/entities/invoice_entity.dart';
 import '../../services/accounting_service.dart';
 import '../../services/client_write_interceptor.dart';
+import 'purchase_void_on_host.dart';
+export 'purchase_void_on_host.dart' show PurchaseVoidPendingException;
 import '../../core/utils/uuid_v7.dart';
 import '../../core/utils/journal_entry_gid.dart';
 import '../../core/logging/diagnostic_logger.dart';
@@ -256,6 +260,18 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // `_CwiCatalog.updatePurchase` AND resolving globalId → id server-side in
     // `putPurchase` before any mutation; that is separate work, not a gate.
     return _db.transaction(() async {
+      // PERM-1: moving the date would have to re-date the entry, the treasury
+      // row and the period checks; the edit does none of that, so it says no.
+      if (params.date case final date?) {
+        final stored = await _db.getPurchaseInvoiceById(params.invoiceId);
+        if (stored != null &&
+            (stored.invoiceDate.year != date.year ||
+                stored.invoiceDate.month != date.month ||
+                stored.invoiceDate.day != date.day)) {
+          throw Exception(tr(
+              'لا يمكن تغيير تاريخ فاتورة شراء محفوظة. أعد التاريخ كما كان، أو ألغِ الفاتورة وأنشئ غيرها بالتاريخ الصحيح.'));
+        }
+      }
       if (params.items case final lines?) {
         await PurchaseCostPolicy(_db).enforce(params.userId, [
           for (final i in lines)
@@ -452,6 +468,12 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // Mirrors voidPurchaseInvoice's own "already voided" guard — avoids a
     // redundant server round-trip (or a wasted local write) for a double-tap
     // on an invoice that's already voided.
+    final actor = _actor?.call() ?? SyncInterceptor.currentUserId;
+    // The one gate of every local path; the host's routes ask it themselves.
+    await _db.assertMayRemove(actor,
+        code: PermissionCodes.purchasesDelete,
+        what: 'حذف أو إلغاء فاتورة مشتريات',
+        warehouseId: invoice.warehouseId);
     if (invoice.status == 'voided') {
       throw Exception('الفاتورة ملغية بالفعل');
     }
@@ -485,64 +507,64 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         ),
       );
 
-      // 1) Submit to server (server performs the authoritative
-      // stock/AP/treasury/JE reversal).
-      //   • Client — fire-and-forget; the outbox retries and the local status
-      //     marker below still flips so the invoice leaves the active list.
-      //   • Mirror — awaited; a failure propagates and the status marker never
-      //     runs. Marking an invoice "voided" locally when HQ still has it live
-      //     is worse than not voiding at all: the operator stops chasing it.
+      // The invoice is voided here only on the host's yes. Unreached or slow,
+      // it stays live and the screen says it waits for the main device; a
+      // mirror is awaited by dispatchWrite and a failure propagates.
+      if (await _db.purchaseVoidWaiting(voidGlobalId)) {
+        throw PurchaseVoidPendingException(invoice.invoiceNumber);
+      }
+      final payload = <String, dynamic>{
+        'purchaseId': invoice.id,
+        'purchaseGlobalId': invoice.globalId,
+        'invoiceNumber': invoice.invoiceNumber,
+        'reason': reason,
+        'globalId': voidGlobalId,
+        'userId': _actor?.call(),
+      };
+      var answered = false;
+      var stoppedWaiting = false;
+      Future<bool> send() async {
+        try {
+          final done = await ClientWriteInterceptor.submitVoidPurchase(
+            purchaseId: invoice.id,
+            purchaseGlobalId: invoice.globalId,
+            invoiceNumber: invoice.invoiceNumber,
+            reason: reason,
+            globalId: voidGlobalId,
+            userId: _actor?.call(),
+          );
+          answered = true;
+          if (stoppedWaiting &&
+              !await _db.purchaseVoidWaiting(voidGlobalId)) {
+            await _db.markPurchaseVoidAccepted(payload);
+          }
+          return done;
+        } on ServerRejectedException catch (e) {
+          if (stoppedWaiting) {
+            await _db.recordLateVoidRefusal(payload, e.message);
+          }
+          rethrow;
+        }
+      }
+
       await ClientWriteInterceptor.dispatchWrite(
-        () =>
-            ClientWriteInterceptor.submitVoidPurchase(
-              purchaseId: invoice.id,
-              purchaseGlobalId: invoice.globalId,
-              invoiceNumber: invoice.invoiceNumber,
-              reason: reason,
-              globalId: voidGlobalId,
-              userId: _actor?.call(),
-            ).then((accepted) {
-              debugPrint(
-                '[PURCHASE-VOID-SYNC] Server response: accepted=$accepted',
-              );
-              unawaited(
-                DiagnosticLogger.log(
-                  'PURCHASE-VOID',
-                  accepted
-                      ? '✓ accepted invoice=${invoice.invoiceNumber}'
-                      : '⏳ queued offline invoice=${invoice.invoiceNumber} '
-                            '(server unreachable, will retry from sync_outbox)',
-                ),
-              );
-              return accepted;
-            }),
+        send,
         tag: 'PURCHASE-VOID-SYNC',
         surfaceRejection: true, // DEFECT-030
       );
-
-      // 2) Local marker only — MUST NOT run the full stock/AP/treasury/GL
-      // reversal (that is now the server's job). The authoritative row
-      // (isLocked/isDeleted/notes/deletedAt/deletedBy) arrives on the next
-      // DeltaPull; this just flips the user-visible status immediately so
-      // the invoice drops out of the active list without waiting for the
-      // round-trip. Server's own row overwrites this on the next pull.
-      try {
-        await _db.updatePurchaseInvoiceStatus(invoice.id, 'voided');
-        unawaited(
-          DiagnosticLogger.log(
-            'PURCHASE-VOID',
-            '✓ local status marker set invoice=${invoice.invoiceNumber}',
-          ),
-        );
-      } catch (e) {
-        debugPrint('[PURCHASE-VOID] local status marker failed: $e');
-        unawaited(
-          DiagnosticLogger.log(
-            'PURCHASE-VOID',
-            '⚠ local status marker failed invoice=${invoice.invoiceNumber}: $e',
-          ),
-        );
-      }
+      stoppedWaiting = true;
+      final waiting =
+          !answered || await _db.purchaseVoidWaiting(voidGlobalId);
+      unawaited(
+        DiagnosticLogger.log(
+          'PURCHASE-VOID',
+          '${waiting ? '⏳ waiting for the host' : '✓ accepted'} '
+              'invoice=${invoice.invoiceNumber}',
+        ),
+      );
+      
+      if (waiting) throw PurchaseVoidPendingException(invoice.invoiceNumber);
+      await _db.markPurchaseVoidAccepted(payload);
       return;
     }
 
@@ -1143,6 +1165,15 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         'مقفلة. يرجى فتح الفترة من شاشة السنوات المالية إذا كان التعديل ضرورياً.',
       );
     }
+
+    // Emptying a return is deleting it (the host asks the same).
+    final empties = newReturnItems.every((i) => i.returnQuantity <= 0);
+    await _db.assertMayRemove(_actor?.call() ?? SyncInterceptor.currentUserId,
+        code: empties
+            ? PermissionCodes.purchasesReturnDelete
+            : PermissionCodes.purchasesReturnEdit,
+        what: empties ? 'حذف مرتجع مشتريات' : 'تعديل مرتجع مشتريات',
+        warehouseId: invoice.warehouseId);
 
     // Validate new return quantities against the original invoice qty.
     for (final item in newReturnItems) {

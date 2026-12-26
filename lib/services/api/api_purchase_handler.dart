@@ -197,7 +197,9 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
       ], sourceOrderId: sourceOrderId);
       final sr = await _supplierRef(data, resolvedSupplierId);
-      final serverId = await db.createPurchaseInvoice(
+      // PERM-1: two sends of one globalId at once — the loser of the race
+      // answers with the original, as sales do (H7).
+      Future<int> create() => db.createPurchaseInvoice(
         supplierId: resolvedSupplierId,
         warehouseId: resolvedWhId,
         items: items,
@@ -220,6 +222,15 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         // DEFECT-029: session identity for the supplier credit-limit guard.
         userId: ApiUserCtx.userIdOf(request),
       );
+      final int serverId;
+      try {
+        serverId = await create();
+      } catch (_) {
+        final original = await _purchaseAfterRace(
+            incomingPurchaseGid, resolvedSupplierId, resolvedWhId, items);
+        if (original == null) rethrow;
+        return original;
+      }
       broadcast('purchases');
       if (sourceOrderId != null) broadcast('purchase_orders');
       broadcast('products');

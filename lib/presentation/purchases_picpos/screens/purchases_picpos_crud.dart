@@ -541,6 +541,7 @@ await showGeneralDialog(
           // the mapped default), so the stored account follows what was shown.
           changePurchaseAccount: true,
           purchaseAccountId: purchaseAccountId,
+          date: date,
         ));
       } else {
         // Create new invoice — returns the new invoice ID so we can auto-print.

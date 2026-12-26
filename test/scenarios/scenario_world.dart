@@ -73,6 +73,9 @@ class ScenarioWorld {
       PermissionCodes.posExchange,
       // DEFECT-026: server/service now enforce these (fixtures act as an authorised user).
       PermissionCodes.salesReturnDelete,
+      // PERM-1: cancelling through the repository asks for the delete codes.
+      PermissionCodes.salesDelete,
+      PermissionCodes.purchasesDelete,
       PermissionCodes.posPaymentCredit,
       PermissionCodes.posPaymentCard,
       PermissionCodes.posPaymentTransfer,

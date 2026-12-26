@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart'
     show BooleanExpressionOperators, StringExpressionOperators, Value, Variable;
+import 'host_voucher_feature.dart';
 import 'server_proxy.dart';
 import 'server_rejected_exception.dart';
 import 'cheque_receipt_service.dart';

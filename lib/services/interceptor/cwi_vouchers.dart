@@ -64,6 +64,12 @@ class ClientVoucherInterceptor {
     if (!SyncInterceptor.isClientMode) return null;
     final db = _CwiCoreSupport.database;
     if (db == null) throw StateError('ClientWriteInterceptor not initialized');
+    // PERM-1: before anything is written or queued.
+    if (!isReceipt &&
+        !transfer &&
+        (discount > 0 || await _isBank(db, safeId))) {
+      await requireHostVoucherFeature();
+    }
     final payload = await buildPayload(
       db,
       isReceipt: isReceipt,
@@ -250,6 +256,12 @@ class ClientVoucherInterceptor {
       'foreignAmount': foreignAmount,
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
     };
+  }
+
+  static Future<bool> _isBank(AppDatabase db, int? safeId) async {
+    if (safeId == null) return false;
+    final safe = await db.getSafeById(safeId);
+    return safe != null && safe.safeType != 'cash';
   }
 
   static Future<Map<String, dynamic>?> _account(AppDatabase db, int? id) async {

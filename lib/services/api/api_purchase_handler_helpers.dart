@@ -1,6 +1,39 @@
 part of 'api_purchase_handler.dart';
 
 extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
+  /// The answer when saving [gid] failed because another request saved it
+  /// first: the original if it is the same purchase, 409 if it is not, and
+  /// `null` when nothing holds [gid] (the failure stands).
+  Future<Response?> _purchaseAfterRace(String? gid, int supplierId,
+      int warehouseId, List<PurchaseInvoiceItemsCompanion> sent) async {
+    if (gid == null || gid.isEmpty) return null;
+    final row = await (db.select(db.purchaseInvoices)
+          ..where((p) => p.globalId.equals(gid))
+          ..limit(1))
+        .getSingleOrNull();
+    if (row == null) return null;
+    String key(int product, double quantity, double unitCost) =>
+        '$product:${quantity.toStringAsFixed(3)}:${unitCost.toStringAsFixed(3)}';
+    final wanted = [
+      for (final i in sent)
+        key(i.productId.value, i.quantity.value, i.unitCost.value),
+    ]..sort();
+    final stored = [
+      for (final i in await db.getPurchaseInvoiceItems(row.id))
+        key(i.productId, i.quantity, i.unitCost),
+    ]..sort();
+    if (row.supplierId == supplierId &&
+        row.warehouseId == warehouseId &&
+        wanted.join('|') == stored.join('|')) {
+      return jsonResponse(
+          {'success': true, 'serverId': row.id, 'duplicate': true});
+    }
+    return jsonResponse({
+      'error': 'globalId_conflict: المعرّف مستعمَل للفاتورة '
+          '${row.invoiceNumber} بمحتوى مختلف — لم يُحفظ شيء.',
+      'conflictWithGlobalId': gid,
+    }, statusCode: 409);
+  }
   /// RET-1: what the supplier gives back in cash for a return: the safe and its
   /// row, not `parties.balance`. The return's entry debits cash alone here, and
   /// `createSafeTransaction` would lower the supplier's balance once more.
