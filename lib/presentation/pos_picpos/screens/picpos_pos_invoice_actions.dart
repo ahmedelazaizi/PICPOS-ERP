@@ -288,8 +288,7 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
           }
         },
         onEdit: _editPostedInvoice,
-        // No kitchen module in lite.
-        onPrintKitchen: (_) {},
+        onPrintKitchen: _reprintKitchenTicket,
       ),
     );
     _refocusScanner();

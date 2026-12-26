@@ -83,6 +83,14 @@ class ClientAllocationWire {
   static String get waitingReason =>
       tr('ينتظر وصول فاتورته إلى الجهاز الرئيسي.');
 
+  /// سببُ انتظار إقفال الورديّة، على صفّه هناك.
+  static String get closeWaitingReason =>
+      tr('ينتظر وصول حركة نقدية سابقة من درج الوردية.');
+
+  /// هل [reason] انتظارٌ لا خطأ؟
+  static bool isWaiting(String? reason) =>
+      reason == waitingReason || reason == closeWaitingReason;
+
   /// سندٌ بلا صندوقٍ صادر (قبضٌ بشيك، قبضُ البيع السريع) لا ينتظر: يُرفَض قبل
   /// إرساله ولا يُكتب شيء، والحوارُ يبقى مفتوحاً. `null` = لا مانع.
   static Future<String?> refusalBeforeInvoice(
@@ -102,12 +110,12 @@ class ClientAllocationWire {
 
   /// قبل إرسال [item] من الصندوق الصادر: `true` = سندٌ أو شيكٌ ينتظر فاتورتَه،
   /// فيبقى معلَّقاً ولا تُحسب عليه محاولة، والسببُ على صفّه في شاشة المزامنة.
-  /// وكذلك إقفالُ ورديّةٍ قبله سندٌ نقديٌّ من درجها لم يُرسَل (LAN-3).
+  /// وكذلك إقفالُ ورديّةٍ قبله نقدٌ من درجها لم يصل (LAN-3، BLK-1).
   static Future<bool> holdsBack(AppDatabase db, SyncOutboxItem item) async {
     final String why;
     if (item.targetTable == 'shifts' && item.operation == 'close') {
       if (!await UnsentVoucher.precede(db, item)) return false;
-      why = tr('ينتظر إرسال سندٍ سابق من درج الوردية.');
+      why = closeWaitingReason;
     } else {
       if (!const [kVoucherOutboxTable, 'commercial_papers']
           .contains(item.targetTable)) {

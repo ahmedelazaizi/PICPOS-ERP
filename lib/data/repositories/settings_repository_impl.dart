@@ -4,8 +4,10 @@ import '../database/database.dart';
 // بـ prefix عن قصد: الملف ده فيه دوال بنفس أسماء دوال connection_io
 // (`getBackupStats` مثلاً)، والاستدعاء غير المُسمّى بيحلّ لدالة الكلاس نفسها
 // مش لدالة الملف — وde كان بيعمل استدعاء لا نهائي.
+import '../database/backup_diagnostics.dart';
 import '../database/connection.dart' as conn;
 import '../database/wal_checkpoint.dart';
+import '../../core/i18n/tr.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../../services/scale_access_guard.dart';
 import 'base_repository.dart';
@@ -62,6 +64,13 @@ class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISetting
   @override
   Future<String?> createBackup() async {
     if (kIsWeb) return null;
+    // م-3 (BLK-1): بياناتُ هذا الجهاز في PostgreSQL لا في الملفّ المحلّيّ، فنسخُه
+    // كان يقول «نجح» لنسخةٍ بلا فاتورةٍ واحدة.
+    if (db.isPostgres) {
+      BackupDiagnostics.lastFailure = tr(
+          'بيانات هذا الجهاز في PostgreSQL ولا تُنسخ من البرنامج. استعمل سكربت النسخ المجدول (docs/ops/POSTGRES-BACKUP.md) أو اتصل بالدعم');
+      return null;
+    }
     // تفريغ الـ WAL قبل النسخ عشان النسخة تعكس الحالة دلوقتي — من غيره
     // بتعكس آخر تفريغ تلقائي بس. مش إجباري: نسخة ناقصة أحسن من ولا نسخة.
     return conn.createDatabaseBackup(

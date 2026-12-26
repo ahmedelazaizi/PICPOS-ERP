@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http show ClientException;
 import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart'
-    show BooleanExpressionOperators, StringExpressionOperators, Value, Variable;
+    show BooleanExpressionOperators, OrderingTerm, StringExpressionOperators, Value, Variable;
 import 'host_voucher_feature.dart';
 import 'server_proxy.dart';
 import 'server_rejected_exception.dart';
@@ -26,6 +26,7 @@ import 'mirror_connectivity.dart';
 import 'approval/approval_proof_carrier.dart';
 import 'auth/remote_password_reset.dart';
 import '../core/constants/app_constants.dart';
+import '../core/constants/payment_methods.dart' show isBankPaymentMethod;
 import '../core/i18n/tr.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/cash_customer_balance_guard.dart';
@@ -43,6 +44,7 @@ import '../domain/models/import_purchase_plan.dart';
 /// is restored. The implementation is split into focused domain parts below;
 /// this entrypoint keeps the public import path unchanged.
 part 'interceptor/cwi_core_support.dart';
+part 'interceptor/cwi_late_refusal.dart';
 part 'interceptor/cwi_core.dart';
 part 'interceptor/cwi_commerce.dart';
 part 'interceptor/cwi_catalog.dart';

@@ -1,5 +1,5 @@
 // ignore_for_file: avoid_dynamic_calls
-import 'dart:io' show File, FileMode, Platform;
+import 'dart:io' show File, FileMode, Platform, exit;
 import 'core/config/data_dir.dart';
 import 'core/config/data_dir_plugins.dart' show installDataDirPluginRedirects;
 
@@ -39,6 +39,7 @@ import 'presentation/screens/login_screen.dart';
 import 'presentation/screens/first_run/provisioning_gate.dart';
 import 'presentation/touch_keyboard/providers/touch_mode_provider.dart';
 import 'presentation/widgets/admin_elevation_banner.dart';
+import 'presentation/widgets/backup_alert_banner.dart';
 import 'presentation/widgets/connection_health_wrapper.dart';
 import 'presentation/widgets/remote_print_bridge_host.dart';
 import 'presentation/widgets/touch_keyboard/touch_keyboard_controller.dart';
@@ -81,6 +82,7 @@ import 'core/widgets/app_error_boundary.dart'
     show installGlobalErrorWidgetBuilder;
 import 'app_main_screen.dart';
 import 'services/trial_bootstrap.dart';
+import 'presentation/startup_guard/pg_waiting_app.dart';
 import 'presentation/startup_guard/stale_settings_guard.dart';
 import 'presentation/startup_guard/stale_settings_screen.dart';
 
@@ -227,23 +229,17 @@ void main() async {
     final pgProvisioned = prefs.getBool('pg_provisioned_ok') ?? false;
 
     if (dbMode == DatabaseMode.postgres && pgProvisioned && !isClient) {
-      // Server mode: connect directly to PostgreSQL
-      final pgConfig = await PostgresConfig.load();
-      // Test connectivity first (3s timeout) to avoid crashing offline
-      final error = await testPostgresConnection(pgConfig);
-      if (error == null) {
-        // Server reachable — use PostgreSQL
-        pgDb = AppDatabase.withExecutor(
-          openPostgresConnection(pgConfig),
-          isPostgres: true,
-        );
-        await PostgresConfig.setOfflineFallback(false);
-        debugPrint('[STARTUP] ✅ PostgreSQL connected: ${pgConfig.displayString}');
-      } else {
-        // Server unreachable — fall back to local SQLite
-        debugPrint('[STARTUP] ⚠️ PostgreSQL unreachable: $error — using local SQLite');
-        await PostgresConfig.setOfflineFallback(true);
-      }
+      // BLK-1 (م-2): the main works on PostgreSQL or waits for it, on screen.
+      final pgConfig = await waitForPostgres(
+          load: PostgresConfig.load,
+          probe: testPostgresConnection,
+          onClose: () => exit(0));
+      pgDb = AppDatabase.withExecutor(
+        openPostgresConnection(pgConfig),
+        isPostgres: true,
+      );
+      await PostgresConfig.setOfflineFallback(false);
+      debugPrint('[STARTUP] ✅ PostgreSQL connected: ${pgConfig.displayString}');
     } else if (dbMode == DatabaseMode.postgres && !pgProvisioned && !isClient) {
       debugPrint('[STARTUP] 📂 PG mode saved but not yet provisioned — using local SQLite. '
           'Admin can link PG from Settings → Network Mode after login.');
@@ -598,6 +594,8 @@ void main() async {
         debugPrint('[STARTUP] ❌ HTTP API server failed: $e');
       }
     }
+
+    platform.startRunningBackup(sharedDb); // م-6
 
     // الولاء 1-هـ: مهمةُ انتهاء الصلاحية — خادمٌ/مستقلّ فقط (لا عميل ولا مرآة).
     if (!ns.isClient && !ns.isMirror) {
@@ -1375,6 +1373,7 @@ class _CashierMarketAppState extends ConsumerState<CashierMarketApp> {
                   children: [
                     const AdminElevationBanner(),
                     const ClockSkewBanner(),
+                    const BackupAlertBanner(),
                     Expanded(child: child ?? const SizedBox()),
                   ],
                 ),

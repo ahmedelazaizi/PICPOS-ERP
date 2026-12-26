@@ -13,6 +13,7 @@ import '../../../data/providers/repository_providers.dart';
 import '../../../services/backup/safe_restore.dart';
 
 import '../../../core/design_system/typography.dart';
+import 'second_backup_tile.dart';
 
 /// Widget for database backup and restore operations
 class BackupRestoreWidget extends ConsumerWidget {
@@ -45,6 +46,7 @@ class BackupRestoreWidget extends ConsumerWidget {
             ),
           ),
         ),
+        const SecondBackupTile(),
         ListTile(
           leading: const Icon(
             PhosphorIconsBold.cloudArrowDown,

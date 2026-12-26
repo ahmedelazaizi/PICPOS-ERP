@@ -356,7 +356,7 @@ class _OutboxTab extends ConsumerWidget {
           if (item.lastError != null)
             Text(
               // الانتظارُ ليس خطأً.
-              item.lastError == ClientAllocationWire.waitingReason
+              ClientAllocationWire.isWaiting(item.lastError)
                   ? item.lastError!
                   : tr('خطأ: {p0}', {'p0': outboxReasonText(item.lastError!)}),
               style: TextStyle(
@@ -414,6 +414,10 @@ class _OutboxTab extends ConsumerWidget {
         return tr('صنف');
       case 'units':
         return tr('وحدة');
+      case 'stock_transfers':
+        return tr('تحويل مخزني');
+      case 'inventory_bonds':
+        return tr('سند مخزني');
       default:
         return table;
     }

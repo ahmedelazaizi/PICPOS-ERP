@@ -119,14 +119,34 @@ final RegExp _legacyServerError = RegExp(r'Server error \((\d{3})\): ([\s\S]*)')
 /// The reason a queue row / dead-letter banner shows for [lastError].
 ///
 /// CASH-1: an old queued cash sale with a shortfall is refused by the host; the
-/// cashier must read why, not a clipped `Server error (422): {json}`. Every
-/// other error keeps its text.
+/// cashier must read why, not a clipped `Server error (422): {json}`.
+/// BLK-1: so does every refusal the main worded in Arabic, and a transfer it has
+/// no stock for. Any other error keeps its text.
 String outboxReasonText(String lastError) {
   final raw = lastError.replaceAll('DEAD_LETTER: ', '');
   final rejection = serverRejectionOf(raw);
-  return rejection != null && rejection.code == kCustomerRequiredForCreditCode
-      ? saleRejectionText(rejection.message)
-      : raw;
+  if (rejection == null) return _worded(raw) ?? raw;
+  return switch (rejection.code) {
+    kCustomerRequiredForCreditCode => saleRejectionText(rejection.message),
+    'insufficient_stock' => tr('رصيد الصنف على الجهاز الرئيسي لا يكفي.'),
+    _ => _arabic.hasMatch(rejection.message) ? rejection.message : raw,
+  };
+}
+
+final RegExp _arabic = RegExp('[\u0621-\u064A]');
+
+/// The Arabic sentence inside a 5xx answer that is not a rejection by status
+/// (`Server error after 3 attempts (500): {json}`), or `null`.
+String? _worded(String raw) {
+  final start = raw.indexOf('{');
+  if (start < 0) return null;
+  try {
+    final body = jsonDecode(raw.substring(start));
+    final text = body is Map ? body['message'] ?? body['error'] : null;
+    return text is String && _arabic.hasMatch(text) ? text : null;
+  } on FormatException {
+    return null;
+  }
 }
 
 /// The rejection carried by [error], or `null` when [error] is anything else

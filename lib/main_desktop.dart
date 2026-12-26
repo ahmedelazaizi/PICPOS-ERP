@@ -23,7 +23,10 @@ import 'services/cheque_receipt_drift_audit_service.dart';
 import 'data/database/database.dart';
 import 'data/database/pg_config.dart';
 
-import 'data/database/connection.dart' show testPostgresConnection;
+import 'data/database/connection.dart'
+    show autoBackupOnStartup, copyLatestToSecondFolder, snapshotViaReaderConnection, testPostgresConnection;
+import 'data/database/wal_checkpoint.dart' show walCheckpointTruncate;
+import 'services/backup/running_backup.dart';
 import 'services/offline_fallback_sync_service.dart';
 
 /// Initialize desktop-specific features
@@ -290,6 +293,19 @@ Future<void> autoSyncIfClient(AppDatabase db) async {
   // wizard-initiated pairing would leave the badge red until the next
   // app restart — see MirrorHeartbeatService for the full rationale.
   MirrorHeartbeatService.start();
+}
+
+/// BLK-1 (م-6): the daily backup of a program that is never closed. PostgreSQL
+/// data is not in the local file, so there is nothing here to copy for it.
+void startRunningBackup(AppDatabase db) {
+  if (db.isPostgres) return;
+  RunningBackup(
+    backupIfDue: () => autoBackupOnStartup(
+      checkpoint: () => walCheckpointTruncate(db),
+      snapshot: snapshotViaReaderConnection,
+    ),
+    secondCopy: copyLatestToSecondFolder,
+  ).start();
 }
 
 /// Whether PostgreSQL server has been confirmed reachable while in offline mode.

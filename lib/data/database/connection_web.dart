@@ -91,6 +91,8 @@ Future<String?> autoBackupOnStartup({
 
 Future<bool> exportBackupToPath(String destinationFolder) async => false;
 
+Future<bool> copyLatestToSecondFolder() async => true;
+
 Future<Map<String, dynamic>> getBackupStats() async =>
     {'count': 0, 'totalSize': 0, 'lastBackup': null};
 
