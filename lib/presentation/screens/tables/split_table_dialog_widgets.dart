@@ -38,6 +38,10 @@ class _DialogSplitPort implements SplitSettlementPort {
       _coordinator.reservePart(orderId: _orderId, part: part);
 
   @override
+  Future<List<int>> reserveParts(List<SplitPart> parts) =>
+      _coordinator.reserveParts(orderId: _orderId, parts: parts);
+
+  @override
   Future<void> confirmPart(int reservationId, int invoiceId) => _coordinator
       .confirmPart(reservationId: reservationId, invoiceId: invoiceId);
 

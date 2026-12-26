@@ -1,6 +1,6 @@
 // The three د-0 assumptions of the tables-over-the-network design, each pinned
 // to what the tree does TODAY (findings in the header of table_wire.dart).
-// Batch د-1 flips the global_id expectation when the main starts minting gids.
+// Since batch د-1 every writer mints `global_id` itself (no trigger does).
 //   PostgreSQL half: PG_TEST_DSN=...@127.0.0.1:55432/picpos_qa_<suite>
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,11 +62,11 @@ Future<Map<String, List<(Object?, Object?)>>> _writeAndReadStamps(
   };
 }
 
-void _expectStampedButNoGid(Map<String, List<(Object?, Object?)>> stamps) {
+void _expectStampedWithGid(Map<String, List<(Object?, Object?)>> stamps) {
   for (final name in kTableNetTables) {
     expect(stamps[name], isNotEmpty, reason: name);
     for (final (gid, modified) in stamps[name]!) {
-      expect(gid, isNull, reason: '$name.global_id');
+      expect(gid, isA<String>(), reason: '$name.global_id');
       expect(modified, isNotNull, reason: '$name.last_modified_at');
     }
   }
@@ -98,16 +98,16 @@ void main() {
         isNot(same(container.read(tableSessionServiceProvider))));
   });
 
-  group('2: no trigger or writer assigns global_id to the six tables', () {
+  group('2: the writers of the six tables mint global_id', () {
     test('SQLite', () async {
       final db = AppDatabase.forTesting();
       addTearDown(db.close);
-      _expectStampedButNoGid(await _writeAndReadStamps(db));
+      _expectStampedWithGid(await _writeAndReadStamps(db));
     });
 
     test('PostgreSQL', () async {
       final db = await freshPg();
-      _expectStampedButNoGid(await _writeAndReadStamps(db));
+      _expectStampedWithGid(await _writeAndReadStamps(db));
     }, skip: pgFleetSkip);
   });
 

@@ -59,6 +59,10 @@ class _Port implements SplitSettlementPort {
   }
 
   @override
+  Future<List<int>> reserveParts(List<SplitPart> parts) =>
+      f.coordinator.reserveParts(orderId: orderId, parts: parts);
+
+  @override
   Future<void> confirmPart(int r, int inv) =>
       f.coordinator.confirmPart(reservationId: r, invoiceId: inv);
   @override

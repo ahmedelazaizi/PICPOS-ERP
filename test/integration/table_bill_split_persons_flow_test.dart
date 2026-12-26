@@ -56,6 +56,10 @@ class _Port implements SplitSettlementPort {
   }
 
   @override
+  Future<List<int>> reserveParts(List<SplitPart> parts) =>
+      f.coordinator.reserveParts(orderId: orderId, parts: parts);
+
+  @override
   Future<void> confirmPart(int r, int inv) =>
       f.coordinator.confirmPart(reservationId: r, invoiceId: inv);
   @override
@@ -67,6 +71,7 @@ class _Port implements SplitSettlementPort {
     _qty = q;
     // إجماليُّ السلّة كما تحسبه السلّةُ الحقيقيّة غيرُ متاحٍ بلا Riverpod؛
     // المطابقةُ تُفحَص بعد الترحيل بمقارنة الفاتورة بالحصّة.
+    if (q == null) return plan.parts.fold<double>(0, (s, p) => s + p.amount);
     return plan.parts[_i].amount;
   }
 
@@ -78,12 +83,12 @@ class _Port implements SplitSettlementPort {
     final rows = await f.db.getTableOrderItems(orderId);
     final items = [
       for (final r in rows)
-        if (_qty!.containsKey(r.id))
+        if (_qty == null || _qty!.containsKey(r.id))
           CartItemEntity(
             productId: r.productId,
             productName: 'p${r.productId}',
             productCode: 'c${r.productId}',
-            quantity: _qty![r.id]!,
+            quantity: _qty?[r.id] ?? r.quantity,
             unitPrice: f.price[r.productId]!,
             customPrice: r.unitPrice,
             taxRate: r.taxRate,
@@ -296,6 +301,55 @@ void main() {
         .getSingle();
     expect(table.status, isNot('paid'));
     await expectJournalsBalanced();
+  });
+
+  test('بالتساوي على حصّتين ⇒ فاتورةٌ واحدةٌ بحصّتين مثبَّتتين والمخزونُ مرّة',
+      () async {
+    final o = await open();
+    await f.db.openShift(f.userId, 0);
+    final tableTotal = await f.session.effectiveTotal(o.orderId);
+    final plan = await f.coordinator
+        .buildSplitPlan(orderId: o.orderId, mode: SplitMode.equal, ways: 2);
+
+    final port = _Port(f, o.orderId, o.tableId, plan, [
+      (method: 'cash', paid: null, cash: tableTotal, bank: null, customer: null),
+    ]);
+    final run =
+        await SplitSettlementRunner(port).run(previewSum: tableTotal);
+
+    expect(run.status, SplitRunStatus.success, reason: run.message);
+    expect(run.settledCount, 2);
+    final invoices = await f.db.select(f.db.salesInvoices).get();
+    expect(invoices, hasLength(1));
+    expect(invoices.single.total, closeTo(tableTotal, 0.0005));
+    final pays = await f.session.paymentsFor(o.orderId);
+    expect(pays.map((p) => p.invoiceId), [invoices.single.id, invoices.single.id]);
+    expect(await f.session.pendingReservations(o.orderId), isEmpty);
+    expect(await f.session.amountDue(o.orderId), 0);
+    expect(await stock(f.shawarma), 47);
+    await expectJournalsBalanced();
+
+    // الجولةُ الثانيةُ على الطلب نفسِه لا تُصدر فاتورةً ثانية.
+    final again = await SplitSettlementRunner(port).run(previewSum: tableTotal);
+    expect(again.status, SplitRunStatus.alreadyComplete);
+    expect(await f.db.select(f.db.salesInvoices).get(), hasLength(1));
+  });
+
+  test('بالتساوي وتراجَع الكاشير ⇒ لا فاتورةَ ولا حجزَ معلّق', () async {
+    final o = await open();
+    final tableTotal = await f.session.effectiveTotal(o.orderId);
+    final plan = await f.coordinator
+        .buildSplitPlan(orderId: o.orderId, mode: SplitMode.equal, ways: 2);
+
+    final run = await SplitSettlementRunner(
+            _Port(f, o.orderId, o.tableId, plan, [null]))
+        .run(previewSum: tableTotal);
+
+    expect(run.status, SplitRunStatus.aborted);
+    expect(run.message, contains('أُلغيت طريقةُ الدفع'));
+    expect(await f.db.select(f.db.salesInvoices).get(), isEmpty);
+    expect(await f.session.pendingReservations(o.orderId), isEmpty);
+    expect(await f.session.amountDue(o.orderId), closeTo(tableTotal, 1e-9));
   });
 }
 class _Fx {

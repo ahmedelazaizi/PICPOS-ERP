@@ -5,14 +5,18 @@ import 'package:drift/drift.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/logging/diagnostic_logger.dart';
+import '../core/utils/uuid_v7.dart';
 import '../data/database/database.dart';
 import 'guest_order_requests.dart';
 import '../domain/models/table_order_totals.dart';
 import '../domain/models/table_status.dart';
 import '../domain/models/tax_rate_bounds.dart';
 import 'table_merge_discount.dart';
+import 'tables_net/table_locks.dart';
 
 export 'table_merge_discount.dart' show MergeDiscountPlan, MergeOutcome;
+
+part 'table_session_payments.dart';
 
 /// انتقالٌ ممنوعٌ في آلة حالات الطاولة. رسالتُه تُعرَض للمستخدم كما هي.
 class TableTransitionException implements Exception {
@@ -27,6 +31,8 @@ class TableTransitionException implements Exception {
 /// كلُّ انتقالٍ هنا يفعل شيئين لا واحداً: يُغيّر الحالة، ويكتب سطرَه في
 /// `ActivityLogs`. السجلُّ مسلسَلٌ بالهاش (ICR-03) فيصير أثرُ الطاولة
 /// غيرَ قابلٍ للتزوير بلا جدولٍ خاصٍّ به.
+///
+/// وكلُّ انتقالٍ يقفل طاولاتِه أوّلاً (`table_locks.dart`) ثم يقرأ حالتَها.
 class TableSessionService {
   TableSessionService(this._db);
 
@@ -92,12 +98,14 @@ class TableSessionService {
   }) async {
     _requireGuestCount(guestCount);
     return _db.transaction(() async {
+      await _db.lockRestaurantTables([tableId]);
       final table = await _table(tableId);
       if (table.status != TableStatus.available &&
           table.status != TableStatus.reserved) {
         throw TableTransitionException(
             'لا يمكن فتحُ ${table.name} — حالتُها الآن ${table.status}');
       }
+      await _retireAbandonedOrder(table);
 
       final orderId = await _insertOrder(
         tableId: tableId,
@@ -136,6 +144,7 @@ class TableSessionService {
   }) async {
     _requireGuestCount(guestCount);
     return _db.transaction(() async {
+      await _db.lockRestaurantTables([tableId]);
       final table = await _table(tableId);
       if (table.status != TableStatus.paid) {
         throw TableTransitionException(
@@ -145,6 +154,7 @@ class TableSessionService {
       if (settled == null) {
         throw TableTransitionException('لا يوجد طلبٌ على ${table.name}');
       }
+      await _requireNoPendingPayment(settled.id);
       if (!await _isFullyPaid(settled)) {
         throw TableTransitionException(
             'الطلبُ #${settled.id} لم يُسدَّد كاملاً — دُفع ${settled.paidAmount} '
@@ -211,6 +221,7 @@ class TableSessionService {
             // نقطة البيع.
             taxRate: Value(taxRate),
             openedAt: Value(DateTime.now()),
+            globalId: Value(UuidV7.generate()),
           ),
         );
     await _db.updateTableStatus(tableId, TableStatus.occupied);
@@ -224,11 +235,13 @@ class TableSessionService {
     required String userName,
   }) async {
     await _db.transaction(() async {
+      await _db.lockRestaurantTables([tableId]);
       final table = await _table(tableId);
       final order = await _db.getActiveOrderForTable(tableId);
       if (order == null) {
         throw TableTransitionException('لا يوجد طلبٌ على ${table.name}');
       }
+      await _requireNoPendingPayment(order.id);
       if (!await _isFullyPaid(order)) {
         throw TableTransitionException(
             'لا يمكن الإغلاق قبل اكتمال الدفع — دُفع ${order.paidAmount} '
@@ -265,11 +278,13 @@ class TableSessionService {
     required String userName,
   }) async {
     await _db.transaction(() async {
+      await _db.lockRestaurantTables([tableId]);
       final table = await _table(tableId);
       final order = await _db.getActiveOrderForTable(tableId);
       if (order == null) {
         throw TableTransitionException('لا يوجد طلبٌ على ${table.name}');
       }
+      await _requireNoPendingPayment(order.id);
       if (_units(order.paidAmount) > 0) {
         throw const TableTransitionException(
             'لا يمكن إلغاءُ طلبٍ دُفع منه شيء — فاتورةٌ صدرت ورُحِّلت');
@@ -295,6 +310,8 @@ class TableSessionService {
 
   /// إخراجُ الطاولة من الخدمة أو إعادتُها — بين 🟢 و⚪ فقط.
   ///
+  /// ومن `cleaning` (حالةٌ قديمةٌ باقيةٌ في قواعدَ قائمة) إلى المتاحة وحدَها.
+  ///
   /// والقيدُ على الطرفين لا على الهدف وحدَه. طاولةٌ 🟣 محجوزةٌ لا طلبَ عليها
   /// كانت تمرّ من هنا: تُخرَج من الخدمة ثم تُعاد، فتحطّ على 🟢 «متاحة» وقد
   /// ضاعت علامةُ الحجز بينما صفُّ الحجز باقٍ في `TableReservations` — طاولةٌ
@@ -311,9 +328,13 @@ class TableSessionService {
           'تغييرُ الحالة اليدويُّ بين المتاحة وغير المتاحة فقط، لا إلى $status');
     }
     await _db.transaction(() async {
+      await _db.lockRestaurantTables([tableId]);
       final table = await _table(tableId);
+      final finishesCleaning =
+          table.status == 'cleaning' && status == TableStatus.available;
       if (table.status != TableStatus.available &&
-          table.status != TableStatus.outOfService) {
+          table.status != TableStatus.outOfService &&
+          !finishesCleaning) {
         throw TableTransitionException(
             'تغييرُ الحالة اليدويُّ من المتاحة أو غير المتاحة فقط — '
             '${table.name} حالتُها ${table.status}');
@@ -357,6 +378,7 @@ class TableSessionService {
     return _db.transaction(() async {
       unawaited(
           DiagnosticLogger.log('TABLE-MERGE', '15/ الخدمة: المعاملةُ فُتحت'));
+      await _db.lockRestaurantTables([sourceTableId, targetTableId]);
       final source = await _table(sourceTableId);
       final target = await _table(targetTableId);
       final sourceOrder = await _db.getActiveOrderForTable(sourceTableId);
@@ -370,6 +392,8 @@ class TableSessionService {
       if (targetOrder == null) {
         throw TableTransitionException('لا يوجد طلبٌ على ${target.name}');
       }
+      await _requireNoPendingPayment(sourceOrder.id);
+      await _requireNoPendingPayment(targetOrder.id);
       if (_units(sourceOrder.paidAmount) > 0 ||
           _units(targetOrder.paidAmount) > 0) {
         throw const TableTransitionException(
@@ -433,6 +457,7 @@ class TableSessionService {
     required String userName,
   }) async {
     await _db.transaction(() async {
+      await _db.lockRestaurantTables([fromTableId, toTableId]);
       final from = await _table(fromTableId);
       final to = await _table(toTableId);
       final order = await _db.getActiveOrderForTable(fromTableId);
@@ -440,6 +465,7 @@ class TableSessionService {
       if (order == null) {
         throw TableTransitionException('لا يوجد طلبٌ على ${from.name}');
       }
+      await _requireNoPendingPayment(order.id);
       if (_units(order.paidAmount) > 0) {
         throw const TableTransitionException(
             'لا يمكن نقلُ طلبٍ دُفع منه شيء — فاتورةٌ صدرت ورُحِّلت');
@@ -447,6 +473,7 @@ class TableSessionService {
       if (to.status != TableStatus.available) {
         throw TableTransitionException('${to.name} غيرُ متاحة');
       }
+      await _retireAbandonedOrder(to);
 
       await _db.transferTableOrder(fromTableId, toTableId);
       await _log(
@@ -482,6 +509,7 @@ class TableSessionService {
           'لا يُنقل جزءٌ من الطاولة إلى نفسها');
     }
     await _db.transaction(() async {
+      await _db.lockRestaurantTables([fromTableId, toTableId]);
       final from = await _table(fromTableId);
       final to = await _table(toTableId);
       final order = await _db.getActiveOrderForTable(fromTableId);
@@ -489,9 +517,19 @@ class TableSessionService {
       if (order == null) {
         throw TableTransitionException('لا يوجد طلبٌ على ${from.name}');
       }
+      await _requireNoPendingPayment(order.id);
       if (_units(order.paidAmount) > 0) {
         throw const TableTransitionException(
             'لا يمكن نقلُ بنودٍ من طلبٍ دُفع منه شيء — فاتورةٌ صدرت ورُحِّلت');
+      }
+      // الهدفُ متاحٌ فيُفتَح عليه طلب، أو عليه طلبٌ لم يُسدَّد فتُضاف إليه.
+      final target = await _db.getActiveOrderForTable(toTableId);
+      if (to.status == TableStatus.available) {
+        await _retireAbandonedOrder(to);
+      } else if (target == null || to.status == TableStatus.paid) {
+        throw TableTransitionException('${to.name} غيرُ متاحة');
+      } else {
+        await _requireNoPendingPayment(target.id);
       }
 
       await _db.partialTransferTableOrder(
@@ -612,9 +650,7 @@ class TableSessionService {
     required String userName,
   }) async {
     await _db.transaction(() async {
-      final order = await (_db.select(_db.tableOrders)
-            ..where((o) => o.id.equals(orderId)))
-          .getSingle();
+      final order = await _db.lockTableOrder(orderId);
 
       if (_units(order.paidAmount) > 0) {
         throw const TableTransitionException(
@@ -669,7 +705,7 @@ class TableSessionService {
     required String userName,
   }) async {
     await _db.transaction(() async {
-      final order = await _order(orderId);
+      final order = await _db.lockTableOrder(orderId);
 
       if (_units(order.paidAmount) > 0) {
         throw const TableTransitionException(
@@ -722,9 +758,7 @@ class TableSessionService {
     required String userName,
   }) async {
     await _db.transaction(() async {
-      final order = await (_db.select(_db.tableOrders)
-            ..where((o) => o.id.equals(orderId)))
-          .getSingle();
+      final order = await _db.lockTableOrder(orderId);
       if (order.status != 'open' && order.status != 'bill_requested') {
         throw TableTransitionException(
             'لا تُطلب فاتورةُ طلبٍ حالتُه ${order.status}');
@@ -781,14 +815,13 @@ class TableSessionService {
     // سلوكُه لمن يملك فاتورةً بالفعل لم يتغيّر، وحسابُ المال بقي في مسارٍ
     // واحدٍ لا نسختين تفترقان.
     await _db.transaction(() async {
-      final reservationId = await _reserve(
+      final [reservationId] = await _reserve(
         orderId: orderId,
-        amount: amount,
-        splitLabel: splitLabel,
+        parts: [(amount: amount, splitLabel: splitLabel, paymentGid: null)],
         userId: userId,
         userName: userName,
         action: 'table_payment',
-        description: splitLabel != null
+        describe: (_) => splitLabel != null
             ? 'دفعةُ $splitLabel — فاتورة #$invoiceId'
             : 'دفعةٌ — فاتورة #$invoiceId',
       );
@@ -814,97 +847,33 @@ class TableSessionService {
     String? splitLabel,
     int? userId,
     String? userName,
+  }) async =>
+      (await reservePayments(
+        orderId: orderId,
+        parts: [(amount: amount, splitLabel: splitLabel, paymentGid: null)],
+        userId: userId,
+        userName: userName,
+      ))
+          .single;
+
+  /// [reservePayment] لحصص **فاتورةٍ واحدةٍ** معاً: كلُّها أو لا شيءَ منها.
+  /// أرقامُ الحجوز بترتيب [parts].
+  Future<List<int>> reservePayments({
+    required int orderId,
+    required List<TableReservePart> parts,
+    int? userId,
+    String? userName,
   }) =>
       _db.transaction(() => _reserve(
             orderId: orderId,
-            amount: amount,
-            splitLabel: splitLabel,
+            parts: parts,
             userId: userId,
             userName: userName,
             action: 'table_payment_reserved',
-            description: splitLabel != null
-                ? 'حجزُ دفعةِ $splitLabel — بانتظار الفاتورة'
+            describe: (part) => part.splitLabel != null
+                ? 'حجزُ دفعةِ ${part.splitLabel} — بانتظار الفاتورة'
                 : 'حجزُ دفعةٍ — بانتظار الفاتورة',
           ));
-
-  Future<int> _reserve({
-    required int orderId,
-    required double amount,
-    required String? splitLabel,
-    required int? userId,
-    required String? userName,
-    required String action,
-    required String description,
-  }) async {
-    if (amount <= 0) {
-      throw const TableTransitionException('الدفعةُ يجب أن تكون موجبة');
-    }
-
-    // P-1/2: على PG تقرأ المعاملتان المتزامنتان «لا حجزَ معلّقاً» معاً فتُدخلان
-    // حجزَين. قفلُ صفّ الطلب يُسلسلهما: الثانيةُ تنتظر التزامَ الأولى ثم ترى
-    // حجزَها المعلّق فتُرفض. على SQLite المعاملةُ تسلسليّةٌ أصلاً.
-    if (_db.isPostgres) {
-      await _db.customSelect(
-        'SELECT id FROM table_orders WHERE id = ? FOR UPDATE',
-        variables: [Variable.withInt(orderId)],
-      ).get();
-    }
-    final order = await _order(orderId);
-
-    if (order.status != 'open' && order.status != 'bill_requested') {
-      throw TableTransitionException(
-          'لا تُسجَّل دفعةٌ على طلبٍ حالتُه ${order.status}');
-    }
-
-    // حجزٌ معلّقٌ آخرُ يعني ترحيلاً جارياً أو انهياراً تركه — وحجزٌ ثانٍ فوقه
-    // يُراكم مالاً لا سندَ له. يُحرَّر الأوّلُ أو يُثبَّت قبل أن يُفتَح ثانٍ.
-    final pending = await (_db.select(_db.tableOrderPayments)
-          ..where((p) =>
-              p.tableOrderId.equals(orderId) & p.status.equals('pending'))
-          ..limit(1))
-        .getSingleOrNull();
-    if (pending != null) {
-      throw TableTransitionException(
-          'على هذا الطلب حجزٌ معلّقٌ (#${pending.id} بمبلغ ${pending.amount}) — '
-          'ثبّته أو حرّره قبل حجزٍ جديد');
-    }
-
-    final due = _units((await _totalsOf(order)).total);
-    final already = _units(order.paidAmount);
-    if (already + _units(amount) > due) {
-      throw TableTransitionException(
-          'الدفعةُ $amount تتجاوز المتبقّي ${(due - already) / _factor}');
-    }
-
-    final reservationId = await _db.into(_db.tableOrderPayments).insert(
-          TableOrderPaymentsCompanion.insert(
-            tableOrderId: orderId,
-            amount: amount,
-            splitLabel: Value(splitLabel),
-            paidAt: Value(DateTime.now()),
-            status: const Value('pending'),
-          ),
-        );
-
-    final newPaid = (already + _units(amount)) / _factor;
-    await (_db.update(_db.tableOrders)..where((o) => o.id.equals(orderId)))
-        .write(TableOrdersCompanion(paidAmount: Value(newPaid)));
-
-    if (already + _units(amount) >= due) {
-      await _db.updateTableStatus(order.tableId, TableStatus.paid);
-    }
-
-    await _log(
-      userId: userId,
-      userName: userName ?? 'مجهول',
-      action: action,
-      tableId: order.tableId,
-      description: description,
-      amount: amount,
-    );
-
-    return reservationId;
-  }
 
   /// يكتب رقمَ الفاتورة على حجزٍ قائمٍ فيصير مثبَّتاً.
   ///
@@ -914,26 +883,21 @@ class TableSessionService {
   Future<void> confirmPayment({
     required int reservationId,
     required int invoiceId,
+    int? userId,
+    String? userName,
   }) =>
-      _db.transaction(
-          () => _confirm(reservationId: reservationId, invoiceId: invoiceId));
-
-  Future<void> _confirm({
-    required int reservationId,
-    required int invoiceId,
-  }) async {
-    final updated = await (_db.update(_db.tableOrderPayments)
-          ..where((p) => p.id.equals(reservationId) & p.status.equals('pending')))
-        .write(TableOrderPaymentsCompanion(
-      invoiceId: Value(invoiceId),
-      status: const Value('settled'),
-    ));
-
-    if (updated == 0) {
-      throw TableTransitionException(
-          'لا حجزَ معلّقٌ بالرقم #$reservationId ليُثبَّت');
-    }
-  }
+      _db.transaction(() async {
+        final payment =
+            await _confirm(reservationId: reservationId, invoiceId: invoiceId);
+        await _log(
+          userId: userId,
+          userName: userName ?? 'مجهول',
+          action: 'table_payment',
+          tableId: (await _order(payment.tableOrderId)).tableId,
+          description: 'تثبيتُ حجزٍ #$reservationId — فاتورة #$invoiceId',
+          amount: payment.amount,
+        );
+      });
 
   /// يُلغي حجزاً لم تصدر فاتورتُه ويردّ ما ترتّب عليه.
   ///
@@ -945,46 +909,13 @@ class TableSessionService {
     required String reason,
     int? userId,
     String? userName,
-  }) async {
-    await _db.transaction(() async {
-      final row = await (_db.select(_db.tableOrderPayments)
-            ..where((p) =>
-                p.id.equals(reservationId) & p.status.equals('pending')))
-          .getSingleOrNull();
-      if (row == null) {
-        throw TableTransitionException(
-            'لا حجزَ معلّقٌ بالرقم #$reservationId ليُحرَّر');
-      }
-
-      final order = await _order(row.tableOrderId);
-
-      await (_db.delete(_db.tableOrderPayments)
-            ..where((p) => p.id.equals(reservationId)))
-          .go();
-
-      final restored = _units(order.paidAmount) - _units(row.amount);
-      await (_db.update(_db.tableOrders)
-            ..where((o) => o.id.equals(row.tableOrderId)))
-          .write(TableOrdersCompanion(
-              paidAmount: Value(restored < 0 ? 0 : restored / _factor)));
-
-      // الحالةُ تُشتقّ من جديدٍ لا تُفترَض: الطاولةُ قد تكون قُلبت «مدفوعة»
-      // عند الحجز، وردُّ المبلغِ يُعيدها مشغولةً ما لم تبلغها دفعاتٌ أخرى.
-      final due = _units((await _totalsOf(order)).total);
-      if (restored < due) {
-        await _db.updateTableStatus(order.tableId, TableStatus.occupied);
-      }
-
-      await _log(
-        userId: userId,
-        userName: userName ?? 'مجهول',
-        action: 'table_payment_released',
-        tableId: order.tableId,
-        description: 'تحريرُ حجزٍ #$reservationId — $reason',
-        amount: row.amount,
-      );
-    });
-  }
+  }) =>
+      _db.transaction(() => _release(
+            reservationId: reservationId,
+            reason: reason,
+            userId: userId,
+            userName: userName,
+          ));
 
   /// الحجوزُ المعلّقةُ على طلب — تُعرَض في سجلِّ الطاولة ليحسمها إنسان.
   Future<List<TableOrderPayment>> pendingReservations(int orderId) =>

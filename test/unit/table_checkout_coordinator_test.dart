@@ -560,6 +560,10 @@ class _FakeSplitPort implements SplitSettlementPort {
       coordinator.reservePart(orderId: orderId, part: part);
 
   @override
+  Future<List<int>> reserveParts(List<SplitPart> parts) =>
+      coordinator.reserveParts(orderId: orderId, parts: parts);
+
+  @override
   Future<void> confirmPart(int reservationId, int invoiceId) => coordinator
       .confirmPart(reservationId: reservationId, invoiceId: invoiceId);
 

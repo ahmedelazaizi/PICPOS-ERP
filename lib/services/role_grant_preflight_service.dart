@@ -25,6 +25,7 @@ import '../core/permissions/role_grant_matrix.dart';
 import '../data/database/database.dart';
 import 'picpos_bookings_retirement_task.dart';
 import 'pos_customer_receipt_grant.dart';
+import 'tables_net/table_gid_backfill.dart';
 import 'zero_cost_policy_default_migration_task.dart';
 import 'warehouse_roles_seeder.dart';
 
@@ -178,6 +179,12 @@ class RoleGrantPreflightService {
       await PicposBookingsRetirementTask(db).run();
     } catch (_) {
       // غيرُ قاتلة: لا يُعلَّم العلَمُ فتُعاد في الإقلاع التالي.
+    }
+    // صفوفُ الطاولات المكتوبةُ قبل توليد `global_id` (الفارغُ وحدَه).
+    try {
+      await backfillTableGlobalIds(db);
+    } catch (_) {
+      // غيرُ قاتلة: الفارغُ يبقى فارغاً فتُعاد في الإقلاع التالي.
     }
     // قرار المالك 2026-11-20: `zero_cost_policy` المبذورُ `warn` ⇒ `block` مرّةً.
     try {

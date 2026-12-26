@@ -21,3 +21,6 @@ abstract final class TableStatus {
 
   static const all = [available, occupied, paid, reserved, outOfService];
 }
+
+/// حالاتُ `table_orders.status` الحيّة: طلبٌ واحدٌ منها على الطاولة لا أكثر.
+const List<String> kLiveTableOrderStatuses = ['open', 'bill_requested'];

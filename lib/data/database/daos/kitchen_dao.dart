@@ -33,6 +33,7 @@ extension KitchenDao on AppDatabase {
           customerName: Value(customerName),
           notes: Value(notes),
           createdBy: Value(createdBy),
+          globalId: Value(UuidV7.generate()),
         ),
       );
 
@@ -45,6 +46,7 @@ extension KitchenDao on AppDatabase {
             productName: item.productName,
             quantity: item.quantity,
             notes: Value(item.notes),
+            globalId: Value(UuidV7.generate()),
           ),
         );
       }
