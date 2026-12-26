@@ -13202,5 +13202,6 @@
   "تعذّر تنفيذ العملية على الجهاز الرئيسي.": "The operation could not be performed on the main device.",
   "لا يُمسح طلب دُفع منه شيء.": "An order with a payment on it cannot be cleared.",
   "وصل المطبخَ شيء من هذا الطلب. ألغِه بدل مسحه.": "Part of this order has reached the kitchen. Cancel it instead of clearing it.",
-  "أُغلق هذا الطلب أو أُلغي من جهاز آخر.": "This order was closed or cancelled from another device."
+  "أُغلق هذا الطلب أو أُلغي من جهاز آخر.": "This order was closed or cancelled from another device.",
+  "هذه العملية غير مفعّلة على الجهاز الرئيسي بعد.": "This operation is not enabled on the main device yet."
 }

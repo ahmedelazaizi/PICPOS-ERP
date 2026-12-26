@@ -51,6 +51,10 @@ class LanDeviceRoutePolicy {
     '/api/sales/held',
     '/api/sales/held-items',
     '/api/table-requests',
+    // Restaurant tables and kitchen commands are point-of-sale actions.
+    '/api/tables',
+    '/api/kitchen',
+    '/api/m1/tables',
     '/api/m1/wh',
     '/api/m1/pos',
     ...posPrintPaths,

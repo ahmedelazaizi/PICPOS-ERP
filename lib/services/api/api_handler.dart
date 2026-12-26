@@ -93,6 +93,12 @@ import '../../domain/printing/cash_tender_tag.dart';
 import 'm1_cash_tender_guard.dart';
 import '../../domain/models/return_refund_calculator.dart';
 import '../../data/database/return_line_tax_prorator.dart';
+import '../tables_net/table_wire.dart';
+import '../tables_net/table_command_service.dart';
+import '../../data/database/pg_config.dart';
+import '../../data/database/permission_grant_mode.dart';
+import 'api_request_branch.dart';
+import '../../core/i18n/tr.dart';
 
 // Route registration and GET handlers live in routes/ (parts of this library,
 // so the private `_` members stay shared). See each file header.
@@ -107,6 +113,7 @@ part 'routes/api_routes_m1_pos.dart';
 part 'routes/api_routes_m1_pos_returns.dart';
 part 'routes/api_routes_m1_printing.dart';
 part 'routes/api_routes_m1_label_printing.dart';
+part 'routes/api_routes_tables.dart';
 part 'data/api_data_m1_pos_shifts.dart';
 part 'data/api_data_m1_pos_shift_support.dart';
 part 'routes/api_routes_m1_pos_holds.dart';
@@ -155,6 +162,14 @@ class ApiHandler {
   late final ApiTerminalsHandler _terminals;
   late final ApiVoucherHandler _vouchers;
   late final ApiDisplayHandler _display;
+
+  // Restaurant tables (routes/api_routes_tables.dart).
+  late final TableCommandsApi _tableCommands =
+      TableCommandService(_db, onCommitted: _publishTableChanges);
+  // MERGE POINT, one line each: assign the payment and the kitchen executor
+  // here, passing `onCommitted: _publishTableChanges`.
+  late final TablePaymentApi? _wiredTablePayments = null;
+  late final TableKitchenApi? _wiredTableKitchen = null;
 
   /// م3-9: مجلد بناء الويب لتقديمه من نفس الأصل (null = لا تقديم).
   final String? _webStaticDir;
@@ -207,6 +222,7 @@ class ApiHandler {
     _registerReadRoutes(router);
     _registerM1PosRoutes(router);
     _registerM1PrintingRoutes(router);
+    _registerTableRoutes(router);
     _registerWriteRoutes(router);
     _registerAdminWriteRoutes(router);
     _registerUserPermissionRoutes(router);
