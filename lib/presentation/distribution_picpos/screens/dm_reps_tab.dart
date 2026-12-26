@@ -12,6 +12,7 @@ import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/money_field_text.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/distribution_model.dart';
@@ -462,7 +463,7 @@ Future<void> showDmHandoverDialog(BuildContext context, WidgetRef ref,
   int? to = targets.where((s) => s.isDefault).firstOrNull?.id ??
       targets.firstOrNull?.id;
   final amount = TextEditingController(
-      text: (custody?.balance ?? 0).toStringAsFixed(2));
+      text: moneyFieldText(custody?.balance ?? 0));
   final userId = ref.read(authProvider).effectiveUser?.id;
   final done = await showDialog<bool>(
     context: context,

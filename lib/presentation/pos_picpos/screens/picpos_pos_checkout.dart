@@ -141,7 +141,7 @@ extension _PicPosCheckoutOps on _PicPosOperations {
       final okBig = await requestManagerApproval(
         context,
         actionName:
-            tr('فاتورة {p0} — فوق حدّ {p1}', {'p0': total.toStringAsFixed(2), 'p1': confirmAbove.toStringAsFixed(0)}),
+            tr('فاتورة {p0} — فوق حدّ {p1}', {'p0': total.toStringAsFixed(AppConstants.decimalPlaces), 'p1': confirmAbove.toStringAsFixed(AppConstants.decimalPlaces)}),
         // ⚠️ **لا `posDiscount` هنا.** استعمالُه كان يفتح عطبَين معاً:
         // كاشيرٌ يملك الخصمَ يصير مؤهَّلاً للمصادقة على فاتورةٍ كبيرة،
         // **والإذنُ الممنوحُ يدخل `ManagerApprovalCache` تحت `pos_discount`**
@@ -321,7 +321,7 @@ extension _PicPosCheckoutOps on _PicPosOperations {
       context: context,
       ref: ref,
       subtitleBuilder: (amount) =>
-          tr('البيعة تُدخل {p0} نقداً إلى الدرج.', {'p0': amount.toStringAsFixed(2)}),
+          tr('البيعة تُدخل {p0} نقداً إلى الدرج.', {'p0': amount.toStringAsFixed(AppConstants.decimalPlaces)}),
       attempt: () async {
         // صنفٌ بلا تكلفةٍ معروفة: نسأل عن تكلفته ونعيد الحفظ بها (السلّةُ
         // لا تُمَسّ عند الفشل أو الإلغاء).
@@ -383,7 +383,7 @@ extension _PicPosCheckoutOps on _PicPosOperations {
       showPosToast(
         context,
         ref,
-        tr('تمت تسوية فروقات تقريب {p0}', {'p0': adj.abs().toStringAsFixed(3)}),
+        tr('تمت تسوية فروقات تقريب {p0}', {'p0': adj.abs().toStringAsFixed(AppConstants.decimalPlaces)}),
         type: PosNotificationType.info,
       );
     }
