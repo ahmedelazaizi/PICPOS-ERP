@@ -165,7 +165,7 @@ void settledInvoiceTests(Future<AppDatabase> Function() open) {
       await s.voidPurchase(c);
       await s.expectBooks(c, (
         safe: safe - 1000, ledger: -1000, balance: -1000,
-        paid: 1000, status: 'voided', open: 0,
+        paid: 0, status: 'voided', open: 0,
       ), 'then voided: the voucher stays on account');
     });
 
@@ -192,7 +192,7 @@ void settledInvoiceTests(Future<AppDatabase> Function() open) {
       await s.voidPurchase(c);
       await s.expectBooks(c, (
         safe: safe - 500, ledger: -500, balance: -500,
-        paid: 600, status: 'voided', open: 0,
+        paid: 100, status: 'voided', open: 0,
       ), 'the void gives back the direct part only');
     });
 
@@ -262,7 +262,7 @@ void settledInvoiceTests(Future<AppDatabase> Function() open) {
             await act(c);
             await s.expectBooks(c, (
               safe: safe, ledger: -paid, balance: -paid,
-              paid: paid, status: 'voided', open: 0,
+              paid: 0, status: 'voided', open: 0,
             ), 'paid $paid');
           }
         });
@@ -275,7 +275,7 @@ void settledInvoiceTests(Future<AppDatabase> Function() open) {
           await act(c);
           await s.expectBooks(c, (
             safe: safe, ledger: -1000, balance: -1000,
-            paid: 1000, status: 'voided', open: 0,
+            paid: 0, status: 'voided', open: 0,
           ), 'cancelled');
           await v.cheque(papers.single, 'bounced');
           await s.expectBooks(c, (

@@ -409,6 +409,7 @@ extension SalesActionsDao on AppDatabase {
 
       // Mark invoice as voided and soft-deleted (Phase 4)
       // PIR P0-01: record deletedBy for audit trail
+      await releaseInvoiceAllocations(invoiceId, supplier: false); // R-6
       await (update(salesInvoices)..where((i) => i.id.equals(invoiceId))).write(
         SalesInvoicesCompanion(
           status: const Value('voided'),

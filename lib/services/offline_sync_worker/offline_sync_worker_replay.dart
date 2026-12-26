@@ -270,7 +270,11 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
           // was unreachable. Without this branch the payload would silently
           // fall through the switch on drain — the client thinks the void
           // is "queued" forever but it's actually dropped.
-          return proxy.submitVoidPurchase(payload, idempotencyKey: idempotencyKey);
+          final accepted = await proxy.submitVoidPurchase(payload,
+              idempotencyKey: idempotencyKey);
+          // PERM-1: the invoice was left live until this answer.
+          await _db?.markPurchaseVoidAccepted(payload);
+          return accepted;
         } else if (operation == 'payment') {
           // Spec 151 C-03: purchase payment queued while the server was
           // unreachable. Same drop-on-drain hazard as void — replay via the

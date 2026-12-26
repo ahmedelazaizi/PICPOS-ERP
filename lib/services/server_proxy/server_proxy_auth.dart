@@ -129,6 +129,19 @@ extension ServerProxyAuth on ServerProxy {
       HostSchemaFeatureGuard.instance.observeHostJson(health); // v201 §10
     } catch (_) {}
   }
+  /// `/api/health` of the host, or `null` when it does not answer.
+  Future<Map<String, dynamic>?> hostHealth() async {
+    try {
+      final r = await TlsTrust.httpClient()
+          .get(Uri.parse('$_baseUrl/api/health'), headers: _authHeaders)
+          .timeout(ServerProxy.requestTimeout);
+      final health = _decodeObject(r.body);
+      return health['status'] == 'ok' ? health : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Map<String, dynamic> _decodeObject(String body) {
     try {
       final d = json.decode(body);

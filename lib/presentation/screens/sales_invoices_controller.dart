@@ -9,6 +9,8 @@ import '../../../domain/repositories/inventory_repository.dart';
 import '../../../domain/entities/invoice_entity.dart';
 import '../../../domain/models/sales_invoice_net_settlement.dart';
 import '../../core/logging/diagnostic_logger.dart';
+import '../../core/permissions/permission_codes.dart';
+import '../../services/manager_approval_ledger.dart';
 import '../../services/network_service.dart';
 import '../../services/offline_sync_worker.dart';
 
@@ -1066,7 +1068,15 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
     // C-02/062: thread the acting user so the server's voidPaidInvoice
     // critical-op gate resolves a real userId (null → PermissionDenied →
     // silent void loss for fully-paid invoices).
-    await salesRepo.cancelInvoice(invoiceId, userId: auth.user?.id);
+    try {
+      await salesRepo.cancelInvoice(invoiceId, userId: auth.user?.id);
+    } finally {
+      // PERM-1: the manager password typed on the screen covers one deletion.
+      ManagerApprovalLedger.instance.revoke(
+        PermissionCodes.salesDelete,
+        requesterId: auth.user?.id ?? 0,
+      );
+    }
 
     final activityLogRepo = ref.read(activityLogRepositoryProvider);
     await activityLogRepo.logActivity(
@@ -1094,6 +1104,7 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
   /// لسلوكٍ قائمٍ لا توسيعٌ للسطح: من يفكّ قفلَ الجهاز يستطيع الحذف.
   Future<bool> verifyAdminPassword(String password) async {
     if (await ref.read(adminPasswordServiceProvider).verify(password)) {
+      _approveOneDeletion(0);
       return true;
     }
     final user = await ref
@@ -1101,9 +1112,26 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
         .authenticateByPasswordOrCard(password.trim());
     if (user == null) return false;
     final roleName = user.role?.name.toLowerCase() ?? '';
-    return (user.role?.isSystemRole ?? false) ||
+    final isManager =
+        (user.role?.isSystemRole ?? false) ||
         roleName.contains('admin') ||
         roleName.contains('مدير');
+    if (isManager &&
+        user.user.id != ref.read(authProvider).user?.id &&
+        await ref
+            .read(authRepositoryProvider)
+            .userHasPermission(user.user.id, PermissionCodes.salesDelete)) {
+      _approveOneDeletion(user.user.id);
+    }
+    return isManager;
+  }
+
+  void _approveOneDeletion(int approverId) {
+    ManagerApprovalLedger.instance.record(
+      PermissionCodes.salesDelete,
+      requesterId: ref.read(authProvider).user?.id ?? 0,
+      approverId: approverId,
+    );
   }
 }
 

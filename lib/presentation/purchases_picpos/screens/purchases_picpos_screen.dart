@@ -21,6 +21,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_state_view.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../../data/repositories/purchase_void_on_host.dart';
 import '../../../data/providers/screen_navigation_provider.dart';
 import '../../../core/navigation/dirty_screens_registry.dart';
 import '../../touch_keyboard/providers/touch_mode_provider.dart';
@@ -432,10 +433,13 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
       PurchaseInvoicesController controller) async {
     final selected = state.selectedInvoices.toList();
     final refused = <String>[];
+    var waiting = 0; // client device: sent, the main device has not answered
     for (final invoiceId in selected) {
       final inv = state.allInvoices.firstWhere((e) => e.id == invoiceId);
       try {
         await controller.deleteInvoice(invoiceId, inv.invoiceNumber, inv.total);
+      } on PurchaseVoidPendingException {
+        waiting++;
       } catch (e, st) {
         debugPrint('⚠️ batch delete ${inv.invoiceNumber}: $e\n$st');
         final reason = e.toString().replaceFirst('Exception: ', '').trim();
@@ -446,19 +450,26 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
     }
     controller.clearSelection();
     if (!mounted) return;
+    final onHold = waiting == 0
+        ? ''
+        : tr(
+            '{p0} من الفواتير المحددة بانتظار الجهاز الرئيسي — تبقى قائمة حتى يقبل إلغاءها',
+            {'p0': waiting});
     if (refused.isEmpty) {
-      AppToast.show(context, tr('تم حذف الفواتير المحددة بنجاح'),
-          type: ToastType.success);
+      AppToast.show(
+          context, waiting == 0 ? tr('تم حذف الفواتير المحددة بنجاح') : onHold,
+          type: waiting == 0 ? ToastType.success : ToastType.warning);
       return;
     }
     final more = refused.length > 3 ? '\n… +${refused.length - 3}' : '';
     AppToast.show(
       context,
       tr('حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}', {
-        'p0': selected.length - refused.length,
-        'p1': refused.length,
-        'p2': '${refused.take(3).join('\n')}$more',
-      }),
+            'p0': selected.length - refused.length - waiting,
+            'p1': refused.length,
+            'p2': '${refused.take(3).join('\n')}$more',
+          }) +
+          (waiting == 0 ? '' : '\n$onHold'),
       type: ToastType.error,
     );
   }

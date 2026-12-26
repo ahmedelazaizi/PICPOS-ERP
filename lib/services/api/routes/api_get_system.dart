@@ -25,6 +25,8 @@ extension ApiHandlerSystemGets on ApiHandler {
       // SYNC-001: client-schema handshake (not secret).
       'schemaVersion': _db.schemaVersion,
       'minClientSchema': ClientSchemaGate.minSupported,
+      // PERM-1: a client asks before sending what an older host drops.
+      'hostFeatures': const [kHostVoucherDiscountBank],
       'serverTime': DateTime.now().toIso8601String(),
       // CLOCK-SKEW: لحظة السيرفر بإزاحتها + إزاحة منطقته + قياس الجهاز المنادي.
       'serverTimeIso': isoWithOffset(DateTime.now()),

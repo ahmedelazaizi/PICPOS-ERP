@@ -49,5 +49,9 @@ class ManagerApprovalLedger {
     return e.approverId;
   }
 
+  /// موافقةٌ على عمليةٍ واحدة تُسحَب بعد تنفيذها.
+  void revoke(String permission, {required int requesterId}) =>
+      _entries.remove(_key(permission, requesterId));
+
   void clear() => _entries.clear();
 }

@@ -495,6 +495,11 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
       return;
     }
 
+    // PERM-1: the one gate of every local path; the host's routes ask it too.
+    await db.assertMayRemove(userId ?? SyncInterceptor.currentUserId,
+        code: PermissionCodes.salesDelete,
+        what: 'حذف أو إلغاء فاتورة مبيعات',
+        warehouseId: invoice.warehouseId);
     // Mirror voidSalesInvoice's own "already voided" guard — avoids a redundant
     // server round-trip (or wasted local write) for a double-tap.
     if (invoice.status == 'voided') {

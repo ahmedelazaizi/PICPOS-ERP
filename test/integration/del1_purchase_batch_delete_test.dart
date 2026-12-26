@@ -39,6 +39,7 @@ class _Books {
   static Future<_Books> create({required bool mayVoidPaid}) async {
     final db = AppDatabase.forTesting();
     final v = await VoucherFlow.create(db);
+    await _grant(v, PermissionCodes.purchasesDelete);
     if (mayVoidPaid) await _grant(v, PermissionCodes.voidPaidInvoice);
     final paid = await v.buy('مورد الشمال');
     final unpaid =
@@ -238,7 +239,6 @@ void main() {
         b.v.f.container.dispose();
         await b.db.close();
       });
-      await _Books._grant(b.v, PermissionCodes.purchasesDelete);
       final response = await ApiPurchaseHandler(b.db, {}).deletePurchase(
           shelf.Request(
               'DELETE',
