@@ -119,8 +119,8 @@ void main() {
 
     expect(await d.status(), isNot('voided'));
     final row = (await d.voids()).single;
-    expect((row.status, row.lastError),
-        ('dead_letter', contains('لا يمكن إلغاء هذه الفاتورة')));
+    expect(row.status, 'dead_letter');
+    expect(row.lastError, contains('لا يمكن إلغاء هذه الفاتورة'));
     expect(OfflineSyncWorker.instance.lastDeadLetterEvent.value?.operation,
         'void');
   });
