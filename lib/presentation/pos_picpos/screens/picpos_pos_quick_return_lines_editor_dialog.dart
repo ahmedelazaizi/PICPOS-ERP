@@ -250,7 +250,7 @@ class _QuickReturnLinesEditorDialogState
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     const Spacer(),
                     Text(
-                      _refundTotal.toStringAsFixed(2),
+                      _refundTotal.toStringAsFixed(AppConstants.decimalPlaces),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: FontScale.section,
@@ -301,7 +301,7 @@ class _QuickReturnLinesEditorDialogState
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 // ١: المباع، المرتجعُ سابقاً، المتاح، السعر — الأربعةُ معاً.
                 Text(
-                  tr('مباع {p0} · مرتجعٌ سابقاً {p1} · متاح {p2} · السعر {p3}', {'p0': line.soldQty.toStringAsFixed(2), 'p1': line.alreadyReturnedQty.toStringAsFixed(2), 'p2': line.availableQty.toStringAsFixed(2), 'p3': _mode.unitPriceOf(line.invoiceItemId).toStringAsFixed(2)}),
+                  tr('مباع {p0} · مرتجعٌ سابقاً {p1} · متاح {p2} · السعر {p3}', {'p0': line.soldQty.toStringAsFixed(2), 'p1': line.alreadyReturnedQty.toStringAsFixed(2), 'p2': line.availableQty.toStringAsFixed(2), 'p3': _mode.unitPriceOf(line.invoiceItemId).toStringAsFixed(AppConstants.decimalPlaces)}),
                   style: TextStyle(
                       fontSize: FontScale.micro, color: context.picposMuted),
                 ),

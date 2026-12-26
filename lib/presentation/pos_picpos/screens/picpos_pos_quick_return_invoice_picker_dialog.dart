@@ -108,7 +108,7 @@ class _QuickReturnInvoicePickerDialogState
                           leading: const Icon(PhosphorIconsBold.receipt,
                               color: AppColors.info),
                           title: Text(tr('فاتورة {p0}', {'p0': invoiceRefLtr(inv.invoiceNumber)})),
-                          subtitle: Text(inv.total.toStringAsFixed(2)),
+                          subtitle: Text(inv.total.toStringAsFixed(AppConstants.decimalPlaces)),
                           onTap: () => Navigator.pop(context, inv),
                         );
                       },

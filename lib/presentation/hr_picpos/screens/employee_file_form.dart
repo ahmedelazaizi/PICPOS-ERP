@@ -3,6 +3,7 @@
 // منها وتكتب فيها فلا يضيع إدخالٌ عند التنقّل بينها.
 import 'package:flutter/widgets.dart';
 
+import '../../../core/utils/money_field_text.dart';
 import '../../../domain/models/hr_employee_file.dart';
 
 class EmployeeFileForm extends ChangeNotifier {
@@ -25,7 +26,7 @@ class EmployeeFileForm extends ChangeNotifier {
         terminationReason =
             TextEditingController(text: p?.terminationReason ?? ''),
         basicSalary = TextEditingController(
-            text: p == null ? '' : _num(p.basicSalary)),
+            text: p == null ? '' : moneyFieldText(p.basicSalary)),
         hoursPerDay = TextEditingController(
             text: p?.hoursPerDay == null ? '' : _num(p!.hoursPerDay!)),
         bankName = TextEditingController(text: p?.bankName ?? ''),
@@ -170,7 +171,8 @@ class AllowanceRow {
         amount = TextEditingController(text: amount);
 
   factory AllowanceRow.of(EmployeeAllowance a) =>
-      AllowanceRow._(a.id, a.name, _num(a.amount), a.type);
+      AllowanceRow._(a.id, a.name,
+          a.type == AllowanceType.percent ? _num(a.amount) : moneyFieldText(a.amount), a.type);
 
   factory AllowanceRow.blank() =>
       AllowanceRow._(null, '', '', AllowanceType.fixed);

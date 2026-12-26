@@ -8,6 +8,8 @@ import 'package:picpos_erp/core/theme/mono_text_style.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/financial_utils.dart';
+import '../../core/utils/money_field_text.dart';
 import '../../data/providers/providers.dart';
 import '../../core/widgets/app_toast.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -45,7 +47,7 @@ class _BudgetDetailsDialogState extends ConsumerState<BudgetDetailsDialog> {
           _lines = lines;
           _totalPlanned = 0;
           for (var line in lines) {
-            _controllers[line.id] = TextEditingController(text: line.plannedAmount.toStringAsFixed(2));
+            _controllers[line.id] = TextEditingController(text: moneyFieldText(line.plannedAmount));
             _totalPlanned += line.plannedAmount;
           }
           _isLoading = false;
@@ -74,7 +76,7 @@ class _BudgetDetailsDialogState extends ConsumerState<BudgetDetailsDialog> {
       final List<BudgetLineData> updatedLines = [];
       for (var line in _lines) {
         final newAmount = double.tryParse(_controllers[line.id]?.text ?? '0') ?? 0;
-        if ((newAmount - line.plannedAmount).abs() > 0.01) {
+        if ((newAmount - line.plannedAmount).abs() > FinancialUtils.halfMinorUnit) {
           updatedLines.add(
             BudgetLineData(
               id: line.id,

@@ -188,8 +188,8 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
       final ok = await requestManagerApproval(
         context,
         actionName: tr('مرتجع بلا فاتورة {p0} — فوق حدّ {p1}', {
-          'p0': plan.returnTotal.toStringAsFixed(2),
-          'p1': cap.toStringAsFixed(0),
+          'p0': plan.returnTotal.toStringAsFixed(AppConstants.decimalPlaces),
+          'p1': cap.toStringAsFixed(AppConstants.decimalPlaces),
         }),
       );
       if (!ok || !mounted) {
@@ -207,8 +207,8 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
       final okBig = await requestManagerApproval(
         context,
         actionName: tr('فاتورة {p0} — فوق حدّ {p1}', {
-          'p0': plan.saleTotal.toStringAsFixed(2),
-          'p1': confirmAbove.toStringAsFixed(0),
+          'p0': plan.saleTotal.toStringAsFixed(AppConstants.decimalPlaces),
+          'p1': confirmAbove.toStringAsFixed(AppConstants.decimalPlaces),
         }),
       );
       if (!okBig || !mounted) {
@@ -235,7 +235,7 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
         title: tr('رد نقدي للعميل'),
         message: plan.cashToRefund > 0
             ? tr('سيُردّ {p0} نقداً للعميل من الدرج (مرتجع بلا فاتورة). متأكد؟',
-                {'p0': plan.cashToRefund.toStringAsFixed(2)})
+                {'p0': plan.cashToRefund.toStringAsFixed(AppConstants.decimalPlaces)})
             : tr('المرتجع يساوي البيع تماماً — لا نقد يُقبض ولا يُردّ. متابعة؟'),
         confirmLabel: tr('تأكيد'),
       );
@@ -250,7 +250,7 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
       context: context,
       ref: ref,
       subtitleBuilder: (amount) => tr(
-          'حركة نقدية {p0} تمرّ على الدرج.', {'p0': amount.toStringAsFixed(2)}),
+          'حركة نقدية {p0} تمرّ على الدرج.', {'p0': amount.toStringAsFixed(AppConstants.decimalPlaces)}),
       attempt: () async => success = await ref
           .read(checkoutControllerProvider.notifier)
           .processNoInvoiceReturnSettlement(
@@ -320,7 +320,7 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
       ref,
       plan.cashToRefund > 0
           ? tr('تم حفظ المرتجع — رُدّ {p0} نقداً',
-              {'p0': plan.cashToRefund.toStringAsFixed(2)})
+              {'p0': plan.cashToRefund.toStringAsFixed(AppConstants.decimalPlaces)})
           : (printed ? tr('تم حفظ وطباعة الفاتورة') : tr('تم حفظ الفاتورة')),
       type: PosNotificationType.success,
     );
