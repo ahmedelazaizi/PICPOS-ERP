@@ -18,6 +18,7 @@ import 'services/license_service.dart';
 import 'services/permission_sync_bridge.dart';
 import 'presentation/shell/app_shell.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'presentation/picpos_shell/quick_sale_classic_scope.dart';
 import 'presentation/pos_picpos/screens/picpos_pos_screen.dart';
 import 'presentation/offers_picpos/offers_picpos_screen.dart';
 import 'presentation/accounting_picpos/journal_templates_picpos_screen.dart';

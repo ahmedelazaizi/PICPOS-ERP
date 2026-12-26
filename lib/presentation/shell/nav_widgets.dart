@@ -44,20 +44,11 @@ class _EnhancedNavItemState extends State<_EnhancedNavItem> {
               vertical: 10,
             ),
             decoration: BoxDecoration(
-              gradient: widget.isSelected
-                  ? LinearGradient(
-                      colors: [
-                        AppColors.primary.withValues(alpha: 0.25),
-                        AppColors.primary.withValues(alpha: 0.1),
-                      ],
-                    )
+              // B: سطحٌ مصمت — لا تدرّجَ ولا توهّج.
+              color: widget.isSelected
+                  ? AppColors.primary.withValues(alpha: 0.25)
                   : _isHovered
-                  ? LinearGradient(
-                      colors: [
-                        Colors.white.withValues(alpha: 0.08),
-                        Colors.white.withValues(alpha: 0.03),
-                      ],
-                    )
+                  ? Colors.white.withValues(alpha: 0.08)
                   : null,
               borderRadius: BorderRadius.circular(10),
               border: widget.isSelected
@@ -65,15 +56,6 @@ class _EnhancedNavItemState extends State<_EnhancedNavItem> {
                       color: AppColors.primary.withValues(alpha: 0.5),
                       width: 1.5,
                     )
-                  : null,
-              boxShadow: widget.isSelected
-                  ? [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                      ),
-                    ]
                   : null,
             ),
             child: Row(
@@ -85,25 +67,11 @@ class _EnhancedNavItemState extends State<_EnhancedNavItem> {
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.all(2),
-                  decoration: widget.isSelected
-                      ? BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.5),
-                              blurRadius: 8,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        )
-                      : null,
                   child: Icon(
                     widget.item.icon,
-                    color: widget.isSelected
-                        ? AppColors.primary
-                        : _isHovered
+                    color: widget.isSelected || _isHovered
                         ? Colors.white
-                        : context.picposMuted,
+                        : Colors.white70,
                     size: widget.isSelected ? 20 : 18,
                   ),
                 ),
@@ -113,9 +81,7 @@ class _EnhancedNavItemState extends State<_EnhancedNavItem> {
                     child: AnimatedDefaultTextStyle(
                       duration: const Duration(milliseconds: 200),
                       style: TextStyle(
-                        color: widget.isSelected
-                            ? AppColors.primary
-                            : _isHovered
+                        color: widget.isSelected || _isHovered
                             ? Colors.white
                             : Colors.white70,
                         fontSize: widget.isSelected ? 13 : 12,
@@ -134,16 +100,9 @@ class _EnhancedNavItemState extends State<_EnhancedNavItem> {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primaryLight,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.6),
-                            blurRadius: 6,
-                            spreadRadius: 1,
-                          ),
-                        ],
                       ),
                     ),
                 ],
@@ -399,15 +358,9 @@ class _CollapsibleNavGroupsState extends State<_CollapsibleNavGroups> {
               Container(
                 width: 5,
                 height: 5,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryLight,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.6),
-                      blurRadius: 4,
-                    ),
-                  ],
                 ),
               ),
           ],

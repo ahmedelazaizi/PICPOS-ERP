@@ -18,6 +18,7 @@ import '../../domain/models/table_status.dart';
 import '../../domain/models/table_name_rules.dart';
 import '../../domain/repositories/restaurant_repository.dart';
 import '../../services/invoice_generator.dart';
+import '../picpos_shell/quick_sale_classic_scope.dart';
 import '../pos/screens/pos_table_service_screen.dart';
 import '../widgets/permission_guard.dart';
 import 'tables/tables.dart';

@@ -23,6 +23,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/picpos_metrics.dart';
 import 'picpos_dialog.dart';
 import 'picpos_surface.dart';
 
@@ -63,7 +64,7 @@ Future<T?> showPicPosOptionPicker<T>({
   String? subtitle,
   IconData icon = PhosphorIconsBold.listChecks,
   String? applyLabel,
-  double width = 560,
+  double? width,
 }) {
   return showDialog<T>(
     context: context,
@@ -75,7 +76,7 @@ Future<T?> showPicPosOptionPicker<T>({
       selected: selected,
       // `null` ⇒ «تطبيق» مترجَمةً وقتَ الفتح لا قيمةً عربيّةً ثابتة.
       applyLabel: applyLabel ?? tr('تطبيق'),
-      width: width,
+      width: width ?? (PicPosMetrics.of(context).isClassic ? 560 : 480),
     ),
   );
 }

@@ -113,6 +113,9 @@ void main() {
   });
 
   test('light theme does not acquire the dark filled-button override', () {
-    expect(PicPosTheme.lightTheme.filledButtonTheme.style, isNull);
+    // B يضبط المقاس في الوضعين (٣٦)، واللونُ يبقى للداكن وحدَه.
+    final style = PicPosTheme.lightTheme.filledButtonTheme.style;
+    expect(style?.backgroundColor, isNull);
+    expect(style?.foregroundColor, isNull);
   });
 }

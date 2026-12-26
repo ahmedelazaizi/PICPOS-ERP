@@ -237,6 +237,8 @@ void main() {
         PicPosDialog(
           icon: PhosphorIconsBold.vault,
           title: 'حوار',
+          // صريحٌ: افتراضُ التصميم B صار ٤٨٠ (كان ٧٦٠)، وهو تحت العتبة.
+          width: 760,
           body: [row()],
         ),
         size: const Size(1000, 800),

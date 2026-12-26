@@ -399,9 +399,11 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
     Navigator.push(
       screenContext,
       MaterialPageRoute(
-        builder: (_) => TablePosScreen(
-          tableId: table.id,
-          tableName: table.name,
+        builder: (_) => QuickSaleClassicScope(
+          child: TablePosScreen(
+            tableId: table.id,
+            tableName: table.name,
+          ),
         ),
       ),
     );

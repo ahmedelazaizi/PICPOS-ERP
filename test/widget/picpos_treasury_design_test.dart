@@ -13,6 +13,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/theme/picpos_metrics.dart';
 import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/core/utils/time_display.dart';
@@ -119,7 +120,8 @@ void main() {
       );
       final t = tester.widget<Text>(find.textContaining('250'));
       expect(t.style?.color, isNot(TreasuryPicposTokens.cashTint));
-      expect(t.style?.color, AppColors.textMuted);
+      // الخافتُ في التصميم B: #5B6472 (كان #6B7280).
+      expect(t.style?.color, PicPosMetrics.b.mutedLight);
     });
 
     testWidgets('رصيدٌ موجبٌ يأخذ لونَ النوع', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/picpos_metrics.dart';
 import 'picpos_surface.dart';
 
 /// شريطُ إجماليّاتٍ نحيفٌ — سطرٌ واحدٌ بدل صفِّ بطاقات.
@@ -30,15 +31,20 @@ class PicPosTotalsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
+    final classic = PicPosMetrics.of(context).isClassic;
     return Container(
       width: double.infinity,
       padding: padding ??
           const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(12),
+        color: classic
+            ? AppColors.primary.withValues(alpha: 0.04)
+            : context.picposCard,
+        borderRadius: BorderRadius.circular(classic ? 12 : 14),
         border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.10),
+          color: classic
+              ? AppColors.primary.withValues(alpha: 0.10)
+              : context.picposHairline,
         ),
       ),
       child: Wrap(
@@ -92,7 +98,13 @@ class _TotalCell extends StatelessWidget {
           // ⚠️ `tabular` عمداً: الأرقامُ تحت بعضها في شريطٍ يلتفّ، وبلا
           // أرقامٍ جدوليّةٍ ترقص الخاناتُ مع كلّ تحديث.
           style: TextStyle(
-            fontSize: total.emphasis ? 17 : 14,
+            // الصافي في B أكبرُ رقمٍ في الصفحة (٢٥/٨٠٠).
+            fontSize: !total.emphasis
+                ? FontScale.body
+                : PicPosMetrics.of(context).isClassic
+                ? FontScale.figure
+                : FontScale.emphasisMedium,
+            height: PicPosMetrics.of(context).isClassic ? null : 1.2,
             fontWeight: total.emphasis ? FontWeight.w800 : FontWeight.w700,
             fontFeatures: const [FontFeature.tabularFigures()],
             color: total.tone ?? onSurface,

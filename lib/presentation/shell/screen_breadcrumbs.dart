@@ -109,14 +109,12 @@ class ScreenBreadcrumbs extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
+      // ٢٥ بكسلاً لا ٢٨ كما في B: ثلاثةُ بكسلاتٍ تُزيح «البيع السريع» الذي قرّرت
+      // الشركةُ ألّا يتغيّر.
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
       decoration: BoxDecoration(
-        color: theme.cardColor.withValues(alpha: 0.28),
-        border: Border(
-          bottom: BorderSide(
-            color: theme.dividerColor.withValues(alpha: 0.08),
-          ),
-        ),
+        color: theme.scaffoldBackgroundColor,
+        border: Border(bottom: BorderSide(color: theme.dividerColor)),
       ),
       // ⚠️ **`Wrap` لا `Row`** — والدرسُ مقيسٌ في هذه الجلسة: ترويسةُ المستند
       // فاضت عند ٤٢٠px وكانت خضراءَ تماماً عند ١٤٠٠. و«المصروفات التشغيلية»

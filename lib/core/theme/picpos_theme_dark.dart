@@ -5,6 +5,7 @@ ThemeData _buildPicPosDarkTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
+    extensions: const [PicPosMetrics.classic],
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       brightness: Brightness.dark,

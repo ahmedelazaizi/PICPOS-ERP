@@ -1,4 +1,5 @@
 import '../../core/design_system/type_scale.dart';
+import '../../core/theme/picpos_metrics.dart';
 import 'picpos_surface.dart';
 import 'package:flutter/material.dart';
 
@@ -31,32 +32,41 @@ class PicPosEmptyState extends StatelessWidget {
     // يختفيان على بطاقة الوضع الداكن.
     final muted = context.picposMuted;
     final secondary = context.picposSecondary;
+    final classic = PicPosMetrics.of(context).isClassic;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: Spacing.xxl,
+        padding: EdgeInsets.symmetric(
+          vertical: classic ? Spacing.xxl : Spacing.lg,
           horizontal: Spacing.lg,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(Spacing.lg),
+              width: classic ? null : 56,
+              height: classic ? null : 56,
+              padding: classic ? const EdgeInsets.all(Spacing.lg) : null,
               decoration: BoxDecoration(
                 color: context.picposField,
                 shape: BoxShape.circle,
-                border: Border.all(color: context.picposHairline),
+                border: classic
+                    ? Border.all(color: context.picposHairline)
+                    : null,
               ),
-              child: Icon(icon, size: 30, color: muted),
+              child: Icon(
+                icon,
+                size: classic ? 30 : IconScale.large,
+                color: classic ? muted : context.picposBrandInk,
+              ),
             ),
-            const SizedBox(height: Spacing.lg),
+            SizedBox(height: classic ? Spacing.lg : Spacing.sm),
             Text(
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: FontScale.body,
-                fontWeight: FontWeight.w600,
-                color: secondary,
+                fontSize: classic ? FontScale.body : FontScale.bodyLarge,
+                fontWeight: classic ? FontWeight.w600 : FontWeight.w700,
+                color: classic ? secondary : context.picposText,
               ),
             ),
             if (hint != null) ...[

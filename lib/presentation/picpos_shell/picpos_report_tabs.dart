@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/picpos_metrics.dart';
 import 'picpos_surface.dart';
 
 /// تبويبٌ واحد: عنوانٌ، وأيقونةٌ اختياريّة، وشارةٌ اختياريّة.
@@ -37,7 +38,9 @@ class PicPosReportTabs extends StatelessWidget {
       //    («قائمة الدخل (P&L)») — وصفٌّ ثابتٌ يفيض على الشاشات الضيّقة.
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 26),
+        padding: EdgeInsets.symmetric(
+          horizontal: PicPosMetrics.of(context).isClassic ? 26 : 16,
+        ),
         child: AnimatedBuilder(
           animation: controller,
           builder: (context, _) => Row(
@@ -61,8 +64,8 @@ class PicPosReportTabs extends StatelessWidget {
     return InkWell(
       onTap: () => controller.animateTo(i),
       child: Container(
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        height: PicPosMetrics.of(context).tabHeight,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
