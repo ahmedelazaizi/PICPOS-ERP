@@ -480,6 +480,53 @@ void main() {
     expect(find.textContaining('تم حفظ سند الصرف بنجاح'), findsNothing);
   };
 
+  scenarios['supplier, full screen: the second cheque refused, then saved'] =
+      (s) async {
+    final d = await s.debt(supplier: true);
+    var refusals = 1;
+    s.main.refusesIf = (path, body) =>
+        path == '/api/commercial-papers' &&
+        body['paperNumber'] == 'CH-2' &&
+        refusals-- > 0;
+    await s.show(const PaymentVoucherPicposScreen());
+    await s.tester.tap(find.byKey(const Key('voucher_party')));
+    await s.beat();
+    await s.tester.tap(find.text(d.party.name).last);
+    await s.beat();
+    await s.tester.tap(find.byKey(const Key('voucher_method_check')));
+    await s.beat();
+    await s.tester.tap(find.byKey(const Key('voucher_add_cheque')));
+    await s.beat();
+    for (final (i, (number, amount)) in [('CH-1', '300'), ('CH-2', '200')].indexed) {
+      Future<void> type(String label, String value) => s.tester.enterText(
+          find.widgetWithText(TextField, label).at(i), value);
+      await type('رقم الشيك', number);
+      await type('المبلغ', amount);
+      await s.beat();
+      final due = find.widgetWithText(InputDecorator, 'اختر التاريخ').first;
+      await s.tester.ensureVisible(due);
+      await s.tester.tap(due);
+      await s.beat();
+      await s.tester.tap(find
+          .descendant(
+              of: find.byType(DatePickerDialog),
+              matching: find.byType(TextButton))
+          .last);
+      await s.beat();
+    }
+    Future<List<String>> saved() async => [
+          for (final p
+              in await s.onDb(() => s.db.select(s.db.commercialPapers).get()))
+            p.paperNumber,
+        ];
+    await s.tapText('مراجعة واعتماد');
+    expect(await saved(), ['CH-1']);
+    await s.tapText('مراجعة واعتماد');
+    expect(await saved(), ['CH-1', 'CH-2']);
+    final sent = s.main.sentTo('/api/commercial-papers');
+    expect({for (final p in sent) p['globalId']}, hasLength(2));
+  };
+
   scenarios['an invoice still on its way: its voucher and cheque wait'] =
       (s) async {
     final d = await s.debt(supplier: false);

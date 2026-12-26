@@ -108,14 +108,18 @@ class ClientVoucherInterceptor {
     payload['idempotency_key'] = key;
     ApprovalProofCarrier.instance.stamp(payload); // P5: survives the outbox
     Future<({int? serverId, bool queued, VoucherAllocationReply? allocation})>
-        queue() async {
-      await db.addToSyncOutbox(
+        queue({bool waits = false}) async {
+      final row = await db.addToSyncOutbox(
         tableName: kVoucherOutboxTable,
         recordId: globalId,
         operation: 'insert',
         payload: payload,
         idempotencyKey: key,
       );
+      if (waits) {
+        await ClientAllocationWire._explain(
+            db, row, ClientAllocationWire.waitingReason);
+      }
       await _cacheCashReceipt(db, payload, partyId: partyId, safeId: safeId);
       return (serverId: null, queued: true, allocation: null);
     }
@@ -123,7 +127,7 @@ class ClientVoucherInterceptor {
     if (!mirror &&
         !WriteRouter.isWebClient &&
         await ClientAllocationWire.awaitsInvoice(db, wire)) {
-      final queued = await queue();
+      final queued = await queue(waits: true);
       _CwiCoreSupport._refreshAfterWrite();
       return queued;
     }
@@ -330,6 +334,12 @@ class ClientChequeReceiptInterceptor {
     final db = _CwiCoreSupport.database;
     if (db == null) throw StateError('ClientWriteInterceptor not initialized');
     final payload = await buildPayload(db, r);
+    final early = await ClientAllocationWire.refusalBeforeInvoice(
+        db, payload['allocations']);
+    if (early != null) {
+      throw ChequeReceiptException(early,
+          code: 'cheque_receipt_before_invoice');
+    }
     await _CwiCoreSupport.enrichPayloadWithUsername(payload);
     if (WriteRouter.isMirrorActive) {
       MirrorConnectivity.ensureWritable();

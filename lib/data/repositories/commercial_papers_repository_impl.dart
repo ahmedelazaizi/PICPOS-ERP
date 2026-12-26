@@ -56,7 +56,20 @@ class CommercialPapersRepositoryImpl implements ICommercialPapersRepository {
 
     /// دفترُ الشيكات الذي سُحب منه الرقم — راجع الـDAO.
     int? chequeBookId,
-  }) {
+  }) async {
+    // LAN-3: إعادةُ «حفظ» سندٍ بشيكاتٍ رُفض أحدُها: ما حُفظ منها بالمعرّف نفسه
+    // والبيانات نفسها يبقى، فيصل الإرسالُ إلى ما بعده.
+    if (globalId != null) {
+      final saved = await (_db.select(_db.commercialPapers)
+            ..where((p) =>
+                p.globalId.equals(globalId) &
+                p.paperNumber.equals(paperNumber) &
+                p.direction.equals(direction) &
+                p.partyId.equals(partyId) &
+                p.amount.equals(amount)))
+          .getSingleOrNull();
+      if (saved != null) return saved.id;
+    }
     return _db.createCommercialPaper(
       sourceVoucherId: sourceVoucherId,
       chequeBookId: chequeBookId,

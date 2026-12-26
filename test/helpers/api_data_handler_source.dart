@@ -17,5 +17,5 @@ String readApiDataHandlerSource() {
   return [
     'lib/services/api/api_data_handler.dart',
     ...parts,
-  ].map((p) => File(p).readAsStringSync()).join('\n');
+  ].map((p) => File(p).readAsStringSync().replaceAll('\r\n', '\n')).join('\n');
 }

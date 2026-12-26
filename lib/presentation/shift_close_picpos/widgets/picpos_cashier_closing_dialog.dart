@@ -1118,6 +1118,7 @@ class _PicposCashierClosingDialogState
 
   Future<void> _handleClosingAction(bool isAdmin, PosClosingState state) async {
     if (state.isProcessing) return;
+    if (await stopForUnsentVouchers(context, state.resolvedShiftId)) return;
 
     // Validation for non-admin users based on selected method
     if (!isAdmin) {

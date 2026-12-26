@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
+import '../../services/client_write_interceptor.dart'
+    show ClientAllocationWire, UnsentVoucher, kVoucherOutboxTable;
 import '../../services/delta_pull_service.dart';
 import '../../services/sync/sync_worker.dart';
 import '../../services/sync_event_bus.dart';
@@ -310,7 +312,8 @@ class _OutboxTab extends ConsumerWidget {
         children: [
           Expanded(
             child: Text(
-              '${_mapTableTitle(item.targetTable)} #${item.recordId}',
+              UnsentVoucher.of(item)?.title ??
+                  '${_mapTableTitle(item.targetTable)} #${item.recordId}',
             ),
           ),
           if (category != null) ...[
@@ -351,7 +354,10 @@ class _OutboxTab extends ConsumerWidget {
           ),
           if (item.lastError != null)
             Text(
-              tr('خطأ: {p0}', {'p0': item.lastError!.replaceAll('DEAD_LETTER: ', '')}),
+              // الانتظارُ ليس خطأً.
+              item.lastError == ClientAllocationWire.waitingReason
+                  ? item.lastError!
+                  : tr('خطأ: {p0}', {'p0': item.lastError!.replaceAll('DEAD_LETTER: ', '')}),
               style: TextStyle(
                 color: isDeadLetter ? AppColors.error : AppColors.warning,
                 fontSize: FontScale.micro,
@@ -427,6 +433,8 @@ class _OutboxTab extends ConsumerWidget {
         return PhosphorIconsBold.arrowDown;
       case 'receipts':
         return PhosphorIconsBold.arrowUp;
+      case kVoucherOutboxTable:
+        return PhosphorIconsBold.receipt;
       default:
         return PhosphorIconsBold.shoppingBag;
     }
