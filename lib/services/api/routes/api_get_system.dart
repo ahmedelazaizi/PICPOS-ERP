@@ -26,7 +26,7 @@ extension ApiHandlerSystemGets on ApiHandler {
       'schemaVersion': _db.schemaVersion,
       'minClientSchema': ClientSchemaGate.minSupported,
       // PERM-1: a client asks before sending what an older host drops.
-      'hostFeatures': const [kHostVoucherDiscountBank],
+      'hostFeatures': const [kHostVoucherDiscountBank, kTablesHostFeature],
       'serverTime': DateTime.now().toIso8601String(),
       // CLOCK-SKEW: لحظة السيرفر بإزاحتها + إزاحة منطقته + قياس الجهاز المنادي.
       'serverTimeIso': isoWithOffset(DateTime.now()),
