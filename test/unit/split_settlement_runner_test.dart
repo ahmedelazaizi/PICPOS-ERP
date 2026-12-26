@@ -63,6 +63,15 @@ class _FakePort implements SplitSettlementPort {
     return id;
   }
 
+  /// كلُّها أو لا شيءَ منها، كما يفعل المنسّقُ الحقيقيّ في معاملته.
+  @override
+  Future<List<int>> reserveParts(List<SplitPart> parts) async {
+    if (parts.any((p) => p.label == reserveThrowsOnLabel)) {
+      throw StateError('الدفعةُ تتجاوز المتبقّي');
+    }
+    return [for (final p in parts) await reservePart(p)];
+  }
+
   @override
   Future<void> confirmPart(int reservationId, int invoiceId) async {
     final part = reserved[reservationId];
@@ -206,6 +215,7 @@ void main() {
 
       expect(result.status, SplitRunStatus.aborted);
       expect(port.charges, isEmpty);
+      expect(port.reserved, isEmpty, reason: 'لا حجزَ يبقى معلّقاً');
     });
 
     test('لا حصّةَ باقية ⇒ مكتملٌ بلا أيّ حركة', () async {
@@ -330,15 +340,13 @@ void main() {
       expect(port.settled, isEmpty);
     });
 
-    test('رفضُ حصّةٍ يُحرِّر ما حُجز قبلها — لا مالَ معلّقٌ بلا سبب', () async {
+    test('رفضُ حصّةٍ لا يُبقي حجزاً لأيٍّ من الحصص', () async {
       final plan = SplitPlan.equal(total: 100, ways: 3);
       final port = _FakePort(plan: plan, unsettled: plan.parts)
         ..reserveThrowsOnLabel = plan.parts[2].label;
 
       await SplitSettlementRunner(port).run(previewSum: _sum(plan));
 
-      // حُجزت اثنتان قبل الرفض، فوجب تحريرُهما.
-      expect(port.released, hasLength(2));
       expect(port.reserved, isEmpty);
     });
 

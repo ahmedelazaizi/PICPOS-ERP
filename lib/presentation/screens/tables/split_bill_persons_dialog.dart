@@ -573,6 +573,11 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
   }
 
   @override
+  Future<List<int>> reserveParts(List<SplitPart> parts) => ref
+      .read(tableCheckoutCoordinatorProvider)
+      .reserveParts(orderId: orderId, parts: parts);
+
+  @override
   Future<void> confirmPart(int reservationId, int invoiceId) => ref
       .read(tableCheckoutCoordinatorProvider)
       .confirmPart(reservationId: reservationId, invoiceId: invoiceId);

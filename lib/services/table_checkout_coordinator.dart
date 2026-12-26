@@ -115,7 +115,11 @@ class TableCheckoutCoordinator {
 
     try {
       await _session.confirmPayment(
-          reservationId: reservationId, invoiceId: invoiceId);
+        reservationId: reservationId,
+        invoiceId: invoiceId,
+        userId: userId,
+        userName: userName,
+      );
     } catch (e) {
       // الفاتورةُ رُحّلت والمالُ مسجَّلٌ على الطاولة بمبلغه الصحيح — الناقصُ
       // رابطُ الفاتورة وحدَه. لا يُحرَّر الحجزُ هنا: تحريرُه يمحو دفعةً
@@ -174,6 +178,24 @@ class TableCheckoutCoordinator {
         orderId: orderId,
         amount: part.amount,
         splitLabel: part.label,
+        userId: userId,
+        userName: userName,
+      );
+
+  /// حجزُ حصصِ **فاتورةٍ واحدةٍ** معاً (بالتساوي وبمبلغ): كلُّها أو لا شيءَ
+  /// منها، بترتيب [parts].
+  Future<List<int>> reserveParts({
+    required int orderId,
+    required List<SplitPart> parts,
+    int? userId,
+    String? userName,
+  }) =>
+      _session.reservePayments(
+        orderId: orderId,
+        parts: [
+          for (final p in parts)
+            (amount: p.amount, splitLabel: p.label, paymentGid: null),
+        ],
         userId: userId,
         userName: userName,
       );

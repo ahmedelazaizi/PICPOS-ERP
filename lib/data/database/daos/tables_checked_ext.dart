@@ -69,6 +69,7 @@ extension TablesCheckedDao on AppDatabase {
     double quantity,
   ) {
     return transaction(() async {
+      await lockOpenTableOrder(orderId);
       final rows = await (select(tableOrderItems)
             ..where((i) => i.tableOrderId.equals(orderId))
             ..where((i) => i.productId.equals(productId))

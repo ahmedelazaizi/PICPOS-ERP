@@ -59,6 +59,11 @@ abstract class SplitSettlementPort {
   /// الحجز. يرمي إن رفض حارس، ولا شيءَ يكون قد رُحِّل.
   Future<int> reservePart(SplitPart part);
 
+  /// يحجز حصصَ **فاتورةٍ واحدةٍ** معاً: كلُّها أو لا شيءَ منها، ويعيد أرقامَها
+  /// بترتيبها. للطلب حجزٌ معلّقٌ واحدٌ في كلّ وقت، فالحجزُ حصّةً حصّةً يرفضه
+  /// حارسُه عند الثانية.
+  Future<List<int>> reserveParts(List<SplitPart> parts);
+
   /// يربط حجزاً بفاتورةٍ صدرت. لا حسابَ مالٍ فيه فلا تردّه قاعدةُ عمل.
   Future<void> confirmPart(int reservationId, int invoiceId);
 
@@ -180,34 +185,33 @@ class SplitSettlementRunner {
     final resuming = unsettled.length < plan.parts.length;
     final expected = unsettled.fold<double>(0, (s, p) => s + p.amount);
 
+    // قبل الحجز: لا فاتورةَ تُستأنَف ⇒ لا حجزَ يبقى معلّقاً بلا سبب.
+    final existing = resuming ? await _port.settledInvoiceId() : null;
+    if (resuming && existing == null) {
+      return const SplitRunResult(
+        status: SplitRunStatus.aborted,
+        settledCount: 0,
+        message: 'تعذّر العثور على رقم الفاتورة الأصليّة للاستئناف',
+      );
+    }
+
     // ── تُحجَز **كلُّ** الحصص الباقية أوّلاً ─────────────────────────────
-    // فتعمل حراسُها جميعاً قبل أن تُرحَّل فاتورةٌ واحدة. ولو رفض حارسُ الحصّة
-    // الأخيرة، حُرِّر ما قبله ولم يصدر شيء — بدل أن تُرحَّل الفاتورةُ ثم
-    // يُكتشَف الرفضُ وقد فات الأوان.
-    final reservationIds = <int>[];
-    for (final part in unsettled) {
-      try {
-        reservationIds.add(await _port.reservePart(part));
-      } catch (e) {
-        await _port.releaseReservations(reservationIds);
-        return SplitRunResult(
-          status: SplitRunStatus.aborted,
-          settledCount: 0,
-          message: 'حصّةُ ${part.label} رُفضت قبل الترحيل: $e',
-        );
-      }
+    // فتعمل حراسُها جميعاً قبل أن تُرحَّل فاتورةٌ واحدة، وتُحجَز معاً فلا
+    // يبقى بعضُها إن رُفض — بدل أن تُرحَّل الفاتورةُ ثم يُكتشَف الرفضُ وقد
+    // فات الأوان.
+    final List<int> reservationIds;
+    try {
+      reservationIds = await _port.reserveParts(unsettled);
+    } catch (e) {
+      return SplitRunResult(
+        status: SplitRunStatus.aborted,
+        settledCount: 0,
+        message: 'رُفض حجزُ الحصص قبل الترحيل: $e',
+      );
     }
 
     final int invoiceId;
-    if (resuming) {
-      final existing = await _port.settledInvoiceId();
-      if (existing == null) {
-        return const SplitRunResult(
-          status: SplitRunStatus.aborted,
-          settledCount: 0,
-          message: 'تعذّر العثور على رقم الفاتورة الأصليّة للاستئناف',
-        );
-      }
+    if (existing != null) {
       invoiceId = existing;
     } else {
       final cartTotal = await _port.fillCart(null);

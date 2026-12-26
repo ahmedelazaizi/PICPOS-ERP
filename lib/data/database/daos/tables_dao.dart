@@ -25,7 +25,8 @@ extension TablesDao on AppDatabase {
   Future<int> createSection(String name) {
     return into(
       tableSections,
-    ).insert(TableSectionsCompanion.insert(name: name));
+    ).insert(TableSectionsCompanion.insert(
+        name: name, globalId: Value(UuidV7.generate())));
   }
 
   /// Update section
@@ -89,6 +90,7 @@ extension TablesDao on AppDatabase {
         name: name,
         sectionId: Value(sectionId),
         capacity: Value(capacity),
+        globalId: Value(UuidV7.generate()),
       ),
     );
   }
@@ -150,6 +152,29 @@ extension TablesDao on AppDatabase {
   // TABLE ORDERS
   // -----------------------------------------------------------------------
 
+  /// يقفل الطلبَ (PG) قبل تغيير بنوده، ويرفض إن أُغلق أو كانت عليه دفعةٌ
+  /// معلّقة: وإلا أُغلقت الطاولةُ وعليها صنفٌ بلا فاتورة.
+  Future<void> lockOpenTableOrder(int orderId) async {
+    if (isPostgres) {
+      await customSelect('SELECT id FROM table_orders WHERE id = ? FOR UPDATE',
+          variables: [Variable.withInt(orderId)]).get();
+    }
+    final order = await (select(tableOrders)
+          ..where((o) => o.id.equals(orderId)))
+        .getSingle();
+    if (order.status != 'open' && order.status != 'bill_requested') {
+      throw StateError('الطلبُ #$orderId أُغلق (${order.status}) — لا تتغيّر بنودُه');
+    }
+    final pending = await (select(tableOrderPayments)
+          ..where((p) =>
+              p.tableOrderId.equals(orderId) & p.status.equals('pending'))
+          ..limit(1))
+        .getSingleOrNull();
+    if (pending != null) {
+      throw StateError('على الطلب #$orderId دفعةٌ قيد التحصيل — لا تتغيّر بنودُه');
+    }
+  }
+
   /// Get active order for a table
   Future<TableOrder?> getActiveOrderForTable(int tableId) {
     return (select(tableOrders)
@@ -199,6 +224,11 @@ extension TablesDao on AppDatabase {
     double taxRate = 0,
   }) async {
     return transaction(() async {
+      if (isPostgres) {
+        await customSelect(
+            'SELECT id FROM restaurant_tables WHERE id = ? FOR UPDATE',
+            variables: [Variable.withInt(tableId)]).get();
+      }
       final existing = await getActiveOrderForTable(tableId);
       if (existing != null) {
         throw StateError(
@@ -216,6 +246,7 @@ extension TablesDao on AppDatabase {
           userId: Value(userId),
           taxRate: Value(taxRate),
           openedAt: Value(DateTime.now()),
+          globalId: Value(UuidV7.generate()),
         ),
       );
     });
@@ -240,6 +271,7 @@ extension TablesDao on AppDatabase {
     double taxRate = 0,
   }) async {
     return transaction(() async {
+      await lockOpenTableOrder(orderId);
       final existing = (await (select(tableOrderItems)..where((i) => i.tableOrderId.equals(orderId) & i.productId.equals(productId) & i.unitPrice.equals(unitPrice))).get()).firstOrNull; // >1 row after merge
 
       if (existing != null) {
@@ -263,6 +295,7 @@ extension TablesDao on AppDatabase {
             unitPrice: unitPrice,
             total: quantity * unitPrice,
             taxRate: Value(taxRate),
+            globalId: Value(UuidV7.generate()),
           ),
         );
       }
@@ -275,6 +308,7 @@ extension TablesDao on AppDatabase {
   /// Remove item from table order by product ID
   Future<void> removeTableOrderItem(int orderId, int productId) async {
     return transaction(() async {
+      await lockOpenTableOrder(orderId);
       await (delete(tableOrderItems)
             ..where((i) => i.tableOrderId.equals(orderId))
             ..where((i) => i.productId.equals(productId)))
@@ -291,6 +325,7 @@ extension TablesDao on AppDatabase {
         tableOrderItems,
       )..where((i) => i.id.equals(orderItemId))).getSingleOrNull();
       if (item != null) {
+        await lockOpenTableOrder(item.tableOrderId);
         await (delete(
           tableOrderItems,
         )..where((i) => i.id.equals(orderItemId))).go();
@@ -348,6 +383,7 @@ extension TablesDao on AppDatabase {
   /// Clear all items in a table order
   Future<void> clearTableOrderItems(int orderId) async {
     await transaction(() async {
+      await lockOpenTableOrder(orderId);
       await (delete(
         tableOrderItems,
       )..where((i) => i.tableOrderId.equals(orderId))).go();
@@ -377,12 +413,10 @@ extension TablesDao on AppDatabase {
         TableOrdersCompanion(tableId: Value(toTableId)),
       );
 
-      // 4. Update table statuses
+      // 4. Update table statuses. طلبُ الفاتورة صفةٌ للطلب لا للطاولة (اقرأ
+      // [requestTableBill])، فالهدفُ مشغولٌ لا `'billing'` المشطوبة.
       await updateTableStatus(fromTableId, 'available');
-      await updateTableStatus(
-        toTableId,
-        order.status == 'bill_requested' ? 'billing' : 'occupied',
-      );
+      await updateTableStatus(toTableId, 'occupied');
     });
   }
 
@@ -412,6 +446,7 @@ extension TablesDao on AppDatabase {
             taxEnabled: Value(sourceOrder.taxEnabled),
             taxRate: Value(sourceOrder.taxRate),
             openedAt: Value(DateTime.now()),
+            globalId: Value(UuidV7.generate()),
           ),
         );
         targetOrder = await (select(
@@ -436,12 +471,14 @@ extension TablesDao on AppDatabase {
               : qtyToMove;
           final bool moveFullItem = finalQtyToMove == item.quantity;
 
-          // Check if same product exists in target order
+          // Same product AND price in the target; after a merge there may be
+          // more than one row, and another price is another line.
           final existingInTarget =
-              await (select(tableOrderItems)
+              (await (select(tableOrderItems)
                     ..where((i) => i.tableOrderId.equals(targetOrder!.id))
-                    ..where((i) => i.productId.equals(item.productId)))
-                  .getSingleOrNull();
+                    ..where((i) => i.productId.equals(item.productId))
+                    ..where((i) => i.unitPrice.equals(item.unitPrice)))
+                  .get()).firstOrNull;
 
           if (existingInTarget != null) {
             // Merge quantities into existing target item
@@ -491,6 +528,7 @@ extension TablesDao on AppDatabase {
                   unitPrice: item.unitPrice,
                   total: finalQtyToMove * item.unitPrice,
                   taxRate: Value(item.taxRate),
+                  globalId: Value(UuidV7.generate()),
                 ),
               );
 
