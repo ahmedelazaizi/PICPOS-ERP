@@ -22,6 +22,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/trial/trial_limits.dart';
+import '../../domain/models/cash_customer_refusal.dart';
 
 class ApiErrors {
   ApiErrors._();
@@ -74,6 +75,14 @@ class ApiErrors {
   /// message and the remaining counts. Never retried by thin clients.
   static Response trialLimit(TrialLimitException e) => _json(402, e.toJson());
 
+  /// CASH-2: a FINAL business refusal — 422, so an outbox dead-letters it with
+  /// its reason instead of retrying.
+  static Response _cashCustomer(CashCustomerException e) => _json(422, {
+        'success': false,
+        'error': e.refusal.message,
+        'code': e.refusal.code,
+      });
+
   /// رد عام صارم: لا يتسرّب شيء من [e] أبدًا.
   static Response internal(Object e, [StackTrace? st, int statusCode = 500]) {
     final id = newRequestId();
@@ -91,6 +100,7 @@ class ApiErrors {
     String? code,
   }) {
     if (e is TrialLimitException) return trialLimit(e);
+    if (e is CashCustomerException) return _cashCustomer(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, prefix, e, st);
@@ -115,6 +125,7 @@ class ApiErrors {
     int statusCode = 500,
   }) {
     if (e is TrialLimitException) return trialLimit(e);
+    if (e is CashCustomerException) return _cashCustomer(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, code, e, st);
@@ -141,6 +152,7 @@ class ApiErrors {
   /// بديل `{'success': false, 'error': e.toString()}`.
   static Response failJson(Object e, [StackTrace? st, int statusCode = 500]) {
     if (e is TrialLimitException) return trialLimit(e);
+    if (e is CashCustomerException) return _cashCustomer(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, 'failJson', e, st);

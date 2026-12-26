@@ -1264,7 +1264,8 @@ class ApiSalesHandler extends ApiHandlerBase {
       if (perm != null) return perm;
 
       final invoiceId = int.parse(id);
-      await db.deleteSalesInvoice(invoiceId);
+      await db.deleteSalesInvoice(invoiceId,
+          deletedBy: ApiUserCtx.userIdOf(request));
       broadcast('sales');
       broadcastRecordDeleted('sales_invoices', invoiceId);
       return jsonResponse({'success': true});

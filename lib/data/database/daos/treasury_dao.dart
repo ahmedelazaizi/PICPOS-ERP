@@ -281,8 +281,11 @@ extension TreasuryDao on AppDatabase {
       // المرحلة 7: فروع `customStatement` أعلاه لا تُخطر تيار `safes`.
       markTablesUpdated({safes});
 
-      // Update party balance if this is a party-related transaction
-      if (trans.partyId.present && trans.partyId.value != null) {
+      // Update party balance if this is a party-related transaction. The cash
+      // customer pays on the spot: money from it settles no debt (CASH-2).
+      if (trans.partyId.present &&
+          trans.partyId.value != null &&
+          !await isCashCustomer(trans.partyId.value)) {
         final partyId = trans.partyId.value!;
 
         // Receipt from customer: reduce their outstanding balance (they owed us, now paying)

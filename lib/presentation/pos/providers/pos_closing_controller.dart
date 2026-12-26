@@ -407,6 +407,20 @@ class PosClosingController extends Notifier<PosClosingState> {
     state = state.copyWith(closingMethod: method);
   }
 
+  /// CASH-2: كلمةُ المدير المخصّصة، أو من يملك `pos_shift_close` نفسَها — لا كلُّ
+  /// دورٍ مبنيّ (`isSystemRole` صحيحٌ للمخزني والمحاسب).
+  Future<bool> _mayCloseShift(String secret) async =>
+      await ref.read(adminPasswordServiceProvider).verify(secret) ||
+      await _ownsShiftClose(secret);
+
+  /// البطاقةُ تُفحَص هنا مباشرةً: تجربتُها ككلمة مديرٍ تستهلك محاولاتِها.
+  Future<bool> _ownsShiftClose(String secret) async {
+    final auth = ref.read(authRepositoryProvider);
+    final user = await auth.authenticateByPasswordOrCard(secret);
+    return user != null &&
+        canCloseShiftCodes(await auth.getUserPermissionCodes(user.user.id));
+  }
+
   Future<bool> handleClosing({
     String password = '',
     String cardCode = '',
@@ -486,11 +500,7 @@ class PosClosingController extends Notifier<PosClosingState> {
               state = state.copyWith(isProcessing: false);
               throw Exception('يرجى تمرير بطاقة MSR');
             }
-            final authRepo = ref.read(authRepositoryProvider);
-            final user = await authRepo.authenticateByPasswordOrCard(cardCode.trim());
-            if (user != null) {
-              authenticated = true;
-            }
+            authenticated = await _ownsShiftClose(cardCode.trim());
             if (!authenticated) {
               state = state.copyWith(isProcessing: false);
               throw Exception('بطاقة MSR غير صالحة أو غير مسجلة');
@@ -510,15 +520,7 @@ class PosClosingController extends Notifier<PosClosingState> {
               state = state.copyWith(isProcessing: false);
               throw Exception('أدخل كلمة سر المدير');
             }
-            if (await ref.read(adminPasswordServiceProvider).verify(cleanPassword)) {
-              authenticated = true;
-            } else {
-              final authRepo = ref.read(authRepositoryProvider);
-              final user = await authRepo.authenticateByPasswordOrCard(cleanPassword);
-              if (user != null && (user.role?.isSystemRole == true || (user.role?.name.toLowerCase().contains('admin') ?? false))) {
-                authenticated = true;
-              }
-            }
+            authenticated = await _mayCloseShift(cleanPassword);
             if (!authenticated) {
               state = state.copyWith(isProcessing: false);
               throw Exception('كلمة المرور غير صحيحة');
@@ -581,18 +583,7 @@ class PosClosingController extends Notifier<PosClosingState> {
           default:
             // 'normal' method: current behavior (enter amounts + admin password)
             final cleanPassword = password.trim();
-            bool normalAuth = false;
-            if (await ref.read(adminPasswordServiceProvider).verify(cleanPassword)) {
-              normalAuth = true;
-            } else {
-              final authRepo = ref.read(authRepositoryProvider);
-              final user = await authRepo.authenticateByPasswordOrCard(cleanPassword);
-              if (user != null && (user.role?.isSystemRole == true || (user.role?.name.toLowerCase().contains('admin') ?? false))) {
-                normalAuth = true;
-              }
-            }
-
-            if (!normalAuth) {
+            if (!await _mayCloseShift(cleanPassword)) {
               state = state.copyWith(isProcessing: false);
               throw Exception('كلمة المرور غير صحيحة');
             }

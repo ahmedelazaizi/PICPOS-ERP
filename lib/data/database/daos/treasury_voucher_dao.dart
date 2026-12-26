@@ -149,11 +149,11 @@ extension TreasuryVoucherDao on AppDatabase {
       await accountingDao.validateFinancialPeriod(issueDate ?? DateTime.now(), operation: 'سند قبض');
       amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-210)
       discount = FinancialUtils.writerRound(discount);
-
+      if (!skipPartyBalance) await guardCashCustomerVoucher(isReceipt: true, partyId: partyId,
+          accountId: linkedAccountId, settled: amount + discount, cheque: skipSafeTransaction);
       int transactionId = 0;
 
-      // سندُ الشيك — مستندٌ يُكتَب ولا يمسّ قرشاً. راجع
-      // [_writeChequeVoucherRow] لِمَ صفٌّ أصلاً ولِمَ نوعٌ مستقلّ.
+      // سندُ الشيك: مستندٌ لا يمسّ قرشاً — راجع [_writeChequeVoucherRow].
       if (skipSafeTransaction && chequeVoucherSafeId != null) {
         transactionId = await _writeChequeVoucherRow(
           safeId: chequeVoucherSafeId,
@@ -350,7 +350,8 @@ extension TreasuryVoucherDao on AppDatabase {
       amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-210)
       discount = FinancialUtils.writerRound(discount);
 
-      // استرداد عميل: صلاحيةٌ+سببٌ+سقفٌ تحت قفل صف الطرف (`customer_refund_service.dart`).
+      await guardCashCustomerVoucher(isReceipt: false, partyId: partyId, accountId: linkedAccountId);
+      // استرداد عميل: صلاحيةٌ+سببٌ+سقفٌ تحت قفل الطرف (`customer_refund_service`).
       final refund = await guardCustomerRefund(category: category, partyId: partyId,
           amount: amount, discount: discount, reason: reason, userId: userId,
           safeId: safeId, branchId: operatingBranchId, currencyId: currencyId,

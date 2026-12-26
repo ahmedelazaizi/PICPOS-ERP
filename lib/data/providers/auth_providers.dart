@@ -248,11 +248,12 @@ class AuthState {
 /// شرط `isSystemRole` مقصود: من غيره أي مشغّل يخترع دور مخصص بالاسم ده
 /// ويتجاوز كل حاجة.
 extension AuthStateBypass on AuthState {
-  bool get hasSystemAdminBypass {
-    final role = effectiveRole;
-    return role != null && role.isSystemRole && role.name == 'مدير النظام';
-  }
+  bool get hasSystemAdminBypass => isSystemAdminRole(effectiveRole);
 }
+
+/// القاعدة نفسها لأي دور (لا لصاحب الجلسة وحده).
+bool isSystemAdminRole(Role? role) =>
+    role != null && role.isSystemRole && role.name == 'مدير النظام';
 
 class AuthNotifier extends Notifier<AuthState> {
   VoidCallback? _connectionListener;

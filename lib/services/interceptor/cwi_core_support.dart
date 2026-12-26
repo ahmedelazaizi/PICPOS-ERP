@@ -242,6 +242,7 @@ class _CwiCoreSupport {
       String tableName, String operation, Object error) {
     final rejection = serverRejectionOf(error);
     if (rejection == null) return;
+    throwIfCashCustomer(error);
     debugPrint('[ClientInterceptor] Server REJECTED $tableName/$operation '
         '(${rejection.statusCode} ${rejection.code}) — not queued');
     unawaited(DiagnosticLogger.log(
@@ -251,6 +252,16 @@ class _CwiCoreSupport {
           '${rejection.message} — NOT queued',
     ));
     throw rejection;
+  }
+
+  static bool isCheque(String? paperType) =>
+      paperType == 'cheque' || paperType == 'check';
+
+  /// CASH-2 — رفضُ المضيف بشأن «عميل نقدي» يُعرض بنصّه لا كجسم HTTP.
+  static void throwIfCashCustomer(Object error) {
+    final refusal =
+        CashCustomerException.ofCode(serverRejectionOf(error)?.code);
+    if (refusal != null) throw refusal;
   }
 
   static Future<T?> tryOrQueue<T>({

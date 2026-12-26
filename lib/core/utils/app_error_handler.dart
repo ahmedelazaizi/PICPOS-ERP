@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
+import '../../domain/models/cash_customer_refusal.dart';
 import '../errors/app_error.dart';
 import '../logging/diagnostic_logger.dart';
 import '../widgets/app_toast.dart';
@@ -67,6 +68,8 @@ class AppErrorHandler {
     if (error is AppError) {
       return error.messageAr;
     }
+
+    if (error is CashCustomerException) return message; // already translated
 
     // Database / Drift errors
     if (error is DriftWrappedException || message.contains('SqliteException')) {

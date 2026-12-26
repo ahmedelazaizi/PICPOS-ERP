@@ -96,9 +96,7 @@ class _AdminCloseDialogState extends ConsumerState<_AdminCloseDialog> {
       final userWithRole = await db.authenticateByPasswordOrCard(input);
       if (userWithRole != null) {
         final roleName = userWithRole.role?.name.toLowerCase() ?? '';
-        final isSystemRole = userWithRole.role?.isSystemRole ?? false;
         final isAdmin =
-            isSystemRole ||
             roleName.contains('admin') ||
             roleName.contains('مدير') ||
             roleName.contains('مسؤول') ||

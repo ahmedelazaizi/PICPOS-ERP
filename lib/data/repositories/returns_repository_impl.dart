@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/constants/payment_methods.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import '../database/cash_customer_balance_guard.dart';
 import '../database/database.dart';
 import '../database/daos/sales_return_leg_posting.dart';
 import '../database/daos/sales_return_value_cap.dart';
@@ -197,6 +198,12 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     final la = await _db.loyaltyReturnRefund(invoice.id, totalReturn, isFullReturn,
         _refundSplitFor(invoice, totalReturn, refundMode));
     final guardSplit = la.split;
+    // CASH-2: ما يستحقّ ردّاً نقدياً لا يبقى على «عميل نقدي».
+    if (refundMode == ReturnRefundMode.deferred &&
+        _refundSplitFor(invoice, totalReturn).actualRefundToPay > 0) {
+      await _db.refuseCashCustomer(
+          invoice.customerId, CashCustomerRefusal.deferredReturn);
+    }
     final openShift = await _db.resolveOpenShiftForDrawer(userId);
     if (refundSafeId == null &&
         guardSplit.requiresOpenShift &&

@@ -27,6 +27,7 @@ import '../../services/invoice_integrity_service.dart';
 import 'sales_summary_queries.dart';
 import 'sales_invoice_edit_reconciler.dart';
 import 'sales_transaction_orchestrator.dart';
+import 'void_on_host.dart';
 
 part 'sales_repository_print_data.dart';
 
@@ -474,8 +475,8 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
   /// SAME value into (1) the server submit `submitVoidSalesInvoice` — the server
   /// resolves globalId → invoiceNumber → id and performs the authoritative
   /// reversal — and (2) the standalone local reversal `db.voidSalesInvoice`.
-  /// Client/mirror writes only a LIGHT status marker; the server's row
-  /// overwrites it on the next DeltaPull.
+  /// Client/mirror writes only a LIGHT status marker, and only once the host
+  /// accepted the void (CASH-2); its row overwrites it on the next DeltaPull.
   @override
   Future<void> voidInvoice(int invoiceId, {String? reason, int? userId}) async {
     // و-2: يُرفض قبل أي إرسال للمضيف أو علامة محلية (والمضيف يرفض بدوره).
@@ -530,50 +531,33 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
           'invoiceNumber=${invoice.invoiceNumber} '
           'globalId=${invoice.globalId} voidGlobalId=$voidGlobalId'));
 
-      // 1) Submit to server (server performs the authoritative
-      // stock/treasury/JE reversal).
-      //   • Client — fire-and-forget; the outbox retries.
-      //   • Mirror — awaited; on failure the status marker below never runs, so
-      //     the invoice keeps showing as live rather than "voided" on a device
-      //     where HQ still has it outstanding.
-      await ClientWriteInterceptor.dispatchWrite(
-        () => ClientWriteInterceptor.submitVoidSalesInvoice(
+      // The server performs the authoritative stock/treasury/JE reversal; the
+      // local write is a LIGHT status marker, only on its yes. Until then the
+      // invoice stays live and [VoidPendingException] says it waits.
+      await db.submitVoidToHost(
+        HostVoid.sale,
+        payload: {
+          'salesId': invoice.id,
+          'salesGlobalId': invoice.globalId,
+          'invoiceNumber': invoice.invoiceNumber,
+          'reason': reason,
+          'globalId': voidGlobalId,
+          'userId': userId,
+        },
+        submit: () => ClientWriteInterceptor.submitVoidSalesInvoice(
           salesId: invoice.id,
           salesGlobalId: invoice.globalId,
           invoiceNumber: invoice.invoiceNumber,
           reason: reason,
           globalId: voidGlobalId,
-          // R9/062: thread the acting user so the server's voidPaidInvoice
-          // critical-op gate resolves a real userId (null → PermissionDenied →
-          // silent void loss for fully-paid invoices).
+          // R9/062: the server's voidPaidInvoice gate needs the acting user.
           userId: userId,
-        ).then((accepted) {
-          debugPrint('[SALES-VOID-SYNC] Server response: accepted=$accepted');
-          unawaited(DiagnosticLogger.log('SALES-VOID',
-              accepted
-                  ? '✓ accepted invoice=${invoice.invoiceNumber}'
-                  : '⏳ queued offline invoice=${invoice.invoiceNumber} '
-                      '(server unreachable, will retry from sync_outbox)'));
-          return accepted;
-        }),
+        ),
+        onAccepted: () => db.updateSalesInvoiceStatus(invoice.id, 'voided'),
         tag: 'SALES-VOID-SYNC',
-        surfaceRejection: true, // DEFECT-030
       );
-
-      // 2) LIGHT local marker ONLY — MUST NOT run the full stock/treasury/GL
-      // reversal (that is now the server's job). Flips the user-visible status
-      // so the invoice drops out of the active list immediately; the server's
-      // authoritative row overwrites this on the next DeltaPull.
-      try {
-        await db.updateSalesInvoiceStatus(invoice.id, 'voided');
-        unawaited(DiagnosticLogger.log('SALES-VOID',
-            '✓ local status marker set invoice=${invoice.invoiceNumber}'));
-      } catch (e) {
-        debugPrint('[SALES-VOID] local status marker failed for '
-            'invoice=${invoice.id}: $e');
-        unawaited(DiagnosticLogger.log('SALES-VOID',
-            '⚠ local status marker failed invoice=${invoice.invoiceNumber}: $e'));
-      }
+      unawaited(DiagnosticLogger.log(
+          'SALES-VOID', '✓ accepted invoice=${invoice.invoiceNumber}'));
       return;
     }
 

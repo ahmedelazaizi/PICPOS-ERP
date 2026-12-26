@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/config/business_profile_provider.dart';
+import '../../../data/providers/operation_approver.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/inventory_repository.dart';
 import '../../../domain/entities/invoice_entity.dart';
@@ -1090,40 +1090,16 @@ class SalesInvoicesController extends Notifier<SalesInvoicesScreenState> {
     );
   }
 
-  /// تحقّقٌ من إذن الحذف: كلمةُ مرور المدير **أو** مستخدمٌ مديرٌ بكلمته.
-  ///
-  /// 🔴 الاحتياطيُّ الثاني ليس ترفاً. كلمةُ مرور المدير تعيش في `settings`
-  /// وقد توقّف تسليمُها إلى العملاء (`kServerSecretSettingKeys` على
-  /// `GET /api/settings`) — وهو صوابٌ أمنيّاً. لكنّ الأثرَ الجانبيَّ أنّ
-  /// **أيَّ عميلٍ جديدٍ لا يستلمها أبداً**، فيفشل هذا التحقّقُ دائماً
-  /// ويصير حذفُ الفواتير مستحيلاً عليه — بلا رسالةٍ مفهومة، إذ تظهر
-  /// «كلمة مرور خاطئة» على كلمةٍ صحيحة.
-  ///
-  /// وشاشةُ القفل (`app_main_screen`) وإغلاقُ الوردية
-  /// (`pos_closing_controller`) تحملان هذا الاحتياطيَّ سلفاً — فهذا توحيدٌ
-  /// لسلوكٍ قائمٍ لا توسيعٌ للسطح: من يفكّ قفلَ الجهاز يستطيع الحذف.
+  /// إذنُ الحذف: كلمةُ مرور المدير المخصّصة، أو من يملك `sales_delete` نفسَها
+  /// بكلمته أو بطاقته — انظر [operationApprover].
   Future<bool> verifyAdminPassword(String password) async {
-    if (await ref.read(adminPasswordServiceProvider).verify(password)) {
-      _approveOneDeletion(0);
-      return true;
+    final approver =
+        await operationApprover(ref, password, PermissionCodes.salesDelete);
+    if (approver == null) return false;
+    if (approver != ref.read(authProvider).user?.id) {
+      _approveOneDeletion(approver);
     }
-    final user = await ref
-        .read(authRepositoryProvider)
-        .authenticateByPasswordOrCard(password.trim());
-    if (user == null) return false;
-    final roleName = user.role?.name.toLowerCase() ?? '';
-    final isManager =
-        (user.role?.isSystemRole ?? false) ||
-        roleName.contains('admin') ||
-        roleName.contains('مدير');
-    if (isManager &&
-        user.user.id != ref.read(authProvider).user?.id &&
-        await ref
-            .read(authRepositoryProvider)
-            .userHasPermission(user.user.id, PermissionCodes.salesDelete)) {
-      _approveOneDeletion(user.user.id);
-    }
-    return isManager;
+    return true;
   }
 
   void _approveOneDeletion(int approverId) {

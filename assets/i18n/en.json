@@ -13172,5 +13172,11 @@
   "{p0} من الفواتير المحددة بانتظار الجهاز الرئيسي — تبقى قائمة حتى يقبل إلغاءها": "{p0} of the selected invoices are waiting for the main device — they stay active until it accepts the cancellation",
   "لا يمكن تغيير تاريخ فاتورة شراء محفوظة. أعد التاريخ كما كان، أو ألغِ الفاتورة وأنشئ غيرها بالتاريخ الصحيح.": "The date of a saved purchase invoice cannot be changed. Put the date back, or cancel the invoice and enter a new one with the right date.",
   "حدّث الجهاز الرئيسي: إصداره لا يسجّل خصم سند الصرف ولا الدفع من البنك المختار. لم يُحفظ شيء.": "Update the main device: its version does not record a payment voucher discount or payment from the chosen bank. Nothing was saved.",
-  "تعذّر التأكد من أن الجهاز الرئيسي يسجّل الخصم أو البنك. أعد الحفظ عند الاتصال به. لم يُحفظ شيء.": "Could not confirm that the main device records the discount or the bank. Save again when it is reachable. Nothing was saved."
+  "تعذّر التأكد من أن الجهاز الرئيسي يسجّل الخصم أو البنك. أعد الحفظ عند الاتصال به. لم يُحفظ شيء.": "Could not confirm that the main device records the discount or the bank. Save again when it is reachable. Nothing was saved.",
+  "لا يُقبل شيك على «عميل نقدي»؛ اختر عميلاً مسجَّلاً لتسجيل الشيك.": "A cheque cannot be recorded on the cash customer; select a registered customer.",
+  "لا يُصرف سند لـ«عميل نقدي»؛ اختر عميلاً مسجَّلاً. مرتجع البيع النقدي يُردّ من شاشة المرتجع.": "A payment voucher cannot be issued to the cash customer; select a registered customer. A cash sale is refunded from the returns screen.",
+  "لا يُقبض من «عميل نقدي» أكثر من رصيده القديم المستحق؛ اختر عميلاً مسجَّلاً لهذا القبض.": "No more than its old outstanding balance can be received from the cash customer; select a registered customer for this receipt.",
+  "القيد اليدوي يُبعد حساب «عميل نقدي» عن الصفر؛ اختر حساب عميل مسجَّل.": "The manual entry moves the cash customer account away from zero; select the account of a registered customer.",
+  "لا يُترك مبلغ آجل على «عميل نقدي»؛ اختر عميلاً مسجَّلاً أو حصّل المبلغ نقداً.": "No amount can be left owing on the cash customer; select a registered customer or collect it in cash.",
+  "مرتجع البيع النقدي يُردّ نقداً ولا يبقى مستحقاً على «عميل نقدي»؛ اعتمده مع الصرف من الدرج.": "A cash sale is refunded in cash and is not kept as due to the cash customer; approve it with payment from the drawer."
 }

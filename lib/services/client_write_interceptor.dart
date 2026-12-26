@@ -28,6 +28,7 @@ import 'auth/remote_password_reset.dart';
 import '../core/constants/app_constants.dart';
 import '../core/i18n/tr.dart';
 import '../core/logging/diagnostic_logger.dart';
+import '../data/database/cash_customer_balance_guard.dart';
 import '../data/database/database.dart';
 import '../data/database/sync_interceptor.dart';
 import '../domain/models/exchange_sync_payload.dart';

@@ -484,8 +484,15 @@ extension PartyDao on AppDatabase {
   Future<bool> updateParty(Party party, {int? actorUserId}) async {
     // J3 — طرفٌ نظاميٌّ يبقى نشطاً وفي دوره؛ الاسمُ وحدَه (وما شابهه) يُعدَّل.
     final role = await systemRoleOfParty(party.id);
-    final effectiveParty = role == null ? party : lockSystemPartyFields(party, role);
     final existing = await getPartyById(party.id);
+    // CASH-2: رصيدُ «عميل نقدي» لا يُكتب من البطاقة.
+    final effectiveParty = role == null
+        ? party
+        : lockSystemPartyFields(
+            role == kSystemRoleCashCustomer && existing != null
+                ? party.copyWith(balance: existing.balance)
+                : party,
+            role);
     if (effectiveParty.isCustomer && effectiveParty.isSupplier) {
       if (existing != null && !(existing.isCustomer && existing.isSupplier)) {
         throw Exception('أنشئ العميل والمورد كجهتين منفصلتين بالاسم نفسه');

@@ -80,6 +80,7 @@ extension CommercialPapersDao on AppDatabase {
     int? branchId, // v200: default = the safe's branch
   }) async {
     return transaction(() async {
+      await refuseCashCustomer(partyId, CashCustomerRefusal.cheque);
       // Spec 112 — Real-world cheque uniqueness scope.
       //
       // Pre-112 the check was (paperNumber, direction, type) which is

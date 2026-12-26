@@ -298,6 +298,7 @@ extension AssetDisposalsDao on AppDatabase {
       int? safeTxnId;
       if (disposalCarriesProceeds(req.method) && req.disposalValue > 0) {
         if (req.collectionMethod == 'credit') {
+          await refuseCashCustomer(req.buyerPartyId, CashCustomerRefusal.credit);
           final ar = await _disposalReceivableAccount(req.buyerPartyId);
           if (ar == null) {
             throw Exception('حسابُ ذمم العملاء غير مُعرَّف — لا تُحمَّل ذمّة');

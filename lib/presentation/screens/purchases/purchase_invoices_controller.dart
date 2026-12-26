@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/config/business_profile_provider.dart';
 import '../../../core/navigation/screen_id.dart';
+import '../../../core/permissions/permission_codes.dart';
+import '../../../data/providers/operation_approver.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/invoice_entity.dart';
 import '../../../domain/models/purchase_doc.dart';
@@ -821,23 +822,11 @@ class PurchaseInvoicesController extends Notifier<PurchaseInvoicesScreenState> {
     );
   }
 
-  /// تحقّقٌ من إذن الحذف: كلمةُ مرور المدير **أو** مستخدمٌ مديرٌ بكلمته.
-  /// نظيرُ [SalesInvoicesController.verifyAdminPassword] — وعلّتُه نفسُها:
-  /// كلمةُ المدير لم تعد تُسلَّم إلى العملاء، فبلا الاحتياطيِّ يصير الحذفُ
-  /// مستحيلاً على كلِّ عميلٍ جديد.
-  Future<bool> verifyAdminPassword(String password) async {
-    if (await ref.read(adminPasswordServiceProvider).verify(password)) {
-      return true;
-    }
-    final user = await ref
-        .read(authRepositoryProvider)
-        .authenticateByPasswordOrCard(password.trim());
-    if (user == null) return false;
-    final roleName = user.role?.name.toLowerCase() ?? '';
-    return (user.role?.isSystemRole ?? false) ||
-        roleName.contains('admin') ||
-        roleName.contains('مدير');
-  }
+  /// إذنُ الحذف — نظيرُ [SalesInvoicesController.verifyAdminPassword].
+  Future<bool> verifyAdminPassword(String password) async =>
+      await operationApprover(
+          ref, password, PermissionCodes.purchasesDelete) !=
+      null;
 }
 
 final purchaseInvoicesControllerProvider =

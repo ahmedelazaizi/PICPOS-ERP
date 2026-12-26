@@ -185,6 +185,9 @@ extension AccountingDaoWritesExt on AppDatabase {
         // FYA-D: a pure manual entry on a pending year past its grace period.
         await assertManualJournalAllowed(date,
             isAutoPosted: isAutoPosted, referenceType: referenceType);
+        await guardCashCustomerJournal(
+            lines.map((l) => (accountId: l.accountId, net: l.debit - l.credit)),
+            isAutoPosted: isAutoPosted, referenceType: referenceType);
       }
 
       // Standardize decimal rounding (3 digits per AppConstants.decimalPlaces)
@@ -1833,6 +1836,10 @@ extension AccountingDaoWritesExt on AppDatabase {
       if (blocker != null) throw Exception(blocker);
       await validateFinancialPeriod(entry.entryDate, operation: 'اعتماد القيد');
       await assertManualJournalAllowed(entry.entryDate,
+          isAutoPosted: entry.isAutoPosted, referenceType: entry.referenceType);
+      await guardCashCustomerJournal(
+          approvalLines
+              .map((l) => (accountId: l.accountId, net: l.debit - l.credit)),
           isAutoPosted: entry.isAutoPosted, referenceType: entry.referenceType);
 
       // ⚠️ **لا يعتمد القيدَ منشئُه** (مالك 2026-08-27). الفحصُ هنا لا في

@@ -64,6 +64,12 @@ class ClientVoucherInterceptor {
     if (!SyncInterceptor.isClientMode) return null;
     final db = _CwiCoreSupport.database;
     if (db == null) throw StateError('ClientWriteInterceptor not initialized');
+    await db.guardCashCustomerVoucher(
+        isReceipt: isReceipt,
+        partyId: partyId,
+        accountId: beneficiaryAccountId,
+        settled: amount + discount,
+        cheque: _CwiCoreSupport.isCheque(paperType));
     // PERM-1: before anything is written or queued.
     if (!isReceipt &&
         !transfer &&
@@ -149,6 +155,7 @@ class ClientVoucherInterceptor {
             VoucherAllocationReply.read(body, allocatedTotal(allocations)),
       );
     } catch (error) {
+      _CwiCoreSupport.throwIfCashCustomer(error);
       if (category == kCustomerRefundCategory) {
         final rejection = serverRejectionOf(error);
         if (rejection != null) {
@@ -345,6 +352,7 @@ class ClientChequeReceiptInterceptor {
     if (!SyncInterceptor.isClientMode) return null;
     final db = _CwiCoreSupport.database;
     if (db == null) throw StateError('ClientWriteInterceptor not initialized');
+    await db.refuseCashCustomer(r.partyId, CashCustomerRefusal.cheque);
     final payload = await buildPayload(db, r);
     final early = await ClientAllocationWire.refusalBeforeInvoice(
         db, payload['allocations']);
@@ -376,6 +384,7 @@ class ClientChequeReceiptInterceptor {
             VoucherAllocationReply.read(body, allocatedTotal(r.allocations)),
       );
     } catch (error) {
+      _CwiCoreSupport.throwIfCashCustomer(error);
       final rejection = serverRejectionOf(error);
       if (rejection != null) {
         throw ChequeReceiptException(rejection.message,

@@ -20,6 +20,7 @@ export 'inventory_surplus_costing.dart';
 export 'opening_stock_posting.dart';
 export 'inventory_balance_backfill.dart';
 export 'stock_audit_warehouse.dart';
+export 'cash_customer_balance_guard.dart';
 export 'commercial_paper_endorse_balance.dart';
 export 'vat_reconciliation_error.dart';
 export 'fiscal_year_overlap.dart';

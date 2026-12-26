@@ -112,6 +112,11 @@ extension VoucherAccountTransferDao on AppDatabase {
       if (amount <= 0) throw StateError('amount must be > 0');
       amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-211)
       discount = FinancialUtils.writerRound(discount);
+      await guardCashCustomerVoucher(
+          isReceipt: isReceipt,
+          partyId: partyId,
+          accountId: beneficiaryAccountId,
+          settled: amount + discount);
 
       final treasury =
           await accountingDao.getLeafAccountById(treasuryAccountId);

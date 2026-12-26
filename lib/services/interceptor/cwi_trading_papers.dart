@@ -46,6 +46,7 @@ class _CwiTradingPapers {
     if (!SyncInterceptor.isClientMode) return null;
     debugPrint('[ClientInterceptor] Routing commercial paper create to server');
     final db = ClientWriteInterceptor._db;
+    await db?.refuseCashCustomer(partyId, CashCustomerRefusal.cheque);
     final drawerAccount = db == null
         ? null
         : await ClientVoucherInterceptor._account(db, drawerAccountId);

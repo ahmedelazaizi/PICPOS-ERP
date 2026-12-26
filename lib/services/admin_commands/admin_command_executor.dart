@@ -9,6 +9,7 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../domain/models/hr_employee_file.dart';
 
 import '../../core/permissions/permission_codes.dart';
+import '../../data/database/cash_customer_balance_guard.dart';
 import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
 import '../../data/database/pg_config.dart' show PostgresConfig;
@@ -293,6 +294,8 @@ class AdminCommandExecutor implements AdminCommandHandler {
       } on ReturnDraftException {
         result = {'status': 'rejected', 'reason': 'validation_failed'};
       } on ShiftRequiredException {
+        result = {'status': 'rejected', 'reason': 'validation_failed'};
+      } on CashCustomerException {
         result = {'status': 'rejected', 'reason': 'validation_failed'};
       } on JournalMakerCheckerException catch (failure) {
         result = {'status': 'rejected', 'reason': failure.code};

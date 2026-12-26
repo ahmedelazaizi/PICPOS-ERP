@@ -437,9 +437,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         );
         if (userWithRole != null) {
           final roleName = userWithRole.role?.name.toLowerCase() ?? '';
-          final isSystemRole = userWithRole.role?.isSystemRole ?? false;
-          if (isSystemRole ||
-              roleName.contains('مدير') ||
+          if (roleName.contains('مدير') ||
               roleName.contains('admin') ||
               roleName.contains('manager') ||
               roleName.contains('owner')) {
@@ -460,10 +458,10 @@ class _AppShellState extends ConsumerState<AppShell> {
           // Method 1 (setting password) — find the system admin user
           final allUsers = await authRepo.watchAllUsers().first;
 
-          // Priority 1: System admin role (isSystemRole=true)
+          // Priority 1: the system administrator
           elevationTarget =
               allUsers.cast<UserWithRole?>().firstWhere(
-                (u) => u?.role?.isSystemRole == true,
+                (u) => isSystemAdminRole(u?.role),
                 orElse: () => null,
               ) ??
               allUsers.cast<UserWithRole?>().firstWhere(

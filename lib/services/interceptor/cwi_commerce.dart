@@ -28,6 +28,8 @@ class _CwiCommerce {
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     debugPrint('[ClientInterceptor] Routing expense to server');
+    await _CwiCoreSupport.database
+        ?.guardCashCustomerVoucher(isReceipt: false, partyId: partyId);
 
     // Feature 044 — thread `partyGlobalId` + `partyName` so the server can
     // resolve to its OWN party id via `resolvePartyId`. Field log showed:
@@ -122,6 +124,12 @@ class _CwiCommerce {
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     debugPrint('[ClientInterceptor] Routing receipt to server');
+    await _CwiCoreSupport.database?.guardCashCustomerVoucher(
+        isReceipt: true,
+        partyId: partyId,
+        accountId: linkedAccountId,
+        settled: amount,
+        cheque: _CwiCoreSupport.isCheque(paperType));
 
     // Issue 12: ship the safe's globalId alongside its local id so the
     // server can resolve to its OWN safe id even when the chart of safes

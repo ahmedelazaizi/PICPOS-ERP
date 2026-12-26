@@ -40,7 +40,11 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
           // fall through the switch on drain — the client thinks the void is
           // "queued" forever but it is actually dropped. Server resolves by the
           // threaded globalId (payload['globalId']) and is idempotent.
-          return proxy.submitVoidSale(payload, idempotencyKey: idempotencyKey);
+          final accepted = await proxy.submitVoidSale(payload,
+              idempotencyKey: idempotencyKey);
+          // CASH-2: the invoice was left live until this answer.
+          await _db?.markVoidAccepted(HostVoid.sale, payload);
+          return accepted;
         } else if (operation == 'payment') {
           // Spec 151 C-05: customer collection queued while the server was
           // unreachable. Same drop-on-drain hazard as void — replay via the
@@ -273,7 +277,7 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
           final accepted = await proxy.submitVoidPurchase(payload,
               idempotencyKey: idempotencyKey);
           // PERM-1: the invoice was left live until this answer.
-          await _db?.markPurchaseVoidAccepted(payload);
+          await _db?.markVoidAccepted(HostVoid.purchase, payload);
           return accepted;
         } else if (operation == 'payment') {
           // Spec 151 C-03: purchase payment queued while the server was

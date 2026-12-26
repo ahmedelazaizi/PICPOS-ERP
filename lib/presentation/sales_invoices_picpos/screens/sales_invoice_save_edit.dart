@@ -1019,6 +1019,10 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
                         type: ToastType.success,
                       );
                     }
+                  } on VoidPendingException catch (e) {
+                    if (!context.mounted) return;
+                    Navigator.pop(context);
+                    AppToast.show(context, '$e', type: ToastType.warning);
                   } catch (e, stack) {
                     if (!context.mounted) return;
                     AppErrorHandler.handle(context, e, stack);

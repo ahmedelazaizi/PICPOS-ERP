@@ -284,6 +284,11 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
         );
       }
 
+      await db.guardCashCustomerVoucher(
+          isReceipt: transactionType == 'receipt',
+          partyId: resolvedStPartyId,
+          settled: amount);
+
       // Get current safe balance
       final safe = await (db.select(db.safes)
             ..where((s) => s.id.equals(resolvedSafeId)))

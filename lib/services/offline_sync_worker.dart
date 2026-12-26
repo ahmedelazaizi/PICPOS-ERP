@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
-import '../data/repositories/purchase_void_on_host.dart';
+import '../data/repositories/void_on_host.dart';
 import '../domain/models/purchase_edit_change.dart' show kPurchaseHasReturnCode;
 import '../domain/models/return_original_link.dart'
     show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage, kInvoiceLockedCode, kInvoiceLockedMessage, kDeliveryNoteBlocksInvoiceMessage;

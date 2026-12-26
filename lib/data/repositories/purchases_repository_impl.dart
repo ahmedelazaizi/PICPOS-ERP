@@ -507,64 +507,32 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         ),
       );
 
-      // The invoice is voided here only on the host's yes. Unreached or slow,
-      // it stays live and the screen says it waits for the main device; a
-      // mirror is awaited by dispatchWrite and a failure propagates.
-      if (await _db.purchaseVoidWaiting(voidGlobalId)) {
-        throw PurchaseVoidPendingException(invoice.invoiceNumber);
-      }
-      final payload = <String, dynamic>{
-        'purchaseId': invoice.id,
-        'purchaseGlobalId': invoice.globalId,
-        'invoiceNumber': invoice.invoiceNumber,
-        'reason': reason,
-        'globalId': voidGlobalId,
-        'userId': _actor?.call(),
-      };
-      var answered = false;
-      var stoppedWaiting = false;
-      Future<bool> send() async {
-        try {
-          final done = await ClientWriteInterceptor.submitVoidPurchase(
-            purchaseId: invoice.id,
-            purchaseGlobalId: invoice.globalId,
-            invoiceNumber: invoice.invoiceNumber,
-            reason: reason,
-            globalId: voidGlobalId,
-            userId: _actor?.call(),
-          );
-          answered = true;
-          if (stoppedWaiting &&
-              !await _db.purchaseVoidWaiting(voidGlobalId)) {
-            await _db.markPurchaseVoidAccepted(payload);
-          }
-          return done;
-        } on ServerRejectedException catch (e) {
-          if (stoppedWaiting) {
-            await _db.recordLateVoidRefusal(payload, e.message);
-          }
-          rethrow;
-        }
-      }
-
-      await ClientWriteInterceptor.dispatchWrite(
-        send,
-        tag: 'PURCHASE-VOID-SYNC',
-        surfaceRejection: true, // DEFECT-030
-      );
-      stoppedWaiting = true;
-      final waiting =
-          !answered || await _db.purchaseVoidWaiting(voidGlobalId);
-      unawaited(
-        DiagnosticLogger.log(
-          'PURCHASE-VOID',
-          '${waiting ? '⏳ waiting for the host' : '✓ accepted'} '
-              'invoice=${invoice.invoiceNumber}',
+      // Voided here only on the host's yes; until then the invoice stays live
+      // and the screen says it waits for the main device.
+      final userId = _actor?.call();
+      await _db.submitVoidToHost(
+        HostVoid.purchase,
+        payload: {
+          'purchaseId': invoice.id,
+          'purchaseGlobalId': invoice.globalId,
+          'invoiceNumber': invoice.invoiceNumber,
+          'reason': reason,
+          'globalId': voidGlobalId,
+          'userId': userId,
+        },
+        submit: () => ClientWriteInterceptor.submitVoidPurchase(
+          purchaseId: invoice.id,
+          purchaseGlobalId: invoice.globalId,
+          invoiceNumber: invoice.invoiceNumber,
+          reason: reason,
+          globalId: voidGlobalId,
+          userId: userId,
         ),
+        onAccepted: () => _db.updatePurchaseInvoiceStatus(invoice.id, 'voided'),
+        tag: 'PURCHASE-VOID-SYNC',
       );
-      
-      if (waiting) throw PurchaseVoidPendingException(invoice.invoiceNumber);
-      await _db.markPurchaseVoidAccepted(payload);
+      unawaited(DiagnosticLogger.log(
+          'PURCHASE-VOID', '✓ accepted invoice=${invoice.invoiceNumber}'));
       return;
     }
 

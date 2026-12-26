@@ -7,6 +7,7 @@
 // (`party_reconciliation_dao._ledgerSign`): المورد فقط (التزام) يقابل
 // (دائن − مدين) فيُنقص المدينُ رصيدَه، وغيره يقابل (مدين − دائن) فيزيده.
 // لا تغيير في القيود المنشأة، ولا توسعة تجيير (م-ح-26).
+import 'cash_customer_balance_guard.dart';
 import 'database.dart';
 
 extension CommercialPaperEndorseBalance on AppDatabase {
@@ -15,6 +16,7 @@ extension CommercialPaperEndorseBalance on AppDatabase {
   /// حسابَه (المُجيَّر إليه، وإلا طرف الورقة كما يفعل القيد).
   Future<void> applyEndorseeBalance(CommercialPaperData paper) async {
     final targetId = paper.endorsedToPartyId ?? paper.partyId;
+    await refuseCashCustomer(targetId, CashCustomerRefusal.cheque);
     final party = await (select(parties)
           ..where((p) => p.id.equals(targetId))
           ..limit(1))

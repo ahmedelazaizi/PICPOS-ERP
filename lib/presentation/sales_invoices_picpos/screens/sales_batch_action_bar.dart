@@ -120,11 +120,14 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
                       // عيب (2): رفضُ فاتورةٍ (لها مرتجع/مستند مرتجع) لا يوقف
                       // الباقي، ويُعرض سببُه العربي لكل فاتورة مرفوضة.
                       final refused = <String>[];
+                      var waiting = 0; // sent; the main device has not answered
                       final selectedCount = selectedInvoices.length;
                       for (final invoiceId in selectedInvoices) {
                         final inv = allInvoices.firstWhere((element) => element.id == invoiceId);
                         try {
                           await controller.deleteInvoice(invoiceId, inv.invoiceNumber, inv.total);
+                        } on VoidPendingException {
+                          waiting++;
                         } catch (e, st) {
                           debugPrint('⚠️ batch delete ${inv.invoiceNumber}: $e\n$st');
                           final msg = e.toString().replaceFirst('Exception: ', '').trim();
@@ -137,12 +140,16 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
                       }
                       controller.clearSelection();
                       if (!context.mounted) return;
+                      final onHold = waiting == 0
+                          ? ''
+                          : tr('{p0} من الفواتير المحددة بانتظار الجهاز الرئيسي — تبقى قائمة حتى يقبل إلغاءها', {'p0': waiting});
                       if (refused.isEmpty) {
-                        AppToast.show(context, tr('تم حذف الفواتير المحددة بنجاح'), type: ToastType.success);
+                        AppToast.show(context, waiting == 0 ? tr('تم حذف الفواتير المحددة بنجاح') : onHold,
+                            type: waiting == 0 ? ToastType.success : ToastType.warning);
                       } else {
                         final shown = refused.take(3).join('\n');
                         final more = refused.length > 3 ? '\n… +${refused.length - 3}' : '';
-                        AppToast.show(context, tr('حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}', {'p0': selectedCount - refused.length, 'p1': refused.length, 'p2': '$shown$more'}), type: ToastType.error);
+                        AppToast.show(context, tr('حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}', {'p0': selectedCount - refused.length - waiting, 'p1': refused.length, 'p2': '$shown$more'}) + (waiting == 0 ? '' : '\n$onHold'), type: ToastType.error);
                       }
                     } finally {
                       if (mounted) setState(() => _saving = false);

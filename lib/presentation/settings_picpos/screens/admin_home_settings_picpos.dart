@@ -192,8 +192,7 @@ class _ForceSyncPanelState extends ConsumerState<_ForceSyncPanel> {
           canForceSync = name == 'مدير النظام' ||
               name == 'مدير مالى' ||
               name == 'المدير المالي' ||
-              name == 'مدير مالي' ||
-              role.isSystemRole;
+              name == 'مدير مالي';
         }
       } catch (_) { /* fall through to deny */ }
     }
