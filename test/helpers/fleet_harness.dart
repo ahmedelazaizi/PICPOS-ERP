@@ -61,6 +61,7 @@ import 'package:picpos_erp/services/sync_service.dart';
 
 import '../unit/auth/stamp_test_support.dart';
 import 'lan_host_harness.dart';
+import 'pg_lan_host_harness.dart';
 
 /// `FLEET_RUN_KNOWN_DEFECTS=1` runs the tests that pin a product defect (they
 /// FAIL on purpose: that is the evidence). Otherwise they are skipped with the
@@ -321,23 +322,40 @@ class Fleet {
   ///
   /// [extraShim] (optional) wraps the router INSIDE the host isolation, e.g. to
   /// delay one endpoint and make a sync-ordering race deterministic.
+  /// [outerShim] sits BEFORE auth (fault injection on the wire).
+  /// [mainDb] (optional) is a disposable PostgreSQL database for the main;
+  /// without it the main is in-memory SQLite.
   static Future<Fleet> startMain({
     bool shim = true,
     shelf.Middleware? extraShim,
+    shelf.Middleware? outerShim,
+    AppDatabase? mainDb,
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     I18nCatalog.setCatalog(const {});
     SharedPreferences.setMockInitialValues({});
     final f = Fleet._();
-    f.main = await LanHost.start(
-      legacyToken: true,
-      now: () => f.now,
-      innerShim: (inner) {
-        final isolate = hostIsolation();
-        final base = shim ? fleetDefectShim(() => f.shimOn)(inner) : inner;
-        return isolate(extraShim == null ? base : extraShim(base));
-      },
-    );
+    DateTime clock() => f.now;
+    shelf.Handler innerShim(shelf.Handler inner) {
+      final isolate = hostIsolation();
+      final base = shim ? fleetDefectShim(() => f.shimOn)(inner) : inner;
+      return isolate(extraShim == null ? base : extraShim(base));
+    }
+
+    f.main = mainDb == null
+        ? await LanHost.start(
+            legacyToken: true,
+            now: clock,
+            innerShim: innerShim,
+            outerShim: outerShim,
+          )
+        : await PgLanHost.start(
+            db: mainDb,
+            legacyToken: true,
+            now: clock,
+            innerShim: innerShim,
+            outerShim: outerShim,
+          );
     final db = f.main.db;
     // roles the owner created at the main (before users reference them)
     final perms = await db.getAllPermissions();

@@ -20,13 +20,19 @@ import 'package:picpos_erp/services/api/lan_pairing_service.dart';
 import 'package:picpos_erp/services/api/server_login_throttle.dart';
 import 'package:picpos_erp/services/password_collision_scanner.dart';
 
-import 'lan_host_harness.dart' show ApiResp, Transport;
-class PgLanHost {
+import 'lan_host_harness.dart' show ApiResp, LanHost, Transport;
+
+/// `implements LanHost`: a fleet built on [LanHost] can take either engine.
+class PgLanHost implements LanHost {
   PgLanHost._(this.db, this.pairing);
 
+  @override
   final AppDatabase db;
+  @override
   final LanPairingService pairing;
+  @override
   DateTime Function() clock = DateTime.now;
+  @override
   late final shelf.Handler handler;
   HttpServer? _server;
 
@@ -78,6 +84,7 @@ class PgLanHost {
 
   /// Serves [handler] on loopback; returns the base URL.
   /// [port] lets a fleet restart the SAME address after [stopServing].
+  @override
   Future<String> serve({int port = 0}) async {
     _server = await shelf_io.serve(handler, InternetAddress.loopbackIPv4, port);
     return 'http://127.0.0.1:${_server!.port}';
@@ -85,14 +92,17 @@ class PgLanHost {
 
   /// Stops the socket only (database and pairing state survive): the main is
   /// "down" for its devices while its data stays.
+  @override
   Future<void> stopServing() async {
     final s = _server;
     _server = null;
     await s?.close(force: true);
   }
 
+  @override
   bool get isServing => _server != null;
 
+  @override
   Future<PairingOffer> issue({
     String? kind,
     int? branchId,
@@ -109,6 +119,7 @@ class PgLanHost {
       );
 
   /// In-process transport: the request goes through the full middleware chain.
+  @override
   Transport get direct => (method, path, headers, body) async {
         final res = await handler(shelf.Request(
           method,
@@ -120,6 +131,7 @@ class PgLanHost {
       };
 
   /// Socket transport for a server started with [serve].
+  @override
   Transport overHttp(String base) => (method, path, headers, body) async {
         final req = http.Request(method, Uri.parse('$base$path'))
           ..headers.addAll(headers);
@@ -128,6 +140,7 @@ class PgLanHost {
         return ApiResp(res.statusCode, res.body);
       };
 
+  @override
   Future<void> close() async {
     // updateUserPassword fires a password-collision scan without awaiting it;
     // wait for exactly those scans (not a fixed sleep: Argon2 under load takes
@@ -141,5 +154,3 @@ class PgLanHost {
     await db.close();
   }
 }
-
-
