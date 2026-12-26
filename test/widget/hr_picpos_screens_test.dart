@@ -212,7 +212,7 @@ void main() {
       await pump(tester, HrEmployeeFileScreen(employeeId: repId));
       await tester.tap(find.byKey(const Key('ef_tab_pay')));
       await settle(tester);
-      expect(find.text('500.00'), findsOneWidget);
+      expect(find.text('500.000'), findsOneWidget);
       expect(find.text('EG12'), findsOneWidget);
       await tester.tap(find.byKey(const Key('ef_allowance_add')));
       await settle(tester);
@@ -221,7 +221,7 @@ void main() {
       await tester.enterText(
           find.byKey(const Key('ef_allowance_amount_1')), '250');
       await settle(tester);
-      expect(find.text('750.00'), findsOneWidget);
+      expect(find.text('750.000'), findsOneWidget);
       await tester.tap(find.byKey(const Key('ef_save')));
       await settle(tester);
       await tester.pump(const Duration(seconds: 3));

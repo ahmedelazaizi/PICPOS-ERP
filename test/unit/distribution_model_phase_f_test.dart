@@ -409,6 +409,27 @@ void main() {
       expect(credit.routeName, 'أ');
       expect(credit.customerName, 'عميل');
 
+      // المتبقي هو المفتوح: مرتجعٌ على الحساب يُنقصه والمدفوعُ لم يتغيّر.
+      final invoice = await (db.select(db.salesInvoices)
+            ..where((s) => s.total.equals(300)))
+          .getSingle();
+      await db.into(db.safeTransactions).insert(
+          SafeTransactionsCompanion.insert(
+              voucherNumber: 'PF-RET',
+              safeId: main,
+              transactionType: 'payment',
+              category: 'sales_return_balance',
+              amount: 100,
+              balanceAfter: 0,
+              referenceType: const Value('sales_return'),
+              referenceId: Value(invoice.id)));
+      final after = await db.repTransactionDetail(from: from, to: to);
+      expect(
+          after
+              .firstWhere((d) => d.number == invoice.invoiceNumber)
+              .remaining,
+          closeTo(200, 0.001));
+
       final coverage = await db.routeCoverage(routeId: r);
       expect(coverage.single.customerId, c);
       expect(coverage.single.lastInvoiceDate, isNotNull);

@@ -52,7 +52,7 @@ class _MergeTableDialogState extends State<MergeTableDialog> {
   /// سطرُ ما سيحدث للخصم عند الدمج.
   String _discountSummary(MergeDiscountPlan plan, RestaurantTable target) {
     if (!plan.hasDiscount) return tr('لا خصم على الطاولتين');
-    final amount = plan.amount.toStringAsFixed(2);
+    final amount = plan.amount.toStringAsFixed(3);
     if (!plan.sourceHadDiscount) {
       return tr('خصم {p0} ({p1}) يبقى كما هو', {'p0': target.name, 'p1': plan.label});
     }

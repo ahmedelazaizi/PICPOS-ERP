@@ -317,12 +317,12 @@ extension _JournalEntryCreateDialog on _JournalEntriesScreenState {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            tr('مجموع المدين: {p0}', {'p0': totalDebit.toStringAsFixed(2)}),
+                            tr('مجموع المدين: {p0}', {'p0': totalDebit.toStringAsFixed(3)}),
                             style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(width: 16),
                           Text(
-                            tr('مجموع الدائن: {p0}', {'p0': totalCredit.toStringAsFixed(2)}),
+                            tr('مجموع الدائن: {p0}', {'p0': totalCredit.toStringAsFixed(3)}),
                             style: GoogleFonts.cairo(fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           ),
                           const Spacer(),

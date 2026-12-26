@@ -150,7 +150,7 @@ void main() {
       expect(find.textContaining('أساسُ جدول الإهلاك'), findsWidgets);
       expect(find.textContaining('حسابَي الأصل والإهلاك'), findsWidgets);
       // ولا حقلَ نصٍّ لأيٍّ منها.
-      expect(find.text('12,000.00'), findsWidgets);
+      expect(find.text('12,000.000'), findsWidgets);
       await teardownTree(tester);
     });
 

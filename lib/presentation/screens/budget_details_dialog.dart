@@ -147,7 +147,7 @@ class _BudgetDetailsDialogState extends ConsumerState<BudgetDetailsDialog> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(tr('المجموع المخطط (السنوي):'), style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
-                        Text('${_totalPlanned.toStringAsFixed(2)} ${AppConstants.currencySymbol}',
+                        Text('${_totalPlanned.toStringAsFixed(3)} ${AppConstants.currencySymbol}',
                           style: monoTextStyle(
                             fontSize: 16, 
                             fontWeight: FontWeight.bold,
@@ -215,7 +215,7 @@ class _BudgetDetailsDialogState extends ConsumerState<BudgetDetailsDialog> {
                               Expanded(
                                 flex: 2, 
                                 child: Text(
-                                  line.actualAmount.toStringAsFixed(2), 
+                                  line.actualAmount.toStringAsFixed(3), 
                                   style: monoTextStyle(
                                     fontSize: 13, 
                                     color: context.picposMuted

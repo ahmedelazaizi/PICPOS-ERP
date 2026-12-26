@@ -124,7 +124,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
   final _locationCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   final _fmt = DateFormat('yyyy/MM/dd');
-  final _money = NumberFormat('#,##0.00', 'en');
+  final _money = NumberFormat('#,##0.000', 'en');
 
   int? _categoryId;
   int? _costCenterId;

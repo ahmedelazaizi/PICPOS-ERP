@@ -2,6 +2,18 @@ part of 'sales_by_classification_report.dart';
 
 extension _SalesByClassificationReportAsync
     on _SalesByClassificationReportState {
+  Future<({List<SalesInvoiceSummaryRow> invoices, Map<int, double> remaining})>
+      _saleTypeDetails(String typeKey) async {
+    final invoices = await ref.read(reportingRepositoryProvider).getSalesInvoicesBySaleType(
+      saleType: typeKey, from: _dateRange.start, to: _dateRange.end,
+      allowedBranchIds: _allowedBranchIds,
+    );
+    final remaining = await ref.read(databaseProvider).getOpenRemainingForInvoices(
+      [for (final invoice in invoices) invoice.id], supplier: false,
+    );
+    return (invoices: invoices, remaining: remaining);
+  }
+
   Future<void> _loadData() async {
     final requestGeneration = ++_loadRequestGeneration;
     if (mounted) {

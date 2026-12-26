@@ -129,7 +129,10 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
                           debugPrint('⚠️ batch delete ${inv.invoiceNumber}: $e\n$st');
                           final msg = e.toString().replaceFirst('Exception: ', '').trim();
                           final arabic = e is Exception && RegExp(r'[\u0600-\u06FF]').hasMatch(msg);
-                          refused.add('${inv.invoiceNumber}: ${arabic ? msg : 'تعذّر الحذف'}');
+                          final translated = arabic ? tr(msg) : tr('تعذّر الحذف');
+                          final reason = arabic && I18nCatalog.activeLocale.languageCode == 'en' && translated == msg
+                              ? tr('تعذّر الحذف') : translated;
+                          refused.add('${inv.invoiceNumber}: $reason');
                         }
                       }
                       controller.clearSelection();
@@ -139,7 +142,7 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
                       } else {
                         final shown = refused.take(3).join('\n');
                         final more = refused.length > 3 ? '\n… +${refused.length - 3}' : '';
-                        AppToast.show(context, 'لم تُحذف ${refused.length} من $selectedCount فاتورة:\n$shown$more', type: ToastType.error);
+                        AppToast.show(context, tr('حُذف {p0} ورُفض حذف {p1} من الفواتير المحددة:\n{p2}', {'p0': selectedCount - refused.length, 'p1': refused.length, 'p2': '$shown$more'}), type: ToastType.error);
                       }
                     } finally {
                       if (mounted) setState(() => _saving = false);

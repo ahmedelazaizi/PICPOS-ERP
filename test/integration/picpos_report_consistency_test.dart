@@ -133,6 +133,27 @@ void main() {
       );
     });
 
+    test('المستحقُّ هو المتبقي المفتوح: بعد المرتجع على الحساب', () async {
+      final id = await purchase(
+          no: 'P-RET', total: 1000, date: DateTime(2026, 7, 5));
+      await db.into(db.safeTransactions).insert(
+          SafeTransactionsCompanion.insert(
+              voucherNumber: 'RP-RET',
+              safeId: (await db.select(db.safes).get()).first.id,
+              transactionType: 'receipt',
+              category: 'purchase_return_balance',
+              amount: 250,
+              balanceAfter: 0,
+              referenceType: const Value('purchase_return'),
+              referenceId: Value(id)));
+
+      final analytics = await db.getPurchasesReportAnalytics(from, to);
+      final open = await db.getOpenRemainingForInvoices([id], supplier: true);
+
+      expect(analytics.totalOutstanding, closeTo(750, 0.001));
+      expect(open[id], closeTo(750, 0.001));
+    });
+
     test('وجدولُ الفواتير كذلك لا يعرض المحذوف', () async {
       await purchase(no: 'P-OK2', total: 10000, date: DateTime(2026, 7, 5));
       await purchase(

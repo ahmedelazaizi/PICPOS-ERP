@@ -43,7 +43,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/compact_date_picker.dart';
 import '../../picpos_shell/picpos_attachments_panel.dart';
 
-final _money = NumberFormat('#,##0.00');
+final _money = NumberFormat('#,##0.000');
 final _dateFmt = DateFormat('dd-MM-yyyy');
 
 const _err = Color(0xFFEF4444);

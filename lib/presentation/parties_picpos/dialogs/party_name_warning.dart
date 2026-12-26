@@ -44,7 +44,7 @@ Future<bool> showPartyNameWarning(
                 ListTile(
                   title: Text(match.name),
                   subtitle: Text('${_role(match)} · ${_ltr(match.accountCode)}'),
-                  trailing: Text(match.balance.toStringAsFixed(2)),
+                  trailing: Text(match.balance.toStringAsFixed(3)),
                 ),
                 if (isCustomer && match.isSupplier && !match.isCustomer)
                   Text(tr('موجود كمورد برقم حساب {p0}: سيُنشأ حساب مستقل للعميل',

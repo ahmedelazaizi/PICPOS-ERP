@@ -908,7 +908,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
 
     if (!mounted) return;
 
-    final remaining = invoice.total - invoice.paid;
+    final remaining = _openRemaining[invoice.id] ?? 0.0;
     final currency = AppConstants.currencySymbolEn;
 
     showDialog(

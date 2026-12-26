@@ -315,7 +315,7 @@ void main() {
     // فئةُ «أجهزة تبريد» فيها أصلان قسطاً ثابتاً:
     //   ٨٦٠٠٠ ÷ (٧×١٢) = ١٬٠٢٣٫٨١   و   ٣٤٠٠٠ ÷ (٧×١٢) =   ٤٠٤٫٧٦
     //   المجموع = ١٬٤٢٨٫٥٧
-    expect(find.text('1,428.57'), findsWidgets,
+    expect(find.text('1,428.571'), findsWidgets,
         reason: 'قسطُ فئة التبريد لا يطابق `depreciable / (life * 12)` — '
             'راجعْ `_monthlyDepreciation` مقابلَ `runMonthlyDepreciation`.');
 

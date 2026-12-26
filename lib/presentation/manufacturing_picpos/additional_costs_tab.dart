@@ -92,7 +92,7 @@ class AdditionalCostsTab extends ConsumerWidget {
               PicPosTextCell(orderNames[cost.orderId] ?? '#${cost.orderId}', bold: true),
               PicPosTextCell(cost.costType),
               PicPosTextCell(cost.description),
-              PicPosTextCell(cost.amount.toStringAsFixed(2), bold: true),
+              PicPosTextCell(cost.amount.toStringAsFixed(3), bold: true),
             ]),
         ],
       ),

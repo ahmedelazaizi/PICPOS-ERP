@@ -10,7 +10,8 @@ import '../../domain/repositories/landed_cost_repository.dart';
 import '../../core/widgets/app_toast.dart';
 import 'landed_cost/landed_cost_controller.dart';
 
-final _fmt = NumberFormat('#,##0.00', 'ar');
+final _fmt = NumberFormat('#,##0.000', 'ar');
+final _qtyFmt = NumberFormat('#,##0.00', 'ar');
 
 /// Landed Cost Screen — توزيع التكاليف المحملة
 /// Manage landed cost sheets, cost items, and allocations
@@ -256,7 +257,7 @@ class LandedCostScreen extends ConsumerWidget {
                     rows: state.allocations.map((a) {
                       return DataRow(cells: [
                         DataCell(Text(a['product_name']?.toString() ?? '—')),
-                        DataCell(Text(_fmt.format(a['quantity'] ?? 0))),
+                        DataCell(Text(_qtyFmt.format(a['quantity'] ?? 0))),
                         DataCell(Text(_fmt.format(a['original_cost'] ?? 0))),
                         DataCell(Text(_fmt.format(a['allocated_amount'] ?? 0),
                             style: const TextStyle(color: Colors.orange))),

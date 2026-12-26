@@ -60,7 +60,7 @@ import '../../picpos_shell/picpos_status_board.dart';
 
 part 'opex_picpos_screen_widgets.dart';
 
-final _money = NumberFormat('#,##0.00', 'en');
+final _money = NumberFormat('#,##0.000', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
 
 const _ok = Color(0xFF22C55E);

@@ -129,7 +129,7 @@ void _validateInvoiceRemainders(
       final number = invoiceNumbers[entry.key] ?? entry.key.split(':').last;
       throw StateError(
         'التخصيصُ يتجاوز باقيَ الفاتورة $number '
-        '(الباقي ${remaining.toStringAsFixed(2)}).',
+        '(الباقي ${remaining.toStringAsFixed(3)}).',
       );
     }
   }

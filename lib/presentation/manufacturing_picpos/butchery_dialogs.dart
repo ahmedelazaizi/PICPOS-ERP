@@ -368,7 +368,7 @@ class _ButcheryOrderDialogState extends State<_ButcheryOrderDialog> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
              Text(tr('المعاينة الحية'), style: const TextStyle(fontWeight: FontWeight.w800)),
             for (final row in rows)
-              Text(tr('{p0}: تكلفة الوحدة {p1} — قيمة ثانوية {p2}', {'p0': row['name'], 'p1': _number(row['unitCost']).toStringAsFixed(2), 'p2': _number(row['byProductValue']).toStringAsFixed(2)})),
+              Text(tr('{p0}: تكلفة الوحدة {p1} — قيمة ثانوية {p2}', {'p0': row['name'], 'p1': _number(row['unitCost']).toStringAsFixed(3), 'p2': _number(row['byProductValue']).toStringAsFixed(3)})),
             Text(tr('الفاقد: {p0} جم ({p1}%)', {'p0': loss.toStringAsFixed(2), 'p1': lossPercent.toStringAsFixed(2)})),
             Text(lossPercent > 2 ? tr('راية variance: تجاوز الحد') : tr('راية variance: ضمن الحد'), style: TextStyle(color: lossPercent > 2 ? AppColors.error : Colors.green)),
           ]),

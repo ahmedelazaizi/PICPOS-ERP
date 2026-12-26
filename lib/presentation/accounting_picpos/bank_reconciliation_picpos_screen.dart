@@ -52,7 +52,7 @@ import '../widgets/report_components.dart' show DateRangeFilter;
 
 part 'bank_reconciliation_picpos_screen_widgets.dart';
 
-final _money = NumberFormat('#,##0.00', 'en');
+final _money = NumberFormat('#,##0.000', 'en');
 final _dateFmt = DateFormat('yyyy-MM-dd');
 
 /// نمطُ رصيدٍ صالح: رقمٌ عاديٌّ، أو مجموعٌ بفواصل الآلاف **في مواضعها

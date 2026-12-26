@@ -64,7 +64,7 @@ import '../../widgets/permission_guard.dart';
 
 part 'landed_cost_picpos_screen_widgets.dart';
 
-final _money = NumberFormat('#,##0.00', 'en');
+final _money = NumberFormat('#,##0.000', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
 
 String _pct(double v) => tr('{p0}٪', {'p0': v.toStringAsFixed(1)});

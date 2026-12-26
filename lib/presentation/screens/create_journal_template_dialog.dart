@@ -366,9 +366,9 @@ class _CreateJournalTemplateDialogState extends ConsumerState<CreateJournalTempl
                     children: [
                       Icon(isBalanced ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warning, size: 18, color: isBalanced ? AppColors.success : AppColors.error),
                       const SizedBox(width: 8),
-                      Text(tr('مجموع المدين: {p0}', {'p0': totalDebit.toStringAsFixed(2)}), style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600)),
+                      Text(tr('مجموع المدين: {p0}', {'p0': totalDebit.toStringAsFixed(3)}), style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600)),
                       const SizedBox(width: 16),
-                      Text(tr('مجموع الدائن: {p0}', {'p0': totalCredit.toStringAsFixed(2)}), style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600)),
+                      Text(tr('مجموع الدائن: {p0}', {'p0': totalCredit.toStringAsFixed(3)}), style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w600)),
                       const Spacer(),
                       Text(isBalanced ? tr('متوازن ✓') : tr('غير متوازن!'), style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w700, color: isBalanced ? AppColors.success : AppColors.error)),
                     ],

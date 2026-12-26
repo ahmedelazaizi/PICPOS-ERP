@@ -78,7 +78,7 @@ class _GeneralLedgerPicPosScreenState
   List<CostCenter> _costCenters = const [];
   bool _loading = false;
 
-  final _fmt = NumberFormat('#,##0.00', 'ar_EG');
+  final _fmt = NumberFormat('#,##0.000', 'ar_EG');
   final _dateFmt = DateFormat('yyyy/MM/dd');
 
   @override

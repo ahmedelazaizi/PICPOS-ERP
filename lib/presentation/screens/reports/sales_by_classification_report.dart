@@ -482,7 +482,6 @@ class _SalesByClassificationReportState
   }
 
   Widget _buildSaleTypeReport() {
-    final repo = ref.read(reportingRepositoryProvider);
     if (_isSaleTypeLoading) {
       return Padding(
         padding: const EdgeInsets.all(16),
@@ -629,13 +628,8 @@ class _SalesByClassificationReportState
                   ),
                   children: [
                     // Per-invoice detail table (loaded on expand)
-                    FutureBuilder<List<SalesInvoiceSummaryRow>>(
-                      future: repo.getSalesInvoicesBySaleType(
-                        saleType: typeKey,
-                        from: _dateRange.start,
-                        to: _dateRange.end,
-                        allowedBranchIds: _allowedBranchIds,
-                      ),
+                    FutureBuilder<({List<SalesInvoiceSummaryRow> invoices, Map<int, double> remaining})>(
+                      future: _saleTypeDetails(typeKey),
                       builder: (context, detailSnap) {
                         if (detailSnap.connectionState ==
                             ConnectionState.waiting) {
@@ -645,7 +639,11 @@ class _SalesByClassificationReportState
                           );
                         }
 
-                        final invoices = detailSnap.data ?? [];
+                        if (detailSnap.hasError) {
+                          return Padding(padding: const EdgeInsets.all(16), child: Text(tr('تعذّر تحميل البيانات')));
+                        }
+                        final invoices = detailSnap.data?.invoices ?? [];
+                        final remaining = detailSnap.data?.remaining ?? <int, double>{};
                         if (invoices.isEmpty) {
                           return Padding(
                             padding: const EdgeInsets.all(16),
@@ -658,7 +656,7 @@ class _SalesByClassificationReportState
                           0,
                           (s, i) => s + i.paid,
                         );
-                        final totalRemaining = amount - totalPaid;
+                        final totalRemaining = invoices.fold<double>(0, (sum, invoice) => sum + remaining[invoice.id]!);
 
                         return Column(
                           children: [
@@ -706,7 +704,7 @@ class _SalesByClassificationReportState
                                 rows: invoices.map((inv) {
                                   final invTotal = inv.total;
                                   final invPaid = inv.paid;
-                                  final invRemaining = invTotal - invPaid;
+                                  final invRemaining = remaining[inv.id]!;
 
                                   // Parse date (invoiceDate may be int unix or DateTime)
                                   String dateStr = '';

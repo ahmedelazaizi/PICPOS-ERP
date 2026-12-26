@@ -122,10 +122,10 @@ class _ManufacturingReportsTabState extends ConsumerState<ManufacturingReportsTa
           if (_bomPreviews[bom.id] != null)
             PicPosTableRow(cells: [
               PicPosTextCell(names[bom.finishedProductId] ?? bom.bomCode, bold: true),
-              PicPosTextCell(_bomPreviews[bom.id]!.materialsCost.toStringAsFixed(2)),
-              PicPosTextCell(_bomPreviews[bom.id]!.overheadAmount.toStringAsFixed(2)),
-              PicPosTextCell(_bomPreviews[bom.id]!.totalCost.toStringAsFixed(2), bold: true),
-              PicPosTextCell(_bomPreviews[bom.id]!.suggestedSellingPrice.toStringAsFixed(2)),
+              PicPosTextCell(_bomPreviews[bom.id]!.materialsCost.toStringAsFixed(3)),
+              PicPosTextCell(_bomPreviews[bom.id]!.overheadAmount.toStringAsFixed(3)),
+              PicPosTextCell(_bomPreviews[bom.id]!.totalCost.toStringAsFixed(3), bold: true),
+              PicPosTextCell(_bomPreviews[bom.id]!.suggestedSellingPrice.toStringAsFixed(3)),
               PicPosTextCell('${_bomPreviews[bom.id]!.pieces ?? '—'}'),
             ]),
       ],

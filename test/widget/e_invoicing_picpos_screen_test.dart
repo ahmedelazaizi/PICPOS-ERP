@@ -241,7 +241,7 @@ void main() {
     // المستندُ المختارُ افتراضاً هو الأوّل، وحِملُه يحمل T1 بمبلغ ١٠٩٧٫٧٢.
     expect(find.text('T1'), findsOneWidget,
         reason: 'كودُ الضريبة لا يُقرأ من `taxTotals` في الحِمل.');
-    expect(find.text('1,097.72'), findsOneWidget,
+    expect(find.text('1,097.720'), findsOneWidget,
         reason: 'مبلغُ الضريبة لا يُقرأ من الحِمل — أو نُقل من التصميم.');
   });
 }

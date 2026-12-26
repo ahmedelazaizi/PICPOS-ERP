@@ -86,12 +86,12 @@ void main() {
     testWidgets('بيعٌ دون الدفتريّة يُعرَض «الخسارة المتوقَّعة»',
         (tester) async {
       await _pump(tester, safes: const [(id: 2, name: 'الرئيسية')]);
-      expect(_textOf(tester, 'disposal_book_value'), '10,000.00');
+      expect(_textOf(tester, 'disposal_book_value'), '10,000.000');
 
       await tester.enterText(find.byKey(const Key('disposal_value')), '9500');
       await tester.pumpAndSettle();
       expect(find.text('الخسارة المتوقَّعة'), findsOneWidget);
-      expect(_textOf(tester, 'disposal_outcome'), '500.00');
+      expect(_textOf(tester, 'disposal_outcome'), '500.000');
       await _teardownTree(tester);
     });
 
@@ -104,7 +104,7 @@ void main() {
       expect(find.text('الخسارة المتوقَّعة'), findsNothing,
           reason: '🔴 ربحٌ معروضٌ تحت «خسارة» يقلب إشارةَ رقمٍ يدخل قائمةَ '
               'الدخل');
-      expect(_textOf(tester, 'disposal_outcome'), '1,000.00');
+      expect(_textOf(tester, 'disposal_outcome'), '1,000.000');
       await _teardownTree(tester);
     });
   });
@@ -133,7 +133,7 @@ void main() {
     testWidgets('والخسارةُ في الإعدامِ هي الدفتريّةُ كلُّها', (tester) async {
       await _pump(tester);
       await _pickMethod(tester, 'تخريد');
-      expect(_textOf(tester, 'disposal_outcome'), '10,000.00');
+      expect(_textOf(tester, 'disposal_outcome'), '10,000.000');
       expect(find.text('الخسارة المتوقَّعة'), findsOneWidget);
       await _teardownTree(tester);
     });

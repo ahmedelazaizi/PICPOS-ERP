@@ -217,7 +217,7 @@ class _Card extends ConsumerWidget {
                 ),
                 PicPosKpi(
                   label: tr('قيمة المخزون'),
-                  value: summary.stockValue.toStringAsFixed(2),
+                  value: summary.stockValue.toStringAsFixed(3),
                   icon: PhosphorIconsBold.coins,
                   tint: Theme.of(context).colorScheme.primary,
                 ),

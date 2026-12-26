@@ -55,7 +55,7 @@ class InventoryAlertKpis extends StatelessWidget {
           children: [
             SizedBox(width: (constraints.maxWidth - 20) / 3, child: PicPosHubKpiCard(kpi: PicPosHubKpi(icon: PhosphorIconsBold.package, label: label, value: '${rows.length}', tint: context.picposBrandInk))),
             SizedBox(width: (constraints.maxWidth - 20) / 3, child: PicPosHubKpiCard(kpi: PicPosHubKpi(icon: PhosphorIconsBold.cube, label: tr('إجمالي الكمية'), value: quantity.toStringAsFixed(2), tint: context.picposBrandInk))),
-            SizedBox(width: (constraints.maxWidth - 20) / 3, child: PicPosHubKpiCard(kpi: PicPosHubKpi(icon: PhosphorIconsBold.coins, label: tr('قيمة التكلفة المعرّضة'), value: value.toStringAsFixed(2), tint: context.picposBrandInk))),
+            SizedBox(width: (constraints.maxWidth - 20) / 3, child: PicPosHubKpiCard(kpi: PicPosHubKpi(icon: PhosphorIconsBold.coins, label: tr('قيمة التكلفة المعرّضة'), value: value.toStringAsFixed(3), tint: context.picposBrandInk))),
           ],
         ),
       ),
@@ -92,10 +92,10 @@ class InventoryAlertTable extends StatelessWidget {
               PicPosTextCell(row.code),
               PicPosTextCell(row.quantity.toStringAsFixed(2), bold: true),
               PicPosTextCell(row.reference, tint: row.severity > 0 ? Theme.of(context).colorScheme.error : context.picposText),
-              PicPosTextCell(row.value.toStringAsFixed(2), bold: true),
+              PicPosTextCell(row.value.toStringAsFixed(3), bold: true),
             ]),
         ],
-        totals: [tr('الإجمالي'), '', quantity.toStringAsFixed(2), '', value.toStringAsFixed(2)],
+        totals: [tr('الإجمالي'), '', quantity.toStringAsFixed(2), '', value.toStringAsFixed(3)],
         emptyLabel: mode == 'low' ? tr('لا توجد أصناف منخفضة المخزون') : mode == 'expired' ? tr('لا توجد منتجات منتهية الصلاحية') : tr('لا توجد منتجات قاربت على الانتهاء'),
       ),
     );

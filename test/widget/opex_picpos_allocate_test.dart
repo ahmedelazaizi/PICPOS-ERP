@@ -327,7 +327,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // ‏8,640 − 216 = 8,424 يبقى غيرَ محمَّل، ويُقال أثرُه على الهامش.
-        expect(find.text('8,424.00'), findsOneWidget);
+        expect(find.text('8,424.000'), findsOneWidget);
         expect(
           find.textContaining('يتضخّم\nهامشُ الربح الظاهر').evaluate().isEmpty
               ? find.textContaining('هامشُ الربح الظاهر')

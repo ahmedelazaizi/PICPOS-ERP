@@ -70,11 +70,12 @@ import '../../picpos_shell/picpos_totals_bar.dart';
 import '../../widgets/compact_date_picker.dart';
 import '../widgets/voucher_form_parts.dart';
 import '../widgets/receipt_dialog_allocations.dart';
+import '../voucher_safe_choices.dart';
 
 export '../widgets/voucher_form_parts.dart'
     show VoucherAccountOption, VoucherBookOption;
 
-final _money = NumberFormat('#,##0.00');
+final _money = NumberFormat('#,##0.000');
 final _dateFmt = DateFormat('dd-MM-yyyy');
 
 /// رقمُ السند قبل الحفظ — **لا يُخمَّن**. راجع رأسَ الملفّ (‏Spec 066).
@@ -332,8 +333,7 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
   void initState() {
     super.initState();
     _partyId = widget.initialPartyId;
-    final def = widget.safes.where((s) => s.type == 'cash').firstOrNull ??
-        widget.safes.firstOrNull;
+    final def = voucherSafesForMethod('cash', widget.safes, (s) => s.type).firstOrNull;
     _safeId = def?.id;
     if (_useAccounts && _safeId != null) {
       _treasuryAccountId =
@@ -355,6 +355,11 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
   @override
   void didUpdateWidget(PicPosVoucherForm oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!_isCheque && _safeId != null &&
+        !voucherSafesForMethod(_method, widget.safes, (s) => s.type).any((s) => s.id == _safeId)) {
+      _safeId = null;
+      _treasuryAccountId = null;
+    }
     _syncAllocations();
   }
 
@@ -430,7 +435,9 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
       return tr('اختر {p0}.', {'p0': widget.kind.partyLabel});
     }
     if (_safeId == null && _treasuryAccountId == null) {
-      return tr('اختر الخزينة.');
+      return !_isCheque && voucherSafesForMethod(_method, widget.safes, (s) => s.type).isEmpty
+          ? tr('لا توجد خزينة مناسبة لطريقة الدفع')
+          : tr('اختر الخزينة.');
     }
     // الشيكُ ورقةٌ على طرفٍ بعينه — حسابٌ عامٌّ لا يحمل شيكاً.
     if (_isCheque && _partyId == null) {
@@ -721,7 +728,20 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: OutlinedButton.icon(
                 key: Key('voucher_method_${m.value}'),
-                onPressed: () => setState(() => _method = m.value),
+                onPressed: () => setState(() {
+                  _method = m.value;
+                  // حسابٌ غير مرتبط بخزنة يبقى كما اختير، ولو اختير أثناء «شيكات».
+                  final unlinked =
+                      _useAccounts && _safeId == null && _treasuryAccountId != null;
+                  // الشيكُ لا يُرشَّح: تبقى الخزنةُ المختارة، وإلا فأوّلُ خزنة.
+                  if (!unlinked) {
+                    final choices = voucherSafesForMethod(_method, widget.safes, (s) => s.type);
+                    if (!choices.any((s) => s.id == _safeId)) {
+                      _safeId = choices.firstOrNull?.id;
+                      _treasuryAccountId = widget.accounts.where((a) => a.safeId == _safeId && _safeId != null).firstOrNull?.id;
+                    }
+                  }
+                }),
                 icon: Icon(m.icon, size: 15),
                 label: Text(m.label),
                 style: OutlinedButton.styleFrom(
@@ -810,11 +830,12 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
       ? VoucherAccountField(
           key: const Key('voucher_safe'),
           label: tr('الخزينة / الحساب'),
-          accounts: widget.accounts,
+          accounts: widget.accounts.where((a) => a.safeId == null || voucherSafesForMethod(_method, widget.safes, (s) => s.type).any((s) => s.id == a.safeId)).toList(),
           selectedId: _treasuryAccountId,
           helper: _isTransfer
               ? tr('ليس حساب خزنة — قيد تحويل بلا حركة خزنة')
-              : null,
+              : (!_isCheque && voucherSafesForMethod(_method, widget.safes, (s) => s.type).isEmpty
+                  ? tr('لا توجد خزينة مناسبة لطريقة الدفع') : null),
           onChanged: (a) => setState(() {
             _treasuryAccountId = a.id;
             _safeId = a.safeId;
@@ -822,7 +843,9 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
         )
       : _safeDropdown();
 
-  Widget _safeDropdown() => DropdownButtonFormField<int>(
+  Widget _safeDropdown() => KeyedSubtree(
+      key: ValueKey('safe_method_$_method:$_safeId'),
+      child: DropdownButtonFormField<int>(
         key: const Key('voucher_safe'),
         initialValue: _safeId,
         isExpanded: true,
@@ -832,11 +855,11 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
           border: const OutlineInputBorder(),
         ),
         items: [
-          for (final s in widget.safes)
+          for (final s in voucherSafesForMethod(_method, widget.safes, (s) => s.type))
             DropdownMenuItem(value: s.id, child: Text(trData(s.name))),
         ],
         onChanged: (v) => setState(() => _safeId = v),
-      );
+      ));
 
   // ═══════════════════════════════════════════════════════════════════════
   // الشيكات

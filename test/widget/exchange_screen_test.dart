@@ -100,14 +100,14 @@ void main() {
     await _scan(tester, 'exchange-replacement-search', 'BC2');
     expect(draft.noInvoiceReturned, hasLength(1));
     expect(draft.replacement, hasLength(1));
-    expect(verdict(), 'يدفع العميل 30.00');
+    expect(verdict(), 'يدفع العميل 30.000');
     expect(find.byKey(const ValueKey('exchange-pay-credit')), findsOneWidget);
 
     // بديل أرخص ⇒ يُردّ للعميل.
     draft.removeReplacement(draft.replacement.first);
     await tester.pumpAndSettle();
     await _scan(tester, 'exchange-replacement-search', 'BC3');
-    expect(verdict(), 'يُردّ للعميل 20.00');
+    expect(verdict(), 'يُردّ للعميل 20.000');
     expect(find.byKey(const ValueKey('exchange-refund-method')), findsOneWidget);
   });
 

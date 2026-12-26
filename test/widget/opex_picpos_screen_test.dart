@@ -366,7 +366,7 @@ void main() {
 
         expect(find.text('لكل وحدة منتجة'), findsOneWidget);
         expect(find.text('ثابت شهرياً'), findsOneWidget);
-        expect(find.text('1.20'), findsOneWidget);
+        expect(find.text('1.200'), findsOneWidget);
         expect(find.text('5207'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await _teardown(tester);

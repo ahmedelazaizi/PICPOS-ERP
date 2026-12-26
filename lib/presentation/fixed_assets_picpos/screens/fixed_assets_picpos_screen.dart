@@ -62,7 +62,7 @@ import '../../widgets/permission_guard.dart';
 
 part 'fixed_assets_picpos_screen_widgets.dart';
 
-final _money = NumberFormat('#,##0.00', 'en');
+final _money = NumberFormat('#,##0.000', 'en');
 final _money0 = NumberFormat('#,##0', 'en');
 
 const _ok = Color(0xFF22C55E);

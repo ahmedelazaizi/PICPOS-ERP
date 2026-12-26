@@ -90,7 +90,7 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabCtrl;
   final _dateFormat = DateFormat('yyyy/MM/dd');
-  final _currencyFormat = NumberFormat('#,##0.00');
+  final _currencyFormat = NumberFormat('#,##0.000');
   final _searchController = TextEditingController();
   String _searchQuery = '';
 

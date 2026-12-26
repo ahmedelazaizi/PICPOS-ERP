@@ -141,6 +141,7 @@ class ReportGenerator extends BaseGenerator {
   /// Print sales report
   static Future<bool> printSalesReport({
     required List<dynamic> invoices,
+    required Map<int, double> openRemaining,
     required double totalSales,
     required double totalProfit,
     required int invoiceCount,
@@ -193,7 +194,7 @@ class ReportGenerator extends BaseGenerator {
           pw.SizedBox(height: 20),
 
           // Invoices Table
-          _buildSalesTable(arabicFont, invoices),
+          _buildSalesTable(arabicFont, invoices, openRemaining),
         ],
       ),
     );
@@ -204,6 +205,7 @@ class ReportGenerator extends BaseGenerator {
   /// Print purchases report
   static Future<bool> printPurchasesReport({
     required List<dynamic> invoices,
+    required Map<int, double> openRemaining,
     required double totalPurchases,
     required double totalOutstanding,
     required int invoiceCount,
@@ -256,7 +258,7 @@ class ReportGenerator extends BaseGenerator {
           pw.SizedBox(height: 20),
 
           // Invoices Table (reuse sales table structure)
-          _buildPurchasesTable(arabicFont, invoices),
+          _buildPurchasesTable(arabicFont, invoices, openRemaining),
         ],
       ),
     );
@@ -649,7 +651,7 @@ class ReportGenerator extends BaseGenerator {
     );
   }
 
-  static pw.Widget _buildSalesTable(pw.Font font, List<dynamic> invoices) {
+  static pw.Widget _buildSalesTable(pw.Font font, List<dynamic> invoices, Map<int, double> openRemaining) {
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey400),
       columnWidths: const {
@@ -675,7 +677,7 @@ class ReportGenerator extends BaseGenerator {
           repeat: true,
         ),
         ...invoices.map((inv) {
-          final remaining = inv.total - inv.paid;
+          final remaining = openRemaining[inv.id]!;
           return pw.TableRow(
             children: [
               _tableCell(font, inv.invoiceNumber),
@@ -703,7 +705,7 @@ class ReportGenerator extends BaseGenerator {
     );
   }
 
-  static pw.Widget _buildPurchasesTable(pw.Font font, List<dynamic> invoices) {
+  static pw.Widget _buildPurchasesTable(pw.Font font, List<dynamic> invoices, Map<int, double> openRemaining) {
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey400),
       columnWidths: const {
@@ -729,7 +731,7 @@ class ReportGenerator extends BaseGenerator {
           repeat: true,
         ),
         ...invoices.map((inv) {
-          final remaining = inv.total - inv.paid;
+          final remaining = openRemaining[inv.id]!;
           return pw.TableRow(
             children: [
               _tableCell(font, inv.invoiceNumber),

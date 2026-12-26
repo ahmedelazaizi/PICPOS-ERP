@@ -170,7 +170,7 @@ class _EndorseDialogState extends State<_EndorseDialog> {
           children: [
             _readOnly(
               tr('المبلغ'),
-              widget.amount.toStringAsFixed(2),
+              widget.amount.toStringAsFixed(3),
               PhosphorIconsBold.currencyCircleDollar,
             ),
             DropdownButtonFormField<int>(
@@ -210,7 +210,7 @@ class _EndorseDialogState extends State<_EndorseDialog> {
             ),
             (
               label: tr('مديونية {p0}', {'p0': to?.name ?? tr('المُجيَّر إليه')}),
-              value: '-${widget.amount.toStringAsFixed(2)}',
+              value: '-${widget.amount.toStringAsFixed(3)}',
               color: AppColors.success,
             ),
             (

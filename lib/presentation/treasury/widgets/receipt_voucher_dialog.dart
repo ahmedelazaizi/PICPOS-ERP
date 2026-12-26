@@ -19,6 +19,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../widgets/permission_guard.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
+import '../../treasury_picpos/voucher_safe_choices.dart';
 
 part 'receipt_voucher_dialog_sections.dart';
 
@@ -82,13 +83,8 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
   void initState() {
     super.initState();
     // Initialize default safe
-    final safes = ref.read(scopedSafesProvider).value ?? [];
-    if (safes.isNotEmpty) {
-      selectedSafe = safes.whereType<SafeData>().firstWhere(
-        (s) => s.isDefault,
-        orElse: () => safes.whereType<SafeData>().first,
-      );
-    }
+    final safes = voucherSafesForMethod<SafeData>('cash', ref.read(scopedSafesProvider).value ?? [], (s) => s.safeType);
+    selectedSafe = voucherSelectedSafe(safes, null);
 
     // Initialize with provided party
     if (widget.initialParty != null) {
@@ -192,7 +188,8 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final safes = ref.watch(scopedSafesProvider).value ?? [];
+    final safes = voucherSafesForMethod<SafeData>(paymentMethod, ref.watch(scopedSafesProvider).value ?? [], (s) => s.safeType);
+    selectedSafe = voucherSelectedSafe(safes, selectedSafe);
     final localizations = AppLocalizations.of(context)!;
 
     // نمطُ ديالوجات PicPos (تصميمُ 2026-08-21) — الغلافُ وحدَه تبدّل:
@@ -706,13 +703,12 @@ class _ReceiptVoucherDialogState extends ConsumerState<ReceiptVoucherDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<int>(
+                        key: ValueKey('$paymentMethod:${selectedSafe?.id}'),
                         initialValue: selectedSafe?.id,
-                        // Phase 5B.6 (Issue 7) — surface that the safe is
-                        // mandatory now that the DAO no longer falls back
-                        // to a default safe on client mode (5B.5).
+                        // A safe is mandatory in client mode too.
                         decoration: InputDecoration(
                           labelText: '${localizations.safe} *',
-                          helperText: tr('مطلوب'),
+                          helperText: safes.isEmpty ? tr('لا توجد خزينة مناسبة لطريقة الدفع') : tr('مطلوب'),
                         ),
                         items: safes.whereType<SafeData>().map((s) {
                           return DropdownMenuItem<int>(

@@ -44,7 +44,7 @@ class ScaleBarcodePreview extends StatelessWidget {
                   'plu': ScaleBarcodeConfig.samplePlu,
                   'v': (ScaleBarcodeConfig.sampleWeight *
                           ScaleBarcodeConfig.sampleUnitPrice)
-                      .toStringAsFixed(2),
+                      .toStringAsFixed(3),
                 }),
           style: TextStyle(fontSize: 12, color: context.picposSecondary),
         ),

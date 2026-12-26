@@ -32,7 +32,7 @@ class BomTab extends StatelessWidget {
             PicPosTextCell(productNames[bom.finishedProductId] ?? tr('منتج غير معروف'), bold: true),
             PicPosTextCell(bom.bomCode),
             PicPosTextCell('${bom.expectedQuantity}'),
-            PicPosTextCell(bom.estimatedCost.toStringAsFixed(2), bold: true),
+            PicPosTextCell(bom.estimatedCost.toStringAsFixed(3), bold: true),
             canEdit ? PicPosButtonCell(tr('تحرير'), icon: PhosphorIconsBold.pencilSimple, tint: Colors.blue, onPressed: () => onEdit(products, bom.id)) : const PicPosTextCell('—'),
           ]),
       ],

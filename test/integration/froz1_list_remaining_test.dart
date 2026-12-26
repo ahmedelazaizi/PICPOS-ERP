@@ -344,14 +344,7 @@ void main() {
         tester, () => b.db.getSalesInvoiceSummary(from: from, to: to));
     expect(summary.totalRemaining, 1600);
 
-    // صفوفٌ مُرحَّلةٌ (مقفلة) بلا زرَّي تعديلٍ وحذف: عمودُ إجراءاتها الخمسةِ
-    // يفيض في الاختبار، وهو خارجَ هذا الفحص.
-    await _pumped(
-        tester,
-        () => b.db
-            .update(b.db.salesInvoices)
-            .write(const SalesInvoicesCompanion(isLocked: Value(true))));
-
+    // اختبار الإجراءات الخمسة مع سياسة القفل المطفأة والفاتورة غير المقفلة.
     final container = await _open(tester, b, const SalesInvoicesPicposScreen(),
         assistant: true);
     _expectRows();

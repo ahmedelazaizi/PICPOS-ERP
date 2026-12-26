@@ -149,7 +149,7 @@ class _BomEditorDialogState extends ConsumerState<BomEditorDialog> {
               ),
             ]),
           Text(tr('معاينة التكلفة: المواد + مبلغ التحميل = الإجمالي'), style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text(tr('السعر المقترح: {p0}', {'p0': _preview?.suggestedSellingPrice.toStringAsFixed(2) ?? '—'})),
+          Text(tr('السعر المقترح: {p0}', {'p0': _preview?.suggestedSellingPrice.toStringAsFixed(3) ?? '—'})),
           Text(tr('عدد القطع: {p0}', {'p0': _preview?.pieces?.toString() ?? '—'})),
           if (_error != null)
             Text(_error!, key: const ValueKey('bom-error'), style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),

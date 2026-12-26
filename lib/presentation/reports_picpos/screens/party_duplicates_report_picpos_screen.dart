@@ -108,7 +108,7 @@ class _PartyDuplicatesReportPicposScreenState
         Expanded(flex: 1, child: Text(role, style: style)),
         Expanded(flex: 1, child: Text(p.accountCode ?? '—', style: style)),
         Expanded(
-            flex: 1, child: Text(p.balance.toStringAsFixed(2), style: style)),
+            flex: 1, child: Text(p.balance.toStringAsFixed(3), style: style)),
       ]),
     );
   }

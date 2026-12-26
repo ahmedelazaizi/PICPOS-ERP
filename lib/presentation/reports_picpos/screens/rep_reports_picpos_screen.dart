@@ -102,7 +102,7 @@ class _RepReportsPicposScreenState
     });
   }
 
-  String _n(double v) => v.toStringAsFixed(2);
+  String _n(double v) => v.toStringAsFixed(3);
   String _d(DateTime? d) => d == null ? '—' : _fmt.format(d);
 
   String _kindLabel(String k) => switch (k) {
@@ -368,15 +368,16 @@ class _RepReportsPicposScreenState
                 rows: [
                   for (final r in table.rows)
                     PicPosTableRow(cells: [
-                      for (final v in r)
-                        if (v is _MapLink)
+                      for (var i = 0; i < r.length; i++)
+                        if (r[i] is _MapLink)
                           PicPosButtonCell(tr('الموقع'),
                               icon: PhosphorIconsBold.mapPin,
                               tint: AppColors.primary,
-                              onPressed: () => launchUrl(Uri.parse(v.url),
+                              onPressed: () => launchUrl(Uri.parse((r[i] as _MapLink).url),
                                   mode: LaunchMode.externalApplication))
                         else
-                          PicPosTextCell(_cell(v)),
+                          PicPosTextCell(_kind == RepReportKind.vanStock && i == 3 && r[i] is double
+                              ? (r[i] as double).toStringAsFixed(2) : _cell(r[i])),
                     ]),
                 ],
               ),
