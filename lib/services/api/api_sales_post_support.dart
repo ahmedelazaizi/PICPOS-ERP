@@ -39,6 +39,59 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     await db.resignSalesInvoice(id);
   }
 
+  /// حجوزُ دفعة الطاولة التي تثبّتها هذه الفاتورة؛ `null` لبيعٍ ليس على طاولة.
+  ///
+  /// فاتورةُ طاولةٍ بلا حجزٍ تُرفض (جهازٌ بإصدارٍ قديم)، وحجزٌ على بيعٍ من نوعٍ
+  /// آخر كذلك: قبولُه يترك الحجزَ معلّقاً ومالَه في فاتورةٍ لا تربطها به صلة.
+  List<String>? _tablePaymentsOf(Map<String, dynamic> data) {
+    final isTable = data['saleType'] == kTableSaleType;
+    final sent = data[kSaleTablePaymentGidsField] ?? const <dynamic>[];
+    if (sent is! List ||
+        sent.any((gid) => gid is! String || gid.isEmpty) ||
+        (!isTable && sent.isNotEmpty)) {
+      throw TableApiException(TableErrorCode.validationFailed);
+    }
+    if (!isTable) return null;
+    if (sent.isEmpty) throw TableApiException(TableErrorCode.paymentRequired);
+    return sent.cast<String>();
+  }
+
+  /// معاملةُ الفاتورة. وفاتورةُ الطاولة تثبّت [tablePayments] **فيها**: إمّا
+  /// الفاتورةُ ودفعاتُها المثبَّتة معاً، وإمّا لا شيءَ منهما.
+  Future<int> _saleTransaction(Request request, List<String>? tablePayments,
+      Future<int> Function() insertSale) async {
+    if (tablePayments == null) return db.transaction(insertSale);
+    final userId = ApiUserCtx.userIdOf(request)!;
+    final user = await (db.select(db.users)..where((u) => u.id.equals(userId)))
+        .getSingle();
+    final actor = TableActor(
+      userId: userId,
+      userName: user.displayName,
+      origin: saleSourceOf(request) == 'm1_pos'
+          ? TableOrigin.phone
+          : TableOrigin.branch,
+      deviceId: request.headers['x-device-id'],
+    );
+    return ApiHandlerBase.withBroadcast(
+      endpointLabel: 'postSale.table',
+      tables: const {'table_order_payments'},
+      body: () => db.transaction(() async {
+        await _tablePayments.lockForSale(tablePayments);
+        final id = await insertSale();
+        await _tablePayments.settleWithinSale(
+          actor: actor,
+          paymentGids: tablePayments,
+          invoiceId: id,
+          invoiceTotal: (await db.getSalesInvoiceById(id))!.total,
+        );
+        return id;
+      }),
+    );
+  }
+
+  Response _tableRefusal(TableApiException e) =>
+      jsonResponse(e.toBody(), statusCode: e.code.status);
+
   /// H7: طلبان متزامنان بالـ`globalId` نفسه يمرّان معاً من فحص التكرار (قبل المعاملة)؛ الخاسر
   /// يصطدم بالفهرس الفريد (SQLite 2067 / PG 23505) رغم أن الفاتورة محفوظة. نُرجع نجاحاً
   /// `duplicate: true` كالإعادة المتأخرة بدل 500 كاذب. `null` = ليس هذه الحالة.
@@ -55,7 +108,8 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
   ]) async {
     if (gid == null || gid.isEmpty) return null;
     final t = e.toString();
-    if (!(t.contains('2067') || t.contains('23505') || t.toUpperCase().contains('UNIQUE'))) {
+    // فاتورةُ الطاولة: الخاسرُ ينتظر قفلَ الطلب ثم يجد الحجزَ ثبّته الفائز.
+    if (!(e is TableApiException || t.contains('2067') || t.contains('23505') || t.toUpperCase().contains('UNIQUE'))) {
       return null;
     }
     SalesInvoiceData? row;
@@ -109,6 +163,42 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
       'orderNumber': row.orderNumber,
       'message': 'Invoice already exists on server (by globalId)',
     });
+  }
+
+  /// ردُّ [ApiSalesHandler.postSale] على بيعٍ لم يُحفظ.
+  Future<Response> _saleFailure(Object e, StackTrace st) async {
+    debugPrint('[API] postSale error: $e\n$st');
+    await DiagnosticLogger.log(
+      'API-SALE',
+      '❌ FAILED to persist client sale: $e',
+    );
+    if (e is TableApiException) return _tableRefusal(e);
+    final rawMessage = e.toString().replaceFirst(
+      RegExp(r'^Exception:\s*'),
+      '',
+    );
+    final stockUnavailable = rawMessage.contains('غير متوفر في أي مستودع');
+    final insufficientStock =
+        e is SalesInsufficientStockException || stockUnavailable;
+    final zeroCostBlocked =
+        e is ZeroCostException ||
+        (rawMessage.contains('متعقّب للمخزون وتكلفته غير محددة') &&
+            (await db.getSettingValue('zero_cost_policy') ??
+                    kDefaultZeroCostPolicy) ==
+                'block');
+    final loyaltyRejected = e is LoyaltyException; // رفضٌ نهائيّ: لا طابور
+    final code = insufficientStock
+        ? 'INSUFFICIENT_STOCK'
+        : zeroCostBlocked
+        ? 'ZERO_COST_BLOCKED'
+        : loyaltyRejected
+        ? 'loyalty_redeem_rejected'
+        : isAccountingPostFailure(e)
+        ? kAccountingPostFailedCode
+        : 'sale_failed';
+    final statusCode =
+        insufficientStock || zeroCostBlocked || loyaltyRejected ? 422 : 500;
+    return ApiErrors.failClean(e, st: st, statusCode: statusCode, code: code);
   }
 
   /// بصمة المحتوى (الإجمالي بتسامح 0.01 وعدد البنود). `null` = متطابقة أو لا معلومات للمقارنة
