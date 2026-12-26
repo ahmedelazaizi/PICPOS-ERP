@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/database/sync_interceptor.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
+import 'package:picpos_erp/services/host_voucher_feature.dart';
 import 'package:picpos_erp/services/mirror_state.dart';
 import 'package:picpos_erp/services/network_service.dart';
 
@@ -36,7 +37,18 @@ class RecordingMain {
     unawaited(server.forEach((req) async {
       final text = await utf8.decoder.bind(req).join();
       if (req.method == 'GET') {
-        req.response.statusCode = 404;
+        // A current main says what it records; without it a client refuses a
+        // payment voucher's discount before sending.
+        if (req.uri.path == '/api/health') {
+          req.response
+            ..headers.contentType = ContentType.json
+            ..write(jsonEncode({
+              'status': 'ok',
+              'hostFeatures': [kHostVoucherDiscountBank],
+            }));
+        } else {
+          req.response.statusCode = 404;
+        }
         return req.response.close();
       }
       final body = jsonDecode(text) as Map<String, dynamic>;

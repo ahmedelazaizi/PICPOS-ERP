@@ -244,7 +244,7 @@ void main() {
           e.sale(customerId: e.cashId, total: 100, paid: args.paid, method: args.method),
           throwsA(predicate((x) =>
               x.toString().contains('customer_required_for_credit') &&
-              x.toString().contains('يلزم اختيار عميل مسجَّل'))),
+              x.toString().contains(kCashSaleFullPaymentText))),
         );
       }
       expect(await e.db.select(e.db.salesInvoices).get(), isEmpty);

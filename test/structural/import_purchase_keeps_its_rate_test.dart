@@ -191,9 +191,11 @@ void main() {
     test('والخادمُ يقرأها ويكتبها', () {
       final post = _between(
         api,
-        'final serverId = await db.createPurchaseInvoice(',
+        'Future<int> create() => db.createPurchaseInvoice(',
         'broadcast(\'purchases\');',
       );
+      expect(post.contains('serverId = await create();'), isTrue,
+          reason: '🔴 الإنشاءُ معرَّفٌ ولا يُنادى');
       expect(post.contains("currencyId: parseIntNullable(data['currencyId'])"),
           isTrue);
       expect(
@@ -359,7 +361,7 @@ void main() {
       final block = _between(
         api,
         'final rawImport = data[\'importDetails\'];',
-        'final serverId = await db.createPurchaseInvoice(',
+        'Future<int> create() => db.createPurchaseInvoice(',
       );
       expect(block.contains('resolvePartyId('), isTrue);
       expect(block.contains("partyGlobalId: data['clearingAgentGlobalId']"),
