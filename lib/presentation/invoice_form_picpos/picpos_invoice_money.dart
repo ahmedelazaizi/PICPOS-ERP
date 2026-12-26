@@ -456,31 +456,32 @@ class _PicPosMoneyPanel extends StatelessWidget {
               style: TextStyle(
                   fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: muted)),
           const SizedBox(width: 8),
+          if (hasTerms) ...[
+            // التاريخُ كاملٌ دائماً؛ المهلةُ هي ما يُقتطَع حين يضيق الشريط.
+            Text(
+              due.toString().substring(0, 10),
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: FontScale.compat125,
+                fontWeight: FontWeight.w800,
+                fontFeatures: [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
           Expanded(
             child: Text(
-              hasTerms ? due.toString().substring(0, 10) : tr('بلا مهلة متفقة'),
+              hasTerms
+                  ? tr('{p0} {terms} يوماً', {'p0': state.widget.kind.isSales ? tr('سماح') : tr('سداد'), 'terms': terms})
+                  : tr('بلا مهلة متفقة'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: FontScale.compat125,
-                fontWeight: FontWeight.w800,
-                color: hasTerms ? null : muted,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
-              ),
+                  fontSize: FontScale.micro,
+                  fontWeight: FontWeight.w700,
+                  color: muted),
             ),
           ),
-          if (hasTerms)
-            Flexible(
-              child: Text(
-                tr('{p0} {terms} يوماً', {'p0': state.widget.kind.isSales ? tr('سماح') : tr('سداد'), 'terms': terms}),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: FontScale.micro,
-                    fontWeight: FontWeight.w700,
-                    color: muted),
-              ),
-            ),
           const SizedBox(width: 6),
           // مقفولٌ صراحةً — كحقل رقم الفاتورة في شريط المستند.
           Icon(PhosphorIconsBold.lockSimple, size: IconScale.micro, color: muted),
@@ -494,73 +495,36 @@ class _PicPosMoneyPanel extends StatelessWidget {
 
   // ── الملاحظات ───────────────────────────────────────────────────────
   Widget _notes(BuildContext context) {
-    final theme = Theme.of(context);
     final muted = _fMuted(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(color: theme.dividerColor),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // العنوانان مرنان: العمودُ الماليُّ ٤٢٠ ثابتةً، والنصّان معاً
-          // يتجاوزانها بـ١٧ بكسل — فيضٌ يرسم شريطاً أصفرَ وأسودَ فوق البطاقة.
-          Row(
-            children: [
-              Icon(PhosphorIconsBold.notePencil, size: IconScale.compact, color: muted),
-              const SizedBox(width: 8),
-               Flexible(
-                child: Text(tr('ملاحظات على الفاتورة'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(tr('تظهر في الطباعة'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: TextStyle(
-                        fontSize: FontScale.micro,
-                        fontWeight: FontWeight.w700,
-                        color: muted)),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          tr('تظهر في الطباعة'),
+          style: TextStyle(
+            fontSize: FontScale.caption,
+            fontWeight: FontWeight.w700,
+            color: muted,
           ),
-          const SizedBox(height: 9),
-          Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-            decoration: BoxDecoration(
-              color: _fField(context),
-              border: Border.all(color: theme.dividerColor),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: TextField(
-              controller: state._notesController,
-              maxLines: null,
-              expands: true,
-              style: const TextStyle(
-                  fontSize: FontScale.compat115, fontWeight: FontWeight.w600),
-              decoration: InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                hintText: tr('اكتب ملاحظة تخص هذا المستند…'),
-                hintStyle: TextStyle(fontSize: FontScale.compat115, color: muted),
-              ),
-            ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: state._notesController,
+          autofocus: true,
+          minLines: 8,
+          maxLines: 14,
+          style: const TextStyle(
+            fontSize: FontScale.compat125,
+            fontWeight: FontWeight.w600,
           ),
-        ],
-      ),
+          decoration: InputDecoration(
+            hintText: tr('اكتب ملاحظة تخص هذا المستند…'),
+            hintStyle: TextStyle(fontSize: FontScale.compat115, color: muted),
+          ),
+        ),
+      ],
     );
   }
-
   // ── التنبيهاتُ السياقيّة ────────────────────────────────────────────
   //
   // ⚠️ **ولا تنبيهَ يدّعي ما لم يُقَس.** التصميمُ يكتب «الرصيد المتاح يكفي
@@ -618,42 +582,35 @@ class _PicPosMoneyPanel extends StatelessWidget {
     }
 
     if (items.isEmpty) return const [];
+    // سطرٌ تحت الجدول (`.note`): أيقونةٌ ونصٌّ لكلّ تنبيه.
     return [
-      for (final n in items)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: n.color.withValues(alpha: .10),
-              border: Border.all(color: n.color.withValues(alpha: .30)),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      Wrap(
+        spacing: 20,
+        runSpacing: 4,
+        children: [
+          for (final n in items)
+            Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: Icon(n.icon, size: 15, color: n.color),
-                ),
-                const SizedBox(width: 9),
-                Expanded(
+                Icon(n.icon, size: 15, color: n.color),
+                const SizedBox(width: 6),
+                Flexible(
                   child: Text(
                     n.text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: FontScale.compat115,
-                      fontWeight: FontWeight.w600,
-                      height: 1.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-        ),
+        ],
+      ),
     ];
   }
-
   /// رسالةُ النقص، أو `null` حين يكفي الرصيدُ — أو حين لا تُعرَف الأرصدةُ
   /// أصلاً (وحينها لا يُقال شيءٌ في الاتّجاهَين).
   String? _shortages() {

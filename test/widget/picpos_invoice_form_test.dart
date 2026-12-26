@@ -15,6 +15,7 @@ import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/models/picpos_invoice_draft.dart';
 import 'package:picpos_erp/presentation/invoice_form_picpos/picpos_invoice_form.dart';
+import 'package:picpos_erp/presentation/picpos_shell/picpos_dialog.dart';
 
 void main() {
   const products = [
@@ -788,7 +789,7 @@ void main() {
 
       // ‏«إلغاء» نصٌّ يظهر في زرّ النموذج أيضاً — فيُقصَر البحثُ على الحوار.
       await tester.tap(find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(PicPosDialog),
         matching: find.text('إلغاء'),
       ));
       await tester.pumpAndSettle();

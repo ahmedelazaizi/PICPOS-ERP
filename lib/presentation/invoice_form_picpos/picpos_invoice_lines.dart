@@ -1,4 +1,4 @@
-// سطرُ الإدخال السريع وجدولُ البنود — الجزءُ الأيمنُ من شاشة «فاتورة جديدة».
+// جدولُ البنود وكتلةُ «أمر الشراء المصدر» — شاشةُ «فاتورة جديدة».
 part of 'picpos_invoice_form.dart';
 
 /// نِسَب الأعمدة مشتركة بين الرأس والصفوف.
@@ -20,17 +20,17 @@ const _kUnitW = 10;
 /// وزنُ عمود الصنف — يرث وزنَ «الوحدة» حين تُدمج الوحدةُ داخلَ الخانة.
 int _nameFlexOf(PicPosInvoiceKind kind, bool merged) =>
     _nameW(kind) + (merged ? _kUnitW : 0);
-const _kQtyW = 13;
-const _kPriceW = 12;
+const _kQtyW = 18;
+const _kPriceW = 15;
 
 /// عمودُ «الخصم» — **يُضاف ولا يُزيح**.
 ///
 /// نِسَبُ الأعمدة الأخرى تُركت كما هي حرفاً، فنمطُ المبيعات (الذي لا عمودَ
 /// خصمٍ له) يبقى بتخطيطه السابق بلا إزاحةِ بكسل. راجع
 /// [PicPosInvoiceKind.supportsLineDiscount].
-const _kDiscW = 10;
-const _kTaxW = 10;
-const _kTotalW = 13;
+const _kDiscW = 14;
+const _kTaxW = 12;
+const _kTotalW = 14;
 const double _kDelW = 46;
 
 /// مفتاحُ حقلِ البحث في سطر الإدخال السريع — يستهدفه الاختبارُ بالاسم لا
@@ -54,337 +54,54 @@ class _PicPosOrderLinkBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final muted = _fMuted(context);
     final linked = state.widget.purchaseOrders
         .where((o) => o.id == state._sourceOrderId)
         .firstOrNull;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(
-          color: linked != null
-              ? AppColors.info.withValues(alpha: .55)
-              : theme.dividerColor,
-        ),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(PhosphorIconsBold.link,
-              size: IconScale.compact, color: linked != null ? AppColors.info : muted),
-          const SizedBox(width: 8),
-          Text(tr('أمر الشراء المصدر'),
-              style: TextStyle(
-                  fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: muted)),
-          const SizedBox(width: 12),
-          if (linked == null)
-            OutlinedButton.icon(
-              onPressed: () => state._linkPurchaseOrder(context),
-              icon: const Icon(PhosphorIconsBold.link, size: IconScale.compact),
-              label:  Text(tr('ربط أمر شراء'),
-                  style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w700)),
-              style: OutlinedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-            )
-          else ...[
-            Flexible(
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.info.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(9),
-                ),
+    final caption = TextStyle(
+      fontSize: FontScale.caption,
+      fontWeight: FontWeight.w700,
+      color: muted,
+    );
+    // كتلةٌ في أسفل عمود بيانات المستند (`.poblock`).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(tr('أمر الشراء المصدر'), style: caption)),
+            if (linked != null) ...[
+              Flexible(
                 child: Text(
                   linked.orderNumber,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: FontScale.caption,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.info,
-                  ),
+                  style: caption.copyWith(color: AppColors.primary),
                 ),
               ),
-            ),
-            const SizedBox(width: 6),
-            IconButton(
-              tooltip: tr('فكّ الربط — البنودُ تبقى'),
-              onPressed: state._unlinkPurchaseOrder,
-              icon: const Icon(PhosphorIconsBold.x, size: 13),
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-            ),
+              IconButton(
+                tooltip: tr('فكّ الربط — البنودُ تبقى'),
+                onPressed: state._unlinkPurchaseOrder,
+                icon: const Icon(PhosphorIconsBold.x, size: 13),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+              ),
+            ],
           ],
-          const Spacer(),
-          if (linked != null)
-            Flexible(
-              child: Text(
-                tr('يُستهلَك الأمرُ بحفظ الفاتورة'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                    fontSize: FontScale.micro, fontWeight: FontWeight.w600, color: muted),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// سطرُ الإدخال السريع — باركودٌ عريضٌ ثمّ كمّيّةٌ ثمّ إضافة.
-class _PicPosQuickAdd extends StatelessWidget {
-  const _PicPosQuickAdd({required this.state});
-  final _PicPosInvoiceFormState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = _fMuted(context);
-    final field = _fField(context);
-    // الارتفاعاتُ تتبع مقياسَ الخطّ (١٫٣) فلا يُقصّ نصُّ التسمية.
-    // ≥ ٣٦ مكتبيّاً و٤٤ للمس (المرحلة ٢) — مع مقياس الخطّ.
-    final fh = state._density
-        .fieldHeightAt(MediaQuery.textScalerOf(context).scale(1));
-
-    return Container(
-      height: fh + 20,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(color: theme.dividerColor),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          // ── الباركود / البحث ────────────────────────────────────────
-          Expanded(
-            child: Container(
-              height: fh,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: field,
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: .55),
-                  width: 1.5,
-                ),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Row(
-                children: [
-                  const Icon(PhosphorIconsBold.barcode,
-                      size: IconScale.action, color: AppColors.primary),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    // حقلُ البحث الموحّد: اسمٌ أو باركودٌ مباشرةً (اقتراحاتٌ
-                    // حيّة)؛ ومفتاحُ الحقل صريحٌ لا ترتيبٌ في الشجرة.
-                    child: UnifiedProductSearchField<PicPosProductOption>(
-                      textFieldKey: quickAddSearchKey,
-                      items: state.widget.products,
-                      nameOf: (p) => p.name,
-                      barcodesOf: (p) => [p.barcode],
-                      priceOf: (p) => p.priceFor(state.widget.kind),
-                      controller: state._searchController,
-                      focusNode: state._searchFocus,
-                      onSelected: state._addProduct,
-                      onNoMatch: (_) => _openPicker(context),
-                      style: const TextStyle(
-                          fontSize: FontScale.compat125, fontWeight: FontWeight.w600),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                        hintText: tr('امسح الباركود أو اكتب اسم الصنف…'),
-                        hintStyle: TextStyle(fontSize: FontScale.compat125, color: muted),
-                      ),
-                    ),
-                  ),
-                  // شارةُ F2 — والاختصارُ موصولٌ فعلاً أدناه، لا مرسومٌ فقط.
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: theme.cardColor,
-                      border: Border.all(color: theme.dividerColor),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'F2',
-                      style: TextStyle(
-                        fontSize: FontScale.micro,
-                        fontWeight: FontWeight.w700,
-                        color: muted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 9),
-
-          // ── الكمّيّة ────────────────────────────────────────────────
-          _box(
-            context,
-            width: 112,
-            label: tr('الكمية'),
-            child: TextField(
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              controller: TextEditingController(
-                text: state._quickQty == state._quickQty.roundToDouble()
-                    ? state._quickQty.toInt().toString()
-                    : state._quickQty.toString(),
-              ),
-              style: const TextStyle(
-                  fontSize: FontScale.compat125, fontWeight: FontWeight.w700),
-              decoration: const InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-              ),
-              onChanged: (v) =>
-                  state._quickQty = NumberUtils.tryParseLocale(v) ?? 1,
-            ),
-          ),
-          const SizedBox(width: 9),
-
-          // ── زرُّ الإضافة ────────────────────────────────────────────
-          Material(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(11),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(11),
-              onTap: () => _submit(context),
-              child:  Padding(
-                padding: EdgeInsets.symmetric(
-                    horizontal: 18, vertical: (fh - 18) / 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(PhosphorIconsBold.plus, size: 15, color: Colors.white),
-                    const SizedBox(width: 7),
-                    Text(tr('إضافة'),
-                        style: const TextStyle(
-                            fontSize: FontScale.bodySmall,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 9),
-
-          // ── بحثٌ متقدّم ─────────────────────────────────────────────
+        ),
+        const SizedBox(height: 4),
+        if (linked == null)
           OutlinedButton.icon(
-            onPressed: () => _openPicker(context),
-            icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 15),
-            label:  Text(tr('بحث متقدم')),
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size(0, fh),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-            ),
-          ),
-          if (state._canCreateProduct) ...[
-            const SizedBox(width: 9),
-            _PicPosNewProductButton(state: state, height: fh),
-          ],
-        ],
-      ),
+            onPressed: () => state._linkPurchaseOrder(context),
+            icon: const Icon(PhosphorIconsBold.link, size: IconScale.compact),
+            label: Text(tr('ربط أمر شراء')),
+          )
+        else
+          Text(tr('يُستهلَك الأمرُ بحفظ الفاتورة'), style: caption),
+      ],
     );
-  }
-
-  Widget _box(
-    BuildContext context, {
-    required double width,
-    required String label,
-    required Widget child,
-  }) {
-    final muted = _fMuted(context);
-    final fh = state._density
-        .fieldHeightAt(MediaQuery.textScalerOf(context).scale(1));
-    return Container(
-      width: width,
-      height: fh,
-      padding: const EdgeInsets.symmetric(horizontal: 11),
-      decoration: BoxDecoration(
-        color: _fField(context),
-        border: Border.all(color: Theme.of(context).dividerColor),
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label,
-              style: TextStyle(
-                  fontSize: FontScale.micro, fontWeight: FontWeight.w800, color: muted)),
-          Expanded(child: child),
-        ],
-      ),
-    );
-  }
-
-  /// إدخالٌ من الحقل: باركودٌ مطابقٌ تماماً يُضاف فوراً، وإلّا فُتح المنتقي
-  /// على النصّ المكتوب.
-  ///
-  /// والمطابقةُ الحرفيّةُ للباركود أوّلاً بقصد: قارئُ الباركود يُنهي بـEnter،
-  /// ففتحُ حوارٍ عند كلّ مسحةٍ كان سيُبطل الغرضَ من القارئ.
-  void _submit(BuildContext context) {
-    final q = state._searchController.text.trim();
-    if (q.isEmpty) {
-      _openPicker(context);
-      return;
-    }
-    final byBarcode = state.widget.products
-        .where((p) => p.barcode.isNotEmpty && p.barcode == q)
-        .firstOrNull;
-    if (byBarcode != null) {
-      state._addProduct(byBarcode);
-      return;
-    }
-    final exact = state.widget.products
-        .where((p) => p.name.toLowerCase() == q.toLowerCase())
-        .firstOrNull;
-    if (exact != null) {
-      state._addProduct(exact);
-      return;
-    }
-    _openPicker(context);
-  }
-
-  Future<void> _openPicker(BuildContext context) async {
-    final picked = await showDialog<int>(
-      context: context,
-      builder: (ctx) => _SearchPickerDialog(
-        title: tr('اختر صنفاً'),
-        items: [
-          for (final p in state.widget.products)
-            (
-              id: p.id,
-              title: p.name,
-              subtitle: p.sub.isNotEmpty
-                  ? p.sub
-                  : p.priceFor(state.widget.kind)
-                      .toStringAsFixed(AppConstants.decimalPlaces),
-            ),
-        ],
-      ),
-    );
-    if (picked == null) return;
-    final p = state.widget.products.where((x) => x.id == picked).firstOrNull;
-    if (p != null) state._addProduct(p);
   }
 }
-
 /// جدولُ البنود — رأسٌ ثابتٌ، صفوفٌ مُفهرَسة، وتذييلُ إحصاء.
 class _PicPosLinesTable extends StatelessWidget {
   const _PicPosLinesTable({required this.state});
@@ -797,7 +514,7 @@ class _LineRow extends StatelessWidget {
           Expanded(
             flex: _kQtyW,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Container(
                 height: fh,
                 // الحدُّ يُرسَم فوق المحتوى (لا حشواً) فيبقى هدفُ ± بكامل h (≥ ٣٦).
@@ -859,10 +576,10 @@ class _LineRow extends StatelessWidget {
           Expanded(
             flex: _kPriceW,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Container(
                 height: fh,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(
                   color: field,
                   border: Border.all(color: theme.dividerColor),
@@ -897,7 +614,7 @@ class _LineRow extends StatelessWidget {
             Expanded(
               flex: _kDiscW,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Container(
                   height: fh,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -929,7 +646,7 @@ class _LineRow extends StatelessWidget {
           Expanded(
             flex: _kTaxW,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: _TaxPill(
                 enabled: line.taxEnabled,
                 rate: line.taxRate,
@@ -945,7 +662,7 @@ class _LineRow extends StatelessWidget {
           Expanded(
             flex: _kTotalW,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -966,17 +683,20 @@ class _LineRow extends StatelessWidget {
                   if (line.displayTax(
                           pricesIncludeTax: state.widget.pricesIncludeTax) >
                       0)
-                    Text(
-                      tr('منها ضريبة {p0}', {'p0': line
-                          .displayTax(
-                              pricesIncludeTax: state.widget.pricesIncludeTax)
-                          .toStringAsFixed(AppConstants.decimalPlaces)}),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: FontScale.micro,
-                        fontWeight: FontWeight.w600,
-                        color: muted,
+                    // يصغر ولا يُقصّ: مبلغُ الضريبة لا يُقرأ مبتوراً.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        tr('منها ضريبة {p0}', {'p0': line
+                            .displayTax(
+                                pricesIncludeTax: state.widget.pricesIncludeTax)
+                            .toStringAsFixed(AppConstants.decimalPlaces)}),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: FontScale.micro,
+                          fontWeight: FontWeight.w600,
+                          color: muted,
+                        ),
                       ),
                     ),
                 ],
@@ -1027,7 +747,7 @@ class _LineRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: SizedBox(
-        width: 36,
+        width: 30,
         height: height,
         child: Icon(
           icon,

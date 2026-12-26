@@ -96,7 +96,7 @@ class _TaxPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: Container(
           height: 36, // هدفُ لمسٍ ≥36 (المرحلة 2)
-          padding: const EdgeInsets.symmetric(horizontal: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: color.withValues(alpha: .12),
@@ -111,7 +111,7 @@ class _TaxPill extends StatelessWidget {
                 size: 11,
                 color: color,
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 3),
               Flexible(
                 child: Text(
                   // النسبةُ من الصنف أو من إعداد النظام — لا «١٤٪» مطبوعة.

@@ -1,10 +1,10 @@
-// تخطيطُ شاشة الفاتورة على تصميم المالك المرجعيّ (المرحلة C1).
+// تخطيطُ شاشة الفاتورة على التصميم B (النمط B4 — `03-sales-invoice-B.html`
+// و`04-purchase-invoice-B.html`).
 //
-// عمودٌ واحد: رأسُ الصفحة (العنوان + الرقم + حالةُ المستند) ← بطاقةُ حقول
-// الترويسة ← سطرُ البحث والإضافة ← جدولُ البنود، ثمّ **شريطٌ سفليٌّ أفقيٌّ ثابت**
-// (`picpos_invoice_bar.dart`) يحمل الإجماليّاتِ والدفعَ والأزرار. (المرحلة ٢:
-// أُزيلت بطاقتا الإجماليّات والدفع و«تفاصيل إضافية» من منطقة التمرير؛ والملاحظاتُ
-// صارت زرَّ «ملاحظات» في الشريط.)
+// ترويسةُ مستندٍ ٤٨ (رجوع · العنوان · الرقم · الحالة ← ملاحظات · معاينة) ←
+// عمودُ بيانات المستند ٢٧٦ (`picpos_invoice_header.dart`) بجانبه سطرُ الإضافة
+// والبنودُ بارتفاعٍ كامل ← **شريطٌ سفليٌّ ثابتٌ** بعرض الصفحة
+// (`picpos_invoice_bar.dart`).
 //
 // ⚠️ **عرضٌ خالص.** كلُّ زرٍّ ينادي الدالّةَ نفسَها التي كان يناديها
 // قبل إعادة التصميم: «مراجعة واعتماد» ← `_save(printAfterSave: false)`
@@ -13,16 +13,6 @@
 // المشتريات)، «معاينة A4» ← `_previewA4`، «رجوع» ← `onCancel`. فلا تحقّقَ
 // ولا ترقيمَ ولا قيدَ يتبدّل.
 part of 'picpos_invoice_form.dart';
-
-/// ارتفاعُ جدول البنود — يتبع عددَ السطور بين حدّين، فيبقى الجدولُ والإجماليّاتُ
-/// معاً على ٧٦٨ بكسل لفاتورةٍ عاديّة، ويتمرّر الجدولُ داخلَه لفاتورة جملة.
-double _linesTableHeight(int lines, double textScale) {
-  final hs = PicPosInvoiceDensity.heightScale(textScale);
-  final h = 38.0 * hs +
-      46.0 * hs +
-      (lines < 2 ? 2 : lines) * kPicPosLineRowExtent * hs;
-  return h.clamp(200.0, 420.0 * hs);
-}
 
 class _PicPosInvoiceLayout extends StatelessWidget {
   const _PicPosInvoiceLayout({required this.state});
@@ -33,50 +23,35 @@ class _PicPosInvoiceLayout extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final wide = c.maxWidth >= 960;
+        final compact = c.maxWidth < 1000;
         final pad = wide ? 14.0 : 10.0;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _PicPosPageHeader(state: state),
             Expanded(
-              child: SingleChildScrollView(
-                key: const Key('picpos_invoice_scroll'),
-                padding: EdgeInsetsDirectional.fromSTEB(pad, 10, pad, 8),
-                child: Column(
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(pad, 8, pad, 8),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _PicPosPageHeader(state: state),
-                    const SizedBox(height: 12),
-                    _PicPosDocBar(state: state),
-                    const SizedBox(height: 12),
-                    if (state._showOneTimeCustomer) ...[
-                      _PicPosOneTimeCustomerBar(state: state),
-                      const SizedBox(height: 12),
-                    ],
-                    if (state._canLinkPurchaseOrder) ...[
-                      _PicPosOrderLinkBar(state: state),
-                      const SizedBox(height: 12),
-                    ],
-                    _PicPosQuickAdd(state: state),
-                    const SizedBox(height: 12),
                     SizedBox(
-                      height: _linesTableHeight(state._lines.length,
-                          MediaQuery.textScalerOf(context).scale(1)),
-                      child: _PicPosLinesTable(state: state),
+                      width: compact ? 232 : 276,
+                      child: _PicPosDocBar(state: state),
                     ),
-                    const SizedBox(height: 12),
-                    // التنبيهاتُ السياقيّةُ كما هي (مخزونٌ، متبقٍّ، رقمُ فاتورة
-                    // المورد) — من اللوحة الماليّة نفسِها لا نسخةٍ ثانية.
-                    ..._PicPosMoneyPanel(state: state, expand: false)
-                        ._notices(context),
+                    SizedBox(width: compact ? 10 : 14),
+                    Expanded(child: _PicPosDocMain(state: state)),
                   ],
                 ),
               ),
             ),
-            // الإجماليّاتُ والدفعُ والأزرارُ في شريطٍ ثابتٍ واحد (المرحلة ٢).
+            // الإجماليّاتُ والدفعُ والأزرارُ في شريطٍ ثابتٍ واحدٍ بعرض الصفحة.
             _PicPosBottomBar(
               state: state,
               wide: wide,
-              maxHeight: c.maxHeight.isFinite ? c.maxHeight * .5 : double.infinity,
+              maxHeight: c.maxHeight.isFinite
+                  ? c.maxHeight * .5
+                  : double.infinity,
             ),
           ],
         );
@@ -85,7 +60,47 @@ class _PicPosInvoiceLayout extends StatelessWidget {
   }
 }
 
-/// رأسُ الصفحة — العنوانُ والرقمُ وشارةُ الحالة.
+/// منطقةُ البنود: سطرُ الإضافة ← الجدولُ بكلّ الارتفاع الباقي ← التنبيهات.
+/// تتمرّر وحدَها فقط حين يقصر الارتفاعُ عن أدناها (نافذةٌ صغيرةٌ أو خطٌّ مكبَّر).
+class _PicPosDocMain extends StatelessWidget {
+  const _PicPosDocMain({required this.state});
+  final _PicPosInvoiceFormState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final hs = PicPosInvoiceDensity.heightScale(
+      MediaQuery.textScalerOf(context).scale(1),
+    );
+    return LayoutBuilder(
+      builder: (context, c) {
+        // التنبيهاتُ السياقيّةُ (مخزونٌ، متبقٍّ) — من اللوحة الماليّة نفسِها.
+        final notices = _PicPosMoneyPanel(
+          state: state,
+          expand: false,
+        )._notices(context);
+        final least = 330 * hs;
+        return SingleChildScrollView(
+          key: const Key('picpos_invoice_scroll'),
+          child: SizedBox(
+            height: math.max(c.maxHeight, least),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _PicPosQuickAdd(state: state),
+                const SizedBox(height: 6),
+                Expanded(child: _PicPosLinesTable(state: state)),
+                if (notices.isNotEmpty) const SizedBox(height: 6),
+                ...notices,
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// ترويسةُ المستند ٤٨ — رجوعٌ · العنوانُ والرقمُ والحالة ← أفعالُ المستند.
 class _PicPosPageHeader extends StatelessWidget {
   const _PicPosPageHeader({required this.state});
   final _PicPosInvoiceFormState state;
@@ -93,61 +108,79 @@ class _PicPosPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = state.widget;
+    final theme = Theme.of(context);
     final muted = _fMuted(context);
-    final statusColor = w.isEdit ? AppColors.info : AppColors.warning;
-    return Row(
-      children: [
-        Icon(
-          w.kind.isSales
-              ? PhosphorIconsBold.receipt
-              : PhosphorIconsBold.shoppingCart,
-          size: 22,
-          color: AppColors.primary,
-        ),
-        const SizedBox(width: 10),
-        Flexible(
-          child: Text(
-            w.kind.isSales ? tr('فاتورة مبيعات') : tr('فاتورة مشتريات'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+    final tone = w.isEdit ? PicPosTone.brand : PicPosTone.warn;
+    final hs = PicPosInvoiceDensity.heightScale(
+      MediaQuery.textScalerOf(context).scale(1),
+    );
+    final actions = _PicPosHeaderActions(state);
+    final preview = actions.preview(context);
+    return Container(
+      key: const Key('picpos_invoice_page_header'),
+      height: 48 * hs,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        border: Border(bottom: BorderSide(color: theme.dividerColor)),
+      ),
+      child: Row(
+        children: [
+          actions.back(context),
+          const SizedBox(width: 10),
+          Icon(
+            w.kind.isSales
+                ? PhosphorIconsBold.receipt
+                : PhosphorIconsBold.shoppingCart,
+            size: IconScale.action,
+            color: AppColors.primary,
           ),
-        ),
-        const SizedBox(width: 10),
-        Flexible(
-          child: Text(
-            w.invoiceNumberPreview,
-            key: const Key('picpos_invoice_header_number'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: FontScale.bodySmall,
-              fontWeight: FontWeight.w700,
-              color: muted,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    w.kind.isSales
+                        ? tr('فاتورة مبيعات')
+                        : tr('فاتورة مشتريات'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: FontScale.title,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    w.invoiceNumberPreview,
+                    key: const Key('picpos_invoice_header_number'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: FontScale.bodySmall,
+                      fontWeight: FontWeight.w700,
+                      color: muted,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                // «مسودة» حتى يُحفَظ المستند — والتحريرُ يقول ما هو.
+                PicPosPill(
+                  key: const Key('picpos_invoice_status_chip'),
+                  w.isEdit ? tr('تعديل') : tr('مسودة'),
+                  tone: tone,
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Container(
-          key: const Key('picpos_invoice_status_chip'),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: statusColor.withValues(alpha: .12),
-            border: Border.all(color: statusColor.withValues(alpha: .4)),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            // «مسودة» حتى يُحفَظ المستند — والتحريرُ يقول ما هو.
-            w.isEdit ? tr('تعديل') : tr('مسودة'),
-            style: TextStyle(
-              fontSize: FontScale.micro,
-              fontWeight: FontWeight.w800,
-              color: statusColor,
-            ),
-          ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          actions.notes(context),
+          if (preview != null) ...[const SizedBox(width: 8), preview],
+        ],
+      ),
     );
   }
 }
-

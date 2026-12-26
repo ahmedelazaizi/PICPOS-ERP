@@ -169,26 +169,17 @@ class _PicPosOneTimeCustomerBarState extends State<_PicPosOneTimeCustomerBar> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final s = widget.state;
     final canSave = s.widget.onSaveAsPermanentCustomer != null &&
         s._oneTimeName.trim().isNotEmpty;
-    return Container(
+    // في عمود بيانات المستند تحت خانة العميل (`.cashcol`).
+    return Padding(
       key: const Key('picpos_one_time_customer'),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(color: AppColors.info.withValues(alpha: .35)),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: 200,
-            child: TextField(
+          TextField(
               key: const Key('picpos_one_time_phone'),
               controller: _phone,
               keyboardType: TextInputType.phone,
@@ -200,8 +191,8 @@ class _PicPosOneTimeCustomerBarState extends State<_PicPosOneTimeCustomerBar> {
               ),
               onChanged: (v) => setState(() => s._oneTimePhone = v),
             ),
-          ),
-          if (s.widget.onSaveAsPermanentCustomer != null)
+          if (s.widget.onSaveAsPermanentCustomer != null) ...[
+            const SizedBox(height: 6),
             OutlinedButton.icon(
               key: const Key('picpos_save_permanent_customer'),
               onPressed:
@@ -209,6 +200,8 @@ class _PicPosOneTimeCustomerBarState extends State<_PicPosOneTimeCustomerBar> {
               icon: const Icon(PhosphorIconsBold.userPlus, size: IconScale.small),
               label: Text(tr('حفظ كعميل دائم')),
             ),
+          ],
+          const SizedBox(height: 4),
           Text(
             tr('يُطبع الاسم على الفاتورة بدل «عميل نقدي»'),
             style: TextStyle(fontSize: FontScale.micro, color: _fMuted(context)),

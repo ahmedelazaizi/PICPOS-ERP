@@ -115,11 +115,12 @@ class PicPosInvoiceDensity {
 const double kPicPosLineRowExtent = 46;
 
 /// عرضُ عمود الصنف الأدنى (بكسل) قبل دمج «الوحدة» داخل خانته.
-const double kPicPosNameColumnMin = 235;
+const double kPicPosNameColumnMin = 210;
 
-/// الحدّان الأدنيان لعرض الجدول (مضغوط): كاملاً ٧٩٦ ومدمجَ الوحدة ٧٢٦.
+/// الحدّان الأدنيان لعرض الجدول (مضغوط): كاملاً ٧٩٦ ومدمجَ الوحدة ٦٣٨ (بجانب
+/// عمود بيانات المستند عند 1100×700).
 const double kPicPosTableMinFull = 796;
-const double kPicPosTableMinMerged = 726;
+const double kPicPosTableMinMerged = 638;
 
 /// هل تُدمَج الوحدةُ داخل خانة الصنف؟ يُقدَّر عرضُ عمود الصنف من أوزان
 /// الأعمدة (نفسِها في الرأس والصفوف) مطروحاً منها عمودُ الحذف (٤٢) والحشو.
@@ -129,9 +130,9 @@ bool picPosUnitMerged({
   required bool hasDiscount,
   required double textScale,
 }) {
-  // مجموعُ الأوزان: # ٤ + الصنف + الوحدة ١٠ + كمّيّة ١٣ + سعر ١٢ + (خصم ١٠)
-  // + ضريبة ١٠ + إجمالي ١٣.
-  final total = 4 + nameFlex + 10 + 13 + 12 + (hasDiscount ? 10 : 0) + 10 + 13;
+  // مجموعُ الأوزان: # ٤ + الصنف + الوحدة ١٠ + كمّيّة ١٨ + سعر ١٥ + (خصم ١٤)
+  // + ضريبة ١٢ + إجمالي ١٤.
+  final total = 4 + nameFlex + 10 + 18 + 15 + (hasDiscount ? 14 : 0) + 12 + 14;
   final usable = width - 42 - 12;
   final nameWidth = usable * nameFlex / total;
   return nameWidth < kPicPosNameColumnMin * (textScale < 1 ? 1.0 : textScale);

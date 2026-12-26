@@ -34,6 +34,8 @@ class PicPosPartyMetaLine extends StatelessWidget {
         ? null
         : CreditLimitIndicator(
             compact: true,
+            // عمودُ المستند ضيّقٌ: الأرقامُ سطرين بدل أن يُقتطَع «المتاح».
+            maxLines: 2,
             status: CreditLimitStatus.compute(
               limit: creditLimit,
               balance: partyBalance,

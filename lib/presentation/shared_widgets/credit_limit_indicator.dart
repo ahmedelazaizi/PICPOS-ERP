@@ -26,9 +26,12 @@ class CreditLimitIndicator extends StatelessWidget {
     this.showFigures = true,
     this.showBalance = true,
     this.compact = false,
+    this.maxLines = 1,
   });
 
   final CreditLimitStatus status;
+
+  final int maxLines;
 
   /// سطرٌ مضغوط (ترويسة الفاتورة): أرقامٌ بلا كسورٍ صفريّة وحشوٌ أصغر.
   final bool compact;
@@ -71,7 +74,7 @@ class CreditLimitIndicator extends StatelessWidget {
       ),
       child: Text(
         text,
-        maxLines: 1,
+        maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: compact ? 10.5 : 11.5,
