@@ -276,9 +276,11 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => TablePosScreen(
-                tableId: table.id,
-                tableName: table.name,
+              builder: (_) => QuickSaleClassicScope(
+                child: TablePosScreen(
+                  tableId: table.id,
+                  tableName: table.name,
+                ),
               ),
             ),
           );
@@ -419,9 +421,11 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => TablePosScreen(
-                        tableId: table.id,
-                        tableName: table.name,
+                      builder: (_) => QuickSaleClassicScope(
+                        child: TablePosScreen(
+                          tableId: table.id,
+                          tableName: table.name,
+                        ),
                       ),
                     ),
                   );
@@ -443,9 +447,11 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => TablePosScreen(
-                        tableId: table.id,
-                        tableName: table.name,
+                      builder: (_) => QuickSaleClassicScope(
+                        child: TablePosScreen(
+                          tableId: table.id,
+                          tableName: table.name,
+                        ),
                       ),
                     ),
                   );

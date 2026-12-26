@@ -31,6 +31,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/picpos_metrics.dart';
 import 'picpos_dialog.dart';
 import 'picpos_surface.dart';
 
@@ -67,7 +68,7 @@ Future<bool> showPicPosDangerConfirm(
   /// `warn` للعملياتِ الثقيلةِ القابلةِ للتدارك (الاستعادة · فكُّ التفعيل)،
   /// و`err` للمحو النهائيّ.
   bool warnTone = false,
-  double width = 680,
+  double? width,
 }) async {
   final tone = warnTone ? AppColors.warning : AppColors.error;
 
@@ -88,7 +89,7 @@ Future<bool> showPicPosDangerConfirm(
       willRemain: willRemain,
       metaRows: metaRows,
       tone: tone,
-      width: width,
+      width: width ?? (PicPosMetrics.of(context).isClassic ? 680 : 760),
     ),
   );
   return result ?? false;
@@ -148,6 +149,48 @@ class _DangerBodyState extends State<_DangerBody> {
     return _controller.text.trim() == word;
   }
 
+  /// B: عمودان — الأثرُ في البداية، والكتابةُ والبياناتُ بجانبه؛ فيُقرأ ما سيُحذف
+  /// وكلمةُ التأكيد معاً بلا تمرير. وعمودٌ واحدٌ حين لا شيءَ في الثاني أو تضيق النافذة.
+  List<Widget> _columns(BuildContext context, List<Widget> body) {
+    final aside = [
+      if (widget.metaRows.isNotEmpty) _MetaTable(rows: widget.metaRows),
+      if (widget.typedWord != null)
+        _TypedGate(
+          word: widget.typedWord!,
+          controller: _controller,
+          tone: widget.tone,
+          onChanged: () => setState(() {}),
+        ),
+    ];
+    if (PicPosMetrics.of(context).isClassic ||
+        aside.isEmpty ||
+        MediaQuery.sizeOf(context).width < 700) {
+      return body;
+    }
+    return [
+      body.first,
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 3, child: body[2]),
+          const SizedBox(width: 20),
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, w) in aside.indexed) ...[
+                  if (i > 0) const SizedBox(height: 13),
+                  w,
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return PicPosDialog(
@@ -164,7 +207,7 @@ class _DangerBodyState extends State<_DangerBody> {
         // `null` ⇒ خامد. وهذا هو الحاجزُ نفسُه.
         onPressed: _unlocked ? () => Navigator.pop(context, true) : null,
       ),
-      body: [
+      body: _columns(context, [
         Text(
           widget.message,
           style: const TextStyle(
@@ -219,7 +262,7 @@ class _DangerBodyState extends State<_DangerBody> {
             onChanged: () => setState(() {}),
           ),
         ],
-      ],
+      ]),
     );
   }
 }

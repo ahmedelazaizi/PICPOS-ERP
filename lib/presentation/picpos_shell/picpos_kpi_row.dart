@@ -18,6 +18,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../core/design_system/type_scale.dart';
+import '../../core/theme/picpos_metrics.dart';
+import 'b/picpos_b_atoms.dart';
+import 'b/picpos_b_bars.dart';
 import 'picpos_surface.dart';
 
 /// لونُ النصِّ الخافت — `--muted` في الوضعَين.
@@ -112,6 +115,14 @@ class PicPosKpiRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (kpis.isEmpty) return const SizedBox.shrink();
+    // B: دفترٌ لا بطاقات — سطرٌ واحدٌ بخطوطٍ فاصلة، بلا أيقوناتٍ ملوّنة.
+    if (!PicPosMetrics.of(context).isClassic) {
+      return PicPosKpiLine(
+        figures: [
+          for (final k in kpis) PicPosFigure(label: k.label, value: k.value),
+        ],
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth < 720 ? 2 : 4;

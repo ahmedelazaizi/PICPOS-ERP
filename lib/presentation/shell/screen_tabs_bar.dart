@@ -76,10 +76,10 @@ class ScreenTabsBar extends StatelessWidget {
         return Container(
           height: 38,
           decoration: BoxDecoration(
-            color: theme.cardColor.withValues(alpha: 0.5),
+            color: theme.cardColor,
             border: Border(
               bottom: BorderSide(
-                color: theme.dividerColor.withValues(alpha: 0.1),
+                color: theme.dividerColor,
               ),
             ),
           ),

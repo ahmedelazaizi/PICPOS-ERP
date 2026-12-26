@@ -13,7 +13,10 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.pos,
-        builder: (_) => const PicPosPosScreen(),
+        // ملاحظةُ الشركة ١: البيعُ السريعُ (وما يشاركه من الطاولات) بالقديم.
+        builder: (_) =>
+            // ignore: prefer_const_constructors
+            QuickSaleClassicScope(child: const PicPosPosScreen()),
         label: tr('البيع السريع'),
         icon: PhosphorIconsBold.shoppingCart,
       ),
@@ -25,7 +28,9 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.tables,
-        builder: (_) => const TablesPicposScreen(),
+        builder: (_) =>
+            // ignore: prefer_const_constructors
+            QuickSaleClassicScope(child: const TablesPicposScreen()),
         label: tr('الطاولات'),
         icon: PhosphorIconsBold.circlesThree,
       ),

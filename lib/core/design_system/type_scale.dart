@@ -10,6 +10,9 @@ abstract final class FontScale {
   static const double body = 14;
   static const double bodyLarge = 15;
   static const double title = 16;
+
+  /// رقمُ المؤشّر في السطر الدفتريّ (التصميم B).
+  static const double figure = 17;
   static const double section = 18;
   static const double metric = 20;
   static const double metricLarge = 28;

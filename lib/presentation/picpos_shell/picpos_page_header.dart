@@ -1,7 +1,9 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'picpos_surface.dart';
 import 'package:flutter/material.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/picpos_metrics.dart';
 import 'picpos_header_actions.dart';
 import 'package:picpos_erp/core/theme/readable_colors.dart';
 
@@ -41,7 +43,11 @@ class PicPosPageHeader extends StatelessWidget {
     this.actions = const [],
     this.actionsBar,
     this.onBack,
+    this.document = false,
   });
+
+  /// ترويسةُ المستند (B4): ٤٨ بدل ٦٤، والوصفُ بجانب العنوان لا تحته.
+  final bool document;
 
   /// خانةُ العنوان. القديمُ: حصّةٌ مرنةٌ 28%. ومع [actionsBar]: عرضٌ طبيعيٌّ
   /// بسقف 240 — فيأخذ الشريطُ **كلَّ** ما تبقّى ويقيسه بدقّة، بدل أن يُحصَر في
@@ -72,11 +78,61 @@ class PicPosPageHeader extends StatelessWidget {
     );
   }
 
+  Widget _titles(BuildContext context, TextTheme text, bool classic) {
+    final lines = [
+      Text(
+        tr(title),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: classic
+            ? text.headlineSmall
+            : text.headlineSmall?.copyWith(height: 24 / 17),
+      ),
+      if (subtitle != null)
+        Text(
+          tr(subtitle!),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: classic
+              ? text.bodySmall
+              : text.bodySmall?.copyWith(
+                  fontSize: FontScale.compat125,
+                  height: 18 / 12.5,
+                  color: context.picposMuted,
+                ),
+        ),
+    ];
+    if (document) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: lines.first),
+          if (lines.length > 1) ...[
+            const SizedBox(width: 8),
+            Flexible(child: lines.last),
+          ],
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: lines,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final classic = PicPosMetrics.of(context).isClassic;
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 20, 14),
+      // حدٌّ أدنى لا ارتفاعٌ ثابت: تكبيرُ خطّ ويندوز يُنمّيها ولا يقصّها.
+      constraints: classic
+          ? null
+          : BoxConstraints(minHeight: document ? 48 : 64),
+      padding: classic
+          ? const EdgeInsetsDirectional.fromSTEB(20, 14, 20, 14)
+          : EdgeInsets.symmetric(horizontal: document ? 16 : 20, vertical: 4),
       decoration: BoxDecoration(
         color: context.picposCard,
         border: const Border(
@@ -107,7 +163,10 @@ class PicPosPageHeader extends StatelessWidget {
             ),
             const SizedBox(width: 10),
           ],
-          if (icon != null) ...[
+          if (icon != null && document) ...[
+            Icon(icon, color: _brandInk(context), size: IconScale.action),
+            const SizedBox(width: 8),
+          ] else if (icon != null) ...[
             Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
@@ -127,27 +186,7 @@ class PicPosPageHeader extends StatelessWidget {
           // والقصُّ بسطرٍ واحدٍ ونقاطٍ يُبقي الترويسةَ صفّاً واحداً كما في
           // التصميم بدل أن تنمو رأسيّاً على الشاشات الضيّقة.
           // حصّةٌ مرنةٌ لا عرضٌ طبيعيّ — راجع شرحَ مجموعة الذيل أدناه.
-          _titleSlot(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  tr(title),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.headlineSmall,
-                ),
-                if (subtitle != null)
-                  Text(
-                    tr(subtitle!),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall,
-                  ),
-              ],
-            ),
-          ),
+          _titleSlot(_titles(context, text, classic)),
           const SizedBox(width: 12),
           // ⚠️ **مجموعةُ الذيل حصّةٌ مرنةٌ تتمرّر عند الضيق.** البحثُ
           // والأزرارُ كانا ودجتاتٍ عاريةً في الصفّ، فيأخذان عرضَهما الطبيعيَّ

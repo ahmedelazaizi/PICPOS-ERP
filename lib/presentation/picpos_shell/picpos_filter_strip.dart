@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design_system/type_scale.dart';
+import '../../core/theme/picpos_metrics.dart';
 import 'picpos_surface.dart';
 
 /// شريطٌ يحمل مرشِّحاتِ التقرير تحت الترويسة.
@@ -28,7 +29,9 @@ class PicPosFilterStrip extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding ??
-          const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+          (PicPosMetrics.of(context).isClassic
+              ? const EdgeInsets.symmetric(horizontal: 26, vertical: 12)
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
       decoration: BoxDecoration(
         color: context.picposCard,
         border: Border(bottom: BorderSide(color: context.picposHairline)),
@@ -75,7 +78,7 @@ class PicPosFilterPill extends StatelessWidget {
     final on = tone != null;
     final fg = on ? tone! : context.picposText;
     final pill = Container(
-      height: 40,
+      height: PicPosMetrics.of(context).pillHeight,
       padding: const EdgeInsets.symmetric(horizontal: 13),
       decoration: BoxDecoration(
         color: on ? tone!.withValues(alpha: 0.08) : context.picposField,

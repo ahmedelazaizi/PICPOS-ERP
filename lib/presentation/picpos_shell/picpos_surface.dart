@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/picpos_metrics.dart';
 import '../../core/theme/picpos_theme.dart';
 import '../../core/theme/readable_colors.dart';
 
@@ -36,9 +37,12 @@ extension PicPosSurface on BuildContext {
   Color get picposText =>
       picposIsDark ? AppColors.textPrimaryDark : AppColors.textPrimary;
 
-  /// النصُّ الخافت — نفسُ قيمةِ `picposDialogMuted`.
-  Color get picposMuted =>
-      picposIsDark ? AppColors.textMutedDark : AppColors.textMuted;
+  /// النصُّ الخافت — نفسُ قيمةِ `picposDialogMuted`. ويتبع التصميم: قيمةُ B أو
+  /// القديمةُ داخل «البيع السريع».
+  Color get picposMuted {
+    final metrics = PicPosMetrics.of(this);
+    return picposIsDark ? metrics.mutedDark : metrics.mutedLight;
+  }
 
   Color get picposSecondary =>
       picposIsDark ? AppColors.textSecondaryDark : AppColors.textSecondary;

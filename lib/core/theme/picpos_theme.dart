@@ -19,6 +19,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
+import 'picpos_metrics.dart';
+import 'picpos_theme_b.dart';
 part 'picpos_theme_dark.dart';
 
 class PicPosTheme {
@@ -83,11 +85,17 @@ class PicPosTheme {
   static const double _radiusControl = 10;
   static const double _radiusPill = 999;
   // ── الوضع الفاتح ────────────────────────────────────────────────────────
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme => applyPicPosDesignB(classicLightTheme);
+
+  /// التصميمُ القديم المجمَّد — لـ`QuickSaleClassicScope` وحدَه (ملاحظة الشركة ١).
+  /// كلُّ تغييرٍ بصريٍّ مكانُه `applyPicPosDesignB` لا هنا: ما يتغيّر هنا يغيّر
+  /// «البيع السريع».
+  static ThemeData get classicLightTheme {
     final text = _textTheme(Brightness.light);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      extensions: const [PicPosMetrics.classic],
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.light,
@@ -421,7 +429,8 @@ class PicPosTheme {
   }
 
   // ── الوضع الداكن ────────────────────────────
-  static ThemeData get darkTheme => _buildPicPosDarkTheme();
+  static ThemeData get darkTheme => applyPicPosDesignB(classicDarkTheme);
+  static ThemeData get classicDarkTheme => _buildPicPosDarkTheme();
 
   // ── مشترك ───────────────────────────────────────────────────────────────
 

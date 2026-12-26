@@ -24,6 +24,9 @@ import 'package:flutter/material.dart';
 import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/picpos_metrics.dart';
+import '../../core/theme/readable_colors.dart';
+import 'b/picpos_b_tokens.dart';
 import 'picpos_surface.dart';
 
 /// محاذاةُ العمود — البداية أو النهاية (‏`align:'end'` في التصميم).
@@ -187,6 +190,16 @@ class PicPosDataTable extends StatelessWidget {
       'صفُّ المجاميع طولُه ${totals?.length} وأعمدةُ الجدول ${columns.length} '
       '— الفرقُ يزيح كلَّ خانةٍ عن عمودها.',
     );
+    // B: في مكانٍ محدودِ الارتفاع يثبت رأسُ الأعمدة والمجاميعُ وتتمرّر الصفوفُ
+    // وحدَها. وداخل صفحةٍ متمرّرةٍ (ارتفاعٌ لا نهائيّ) يمتدّ الجدولُ بطوله كما كان.
+    if (PicPosMetrics.of(context).isClassic) return _frame(context, false);
+    return LayoutBuilder(
+      builder: (context, c) => _frame(context, c.maxHeight.isFinite),
+    );
+  }
+
+  Widget _frame(BuildContext context, bool bounded) {
+    Widget fit(Widget child) => bounded ? Flexible(child: child) : child;
     return Container(
       decoration: BoxDecoration(
         color: context.picposCard,
@@ -199,7 +212,7 @@ class PicPosDataTable extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _head(context),
-          LayoutBuilder(
+          fit(LayoutBuilder(
             builder: (context, c) {
               final avail = c.maxWidth.isFinite ? c.maxWidth : minWidth;
               final w = avail < minWidth ? minWidth : avail;
@@ -211,7 +224,17 @@ class PicPosDataTable extends StatelessWidget {
                   children: [
                     _columnsRow(context, w),
                     if (rows.isEmpty)
-                      _empty(context)
+                      fit(_empty(context))
+                    else if (bounded)
+                      Flexible(
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          primary: false,
+                          itemCount: rows.length,
+                          itemBuilder: (context, i) =>
+                              _row(context, rows[i], w),
+                        ),
+                      )
                     else
                       for (final r in rows) _row(context, r, w),
                     if (totals != null) _totalsRow(context, w),
@@ -224,7 +247,7 @@ class PicPosDataTable extends StatelessWidget {
                 child: body,
               );
             },
-          ),
+          )),
         ],
       ),
     );
@@ -234,7 +257,10 @@ class PicPosDataTable extends StatelessWidget {
 
   Widget _head(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: _hPad, vertical: 14),
+      padding: EdgeInsets.symmetric(
+        horizontal: PicPosMetrics.of(context).isClassic ? _hPad : 14,
+        vertical: PicPosMetrics.of(context).isClassic ? 14 : 8,
+      ),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: context.picposHairline)),
       ),
@@ -377,8 +403,13 @@ class PicPosDataTable extends StatelessWidget {
   }
 
   Widget _columnsRow(BuildContext context, double w) {
+    final classic = PicPosMetrics.of(context).isClassic;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: _hPad, vertical: 11),
+      height: classic ? null : 38,
+      padding: EdgeInsets.symmetric(
+        horizontal: _hPad,
+        vertical: classic ? 11 : 0,
+      ),
       decoration: BoxDecoration(
         color: context.picposField,
         border: Border(bottom: BorderSide(color: context.picposHairline)),
@@ -413,10 +444,26 @@ class PicPosDataTable extends StatelessWidget {
             ? _cell(context, r.cells[i], columns[i].align)
             : const SizedBox.shrink(),
     ];
+    final classic = PicPosMetrics.of(context).isClassic;
     final content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: _hPad, vertical: 11),
+      constraints: classic ? null : const BoxConstraints(minHeight: 44),
+      padding: EdgeInsets.symmetric(
+        horizontal: _hPad,
+        vertical: classic ? 11 : 2,
+      ),
+      foregroundDecoration: classic || !r.selected
+          ? null
+          : const BoxDecoration(
+              border: BorderDirectional(
+                start: BorderSide(color: AppColors.primary, width: 3),
+              ),
+            ),
       decoration: BoxDecoration(
-        color: r.selected ? AppColors.primary.withValues(alpha: 0.06) : null,
+        color: !r.selected
+            ? null
+            : classic
+            ? AppColors.primary.withValues(alpha: 0.06)
+            : context.picposSel,
         border: Border(bottom: BorderSide(color: context.picposHairline)),
       ),
       child: _gridRow(context, w, cells),
@@ -430,7 +477,10 @@ class PicPosDataTable extends StatelessWidget {
 
   Widget _totalsRow(BuildContext context, double w) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: _hPad, vertical: 14),
+      padding: EdgeInsets.symmetric(
+        horizontal: _hPad,
+        vertical: PicPosMetrics.of(context).isClassic ? 14 : 8,
+      ),
       color: context.picposField,
       child: _gridRow(context, w, [
         for (var i = 0; i < columns.length; i++)
@@ -454,6 +504,34 @@ class PicPosDataTable extends StatelessWidget {
     );
   }
 
+  /// شارةُ B: نقطةٌ ونصٌّ بحبرٍ مقروء؛ لونُ الحالة الصريحُ نصّاً يقلّ عن ٣:١.
+  Widget _pillText(BuildContext context, PicPosPillCell c, bool classic) {
+    final ink = classic ? c.tint : readableOn(context, c.tint);
+    final label = Text(
+      tr(c.text),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: classic ? FontScale.compat115 : FontScale.micro,
+        fontWeight: FontWeight.w800,
+        color: ink,
+      ),
+    );
+    if (classic) return label;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Flexible(child: label),
+      ],
+    );
+  }
+
   Widget _empty(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 34),
         child: Center(
@@ -471,6 +549,7 @@ class PicPosDataTable extends StatelessWidget {
   // ── الخلايا ────────────────────────────────────────────────────────────
 
   Widget _cell(BuildContext context, PicPosCell c, PicPosCellAlign align) {
+    final classic = PicPosMetrics.of(context).isClassic;
     final end = align == PicPosCellAlign.end;
     final main = end ? MainAxisAlignment.end : MainAxisAlignment.start;
     switch (c) {
@@ -538,13 +617,14 @@ class PicPosDataTable extends StatelessWidget {
                       fontWeight: (c.bold ?? end)
                           ? FontWeight.w800
                           : FontWeight.w700,
+                      height: classic ? null : 20 / 13,
                       color: context.picposText,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   if (c.sub != null && c.sub!.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: EdgeInsets.only(top: classic ? 2 : 0),
                       child: Text(
                         tr(c.sub!),
                         maxLines: 1,
@@ -552,6 +632,7 @@ class PicPosDataTable extends StatelessWidget {
                         textAlign: end ? TextAlign.end : TextAlign.start,
                         style: TextStyle(
                           fontSize: FontScale.micro,
+                          height: classic ? null : 15 / 11,
                           fontWeight: FontWeight.w600,
                           color: context.picposMuted,
                         ),
@@ -570,22 +651,15 @@ class PicPosDataTable extends StatelessWidget {
           children: [
             Flexible(
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: classic ? 5 : 2,
+                ),
                 decoration: BoxDecoration(
-                  color: c.tint.withValues(alpha: .09),
-                  borderRadius: BorderRadius.circular(8),
+                  color: c.tint.withValues(alpha: classic ? .09 : .12),
+                  borderRadius: BorderRadius.circular(classic ? 8 : 999),
                 ),
-                child: Text(
-                  tr(c.text),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: FontScale.compat115,
-                    fontWeight: FontWeight.w800,
-                    color: c.tint,
-                  ),
-                ),
+                child: _pillText(context, c, classic),
               ),
             ),
           ],

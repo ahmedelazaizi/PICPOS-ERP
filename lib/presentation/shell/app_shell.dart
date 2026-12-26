@@ -884,13 +884,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                 color: NetworkService.instance.isMirror
                     ? const Color(0xFF7C3AED)
                     : AppColors.secondary,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.15),
-                    blurRadius: 6,
-                    offset: const Offset(-1, 0),
-                  ),
-                ],
               ),
               // المحتوى يُرسَم دائماً بعرضه النهائيّ (OverflowBox) ويُكشَف بالقصّ
               // أثناء الحركة: لا تجاوزَ في الأوضاع الانتقالية. ولا يُبنى مخفيّاً.

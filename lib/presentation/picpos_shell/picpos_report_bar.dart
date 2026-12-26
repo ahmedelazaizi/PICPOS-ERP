@@ -24,6 +24,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/design_system/type_scale.dart';
 import '../widgets/report_components.dart' show DateRangeFilter;
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/picpos_metrics.dart';
 import 'picpos_surface.dart';
 
 class PicPosReportFilterBar extends StatelessWidget {
@@ -55,7 +57,9 @@ class PicPosReportFilterBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding ??
-          const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+          (PicPosMetrics.of(context).isClassic
+              ? const EdgeInsets.symmetric(horizontal: 26, vertical: 12)
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
       decoration: BoxDecoration(
         color: context.picposCard,
         border: Border(bottom: BorderSide(color: context.picposHairline)),
@@ -81,7 +85,7 @@ class PicPosReportFilterBar extends StatelessWidget {
     List<({String label, DateTimeRange range})> ps,
   ) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: EdgeInsets.all(PicPosMetrics.of(context).isClassic ? 4 : 2),
       decoration: BoxDecoration(
         color: context.picposField,
         borderRadius: BorderRadius.circular(11),
@@ -104,18 +108,23 @@ class PicPosReportFilterBar extends StatelessWidget {
     ({String label, DateTimeRange range}) p,
   ) {
     final on = DateRangeFilter.isPresetSelected(selectedRange, p.range);
+    final classic = PicPosMetrics.of(context).isClassic;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: () => onRangeChanged(p.range.start, p.range.end),
         child: Container(
-          height: 32,
+          height: classic ? 32 : 30,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 13),
           decoration: BoxDecoration(
             // المنتقاةُ ترتفع بأرضيّةِ البطاقة فوق أرضيّةِ الحاوية.
-            color: on ? context.picposCard : Colors.transparent,
+            color: !on
+                ? Colors.transparent
+                : classic
+                ? context.picposCard
+                : AppColors.primary,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -123,7 +132,11 @@ class PicPosReportFilterBar extends StatelessWidget {
             style: TextStyle(
               fontSize: FontScale.caption,
               fontWeight: on ? FontWeight.w800 : FontWeight.w700,
-              color: on ? context.picposBrandInk : context.picposMuted,
+              color: !on
+                  ? context.picposMuted
+                  : classic
+                  ? context.picposBrandInk
+                  : Colors.white,
             ),
           ),
         ),
@@ -143,7 +156,7 @@ class PicPosReportFilterBar extends StatelessWidget {
           onRangeChanged,
         ),
         child: Container(
-          height: 40,
+          height: PicPosMetrics.of(context).pillHeight,
           padding: const EdgeInsets.symmetric(horizontal: 13),
           decoration: BoxDecoration(
             color: context.picposField,

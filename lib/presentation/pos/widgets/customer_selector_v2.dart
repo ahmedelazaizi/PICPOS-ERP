@@ -77,8 +77,13 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
     final RenderBox renderBox = context.findRenderObject() as RenderBox;
     final size = renderBox.size;
 
+    // القائمةُ تُبنى فوق الغلاف كلِّه: تحمل معها ثيمَ شاشتها (القديمَ في البيع).
+    final themes = InheritedTheme.capture(
+      from: context,
+      to: Overlay.of(context).context,
+    );
     _overlayEntry = OverlayEntry(
-      builder: (overlayContext) => PositionedDirectional(
+      builder: (overlayContext) => themes.wrap(PositionedDirectional(
         width: size.width,
         child: CompositedTransformFollower(
           link: _layerLink,
@@ -107,7 +112,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
             ),
           ),
         ),
-      ),
+      )),
     );
 
     Overlay.of(context).insert(_overlayEntry!);
