@@ -38,6 +38,8 @@ import '../journal_entry_factory.dart' show ZeroCostException;
 import 'api_user_context.dart';
 import 'api_auth_middleware.dart';
 import '../stock_shortage_policy_service.dart';
+import '../tables_net/table_payment_commands.dart';
+import '../tables_net/table_wire.dart';
 import 'api_handler_base.dart';
 import 'server_price_discount_guard.dart';
 import 'server_sale_tax_guard.dart';
@@ -55,6 +57,8 @@ part 'api_sales_v201_fields.dart';
 /// Handles all sales-related API endpoints.
 class ApiSalesHandler extends ApiHandlerBase {
   ApiSalesHandler(super.db, super.wsClients);
+
+  late final _tablePayments = TablePaymentCommands(db);
 
   // ═══════════════════════════════════════════════════════════════
   // POST /api/sales — Create a new sale
@@ -163,6 +167,8 @@ class ApiSalesHandler extends ApiHandlerBase {
           });
         }
       }
+
+      final tablePayments = _tablePaymentsOf(data);
 
       // Resolve client/server product identity before validating the lines.
       final itemsList = (data['items'] as List? ?? []);
@@ -284,7 +290,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       // Now: both operations share a single db.transaction(); any accounting
       // failure rolls back the invoice as well. The client's outbox retries.
       final deviceNumber = expectedServerInvoiceNumber;
-      final serverId = await db.transaction(() async {
+      final serverId = await _saleTransaction(request, tablePayments, () async {
         // R4: another terminal's invoice may already hold this number.
         expectedServerInvoiceNumber = await resolveServerInvoiceNumber(
           db,
@@ -419,37 +425,7 @@ class ApiSalesHandler extends ApiHandlerBase {
     } catch (e, st) {
       final raced = await _duplicateAfterRace(e, sentGid, sentData);
       if (raced != null) return raced;
-      debugPrint('[API] postSale error: $e\n$st');
-      await DiagnosticLogger.log(
-        'API-SALE',
-        '❌ FAILED to persist client sale: $e',
-      );
-      final rawMessage = e.toString().replaceFirst(
-        RegExp(r'^Exception:\s*'),
-        '',
-      );
-      final stockUnavailable = rawMessage.contains('غير متوفر في أي مستودع');
-      final insufficientStock =
-          e is SalesInsufficientStockException || stockUnavailable;
-      final zeroCostBlocked =
-          e is ZeroCostException ||
-          (rawMessage.contains('متعقّب للمخزون وتكلفته غير محددة') &&
-              (await db.getSettingValue('zero_cost_policy') ??
-                      kDefaultZeroCostPolicy) ==
-                  'block');
-      final loyaltyRejected = e is LoyaltyException; // رفضٌ نهائيّ: لا طابور
-      final code = insufficientStock
-          ? 'INSUFFICIENT_STOCK'
-          : zeroCostBlocked
-          ? 'ZERO_COST_BLOCKED'
-          : loyaltyRejected
-          ? 'loyalty_redeem_rejected'
-          : isAccountingPostFailure(e)
-          ? kAccountingPostFailedCode
-          : 'sale_failed';
-      final statusCode =
-          insufficientStock || zeroCostBlocked || loyaltyRejected ? 422 : 500;
-      return ApiErrors.failClean(e, st: st, statusCode: statusCode, code: code);
+      return _saleFailure(e, st);
     }
   }
 
@@ -838,6 +814,8 @@ class ApiSalesHandler extends ApiHandlerBase {
               });
             }
           }
+          // الاستبدالُ لا يحمل حجزَ طاولة، فلا تصدر منه فاتورةُ طاولة.
+          _tablePaymentsOf(saleData);
           // CASH-1: 422 قبل أيّ كتابة، لا 500 من داخل المعاملة.
           final unpaid = await creditPartyDenial(
               db, saleData, parseDouble(saleData['total']),
@@ -954,6 +932,7 @@ class ApiSalesHandler extends ApiHandlerBase {
         },
       );
     } catch (e, st) {
+      if (e is TableApiException) return _tableRefusal(e);
       debugPrint('[API] postSalesExchange error: $e\n$st');
       return ApiErrors.fail(e, 'Failed to process exchange');
     }
