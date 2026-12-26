@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/money_field_text.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../data/database/database.dart';
 import '../../../../data/providers/repository_providers.dart';
@@ -47,7 +48,7 @@ class _OpexCategoryEditDialogState extends ConsumerState<OpexCategoryEditDialog>
     super.initState();
     if (widget.existing != null) {
       _nameController.text = widget.existing!.name;
-      _rateController.text = widget.existing!.defaultRate.toStringAsFixed(2);
+      _rateController.text = moneyFieldText(widget.existing!.defaultRate);
       _type = widget.existing!.type;
       _allocation = widget.existing!.allocationMethod;
       _isProduction = widget.existing!.isProductionRelated;

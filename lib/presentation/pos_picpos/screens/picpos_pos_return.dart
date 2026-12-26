@@ -275,7 +275,7 @@ extension _PicPosReturnOps on _PicPosOperations {
         ref: ref,
         subtitleBuilder: (amount) => tr(
             'حركة نقدية {p0} تمرّ على الدرج.',
-            {'p0': amount.toStringAsFixed(2)}),
+            {'p0': amount.toStringAsFixed(AppConstants.decimalPlaces)}),
         attempt: () async => success = await ref
             .read(returnsRepositoryProvider)
             .processSalesReturn(

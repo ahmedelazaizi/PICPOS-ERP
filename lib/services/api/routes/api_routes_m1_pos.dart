@@ -675,10 +675,9 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
           ...?(receiptTag == null
               ? null
               : {'tendered': receiptTag.tendered, 'change': receiptTag.change}),
-          'remaining': ((invoice?.total ?? 0) - (invoice?.paid ?? 0)).clamp(
-            0,
-            double.infinity,
-          ),
+          'remaining': invoice == null
+              ? 0
+              : await _db.getInvoiceOpenRemaining(invoice.id, supplier: false),
           'paymentMethod': invoice?.paymentMethod,
           'paymentParts': safe['paymentParts'],
           'paymentReferences': CashTenderTag.strip(invoice?.notes),
@@ -745,7 +744,10 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       'tax': invoice.tax,
       'total': invoice.total,
       'paid': invoice.paid,
-      'remaining': (invoice.total - invoice.paid).clamp(0, double.infinity),
+      'remaining': await _db.getInvoiceOpenRemaining(
+        invoice.id,
+        supplier: false,
+      ),
       ...?(tag == null
           ? null
           : {'tendered': tag.tendered, 'change': tag.change}),
