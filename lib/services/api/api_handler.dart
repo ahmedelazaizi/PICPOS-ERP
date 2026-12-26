@@ -94,6 +94,7 @@ import 'm1_cash_tender_guard.dart';
 import '../../domain/models/return_refund_calculator.dart';
 import '../../data/database/return_line_tax_prorator.dart';
 import '../tables_net/table_wire.dart';
+import '../tables_net/table_payment_commands.dart';
 import '../tables_net/table_command_service.dart';
 import '../../data/database/pg_config.dart';
 import '../../data/database/permission_grant_mode.dart';
@@ -168,7 +169,8 @@ class ApiHandler {
       TableCommandService(_db, onCommitted: _publishTableChanges);
   // MERGE POINT, one line each: assign the payment and the kitchen executor
   // here, passing `onCommitted: _publishTableChanges`.
-  late final TablePaymentApi? _wiredTablePayments = null;
+  late final TablePaymentApi? _wiredTablePayments =
+      TablePaymentCommands(_db, onCommitted: _publishTableChanges);
   late final TableKitchenApi? _wiredTableKitchen = null;
 
   /// م3-9: مجلد بناء الويب لتقديمه من نفس الأصل (null = لا تقديم).
