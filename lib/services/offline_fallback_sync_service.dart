@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import '../core/i18n/tr.dart';
 import '../data/database/database.dart';
 import '../data/database/pg_config.dart';
 import 'admin_commands/admin_setting_keys.dart'
@@ -36,6 +37,20 @@ class SyncProgress {
     if (currentTable.isEmpty) return 'جاري الاتصال...';
     return 'مزامنة $currentTable ($tablesCompleted/$tablesTotal)';
   }
+}
+
+/// BLK-1 (م-2): the local file and PostgreSQL gave the same [id] to different
+/// rows of [table]. Uploading would write one invoice over another, so nothing
+/// is uploaded.
+class OfflineIdClash implements Exception {
+  const OfflineIdClash(this.table, this.id);
+  final String table;
+  final Object? id;
+
+  @override
+  String toString() => tr(
+      'لم يُرفع شيء: الرقم {p1} في «{p0}» مستعمل في القاعدة الأصلية لسجل آخر، والرفع كان سيكتب فوقه. اتصل بالدعم لنقل ما سُجّل أثناء الانقطاع.',
+      {'p0': table, 'p1': id});
 }
 
 /// Service that copies data created during offline fallback (SQLite)
@@ -206,6 +221,13 @@ class OfflineFallbackSyncService {
       const tables = _syncTables;
       final totalTables = tables.length;
 
+      // Every table is checked before the first row is written.
+      for (final tableName in tables) {
+        await _syncTable(localDb, pgDb, tableName, offlineStart,
+            checkOnly: true);
+      }
+      final failed = <String>[];
+
       for (int i = 0; i < tables.length; i++) {
         final tableName = tables[i];
         progress.value = SyncProgress(
@@ -222,9 +244,13 @@ class OfflineFallbackSyncService {
             debugPrint('[OfflineSync] ✅ $tableName: $count rows synced');
           }
         } catch (e) {
-          // Log but continue with next table — don't abort for non-critical tables
+          // The other tables still go; the upload is not reported as done.
+          failed.add(tableName);
           debugPrint('[OfflineSync] ⚠️ $tableName failed: $e');
         }
+      }
+      if (failed.isNotEmpty) {
+        throw StateError('${tr('جداول لم تُرفع كاملة')}: ${failed.join(', ')}');
       }
 
       // 4. Mark sync complete
@@ -285,8 +311,9 @@ class OfflineFallbackSyncService {
     AppDatabase localDb,
     AppDatabase pgDb,
     String tableName,
-    DateTime offlineStart,
-  ) async {
+    DateTime offlineStart, {
+    bool checkOnly = false,
+  }) async {
     // 1. Quick existence check — skip if table doesn't exist in SQLite
     final tableCheck = await localDb.customSelect(
       "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
@@ -382,6 +409,9 @@ class OfflineFallbackSyncService {
     final isDocSequence = tableName == 'document_sequences';
     final isSettings = tableName == 'settings';
 
+    if (hasId) await _refuseIdClash(pgDb, tableName, columns, rows);
+    if (checkOnly) return 0;
+
     // Determine conflict clause
     String conflictClause;
     if (isDocSequence) {
@@ -400,6 +430,7 @@ class OfflineFallbackSyncService {
 
     // 6. Execute all upserts inside a single PostgreSQL transaction
     int synced = 0;
+    Object? rowError;
     await pgDb.transaction(() async {
       for (final row in rows) {
         final values = <String>[];
@@ -435,12 +466,35 @@ class OfflineFallbackSyncService {
           await pgDb.transaction(() => pgDb.customStatement(sql, args));
           synced++;
         } catch (e) {
+          rowError ??= e;
           debugPrint('[OfflineSync] Row error in $tableName: $e');
         }
       }
     });
+    if (rowError != null) throw StateError('$tableName: $rowError');
 
     return synced;
+  }
+
+  /// Throws [OfflineIdClash] when a row of [rows] would land on another row: the
+  /// ids of the local file start from 1 again. Only the global id proves that
+  /// two rows are the same; without one, a taken id counts as another row.
+  Future<void> _refuseIdClash(AppDatabase pgDb, String table,
+      List<String> columns, List<QueryRow> rows) async {
+    final hasGid = columns.contains('global_id');
+    for (final row in rows) {
+      final id = row.data['id'];
+      if (id is! int) continue;
+      final there = await pgDb.customSelect(
+        'SELECT ${hasGid ? 'global_id' : 'id'} AS k FROM $table WHERE id = ?',
+        variables: [Variable.withInt(id)],
+      ).getSingleOrNull();
+      if (there == null) continue;
+      final gid = hasGid ? row.data['global_id'] : null;
+      if (gid == null || '${there.data['k']}' != '$gid') {
+        throw OfflineIdClash(table, id);
+      }
+    }
   }
 }
 

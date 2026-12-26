@@ -9,6 +9,7 @@ import '../../services/db_backup_sidecars.dart';
 import 'backup_key.dart';
 import 'backup_placement.dart';
 import 'backup_retention.dart';
+import 'backup_second_copy.dart';
 import 'backup_space.dart';
 import 'backup_verify.dart';
 import 'db_paths.dart';
@@ -83,16 +84,35 @@ Future<String?> createDatabaseBackup({
   FreeSpaceProbe? freeSpaceBytes,
   int spaceMarginBytes = kBackupSpaceMarginBytes,
 }) =>
-    _serializedBackup(() => _createDatabaseBackupLocked(
-          checkpoint: checkpoint,
-          requireCheckpoint: requireCheckpoint,
-          snapshot: snapshot,
-          verify: verify,
-          debugCopyFile: debugCopyFile,
-          kind: kind,
-          freeSpaceBytes: freeSpaceBytes,
-          spaceMarginBytes: spaceMarginBytes,
-        ));
+    _serializedBackup(() async {
+      final path = await _createDatabaseBackupLocked(
+        checkpoint: checkpoint,
+        requireCheckpoint: requireCheckpoint,
+        snapshot: snapshot,
+        verify: verify,
+        debugCopyFile: debugCopyFile,
+        kind: kind,
+        freeSpaceBytes: freeSpaceBytes,
+        spaceMarginBytes: spaceMarginBytes,
+      );
+      final why = BackupDiagnostics.lastFailure;
+      if (path != null) {
+        BackupDiagnostics.clearAlert(BackupAlertKind.backup);
+        await SecondBackupCopy.copy(File(path), rotate: _applyRetention);
+      } else if (why != null) {
+        BackupDiagnostics.raiseAlert(BackupAlert(BackupAlertKind.backup, why));
+      }
+      return path;
+    });
+
+/// BLK-1 (م-6): آخرُ نسخةٍ إلى الوجهة الثانية إن لم تصلها بعد (اختيرت الآن، أو كان
+/// قرصُها مفصولاً). `true` = وصلت، أو لا نسخةَ ولا وجهة.
+Future<bool> copyLatestToSecondFolder() => _serializedBackup(() async {
+      final backups = await listBackups();
+      return backups.isEmpty ||
+          await SecondBackupCopy.copy(File(backups.first.path),
+              rotate: _applyRetention);
+    });
 
 /// M1: قفلٌ داخل العملية (mutex بسيط بسلسلة Future) — نسخةٌ واحدة في كل لحظة. بدونه كانت
 /// النسخة التلقائية عند الإقلاع تتزامن مع يدويّة/نسخة قبل التصفير فيتشاركان `.partial`

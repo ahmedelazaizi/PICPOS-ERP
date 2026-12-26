@@ -306,6 +306,8 @@ class _CwiCoreSupport {
             ? MirrorOfflineException.network(error.toString())
             : MirrorOfflineException.serverError(error.toString());
       }
+      await _LateRefusal.keep(
+          tableName, operation, payload, idempotencyKey, error);
       _throwIfRejected(tableName, operation, error);
       debugPrint('[ClientInterceptor] Server unreachable — queueing '
           '$tableName/$operation offline (error: $error)');
@@ -370,12 +372,14 @@ class _CwiCoreSupport {
       // definitive HQ rejection that arrives within the window must abort it
       // (the typed exception propagates). Network failure is queued by
       // tryOrQueue and returns normally; a verdict that is still pending when
-      // the window closes continues in the background (offline-first).
+      // the window closes continues in the background (offline-first), and a
+      // sale refused then is kept in sight by [_LateRefusal].
       var pendingAfterWindow = false;
       // `.then<Object?>` re-types the future: `submit()` is a `Future<bool>` /
       // `Future<int?>` at runtime, and `onTimeout`/`catchError` returning null
       // would otherwise fail the runtime type check.
-      final pending = submit().then<Object?>((value) => value);
+      final pending = _LateRefusal.watch(submit, () => pendingAfterWindow)
+          .then<Object?>((value) => value);
       try {
         await pending.timeout(
           verdictWindow ?? defaultVerdictWindow,
@@ -451,6 +455,8 @@ class _CwiCoreSupport {
             ? MirrorOfflineException.network(error.toString())
             : MirrorOfflineException.serverError(error.toString());
       }
+      await _LateRefusal.keep(
+          tableName, operation, payload, idempotencyKey, error);
       _throwIfRejected(tableName, operation, error);
       debugPrint('[ClientInterceptor] Server unreachable — queueing '
           '$tableName/$operation offline (error: $error)');

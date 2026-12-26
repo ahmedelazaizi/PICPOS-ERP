@@ -17,8 +17,25 @@ class KitchenService {
     this._kitchenRepo,
     this._productRepo,
     this._printersRepo,
-    this._db,
-  );
+    this._db, {
+    this.printTicket = InvoiceGenerator.printWorkOrderReceipt,
+  });
+
+  /// مُحقَنةٌ للاختبار؛ `false` منها كالاستثناء: التذكرةُ لم تخرج.
+  final Future<bool> Function({
+    required String orderNumber,
+    required DateTime date,
+    required String categoryName,
+    required List<InvoiceItem> items,
+    String? invoiceNumber,
+    int? dailyOrderNumber,
+    String? orderType,
+    String? orderNotes,
+    String? customerName,
+    int? printerId,
+    IPrintersRepository? printersRepo,
+    AppDatabase? db,
+  }) printTicket;
 
   // ملحوظة: `generateKitchenWorkOrder` كانت هنا وأُزيلت (2026-08-18).
   //
@@ -34,7 +51,11 @@ class KitchenService {
   // والطباعةُ شيءٌ آخرُ لا علاقةَ له: `printKitchenOrders` أدناه باقيةٌ.
 
   /// Print kitchen orders for a specific invoice (items with kitchen printer assigned)
-  Future<int> printKitchenOrders(int invoiceId) async {
+  ///
+  /// BLK-1 (م-12): [onFailed] gets the section whose ticket did not come out. A
+  /// dead printer used to be a line in the log, and the cook never knew.
+  Future<int> printKitchenOrders(int invoiceId,
+      {void Function(String section)? onFailed}) async {
     try {
       // Get invoice data for invoice number and order number
       final invoice = await _db.getSalesInvoiceById(invoiceId);
@@ -98,7 +119,7 @@ class KitchenService {
 
         final notes = CashTenderTag.strip(invoice.notes);
         try {
-          await InvoiceGenerator.printWorkOrderReceipt(
+          final printed = await printTicket(
             orderNumber:
                 '$orderNumber${itemsByPrinter.length > 1 ? '-${printedCount + 1}' : ''}',
             date: DateTime.now(),
@@ -117,14 +138,20 @@ class KitchenService {
             printersRepo: _printersRepo,
             db: _db,
           );
-          printedCount++;
+          if (printed) {
+            printedCount++;
+          } else {
+            onFailed?.call(categoryName);
+          }
         } catch (e) {
+          onFailed?.call(categoryName);
           logger.warning('Failed to print kitchen order for $categoryName: $e');
         }
       }
 
       return printedCount;
     } catch (e) {
+      onFailed?.call('المطبخ');
       logger.warning('Failed to print kitchen orders: $e');
       return 0;
     }

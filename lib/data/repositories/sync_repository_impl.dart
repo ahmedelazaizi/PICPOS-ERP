@@ -272,7 +272,11 @@ class SyncRepositoryImpl implements ISyncRepository {
   Stream<List<db.SyncOutboxItem>> watchPendingItems() {
     return (_db.select(_db.syncOutbox)
           ..where((t) => t.status.equals('synced').not())
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+          // The refused first: fifty newer rows must not push one out of sight.
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.status.equals('dead_letter')),
+            (t) => OrderingTerm.desc(t.createdAt),
+          ])
           ..limit(50))
         .watch();
   }

@@ -200,9 +200,13 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
               return;
             }
 
+            // A definitive answer keeps its meaning whatever numbers its body
+            // carries: an amount of 401 or 429 used to pause the whole queue.
+            final answered = serverRejectionOf(e) != null;
+
             // 429 Rate limited — DON'T burn retry attempts, wait for the rate-limit window.
             final isRateLimited =
-                errorStr.contains('429') ||
+                (!answered && errorStr.contains('429')) ||
                 errorStr.contains('Too many requests') ||
                 errorStr.contains('rate limit');
 
@@ -220,7 +224,7 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
             // 401 Unauthorized — token expired or invalidated since drain started.
             // Force re-verify on next cycle so a fresh token is obtained before retry.
             final isUnauthorized =
-                errorStr.contains('401') ||
+                (!answered && errorStr.contains('401')) ||
                 errorStr.toLowerCase().contains('unauthorized') ||
                 errorStr.contains('Invalid token') ||
                 errorStr.contains('Expired token');
@@ -237,72 +241,38 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
               return;
             }
 
-            // البند 5: a BUSINESS conflict (different data under the same
-            // business key) must NOT be folded into success — that would drop
-            // the operator's invoice silently. Dead-letter it so it appears in
-            // the sync-failures UI with the server's Arabic reason.
-            if (isTerminalBusinessConflict(errorStr)) {
-              failed++;
-              await _db!.markAsSyncDeadLetter(item.id, errorStr);
-              lastDeadLetterEvent.value = DeadLetterEvent(
-                table: item.targetTable,
-                operation: item.operation,
-                reason: errorStr,
-                timestamp: DateTime.now(),
-              );
-              debugPrint('[OfflineSyncWorker] ⛔ Business conflict on item #${item.id} '
-                  '— dead-lettered, operator action required: $errorStr');
-              unawaited(DiagnosticLogger.log('SYNC-WARN',
-                  '⛔ BUSINESS-CONFLICT table=${item.targetTable} '
-                  'op=${item.operation} id=${item.id} reason=$errorStr'));
+            // م-4 (BLK-1): a 409 is a refusal, shown with its reason, unless its
+            // body says otherwise (`outbox_conflict_policy.dart`).
+            final conflict = isTerminalBusinessConflict(errorStr)
+                ? OutboxConflict.refused
+                : outboxConflictOf(e);
+
+            if (conflict == OutboxConflict.waitsForParent) {
+              // Its document is not on the main yet: the next cycle, and no
+              // attempt is counted.
+              held++;
+              if (item.lastError != errorStr) {
+                await (_db!.update(_db!.syncOutbox)
+                      ..where((o) => o.id.equals(item.id)))
+                    .write(SyncOutboxCompanion(lastError: Value(errorStr)));
+              }
               continue;
             }
 
-            // 409 Conflict or duplicate — data already exists on server.
-            // Mark as synced (not failed) to prevent infinite retries.
-            final isConflict =
-                errorStr.contains('409') ||
-                errorStr.contains('Conflict') ||
-                errorStr.contains('UNIQUE constraint') ||
-                errorStr.contains('duplicate') ||
-                errorStr.contains('already exists');
-
-            if (isConflict) {
-              final serverPayload = _serverPayloadFromConflict(errorStr);
-              if (kFinancialSyncTables.contains(item.targetTable)) {
-                try {
-                  await _db!.into(_db!.syncConflictLog).insert(
-                    SyncConflictLogCompanion.insert(
-                      conflictTable: item.targetTable,
-                      recordId: item.recordId,
-                      resolution: 'pending_review',
-                      clientPayload: item.payload,
-                      serverPayload: Value(
-                        serverPayload == null ? null : jsonEncode(serverPayload),
-                      ),
-                      reason: Value(
-                        'بيانات مالية متعارضة؛ بقيت العملية معلقة للمراجعة: '
-                        '${errorStr.substring(0, errorStr.length.clamp(0, 200))}',
-                      ),
-                      clientId: const Value(null),
-                    ),
-                  );
-                } catch (error, stack) {
-                  await DiagnosticLogger.logError(
-                    'SYNC-CONFLICT',
-                    'financial outbox conflict log failed for ${item.targetTable}/${item.recordId}',
-                    error,
-                    stack,
-                  );
-                }
-                await DiagnosticLogger.log(
-                  'SYNC-CONFLICT',
-                  'financial outbox conflict pending review table=${item.targetTable} '
-                  'record=${item.recordId}',
-                );
-                continue;
+            final money = kFinancialSyncTables.contains(item.targetTable);
+            if (conflict == OutboxConflict.refused ||
+                (conflict == OutboxConflict.alreadyOnHost && money)) {
+              failed++;
+              if (money) {
+                await _logConflict(item, errorStr,
+                    resolution: 'pending_review',
+                    note: 'بيانات مالية متعارضة؛ بقيت العملية معلقة للمراجعة');
               }
+              await _deadLetter(item, errorStr);
+              continue;
+            }
 
+            if (conflict == OutboxConflict.alreadyOnHost) {
               synced++;
               await _db!.markAsSyncSuccess(item.id);
               // Pull the server's authoritative version so the local row converges
@@ -311,31 +281,11 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
                   debugPrint('[OfflineSyncWorker] Delta pull after conflict failed (${item.targetTable}): $e');
                 }),
               );
-              // Log the conflict for audit
-              try {
-                await _db!.into(_db!.syncConflictLog).insert(
-                  SyncConflictLogCompanion.insert(
-                    conflictTable: item.targetTable,
-                    recordId: item.recordId,
-                    resolution: 'server_wins_pull_triggered',
-                    clientPayload: item.payload,
-                    serverPayload: Value(
-                      serverPayload == null ? null : jsonEncode(serverPayload),
-                    ),
-                    reason: Value('بيانات موجودة بالفعل على السيرفر: ${errorStr.substring(0, errorStr.length.clamp(0, 200))}'),
-                    clientId: const Value(null),
-                  ),
-                );
-              } catch (error, stack) {
-                await DiagnosticLogger.logError(
-                  'SYNC-CONFLICT',
-                  'conflict log insert failed for ${item.targetTable}/${item.recordId}',
-                  error,
-                  stack,
-                );
-              }
+              await _logConflict(item, errorStr,
+                  resolution: 'server_wins_pull_triggered',
+                  note: 'بيانات موجودة بالفعل على السيرفر');
               debugPrint(
-                '[OfflineSyncWorker] ⚠️ Conflict on item #${item.id} (${item.targetTable}) — marked as synced, pulling server state',
+                '[OfflineSyncWorker] ⚠️ Item #${item.id} (${item.targetTable}) is already on the main — marked as synced',
               );
               continue;
             }
@@ -418,21 +368,7 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
 
             if (isPermanentError) {
               failed++;
-              await _db!.markAsSyncDeadLetter(item.id, errorStr);
-              lastDeadLetterEvent.value = DeadLetterEvent(
-                table: item.targetTable,
-                operation: item.operation,
-                reason: errorStr,
-                timestamp: DateTime.now(),
-              );
-              debugPrint(
-                '[OfflineSyncWorker] 🚫 Permanent validation error on item #${item.id} — immediately dead-lettered (manual retry needed): $e',
-              );
-              // Surface in persistent diagnostic log so the operator can
-              // identify exactly which invoices/operations were dropped.
-              unawaited(DiagnosticLogger.log('SYNC-WARN',
-                  '🚫 DEAD-LETTER table=${item.targetTable} op=${item.operation} '
-                  'id=${item.id} reason=$errorStr'));
+              await _deadLetter(item, errorStr);
               continue;
             }
 
@@ -496,6 +432,49 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
       _scheduleRetry();
     } finally {
       _isDraining = false;
+    }
+  }
+
+  /// Takes [item] out of the queue and puts it, with [reason], in front of the
+  /// operator: the sync screen, the shell's notice and the diagnostic log.
+  Future<void> _deadLetter(SyncOutboxItem item, String reason) async {
+    await _db!.markAsSyncDeadLetter(item.id, reason);
+    lastDeadLetterEvent.value = DeadLetterEvent(
+      table: item.targetTable,
+      operation: item.operation,
+      reason: reason,
+      timestamp: DateTime.now(),
+    );
+    debugPrint('[OfflineSyncWorker] 🚫 Item #${item.id} refused, operator action required: $reason');
+    unawaited(DiagnosticLogger.log('SYNC-WARN',
+        '🚫 DEAD-LETTER table=${item.targetTable} op=${item.operation} '
+        'id=${item.id} reason=$reason'));
+  }
+
+  Future<void> _logConflict(SyncOutboxItem item, String error,
+      {required String resolution, required String note}) async {
+    final serverPayload = _serverPayloadFromConflict(error);
+    try {
+      await _db!.into(_db!.syncConflictLog).insert(
+            SyncConflictLogCompanion.insert(
+              conflictTable: item.targetTable,
+              recordId: item.recordId,
+              resolution: resolution,
+              clientPayload: item.payload,
+              serverPayload: Value(
+                  serverPayload == null ? null : jsonEncode(serverPayload)),
+              reason: Value(
+                  '$note: ${error.substring(0, error.length.clamp(0, 200))}'),
+              clientId: const Value(null),
+            ),
+          );
+    } catch (e, stack) {
+      await DiagnosticLogger.logError(
+        'SYNC-CONFLICT',
+        'conflict log insert failed for ${item.targetTable}/${item.recordId}',
+        e,
+        stack,
+      );
     }
   }
 }

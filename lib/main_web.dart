@@ -27,6 +27,9 @@ Future<void> autoStartNetworkServer(dynamic db) async {
   // Network server not available on web
 }
 
+/// No-op on web — backups are files on the desktop
+void startRunningBackup(dynamic db) {}
+
 /// No-op on web - sync only works on desktop
 Future<void> autoSyncIfClient(dynamic db) async {
   // Client sync not available on web

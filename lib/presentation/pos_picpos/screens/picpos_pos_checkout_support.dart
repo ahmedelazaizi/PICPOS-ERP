@@ -22,7 +22,46 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
       invoiceId: invoiceId,
       industryModeName: industry,
       settingValue: flag,
-      print: ref.read(kitchenServiceProvider).printKitchenOrders,
+      print: _printKitchenAndTell,
+    );
+  }
+
+  /// م-12 (BLK-1): البيعةُ محفوظة، والتذكرةُ التي لم تخرج تُقال ولا تُبتلع.
+  Future<int> _printKitchenAndTell(int invoiceId) async {
+    final failed = <String>{};
+    final printed = await ref.read(kitchenServiceProvider).printKitchenOrders(
+        invoiceId, onFailed: failed.add);
+    if (failed.isNotEmpty && mounted) {
+      showPosToast(
+        context,
+        ref,
+        tr('لم تُطبع تذكرة المطبخ ({p0}). تأكد من الطابعة ثم أعد طباعتها من «الفواتير السابقة».',
+            {'p0': failed.join('، ')}),
+        type: PosNotificationType.error,
+      );
+    }
+    return printed;
+  }
+
+  /// زرُّ «طباعة للمطبخ» في «الفواتير السابقة»: كان لا يفعل شيئاً.
+  Future<void> _reprintKitchenTicket(int invoiceId) async {
+    var failed = false;
+    final printed = await ref.read(kitchenServiceProvider).printKitchenOrders(
+        invoiceId, onFailed: (_) => failed = true);
+    if (!mounted) return;
+    showPosToast(
+      context,
+      ref,
+      failed
+          ? tr('لم تُطبع تذكرة المطبخ. تأكد من الطابعة وأعد المحاولة.')
+          : printed == 0
+              ? tr('لا صنف في هذه الفاتورة مرتبط بطابعة مطبخ.')
+              : tr('طُبعت تذكرة المطبخ.'),
+      type: failed
+          ? PosNotificationType.error
+          : printed == 0
+              ? PosNotificationType.warning
+              : PosNotificationType.success,
     );
   }
 
