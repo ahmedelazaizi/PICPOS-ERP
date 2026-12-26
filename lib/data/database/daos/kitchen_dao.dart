@@ -139,7 +139,8 @@ extension KitchenDao on AppDatabase {
   // ---------------------------------------------------------------------------
 
   /// Apply only the supported KDS lifecycle transitions.
-  Future<void> updateWorkOrderStatus(int orderId, String newStatus) async {
+  Future<void> updateWorkOrderStatus(int orderId, String newStatus,
+      {int? userId, String userName = 'KDS'}) async {
     const transitions = {
       'pending': {'preparing', 'cancelled'},
       'preparing': {'ready', 'cancelled'},
@@ -147,6 +148,11 @@ extension KitchenDao on AppDatabase {
     };
 
     await transaction(() async {
+      // Two screens at once: the second must see the first one's status.
+      if (isPostgres) {
+        await customSelect('SELECT id FROM work_orders WHERE id = ? FOR UPDATE',
+            variables: [Variable.withInt(orderId)]).get();
+      }
       final order = await (select(
         workOrders,
       )..where((o) => o.id.equals(orderId))).getSingleOrNull();
@@ -167,8 +173,8 @@ extension KitchenDao on AppDatabase {
         ),
       );
       await logActivity(
-        userId: null,
-        userName: 'KDS',
+        userId: userId,
+        userName: userName,
         action: 'kitchen_order_status_changed',
         entityType: 'work_order',
         entityId: orderId,

@@ -457,12 +457,10 @@ class ThermalReceiptGenerator {
     }
 
     if (resolvedPrinter != null) {
-      await PdfComputeHelper.directPrintDocument(printer: resolvedPrinter, pdf: pdf);
-    } else {
-      return PdfComputeHelper.layoutPdfWithMediaBox(pdf);
+      // طابعةٌ رفضت المهمّة ⇒ `false`: المطبخُ لم يستلم التذكرة.
+      return PdfComputeHelper.directPrintDocument(printer: resolvedPrinter, pdf: pdf);
     }
-    // الإرسالُ المباشرُ إلى طابعةٍ مضبوطةٍ لا يُلغى من حوار.
-    return true;
+    return PdfComputeHelper.layoutPdfWithMediaBox(pdf);
   }
 
   /// Map sale type codes to human-readable Arabic labels (with platform hashtags)
