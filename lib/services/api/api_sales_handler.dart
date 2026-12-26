@@ -23,6 +23,7 @@ import '../../data/database/database.dart';
 import '../../data/database/sale_cost_resolver.dart' show kDefaultZeroCostPolicy;
 import '../../data/database/daos/sales_return_leg_posting.dart';
 import '../../data/repositories/sale_credit_party_guard.dart';
+import '../../data/repositories/sale_replay.dart';
 import 'api_sale_credit_party.dart';
 import '../../domain/models/exchange_sync_payload.dart';
 import '../../domain/models/return_original_link.dart'
