@@ -115,6 +115,16 @@ class PosSession extends ChangeNotifier {
       _holdsStore ??= _holdsStoreFactory(secrets);
   M1PosApiClient? get posApi => loggedIn ? _posApi : null;
 
+  /// Restaurant tables of the paired desktop; null while signed out. Online
+  /// only: the phone stores nothing of them.
+  M1TablesClient? get tablesApi => loggedIn
+      ? M1TablesClient(
+          transport: client!.transport,
+          headers: client!.headers,
+          credentials: client!.credentials,
+        )
+      : null;
+
   Future<void> rememberHoldOwner(int userId, int pairedBranchId) async {
     if (branchId != pairedBranchId) {
       throw StateError('M1 bootstrap branch does not match the paired branch');

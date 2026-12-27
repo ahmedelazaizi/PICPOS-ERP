@@ -65,6 +65,28 @@ abstract final class M1Routes {
       '/api/m1/pos/customers/${Uri.encodeComponent(globalId)}/balance';
 }
 
+/// Restaurant tables of the Cashier phone (waiter only: no payment route).
+abstract final class M1TableRoutes {
+  /// Listed in `/api/health` `hostFeatures` by a desktop that serves tables.
+  static const hostFeature = 'tables_host_v1';
+  static const root = '/api/m1/tables';
+  static const live = '$root/live';
+  static String open(String tableGid) => '${_table(tableGid)}/open';
+  static String openOnPaid(String tableGid) =>
+      '${_table(tableGid)}/open-on-paid';
+  static String cart(String orderGid) => '${_order(orderGid)}/cart';
+  static String discard(String orderGid) => '${_order(orderGid)}/discard';
+  static String billRequest(String orderGid) =>
+      '${_order(orderGid)}/bill-request';
+  static String itemNotes(String orderGid, String itemGid) =>
+      '${_order(orderGid)}/items/${Uri.encodeComponent(itemGid)}/notes';
+  static String reprint(String workOrderGid) =>
+      '$root/work-orders/${Uri.encodeComponent(workOrderGid)}/reprint';
+  static String _table(String gid) => '$root/${Uri.encodeComponent(gid)}';
+  static String _order(String gid) =>
+      '$root/orders/${Uri.encodeComponent(gid)}';
+}
+
 /// Release-1 query types (§2.2).
 abstract final class QueryTypes {
   static const kpiRefresh = 'kpi.refresh';

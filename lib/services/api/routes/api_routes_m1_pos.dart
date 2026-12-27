@@ -379,6 +379,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       final body =
           jsonDecode(await request.readAsString()) as Map<String, dynamic>;
       final (userId, branchId, warehouseId) = scope;
+      if (_m1TableSaleRefusal(body) case final denied?) return denied;
       final shiftGate = await _m1PosSaleShiftGate(
         request,
         body,
