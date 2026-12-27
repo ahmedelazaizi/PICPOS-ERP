@@ -34,6 +34,7 @@ import 'package:shelf/shelf.dart' as shelf;
 
 import '../helpers/fleet_harness.dart';
 import '../helpers/lan_host_harness.dart';
+import '../helpers/pg_lan_host_harness.dart';
 import '../pg_e2e/pg_world.dart' show extraPg, rawPg;
 
 enum FleetEngine { sqlite, postgres }
@@ -90,6 +91,12 @@ class FaultInjector {
   final List<RecordedRequest> log = [];
   final List<_Rule> _rules = [];
 
+  /// How long a request travels before the main sees it. A device's live channel
+  /// starts six pulls within a few ms; on a wire without delay the main is
+  /// already serving the first, and this process is then a server, so the device
+  /// takes itself for signed out and skips the rest.
+  Duration latency = Duration.zero;
+
   /// Armed faults that have not fired yet (assert 0 after the action).
   int get armed => _rules.fold(0, (n, r) => n + r.times);
 
@@ -116,6 +123,7 @@ class FaultInjector {
           utf8.decode(bytes, allowMalformed: true),
         );
         log.add(record);
+        if (latency > Duration.zero) await Future<void>.delayed(latency);
         final rule = _rules.where((r) => r.matches(record)).firstOrNull;
         if (rule != null) {
           rule.times--;
@@ -278,6 +286,12 @@ class TableFleet {
           ...kFleetTablePermissions,
           'pos_access',
           'pos_payment_credit',
+          // Both branch users can finish a collection, by any tender: without
+          // these the second one never wins a race, whoever is first.
+          'sales_create',
+          'pos_payment_cash',
+          'pos_payment_card',
+          'pos_payment_transfer',
         ]);
       }
       final seed = await RestaurantSeed.apply(fleet.main.db);
@@ -338,6 +352,29 @@ class TableFleet {
   Future<void> dispose() async {
     await fleet.settle();
     await fleet.dispose();
+  }
+
+  /// The main's process dies and starts again on the same address: a new
+  /// connection and a new router over the same PostgreSQL database. Whatever was
+  /// only in the old process is gone; the devices keep their tokens.
+  Future<void> restartMain() async {
+    final dead = fleet.main;
+    expect(dead.db.isPostgres, isTrue, reason: 'SQLite here lives in memory');
+    await dead.stopServing();
+    try {
+      await dead.db.close().timeout(const Duration(seconds: 5));
+    } catch (_) {} // its connection may already be cut
+    final db = extraPg(); // closed by the host
+    await db.customSelect('SELECT 1').get();
+    fleet.main = await PgLanHost.start(
+      db: db,
+      legacyToken: true,
+      now: () => fleet.now,
+      innerShim: (inner) =>
+          hostIsolation()(fleetDefectShim(() => fleet.shimOn)(inner)),
+      outerShim: faults.middleware,
+    );
+    await fleet.main.serve(port: fleet.port);
   }
 
   /// §5 invariants on the main; empty when all hold. An equal / by-amount split
