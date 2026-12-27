@@ -521,9 +521,20 @@ class ApiProductHandler extends ApiHandlerBase {
         }
       }
 
+      // الاستثناءُ من قفل التصنيف: تغييرُه وحدَه يتطلّب `products_lock`.
+      final isLocked = data.containsKey('isLocked')
+          ? parseBool(data['isLocked'], product.isLocked)
+          : product.isLocked;
+      if (isLocked != product.isLocked) {
+        final denied = await ApiUserCtx.requirePermission(
+            request, db, PermissionCodes.productsLock);
+        if (denied != null) return denied;
+      }
+
       // Absent keys preserve stored values during partial updates.
       await db.updateProduct(
         product.copyWith(
+          isLocked: isLocked,
           name: data['name'] as String? ?? product.name,
           code: data['code'] as String? ?? product.code,
           description: data.containsKey('description')

@@ -53,6 +53,7 @@ import 'services/device_identity_service.dart';
 import 'services/pos_terminal_registration_service.dart';
 import 'core/logging/diagnostic_logger.dart';
 import 'services/security_service.dart';
+import 'services/setup/industry_mode_backfill.dart';
 import 'services/sync/sync_worker.dart';
 
 // Conditional import for desktop-only features
@@ -788,6 +789,12 @@ void main() async {
     // (defaultVerifies(admin/admin)=false → reset → next session same).
     if (!NetworkService.instance.isClient && !NetworkService.instance.isMirror) {
       await _bootTimeAdminHeal(sharedDb);
+      // قبل تحميل الكاش كي تظهر الطاولاتُ من هذا الإقلاع نفسِه.
+      try {
+        await backfillIndustryModeForTables(sharedDb);
+      } catch (e) {
+        debugPrint('[STARTUP] industry mode backfill failed: $e');
+      }
     } else {
       debugPrint('[BootHeal] Skipped — client mode (admin credentials are '
           'server-authoritative, synced via UserSyncStrategy)');

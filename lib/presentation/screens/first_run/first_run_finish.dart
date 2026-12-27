@@ -10,6 +10,7 @@ library;
 
 import '../../../core/config/business_profile.dart';
 import '../../../core/config/feature_key.dart';
+import '../../../core/config/industry_tables_policy.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../domain/models/first_run/first_run_currency.dart';
 import '../../../domain/models/first_run/first_run_draft.dart';
@@ -73,6 +74,10 @@ SetupDraft toSetupDraft(FirstRunDraft d, FirstRunSecrets s) {
 /// `ConfigService.setOverride` يتطلّب `_assertUnlocked`)، وتُقرأ عند
 /// `rehydrateRuntimeConfigCache` التي تعيد تحميل مفاتيح `FeatureKey` كلّها.
 Future<void> runExtras(FirstRunDraft d, SetupPersistence p) async {
+  await p.saveCachedSetting(
+    industryModeSettingKey,
+    industryModeForSetup(tables: d.pack.hasTables && d.serviceType.tables),
+  );
   if (d.pack.hasTables) {
     await p.saveCachedSetting(
       FeatureKey.posTables.settingKey,

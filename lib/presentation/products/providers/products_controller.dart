@@ -318,6 +318,9 @@ class ProductsController extends Notifier<ProductsState> {
       // dropped because the lookup picks a stale duplicate. Sending
       // globalId makes the lookup deterministic and idempotent.
       String? productGlobalId;
+      // Sent only when this save changes it: an unchanged (possibly stale)
+      // value must neither overwrite the host's nor require `products_lock`.
+      var lockChanged = false;
       try {
         final db = ref.read(databaseProvider);
         final row = await (db.select(db.products)
@@ -325,6 +328,7 @@ class ProductsController extends Notifier<ProductsState> {
               ..limit(1))
             .getSingleOrNull();
         productGlobalId = row?.globalId;
+        lockChanged = row != null && row.isLocked != product.isLocked;
       } catch (_) {}
 
       final productData = {
@@ -354,6 +358,7 @@ class ProductsController extends Notifier<ProductsState> {
         'isSoldByWeight': product.isSoldByWeight,
         'allowNegativeSale': product.allowNegativeSale,
         'isActive': product.isActive,
+        if (lockChanged) 'isLocked': product.isLocked,
         // Scale
         'scalePluNumber': product.scalePluNumber,
         'scaleType': product.scaleType,
