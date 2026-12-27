@@ -22,6 +22,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/trial/trial_limits.dart';
+import '../../data/database/database.dart' show CashDrawerException;
 import '../../domain/models/cash_customer_refusal.dart';
 
 class ApiErrors {
@@ -83,6 +84,9 @@ class ApiErrors {
         'code': e.refusal.code,
       });
 
+  static Response _cashDrawer(CashDrawerException e) =>
+      _json(422, {'success': false, 'error': e.message, 'code': e.code});
+
   /// رد عام صارم: لا يتسرّب شيء من [e] أبدًا.
   static Response internal(Object e, [StackTrace? st, int statusCode = 500]) {
     final id = newRequestId();
@@ -101,6 +105,7 @@ class ApiErrors {
   }) {
     if (e is TrialLimitException) return trialLimit(e);
     if (e is CashCustomerException) return _cashCustomer(e);
+    if (e is CashDrawerException) return _cashDrawer(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, prefix, e, st);
@@ -126,6 +131,7 @@ class ApiErrors {
   }) {
     if (e is TrialLimitException) return trialLimit(e);
     if (e is CashCustomerException) return _cashCustomer(e);
+    if (e is CashDrawerException) return _cashDrawer(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, code, e, st);
@@ -153,6 +159,7 @@ class ApiErrors {
   static Response failJson(Object e, [StackTrace? st, int statusCode = 500]) {
     if (e is TrialLimitException) return trialLimit(e);
     if (e is CashCustomerException) return _cashCustomer(e);
+    if (e is CashDrawerException) return _cashDrawer(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, 'failJson', e, st);

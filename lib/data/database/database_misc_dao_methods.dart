@@ -161,6 +161,7 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
   /// Set a safe as the default for its branch (scoped per-branch).
   /// PostgreSQL-compatible: uses raw SQL with sqlBool().
   Future<void> setDefaultSafe(int safeId) async {
+    await protectUserDrawer(safeId);
     final falseVal = sqlBool(false);
     final trueVal = sqlBool(true);
 
@@ -190,7 +191,10 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
 
   /// Toggle safe active/inactive. PostgreSQL-compatible.
   Future<void> toggleSafeActive(int safeId, bool isActive) async {
-    if (!isActive) await protectCentralSafe(safeId);
+    if (!isActive) {
+      await protectCentralSafe(safeId);
+      await protectUserDrawer(safeId);
+    }
     final boolVal = sqlBool(isActive);
     await customStatement(
       'UPDATE safes SET is_active = $boolVal WHERE id = ?',
@@ -214,6 +218,7 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
       if (safe == null) return;
 
       await protectCentralSafe(safeId);
+      await protectUserDrawer(safeId);
 
       if (safe.linkedAccountId != null) {
         final movementCountRow = await customSelect(

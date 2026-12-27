@@ -41,6 +41,8 @@ extension ApiHandlerTreasuryGets on ApiHandler {
           linkedAccounts[acc.id] = acc;
         }
       }
+      // SAFE-1: صاحبُ الصندوق يصل العميلَ مع الصندوق نفسِه.
+      final owners = await _db.cashDrawerOwners();
 
       final jsonList = safes
           .map(
@@ -59,6 +61,7 @@ extension ApiHandlerTreasuryGets on ApiHandler {
               'linkedAccountCode': linkedAccounts[s.linkedAccountId]?.code,
               'isDefault': s.isDefault,
               'isActive': s.isActive,
+              'ownerUserId': owners[s.id],
             },
           )
           .toList();

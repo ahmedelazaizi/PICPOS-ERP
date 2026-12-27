@@ -435,6 +435,8 @@ extension PurchaseDao on AppDatabase {
           costCenterId,
           safeId: safeId,
           supplierId: supplierId,
+          // SAFE-1: stamped only for a user with his own drawer; others as before.
+          userId: await userCashDrawer(userId) == null ? null : userId,
           paymentRate: exchangeRate,
           foreignAmount:
               currencyId != null && exchangeRate != null && exchangeRate > 0

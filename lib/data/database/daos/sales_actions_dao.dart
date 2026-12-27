@@ -189,6 +189,12 @@ extension SalesActionsDao on AppDatabase {
       // عيب (2): لا إلغاء لمستند مرتجع ولا لفاتورة لها مرتجع حيّ — يرمي
       // SalesVoidBlockedException قبل أي كتابة. فاتورة بلا مرتجع: بلا تغيير.
       await assertSalesInvoiceVoidable(inv);
+      final treasuryTxns = await (select(safeTransactions)..where(
+            (t) =>
+                t.referenceType.equals('sales_invoice') &
+                t.referenceId.equals(invoiceId),
+          )).get();
+      await guardCashReversal(deletedBy, treasuryTxns); // SAFE-1
 
       // 062 (D1-004): voidPaidInvoice gate. A user voiding a fully-paid
       // invoice must hold the explicit "إلغاء فاتورة مدفوعة" permission,
@@ -269,12 +275,6 @@ extension SalesActionsDao on AppDatabase {
       }
 
       // Reverse treasury transactions (adjust safe balances back)
-      final treasuryTxns = await (select(safeTransactions)..where(
-            (t) =>
-                t.referenceType.equals('sales_invoice') &
-                t.referenceId.equals(invoiceId),
-          )).get();
-
       for (final txn in treasuryTxns) {
         final safe = await (select(safes)
               ..where((s) => s.id.equals(txn.safeId)))

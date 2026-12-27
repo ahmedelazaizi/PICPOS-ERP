@@ -25,6 +25,7 @@ import '../../domain/entities/accounting_entities.dart';
 import '../offline_sync_worker.dart' show kDuplicateSupplierInvoiceNoCode;
 import 'api_user_context.dart';
 import 'api_handler_base.dart';
+import 'host_cash_drawer.dart';
 import 'server_purchase_totals.dart';
 import 'server_purchase_return_totals.dart';
 import 'server_totals_guard.dart' show totalsMismatchResponse;
@@ -1276,6 +1277,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
           await db.addPurchasePayment(
             invoiceId: invoice.id,
             amount: amount,
+            safeId: await hostVoucherSafe(request, db,
+                userId: resolvedUserId, safeId: null),
             userId: resolvedUserId,
             globalId: paymentGlobalId,
             paymentRate: paymentRate,

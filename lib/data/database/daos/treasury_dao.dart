@@ -335,6 +335,7 @@ extension TreasuryDao on AppDatabase {
 
   /// Set a safe as the default (clears others first). PostgreSQL-compatible.
   Future<void> markSafeAsDefault(int safeId) async {
+    await protectUserDrawer(safeId);
     // Use raw SQL with sqlBool() for PG boolean compatibility
     final falseVal = sqlBool(false);
     final trueVal = sqlBool(true);
@@ -350,7 +351,10 @@ extension TreasuryDao on AppDatabase {
 
   /// Toggle safe active/inactive. PostgreSQL-compatible.
   Future<void> setSafeActiveStatus(int safeId, bool isActive) async {
-    if (!isActive) await protectCentralSafe(safeId);
+    if (!isActive) {
+      await protectCentralSafe(safeId);
+      await protectUserDrawer(safeId);
+    }
     final boolVal = sqlBool(isActive);
     await customStatement(
       'UPDATE safes SET is_active = $boolVal WHERE id = ?',
@@ -362,6 +366,7 @@ extension TreasuryDao on AppDatabase {
   /// Delete a non-default safe. PostgreSQL-compatible.
   Future<void> removeSafe(int safeId) async {
     await protectCentralSafe(safeId);
+    await protectUserDrawer(safeId);
     await (delete(safes)..where((s) => s.id.equals(safeId) & s.isDefault.equals(false))).go();
   }
 }

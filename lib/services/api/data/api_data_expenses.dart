@@ -95,6 +95,15 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
           await resolveClientVoucherSafe(request, db, data, payment: true);
       if (named.refused != null) return named.refused!;
       targetSafeId = named.safeId ?? targetSafeId;
+      // SAFE-1: the user's own drawer before any shared default.
+      final expenseUserId = await _resolveUserIdNullable(
+          parseIntNullable(data['userId']),
+          fallbackUsername: data['createdByUsername'] as String?);
+      if (!isCheckPayment) {
+        targetSafeId = await hostVoucherSafe(request, db,
+            userId: expenseUserId, safeId: targetSafeId);
+        targetSafeId ??= (await db.userCashDrawer(expenseUserId))?.id;
+      }
       if (targetSafeId == null) {
         // Default cash safe (any branch) — keep `.limit(1)` so a stale
         // duplicate doesn't crash with "Too many elements".
@@ -154,8 +163,7 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
         description: data['description'] as String?,
         partyId: resolvedPartyId,
         safeId: targetSafeId,
-        userId: await _resolveUserIdNullable(parseIntNullable(data['userId']),
-            fallbackUsername: data['createdByUsername'] as String?),
+        userId: expenseUserId,
         // P5 FIX: cost center was being silently dropped — every expense from a
         // client landed without branch scope, breaking per-branch P&L reports
         // and producing the user-visible 404 when the server's default cost
@@ -506,6 +514,7 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
                     ..limit(1))
                   .getSingleOrNull();
 
+          final expenseUserId = parseInt(data['userId'], 1);
           final serverId = await db.recordAndPostOperationalExpense(
             categoryId: category.id,
             amount: parseDouble(data['amount']),
@@ -518,11 +527,14 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
             period: data['period'] as String? ?? 'monthly',
             reference: data['reference'] as String?,
             notes: data['notes'] as String?,
-            userId: parseInt(data['userId'], 1),
+            userId: expenseUserId,
             branchId: parseIntNullable(data['branchId']),
             costCenterId: costCenter?.id,
             paymentMethod: data['paymentMethod'] as String?,
-            safeId: safe?.id,
+            safeId: data['paymentMethod'] == 'bank'
+                ? safe?.id
+                : await hostVoucherSafe(request, db,
+                    userId: expenseUserId, safeId: safe?.id),
             globalId: gid,
           );
 

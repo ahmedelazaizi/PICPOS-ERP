@@ -13246,5 +13246,11 @@
   "اختر مجلداً على قرص آخر للنسخ الاحتياطية": "Choose a folder on another drive for backups",
   "ستُحفظ كل نسخة احتياطية هنا أيضاً: {p0}": "Every backup will also be saved here: {p0}",
   "تعذّرت الكتابة في المجلد المختار: {p0}": "Could not write to the chosen folder: {p0}",
-  "نوع الطرف": "Party Type"
+  "نوع الطرف": "Party Type",
+  "صناديق المستخدمين": "User cash drawers",
+  "صندوق المستخدم الجديد يُنشأ في الدليل تحت الصندوق الرئيسي.": "A new user drawer is created in the chart of accounts under the main cash account.",
+  "بلا صندوق مخصّص": "No drawer assigned",
+  "فصل": "Unassign",
+  "إنشاء صندوق": "Create drawer",
+  "اختيار صندوق قائم": "Choose an existing drawer"
 }

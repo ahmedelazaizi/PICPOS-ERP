@@ -57,6 +57,7 @@ import 'server_inventory_bond_guard.dart';
 import 'api_voucher_handler.dart' show resolveClientAccountId, resolveClientCurrencyId;
 import 'client_voucher_allocations.dart';
 import 'client_voucher_safe.dart';
+import 'host_cash_drawer.dart';
 import '../../core/config/brand.dart';
 import '../../core/config/picpos_bookings_retirement.dart';
 import '../../core/config/data_dir.dart';

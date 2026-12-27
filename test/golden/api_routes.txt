@@ -149,6 +149,7 @@ PUT /api/branches/<id>
 DELETE /api/branches/<id>
 POST /api/safes
 PUT /api/safes/<id>
+PUT /api/safes/user-drawer/<userId>
 DELETE /api/safes/<id>
 POST /api/accounts
 PUT /api/accounts/<id>

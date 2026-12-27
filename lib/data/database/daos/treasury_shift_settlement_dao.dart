@@ -377,10 +377,21 @@ extension TreasuryShiftDrawerScope on AppDatabase {
           .map((t) => t.safeId)
           .where(cashSafeIds.contains)
           .toSet();
-      if (drawerSafeIds.isEmpty) {
+      // SAFE-1: صندوقُ صاحب الوردية يومَ فُتحت هو درجُها وحدَه، تحرّك أو لم
+      // يتحرّك. وبلا صندوقٍ مخصَّص يبقى التعريفُ السابق، بلا صناديق الزملاء.
+      final owners = await cashDrawerOwners(shift.startTime);
+      final own = {
+        for (final e in owners.entries)
+          if (e.value == shift.userId && cashSafeIds.contains(e.key)) e.key,
+      };
+      if (own.isNotEmpty) {
+        drawerSafeIds = own;
+      } else if (drawerSafeIds.isEmpty) {
         drawerSafeIds = {
           for (final s in cashSafes)
-            if (shift.branchId == null || s.branchId == shift.branchId) s.id,
+            if ((shift.branchId == null || s.branchId == shift.branchId) &&
+                !owners.containsKey(s.id))
+              s.id,
         };
       }
 

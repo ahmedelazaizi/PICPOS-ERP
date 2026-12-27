@@ -123,6 +123,7 @@ extension VoucherAccountTransferDao on AppDatabase {
       if (treasury == null) {
         throw StateError('treasury account $treasuryAccountId not postable');
       }
+      await guardTreasuryAccount(userId, treasury.id); // SAFE-1
       Account? other;
       if (beneficiaryAccountId != null) {
         other = await accountingDao.getLeafAccountById(beneficiaryAccountId);

@@ -101,15 +101,23 @@ class SafeSyncStrategy extends SyncStrategy {
         globalId: Value(globalId),
       );
 
+      final int localId;
       if (existing != null) {
         // Merge: keep the local id (FKs already point at it), update fields.
         await (db.update(db.safes)
               ..where((t) => t.id.equals(existing!.id)))
             .write(companion);
+        localId = existing.id;
       } else {
+        localId = parseInt(s['id']);
         await db.into(db.safes).insertOnConflictUpdate(
-              companion.copyWith(id: Value(parseInt(s['id']))),
+              companion.copyWith(id: Value(localId)),
             );
+      }
+      // SAFE-1: مضيفٌ أقدم لا يرسل المفتاح فلا يُمسّ الربطُ المحلي.
+      if ((s as Map).containsKey('ownerUserId')) {
+        await db.mirrorCashDrawerOwner(
+            localId, parseIntNullable(s['ownerUserId']));
       }
     }
     // Force UI refresh after sync

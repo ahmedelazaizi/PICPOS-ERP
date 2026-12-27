@@ -141,6 +141,15 @@ extension ApiDataCashRoutes on ApiDataHandler {
         }
       }
 
+      final receiptUserId = quickSale
+          ? ApiUserCtx.userIdOf(request)
+          : await _resolveUserIdNullable(parseIntNullable(data['userId']),
+              fallbackUsername: data['createdByUsername'] as String?);
+      if (!receiptIsCheque) {
+        resolvedSafeId = await hostVoucherSafe(request, db,
+            userId: receiptUserId, safeId: resolvedSafeId);
+      }
+
       final (id, allocation) = await db.transaction(() async {
       final id = await db.createReceiptVoucher(
         amount: parseDouble(data['amount']),
@@ -150,10 +159,7 @@ extension ApiDataCashRoutes on ApiDataHandler {
         partyId: resolvedRcpPartyId,
         safeId: resolvedSafeId,
         // POS-1: the quick-sale receipt belongs to the signed-in cashier.
-        userId: quickSale
-            ? ApiUserCtx.userIdOf(request)
-            : await _resolveUserIdNullable(parseIntNullable(data['userId']),
-                fallbackUsername: data['createdByUsername'] as String?),
+        userId: receiptUserId,
         costCenterId: posScope != null ? posScope.costCenterId : costCenterId,
         // Issue 3 (Feature 020): honor the operator's CoA account pick from
         // the client. Without this, the server's JE credit leg falls back to

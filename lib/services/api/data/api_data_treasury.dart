@@ -13,6 +13,44 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
   // operational moves; this group handles structural CRUD.
   // ═══════════════════════════════════════════════════════════════
 
+  /// SAFE-1 — `PUT /api/safes/user-drawer/<userId>`: ‏`{'create': true, 'name'?}`
+  /// ينشئ صندوقَ المستخدم، و`{'safeId': n|null}` يخصّص قائماً أو يفصل. الصلاحيةُ
+  /// تُفحص هنا وفي الـDAO بهوية الجلسة.
+  Future<Response> putUserCashDrawer(Request request, String userId) async {
+    try {
+      final perm = await ApiUserCtx.requirePermission(
+          request, db, PermissionCodes.treasuryManage);
+      if (perm != null) return perm;
+      return await ApiHandlerBase.withBroadcast<Response>(
+        endpointLabel: 'putUserCashDrawer',
+        tables: const {'safes', 'accounts'},
+        body: () async {
+          final data = json.decode(await request.readAsString())
+              as Map<String, dynamic>;
+          final owner = int.parse(userId);
+          final actor = ApiUserCtx.userIdOf(request);
+          if (data['create'] == true) {
+            final id = await db.createUserCashDrawer(
+              userId: owner,
+              actorUserId: actor,
+              name: data['name'] as String?,
+              branchId: parseIntNullable(data['branchId']),
+            );
+            return jsonResponse({'success': true, 'id': id});
+          }
+          await db.assignUserCashDrawer(
+            userId: owner,
+            safeId: parseIntNullable(data['safeId']),
+            actorUserId: actor,
+          );
+          return jsonResponse({'success': true});
+        },
+      );
+    } catch (e) {
+      return ApiErrors.fail(e, 'Failed to set user cash drawer');
+    }
+  }
+
   Future<Response> postSafe(Request request) async {
     try {
       // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
@@ -78,6 +116,9 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
             ((data.containsKey('name') && data['name'] != existing.name) ||
                 (data.containsKey('isActive') && !parseBool(data['isActive'], true)))) {
           await db.protectCentralSafe(safeId);
+        }
+        if (data.containsKey('isActive') && !parseBool(data['isActive'], true)) {
+          await db.protectUserDrawer(safeId);
         }
         await (db.update(db.safes)..where((s) => s.id.equals(safeId)))
             .write(
@@ -458,6 +499,9 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
       if (fromSafe == null || toSafe == null) {
         return errorResponse('One or both safes not found');
       }
+      // SAFE-1: لا يُخرج الملتزمُ بصندوقه نقداً من صندوق غيره.
+      await db.cashMovementSafe(
+          userId: ApiUserCtx.userIdOf(request), safeId: fromSafeId);
 
       // Feature 005 Phase 8 — atomic transfer: both balance updates and
       // both safe_transactions inserts run inside a single transaction

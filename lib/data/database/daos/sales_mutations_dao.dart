@@ -784,10 +784,13 @@ extension SalesMutationsDao on AppDatabase {
     // سُلَّمُ الاختيار (P1/P2/P3) مشتركٌ الآن مع مسار المرتجع — انظر
     // `resolveSafeForOperation` في treasury_dao. لا `preferredBranchId` هنا:
     // البيعةُ تشتقّ فرعَها من مخزنها كما كانت دائماً، فسلوكُها محفوظٌ حرفيّاً.
+    // SAFE-1: نقدُ من له صندوقٌ مخصَّص يقع عليه دائماً (قبضاً ومرتجعاً)، ولو سمّى
+    // الجهازُ أو العميلُ صندوقاً آخر — البيعةُ لا تُرفض لأجل إعداد جهاز.
+    final own = safeType == 'cash' ? await userCashDrawer(userId) : null;
     final targetSafe = await resolveSafeForOperation(
       safeType: safeType,
       warehouseId: warehouseId,
-      specificSafeId: specificSafeId,
+      specificSafeId: own?.id ?? specificSafeId,
       operationLabel: 'invoice #$invoiceId/$paymentMethod',
       noSafeMessage:
           'لا توجد خزنة ${safeType == 'cash' ? 'نقدية' : safeType} صالحة '
@@ -1025,13 +1028,16 @@ extension SalesMutationsDao on AppDatabase {
             )..limit(1)).map((r) => r.readTable(safes)).getSingleOrNull();
         final safe = await resolveSafeForOperation(
           safeType: type,
-          specificSafeId: originalSafe?.id,
+          specificSafeId: originalSafe?.id ??
+              (type == 'cash' ? (await userCashDrawer(userId))?.id : null),
           warehouseId: invoice.warehouseId,
           operationLabel: 'payment-correction #$invoiceId/$type',
           noSafeMessage:
               'لا توجد خزنة ${type == 'cash' ? 'نقدية' : type} صالحة لنقل '
               'المبلغ إليها أو منها؛ لم يُصحَّح الدفع.',
         );
+        // SAFE-1: لا يصحّح الملتزمُ بصندوقه نقداً في صندوق غيره.
+        await cashMovementSafe(userId: userId, safeId: safe.id);
         moves.add((type, safe, diff));
       }
 
