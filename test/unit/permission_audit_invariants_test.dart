@@ -27,7 +27,7 @@ import '../../tool/permission_audit.dart';
 /// or a code that cannot be told apart server-side without breaking
 /// accountant/phone flows (pos_payment_* on POST /api/sales: the sales-invoice
 /// screen posts the same payload; pos_customer_add vs customers_add;
-/// products_import vs products_add; products_lock: the API ignores isLocked).
+/// products_import vs products_add).
 /// 2026-11-14 DEFECT-026 (decision 7, class A) — now enforced in the service/DAO/API layer
 /// and REMOVED from this list (22): modify_closed_period, pos_edit_invoice,
 /// sales_return_delete, pos_payment_credit/card/transfer/multiple (POST /api/sales

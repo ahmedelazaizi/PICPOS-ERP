@@ -44,6 +44,13 @@ bool industryImpliesTables(String? industryModeName) {
   return _tableServiceIndustries.contains(industryModeName.trim().toLowerCase());
 }
 
+/// ما يكتبه معالجُ التشغيل الأوّل في `industry_mode` بحسب اختيار الطاولات.
+///
+/// ⚠️ يُكتب في الحالتين: رايةُ `feature.pos.tables` وحدَها يطمسها هذا الملفّ،
+/// وإعادةُ المعالج كسوبر ماركت فوق تنصيبةِ مطعمٍ يجب أن تُخفي طاولاتها.
+String industryModeForSetup({required bool tables}) =>
+    tables ? 'restaurant' : 'supermarket';
+
 /// يحقن رايةَ الطاولات في خريطة التجاوزات بحسب «نوع النشاط».
 ///
 /// ⚠️ **دالّةٌ مستقلّةٌ لا سطرٌ داخل `featureFlagsProvider`**: تمريرُ

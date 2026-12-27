@@ -570,6 +570,7 @@ extension ProductCrudDao on AppDatabase {
       trackExpiry: Value(entity.trackExpiry),
       isSoldByWeight: Value(entity.isSoldByWeight),
       isActive: Value(entity.isActive),
+      isLocked: Value(entity.isLocked),
       scalePluNumber: Value(entity.scalePluNumber),
       scaleType: Value(entity.scaleType ?? 'count'),
       taxRate: Value(entity.taxRate),

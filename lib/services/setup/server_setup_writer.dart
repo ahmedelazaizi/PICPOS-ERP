@@ -15,6 +15,7 @@ library;
 import 'package:drift/drift.dart' show Value, Variable;
 
 import '../../core/config/app_config.dart';
+import '../../core/config/industry_tables_policy.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../domain/models/table_name_rules.dart';
 import '../../data/database/database_barrel.dart';
@@ -253,6 +254,8 @@ class ServerSetupWriter {
     if (gid == null || gid.isEmpty) {
       await put('company_global_id', UuidV7.generate());
     }
+    await put(industryModeSettingKey,
+        industryModeForSetup(tables: i.tablesEnabled ?? false));
     if (i.tablesEnabled != null) {
       await put('feature.pos.tables', i.tablesEnabled.toString());
     }

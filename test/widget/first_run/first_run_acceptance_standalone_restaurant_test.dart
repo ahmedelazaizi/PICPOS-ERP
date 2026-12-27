@@ -38,6 +38,7 @@ void main() {
     expect(p.settings['business_type'], 'restaurant');
     expect(p.settings['feature.pos.tables'], 'true');
     expect(p.settings['feature.pos.delivery'], 'true');
+    expect(p.settings['industry_mode'], 'restaurant');
     expect(p.tableNames, hasLength(12));
     expect(p.ensureTablesCalls, 1);
     // الإضافات قبل setup_completed.

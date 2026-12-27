@@ -563,6 +563,27 @@ void defineUserDrawerCases({
         .systemCash, 0);
   });
 
+  test("a manager's withdrawal from an idle cashier's drawer is expected at close",
+      () async {
+    final a = await drawerFor(aId);
+    await db.openShift(aId, 100, branchId: branchId);
+    final shift = (await db.getCurrentOpenShift(aId))!;
+    // The cashier moves nothing; only the manager touches the drawer.
+    await db.createPaymentVoucher(
+        amount: 30, category: 'other_expense', safeId: a, userId: managerId);
+
+    final scope = await db.computeShiftDrawerScope(shift, DateTime.now());
+    expect(scope.userTxs, isEmpty);
+    expect(scope.drawerSafeIds, {a});
+    expect(scope.expectedCash, 70); // 100 - 30
+
+    await db.closeShiftWithAudit(shift.id, 70);
+    final closed = await (db.select(db.shifts)
+          ..where((s) => s.id.equals(shift.id)))
+        .getSingle();
+    expect((closed.expectedCash, closed.actualCash), (70, 70));
+  });
+
   test('a user without a drawer, and an old shift, stay as they were',
       () async {
     await db.openShift(aId, 0, branchId: branchId);

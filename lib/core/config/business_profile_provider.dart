@@ -395,6 +395,8 @@ class ConfigService {
         'developer_password_hash',
         'feature_schema_version',
         'runtime_config_hash',
+        // فرعٌ/مرآة: المزامنةُ الأولى تكتب القاعدةَ لا الكاش.
+        industryModeSettingKey,
         ...FeatureKey.values.map((k) => k.settingKey),
       ]);
       // Force the notifiers to rebuild from the fresh cache. Without

@@ -12,6 +12,7 @@ library;
 
 import '../../../core/config/business_profile.dart';
 import '../../../core/config/feature_key.dart';
+import '../../../core/config/industry_tables_policy.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../domain/models/first_run/first_run_draft.dart';
 import '../../../domain/models/first_run/first_run_currency.dart';
@@ -90,6 +91,8 @@ Future<void> writeHqLocalBootSettings(
   await p.saveSetting(
       'show_jofotara_einvoice', i.eInvoice == 'jordan' ? 'true' : 'false');
   await p.saveSetting('show_eta_einvoice', i.eInvoice == 'egypt' ? 'true' : 'false');
+  await p.saveCachedSetting(industryModeSettingKey,
+      industryModeForSetup(tables: i.tablesEnabled ?? false));
   if (i.tablesEnabled != null) {
     await p.saveCachedSetting(
         FeatureKey.posTables.settingKey, i.tablesEnabled.toString());
