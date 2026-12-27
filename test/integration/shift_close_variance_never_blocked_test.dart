@@ -14,6 +14,8 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_closing_controller.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 class _AdminAuth extends AuthNotifier {
   _AdminAuth(this._state);
   final AuthState _state;
@@ -88,6 +90,7 @@ void main() {
 
   /// يفتح وردية الكاشير بمتوقَّع ١٠٠٠ ويحمّل المتحكّم عليها.
   Future<int> openAndLoad() async {
+    await giveTill(db, cashierId);
     final shiftId = await db.openShift(cashierId, 1000.0);
     container.listen(posClosingControllerProvider, (_, _) {});
     for (var i = 0; i < 200; i++) {

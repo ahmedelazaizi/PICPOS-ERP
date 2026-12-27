@@ -28,6 +28,7 @@ import 'package:picpos_erp/data/repositories/sales_transaction_orchestrator.dart
 
 import '../../tool/qa/bulk_support.dart' show pct, bump;
 import 'pg_world.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 String? get _role => Platform.environment['PG_L6_ROLE'];
 String get _out => Platform.environment['PG_L6_OUT'] ?? '';
@@ -71,6 +72,7 @@ void main() {
           password: 'qa-only-password-$n-${n.hashCode}',
           displayName: 'L6 $n',
           roleId: role);
+      await giveTill(db, u);
       await db.openShift(u, 0);
       users[n] = u;
     }

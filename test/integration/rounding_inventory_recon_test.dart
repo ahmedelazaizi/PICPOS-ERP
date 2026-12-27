@@ -17,6 +17,7 @@ import 'package:picpos_erp/domain/entities/product_entity.dart';
 
 import '../helpers/grant_sales_flow_permissions.dart';
 import '../helpers/rounding_inventory_stubs.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -172,6 +173,7 @@ void main() {
       final uid = await db.createUser(
           username: 'b4_user', password: 'test123', displayName: 'B4', roleId: roleId);
       await grantSalesFlowPermissions(db, roleId);
+      await giveTill(db, uid);
       await db.openShift(uid, 0);
       final supplier = await db.insertParty(PartiesCompanion.insert(
           name: 'مورد ب4',

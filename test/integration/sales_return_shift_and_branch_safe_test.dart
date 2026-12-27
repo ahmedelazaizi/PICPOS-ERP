@@ -39,6 +39,7 @@ import 'package:picpos_erp/domain/repositories/parties_repository.dart';
 import 'package:picpos_erp/domain/repositories/settings_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -214,6 +215,7 @@ void main() {
     });
 
     test('وبورديّةٍ مفتوحة ⇒ يمضي ويقع داخلَ نافذتها', () async {
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 0);
       final shift = await db.getCurrentOpenShift(userId);
       final invoice = await sell(paid: 200);
@@ -250,6 +252,7 @@ void main() {
         displayName: 'مدير',
         roleId: (await db.select(db.roles).get()).first.id,
       );
+      await giveTill(db, userId);
       await db.openShift(userId, 0); // ورديّةُ الكاشير وحدَها
 
       final invoice = await sell(paid: 200);
@@ -312,6 +315,7 @@ void main() {
             ),
           );
 
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0, branchId: branchB);
       final invoice = await sell(paid: 200);
       // بعد البيعة: متحصَّلُها يقع على خزنةِ مخزنها (الافتراضيّةُ هنا)، وهو
@@ -332,6 +336,7 @@ void main() {
             BranchesCompanion.insert(
                 name: 'فرع ج', globalId: const Value('gid-br-c')),
           );
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0, branchId: branchC);
       final invoice = await sell(paid: 200);
 
@@ -344,6 +349,7 @@ void main() {
 
   group('ح‑٣ — لا تخطٍّ صامتٌ عند غياب الخزنة', () {
     test('لا خزنةَ نقديّةً إطلاقاً ⇒ يُرمى، والمرتجعُ لا يُحفَظ', () async {
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0);
       final invoice = await sell(paid: 200);
 
@@ -409,6 +415,7 @@ void main() {
     });
 
     test('المرتجعُ السريع بورديّةٍ مفتوحة ⇒ يمضي', () async {
+      await giveTill(db, userId);
       await db.openShift(userId, 0);
       // الحارس يشترط صافي بيع سابقاً؛ نسجّل بيعةً فعلية بالكمية نفسها داخل
       // هذه الوردية كي يظل الاختبار يقيس مسار الوردية لا رفض كمية غير مبيعة.
@@ -556,6 +563,7 @@ void main() {
         displayName: 'مدير',
         roleId: (await db.select(db.roles).get()).first.id,
       );
+      await giveTill(db, userId);
       await db.openShift(userId, 0); // ورديّةُ الكاشير وحدَها
       final before = await cashSafeBalance(1);
 
@@ -584,6 +592,7 @@ void main() {
     });
 
     test('مرتجعٌ نقديٌّ بهذا المسار يخصم من الخزنة فعلاً', () async {
+      await giveTill(db, userId);
       await db.openShift(userId, 0);
       // نهيّئ صافي الكمية ببيعة حقيقية في الوردية نفسها؛ البيع يضيف 100
       // للخزنة، لذلك نلتقط خط الأساس بعده لعزل خصم المرتجع البالغ 100.
@@ -684,6 +693,7 @@ void main() {
               globalId: const Value('gid-drawer-2'),
             ),
           );
+      await giveTill(db, userId);
       await db.openShift(userId, 0);
       expect(await db.drawerMovementAllowed(drawer), isTrue);
     });
@@ -723,6 +733,7 @@ void main() {
               globalId: const Value('gid-drawer-b'),
             ),
           );
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0, branchId: branchA); // ورديّةٌ على «أ» فقط
 
       expect(await db.drawerMovementAllowed(drawerB), isFalse,
@@ -746,6 +757,7 @@ void main() {
     }
 
     test('مرتجعُ صنفٍ مخزنيٍّ في فترةٍ مقفلة ⇒ يُرفَض بلا أثر', () async {
+      await giveTill(db, userId);
       await db.openShift(userId, 0);
       final invoice = await sell(paid: 200);
       final safeBefore = await cashSafeBalance(1);
@@ -759,6 +771,7 @@ void main() {
     });
 
     test('بيعةٌ نقديّةٌ في فترةٍ مقفلة ⇒ تُرفَض بلا أثر', () async {
+      await giveTill(db, userId);
       await db.openShift(userId, 0);
       await closeCurrentPeriod();
       final before = await cashSafeBalance(1);

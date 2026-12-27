@@ -9,6 +9,8 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_closing_controller.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 class _Auth extends AuthNotifier {
   _Auth(this._state);
   final AuthState _state;
@@ -53,6 +55,7 @@ void main() {
   }
 
   test('الكاشير يغلق ورديّته هو', () async {
+    await giveTill(db, ownerId);
     final shiftId = await db.openShift(ownerId, 100.0);
     final c = await asUser(ownerId);
     addTearDown(c.dispose);
@@ -65,6 +68,7 @@ void main() {
   });
 
   test('كاشير بلا الصلاحية لا يصل إلى وردية غيره ولا يغلقها', () async {
+    await giveTill(db, ownerId);
     final shiftId = await db.openShift(ownerId, 100.0);
     final c = await asUser(otherId);
     addTearDown(c.dispose);

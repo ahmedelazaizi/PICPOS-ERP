@@ -21,6 +21,20 @@ Future<int?> hostVoucherSafe(Request request, AppDatabase db,
   return (await db.cashMovementSafe(userId: sessionUserId, safeId: safeId))?.id;
 }
 
+/// LOCK-1 — رفضُ فتح وردية الهاتف لمن لا صندوقَ له، أو `null`. وردية مفتوحة
+/// سلفاً ليست رفضاً هنا (يجيبها المسار). ولا يُسجَّل الردّ كعملية: إعادةُ الطلب
+/// بعد التخصيص تنجح بالمفتاح نفسه.
+Future<Map<String, Object?>?> hostShiftDrawerDenial(
+    AppDatabase db, int userId) async {
+  if (await db.getCurrentOpenShift(userId) != null) return null;
+  try {
+    await db.requireShiftDrawer(userId);
+    return null;
+  } on CashDrawerException catch (e) {
+    return {'error': e.code, 'code': e.code, 'message': e.message};
+  }
+}
+
 /// صندوقُ النقد لبيعٍ أو مرتجع: يُوجَّه ولا يُرفض، فالبيعةُ وقعت. صندوقُ الجلسة
 /// الملتزمة، وإلّا [requested]؛ ومن يُنسب إليه المستند وله صندوقٌ مخصَّص يحسمه
 /// الـDAO فوقهما (`_recordSalesReceipt`).

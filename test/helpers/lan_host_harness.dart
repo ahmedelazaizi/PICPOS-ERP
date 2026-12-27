@@ -198,7 +198,9 @@ class LanDevice {
         if (withSession && session != null) 'x-session-token': session!,
       };
 
-  Future<ApiResp> pair(String code, {String? kind, int? branchId}) async {
+  /// [form] `phone` = what the phone apps add to their claim (LOCK-1).
+  Future<ApiResp> pair(String code,
+      {String? kind, int? branchId, String? form}) async {
     final r = await transport(
       'POST',
       '/api/pair',
@@ -209,6 +211,7 @@ class LanDevice {
         'deviceName': name,
         'deviceKind': ?kind,
         'branchId': ?branchId,
+        'deviceForm': ?form,
       }),
     );
     if (r.status == 200) deviceToken = r.json['token'] as String?;

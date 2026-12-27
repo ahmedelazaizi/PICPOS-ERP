@@ -17,6 +17,7 @@ import 'package:picpos_erp/services/api/approval_proof.dart';
 import 'package:picpos_erp/services/audit_log.dart';
 
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _perm = PermissionCodes.posExpenseDelete;
 
@@ -61,6 +62,7 @@ void main() {
     execId = await mkUser('exec', execPw, [fx.branch1]);
     await mkUser('appr', approverPw, [fx.branch1, fx.branch2]);
     outsideApproverId = await mkUser('outside', 'Outs#Strong123', [fx.branch2]);
+    await giveTill(host.db, execId);
     execShiftId = await host.db.openShift(execId, 0, branchId: fx.branch1);
     exec = LanDevice(http, 'dev-exec', rolesFrom: host.db);
     devices.add(exec);
@@ -170,6 +172,7 @@ void main() {
       await closeShift();
       // A new shift of the executor: the original belongs to the closed one.
       await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await giveTill(host.db, execId);
       final shift2 = await host.db.openShift(execId, 0, branchId: fx.branch1);
       final start2 = (await (host.db.select(host.db.shifts)
                 ..where((s) => s.id.equals(shift2)))

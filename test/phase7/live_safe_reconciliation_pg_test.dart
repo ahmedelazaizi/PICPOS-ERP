@@ -14,6 +14,7 @@ import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 
 import '../integration_pg/_support/pg_fixture.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   test('PostgreSQL: safe watchers and reconcileSafes follow every live step',
@@ -46,6 +47,7 @@ void main() {
     final safeId = (await db.getDefaultSafeByType('cash'))!.id;
     // الورديّة على فرع الدرج: `drawerMovementAllowed` يسأل عن فرع الخزنة،
     // وصندوقُ بذر PG مربوطٌ بفرع بينما المستخدمُ هنا بلا `user_branch_access`.
+    await giveTill(db, userId);
     await db.openShift(userId, 0,
         branchId: (await db.getSafeById(safeId))!.branchId);
     final productId = await db.insertProduct(ProductsCompanion.insert(

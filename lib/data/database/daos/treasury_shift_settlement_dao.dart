@@ -312,7 +312,8 @@ String _withShiftAttribution({required String description, String? attribution})
 /// ([getShiftClosingAggregates] with shiftId), so the cashier counts against
 /// exactly the number that gets stored. expectedCash is the DRAWER-level
 /// figure (everyone who touched the drawer); userTxs stays user-scoped and only
-/// drives the sweep of this shift's own money in _closeShiftSafes.
+/// drives the sweep of this shift's own money in _closeShiftSafes: its cash rows
+/// are those of the shift's drawer, so the close hands over what was counted.
 extension TreasuryShiftDrawerScope on AppDatabase {
   Future<({List<SafeTransactionData> userTxs, Set<int> drawerSafeIds, List<SafeTransactionData> drawerTxs, double expectedCash})>
   computeShiftDrawerScope(Shift shift, DateTime endTime) async {
@@ -373,10 +374,21 @@ extension TreasuryShiftDrawerScope on AppDatabase {
       // الدرجُ (أو الأدراج) التي تخصّ هذه الوردية: ما لمسَته فعلاً. وإن لم
       // تلمس شيئاً فأدراجُ فرعِها النقدية — وإلا بقيت وردية «بلا حركةٍ خاصة»
       // عمياءَ عن بيعةٍ حصلت على درجها.
-      var drawerSafeIds = txs
-          .map((t) => t.safeId)
-          .where(cashSafeIds.contains)
-          .toSet();
+      // SAFE-1 (م-9): وما كان صندوقَ زميلٍ حين لمسَته (سندُ مشرفٍ عليه) ليس
+      // درجَها: نقدُه يُعدّ في وردية صاحبه وحدها.
+      final firstTouch = <int, DateTime>{};
+      for (final t in txs) {
+        if (!cashSafeIds.contains(t.safeId)) continue;
+        final seen = firstTouch[t.safeId];
+        if (seen == null || t.createdAt.isBefore(seen)) {
+          firstTouch[t.safeId] = t.createdAt;
+        }
+      }
+      var drawerSafeIds = <int>{};
+      for (final e in firstTouch.entries) {
+        final owner = (await cashDrawerOwners(e.value))[e.key];
+        if (owner == null || owner == shift.userId) drawerSafeIds.add(e.key);
+      }
       // SAFE-1: صندوقُ صاحب الوردية يومَ فُتحت هو درجُها وحدَه، تحرّك أو لم
       // يتحرّك. وبلا صندوقٍ مخصَّص يبقى التعريفُ السابق، بلا صناديق الزملاء.
       final owners = await cashDrawerOwners(shift.startTime);
@@ -420,7 +432,13 @@ extension TreasuryShiftDrawerScope on AppDatabase {
       }
 
       final expectedCash = shift.openingBalance + totalReceipts - totalPayments;
-      return (userTxs: txs, drawerSafeIds: drawerSafeIds, drawerTxs: drawerTxs, expectedCash: expectedCash);
+      // م-8: نقدٌ حرّكه صاحبُ الوردية في صندوقٍ غير درجها لم يعدّه ولم يسلّمه.
+      final ownTxs = [
+        for (final t in txs)
+          if (!cashSafeIds.contains(t.safeId) || drawerSafeIds.contains(t.safeId))
+            t,
+      ];
+      return (userTxs: ownTxs, drawerSafeIds: drawerSafeIds, drawerTxs: drawerTxs, expectedCash: expectedCash);
   }
 
   /// فاصلا ثانيةِ الحدّ (D2) بترتيب `safe_transactions.id`:

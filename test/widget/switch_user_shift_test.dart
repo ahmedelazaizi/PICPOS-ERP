@@ -28,6 +28,7 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
 import 'package:picpos_erp/data/providers/branch_scope_provider.dart';
 import 'package:picpos_erp/data/providers/repository_providers.dart';
+import 'package:picpos_erp/data/providers/user_cash_drawer_providers.dart';
 import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/presentation/pos/widgets/pos_opening_balance_dialog.dart';
 import 'package:picpos_erp/services/network_service.dart';
@@ -122,6 +123,8 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         treasuryRepositoryProvider.overrideWithValue(repo),
+        // LOCK-1: كاشير له صندوق مخصّص؛ الرفض له اختباره (shift_drawer_gate_test).
+        shiftDrawerCheckProvider.overrideWithValue((_) async {}),
         // من غير التخطّي ده الدالة بتوصل لقاعدة بيانات حقيقية عشان تحدد
         // الفرع. الكود بيمسك أي فشل هنا ويكمّل، بس التخطّي أوضح وأسرع.
         branchScopeProvider.overrideWith(

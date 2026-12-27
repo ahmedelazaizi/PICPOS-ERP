@@ -12,6 +12,8 @@ import 'package:picpos_erp/domain/models/purchase_line_discount.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 
+import '../../../helpers/shift_drawer_fixture.dart';
+
 class EditWorld {
   EditWorld._(this.db, this.container, this.userId, this.warehouseId,
       this.supplierId, this.customerId, this.sales);
@@ -72,6 +74,7 @@ class EditWorld {
         password: 'edit1-test-only-$_seq',
         displayName: 'edit1',
         roleId: roleId);
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     // رصيدٌ بنكيٌّ ونقديٌّ يكفي السداد.
     for (final type in const ['cash', 'bank']) {

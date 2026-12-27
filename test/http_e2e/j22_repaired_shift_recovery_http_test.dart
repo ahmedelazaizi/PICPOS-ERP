@@ -11,6 +11,8 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'pg_fleet.dart';
 import 'http_dsl.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   PgFleet.bindEnvironment();
   late PgFleet fleet;
@@ -46,6 +48,7 @@ void main() {
     HttpOverrides.global = null;
     peers.clear();
     fleet = await PgFleet.startMain(shim: false);
+    await giveTill(fleet.serverDb, fleet.userIds['cashier']!);
   });
   tearDown(() async {
     for (final peer in peers) {

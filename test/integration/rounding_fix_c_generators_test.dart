@@ -13,6 +13,7 @@ import 'package:picpos_erp/data/database/extensions/hr_extensions.dart';
 
 import '../helpers/grant_sales_flow_permissions.dart';
 import '../helpers/rounding_inventory_probe.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -168,6 +169,7 @@ void main() {
       userId = await db.createUser(
           username: 'g3_user', password: 'test123', displayName: 'G3', roleId: roleId);
       await grantSalesFlowPermissions(db, roleId);
+      await giveTill(db, userId);
       await db.openShift(userId, 0);
       warehouseId = (await db.getDefaultWarehouse())!.id;
       productId = await db.insertProduct(ProductsCompanion.insert(

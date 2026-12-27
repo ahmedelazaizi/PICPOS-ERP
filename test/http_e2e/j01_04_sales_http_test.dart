@@ -211,9 +211,12 @@ void main() {
       expect((srv!['cash_paid'] as num).toDouble(), closeTo(40, 0.001));
       expect((srv['bank_paid'] as num).toDouble(), closeTo(60, 0.001));
       final id = srv['id'];
+      // LOCK-1: the cash goes to the manager's own drawer, not the cashier's.
+      final till = (await f.serverDb.userCashDrawer(manager.userId))!.id;
+      expect(till, isNot(f.cashSafeId));
       expect(
           await f.num1('SELECT coalesce(sum(amount),0) FROM safe_transactions '
-              'WHERE reference_id=$id AND safe_id=${f.cashSafeId}'),
+              'WHERE reference_id=$id AND safe_id=$till'),
           closeTo(40, 0.001));
       expect(
           await f.num1('SELECT coalesce(sum(amount),0) FROM safe_transactions '

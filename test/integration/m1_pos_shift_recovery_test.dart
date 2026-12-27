@@ -6,6 +6,7 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/api/api_handler.dart'
     show debugM1PosShiftFailPhase;
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late LanHost host;
@@ -32,6 +33,7 @@ void main() {
           .map((p) => p.id)
           .toList(),
     );
+    await giveTill(host.db, fixture.mgrId);
     final base = await host.serve();
     pos = LanDevice(
       host.overHttp(base),
@@ -117,8 +119,9 @@ void main() {
       // the interrupted attempt stayed committed and the retry had to skip
       // it). The recovery creates the close effects exactly once — never twice.
       expect(effectsBefore, (0, 0), reason: 'interrupted close rolled back');
-      expect(await _closeEffectCounts(host.db, shift.id), (0, 1),
-          reason: 'recovery posts the variance entry exactly once');
+      // LOCK-1: the cashier has an own drawer, so the surplus also moves it once.
+      expect(await _closeEffectCounts(host.db, shift.id), (1, 1),
+          reason: 'recovery posts the variance movement and entry exactly once');
 
       final finalLookup = await pos.get(
         '/api/m1/pos/shifts/lookup?shiftGlobalId=$gid',

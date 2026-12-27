@@ -54,6 +54,7 @@ class _UserDrawersDialogState extends ConsumerState<UserDrawersDialog> {
     }
     ref.invalidate(userDrawersProvider);
     ref.invalidate(assignableDrawersProvider);
+    ref.invalidate(usersMissingDrawerProvider);
     ref.invalidate(allSafesProvider);
     if (!mounted) return;
     setState(() {
@@ -62,8 +63,23 @@ class _UserDrawersDialogState extends ConsumerState<UserDrawersDialog> {
     });
   }
 
+  /// ينشئ لكلٍّ صندوقه، ومن تعذّر (وردية مفتوحة مثلاً) يُذكر ولا يوقف غيره.
+  Future<void> _createAll(List<({int userId, String userName})> users) =>
+      _run((actions) async {
+        final failed = <String>[];
+        for (final u in users) {
+          try {
+            await actions.create(u.userId);
+          } catch (e) {
+            failed.add('${u.userName}: $e');
+          }
+        }
+        if (failed.isNotEmpty) throw CashDrawerException(failed.join('\n'));
+      });
+
   @override
   Widget build(BuildContext context) {
+    final missing = ref.watch(usersMissingDrawerProvider).value ?? const [];
     final rows = ref.watch(userDrawersProvider);
     final free = ref.watch(assignableDrawersProvider).value ?? const [];
     return PicPosDialog(
@@ -81,6 +97,17 @@ class _UserDrawersDialogState extends ConsumerState<UserDrawersDialog> {
               _error!,
               key: const Key('user_drawers_error'),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        if (missing.length > 1)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const Key('user_drawers_create_all'),
+              icon: const Icon(PhosphorIconsBold.plus),
+              label: Text(tr('إنشاء صندوق لكل كاشير بلا صندوق ({p0})',
+                  {'p0': missing.length})),
+              onPressed: _busy ? null : () => _createAll(missing),
             ),
           ),
         ...rows.when(

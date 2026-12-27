@@ -18,6 +18,8 @@ import 'package:picpos_erp/services/api/api_rate_limiter.dart';
 import 'http_dsl.dart';
 import 'pg_fleet.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   PgFleet.bindEnvironment();
   late PgFleet fleet;
@@ -29,6 +31,7 @@ void main() {
   setUpAll(() async {
     HttpOverrides.global = null;
     fleet = await PgFleet.startMain(shim: false);
+    await giveTill(fleet.serverDb, fleet.userIds['cashier']!);
     phone = LanDevice(fleet.main.overHttp(fleet.base), 'phone-trial-http');
     final offer = await fleet.main.issue(kind: 'pos', branchId: fleet.branch1);
     expect((await phone.pair(offer.code, kind: 'pos', branchId: fleet.branch1)).status, 200);
