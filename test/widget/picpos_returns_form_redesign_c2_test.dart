@@ -37,7 +37,7 @@ final _arabic = RegExp(r'[\u0600-\u06FF]');
 
 // ── Fixtures ──────────────────────────────────────────────────────────────
 
-SalesInvoiceData _salesInvoice() => SalesInvoiceData(
+SalesInvoiceData _salesInvoice() => SalesInvoiceData(serviceAmount: 0, 
       id: 1,
       invoiceNumber: 'INV-0201',
       customerId: 5,

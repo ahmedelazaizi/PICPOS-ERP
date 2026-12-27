@@ -84,6 +84,7 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
       }
     }
 
+    await addV203ModifierColumns();
     await _ensureModifierSyncColumns();
     // INT-03 v198: these tables are created lazily (not by onCreate), so they
     // get their SQLite sync-stamp triggers here, not only at the next boot.

@@ -57,6 +57,7 @@ void main() {
           maxUses: maxUses,
           currentUses: uses,
           isGlobal: true,
+          priority: 0,
         );
     OfferStatus status(Offer o, {bool inHours = true}) =>
         offerStatus(o, now: now, withinTimeWindow: inHours);

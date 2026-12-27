@@ -98,5 +98,15 @@ extension Epoch3V196ToV205Migrations on AppDatabase {
       await _safeMigrate('v202 added columns', addV202Columns);
       await _safeMigrate('v202 data fill', fillV202Data);
     }
+
+    // v203 — price-list channels, modifier stock, combos, tables, report center:
+    // 9 new Drift tables, 24 existence-checked columns on nine existing tables
+    // and 3 raw columns on `modifier_items`. Additive only: NO data fill, NO
+    // foreign keys on the added columns, NO CHECK.
+    if (from < 203) {
+      await _safeMigrate('v203 new tables', () => createV203Tables(m));
+      await _safeMigrate('v203 added columns', addV203Columns);
+      await _safeMigrate('v203 modifier columns', addV203ModifierColumns);
+    }
   }
 }

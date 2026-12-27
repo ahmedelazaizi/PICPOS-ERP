@@ -38,7 +38,7 @@ import '../helpers/attachments_test_overrides.dart';
 final _now = DateTime.now();
 final _arabic = RegExp(r'[\u0600-\u06FF]');
 
-SalesInvoiceData _salesInvoice() => SalesInvoiceData(
+SalesInvoiceData _salesInvoice() => SalesInvoiceData(serviceAmount: 0, 
       id: 1,
       invoiceNumber: 'INV-0201',
       customerId: 5,

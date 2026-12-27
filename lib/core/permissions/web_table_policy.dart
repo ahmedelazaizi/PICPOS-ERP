@@ -232,6 +232,17 @@ class WebTablePolicy {
     'sales_invoice_payment_parts': _no,
     'account_access_rules': _no,
     'cost_center_splits': _no,
+    // 203 — كذلك: جداول جديدة غير مزامَنة بعد.
+    'combo_groups': _no,
+    'combo_items': _no,
+    'product_channels': _no,
+    'product_stations': _no,
+    'table_bookings': _no,
+    // 203 — مركز التقارير: غير مزامَن عمداً (عروض المستخدمين وعناوين المستلمين).
+    'report_views': _no,
+    'report_user_state': _no,
+    'report_schedules': _no,
+    'report_runs': _no,
 
     // ── مستخدمون وصلاحيات (الأعمدة الحسّاسة تُفرَّغ في الاعتراض) ──
     'users': _users,

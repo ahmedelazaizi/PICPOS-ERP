@@ -38,7 +38,7 @@ class _CapturingRepo implements SalesRepository {
 void main() {
   const tag = '[[picpos_cash_tender:v1:250.000:50.000]]';
 
-  SalesInvoiceData invoice() => SalesInvoiceData(
+  SalesInvoiceData invoice() => SalesInvoiceData(serviceAmount: 0, 
         id: 1,
         invoiceNumber: 'POS-1',
         warehouseId: 1,

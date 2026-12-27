@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import 'database.dart' if (dart.library.html) 'database_stub.dart';
+import 'supabase_offer_mapper.dart';
 import '../../services/security_service.dart';
 
 /// Supabase database service for web platform
@@ -401,7 +402,7 @@ class SupabaseDatabase {
   }
 
   SalesInvoiceData _mapToSalesInvoice(Map<String, dynamic> data) {
-    return SalesInvoiceData(
+    return SalesInvoiceData(serviceAmount: 0, 
       id: data['id'] as int,
       globalId: data['global_id'] as String? ?? '',
       isDeleted: data['is_deleted'] as bool? ?? false,
@@ -627,7 +628,7 @@ class SupabaseDatabase {
         .eq('is_active', true)
         .order('created_at', ascending: false)
         .map(
-          (data) => data.map(_mapToOffer).where((o) {
+          (data) => data.map(offerFromSupabase).where((o) {
             if (o.startDate != null && o.startDate!.isAfter(DateTime.now())) {
               return false;
             }
@@ -1228,6 +1229,7 @@ class SupabaseDatabase {
           ? DateTime.parse(data['closed_at'] as String)
           : null,
       rowVersion: (data['row_version'] as int?) ?? 0, // v167
+      serviceRate: (data['service_rate'] as num?)?.toDouble() ?? 0, // v203
     );
   }
 
@@ -1243,35 +1245,7 @@ class SupabaseDatabase {
       taxAmount: (data['tax_amount'] as num?)?.toDouble() ?? 0,
       addedAt: DateTime.parse(data['added_at'] as String),
       rowVersion: (data['row_version'] as int?) ?? 0, // v167
-    );
-  }
-
-  Offer _mapToOffer(Map<String, dynamic> data) {
-    return Offer(
-      id: data['id'] as int,
-      name: data['name'] as String,
-      offerPrice: (data['offer_price'] as num).toDouble(),
-      isActive: data['is_active'] as bool? ?? true,
-      startDate: data['start_date'] != null
-          ? DateTime.parse(data['start_date'] as String)
-          : null,
-      endDate: data['end_date'] != null
-          ? DateTime.parse(data['end_date'] as String)
-          : null,
-      createdAt: DateTime.parse(data['created_at'] as String),
-      offerType: (data['offer_type'] as String?) ?? 'bundle',
-      currentUses: (data['current_uses'] as int?) ?? 0,
-      discountValue: (data['discount_value'] as num?)?.toDouble(),
-      buyQuantity: data['buy_quantity'] as int?,
-      getQuantity: data['get_quantity'] as int?,
-      minQuantity: data['min_quantity'] as int?,
-      maxUses: data['max_uses'] as int?,
-      timeStart: data['time_start'] as String?,
-      timeEnd: data['time_end'] as String?,
-      categoryId: data['category_id'] as int?,
-      isGlobal: data['is_global'] as bool? ?? true,
-      branchIds: data['branch_ids'] as String?,
-      barcode: data['barcode'] as String?,
+      quantityInBase: (data['quantity_in_base'] as num?)?.toDouble() ?? 1, // v203
     );
   }
 

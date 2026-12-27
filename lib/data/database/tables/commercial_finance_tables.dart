@@ -174,6 +174,15 @@ class PriceLists extends Table {
   DateTimeColumn get endDate => dateTime().nullable()(); // تاريخ الانتهاء
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  // === v203 — قائمة القناة (بلا FK) ===
+  /// قناة البيع؛ NULL = ليست قائمة قناة. قائمة مفتوحة بلا CHECK.
+  TextColumn get channel => text().nullable()();
+
+  /// NULL = كل الفروع.
+  IntColumn get branchId => integer().nullable()();
+  IntColumn get priority => integer().withDefault(const Constant(0))();
+
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
   DateTimeColumn get lastModifiedAt => dateTime().nullable()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -193,6 +202,9 @@ class PriceListItems extends Table {
       real().withDefault(const Constant(1))(); // حد أدنى للكمية
   RealColumn get maxDiscount =>
       real().withDefault(const Constant(0))(); // أقصى خصم مسموح %
+
+  /// v203 — الوحدة المسعَّرة؛ NULL = الوحدة الأساسية. بلا FK.
+  IntColumn get productUnitId => integer().nullable()();
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
   DateTimeColumn get lastModifiedAt => dateTime().nullable()();
   DateTimeColumn get deletedAt => dateTime().nullable()();

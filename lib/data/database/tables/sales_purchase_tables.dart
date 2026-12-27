@@ -106,6 +106,10 @@ class Parties extends Table {
   DateTimeColumn get deletedAt => dateTime().nullable()();
   TextColumn get originClientId => text().nullable()();
   IntColumn get rowVersion => integer().withDefault(const Constant(0))();
+
+  // === v203 ===
+  TextColumn get email => text().nullable()();
+  TextColumn get customerKind => text().nullable()();
 }
 
 @DataClassName('PurchaseInvoiceData')
@@ -436,6 +440,9 @@ class SalesInvoices extends Table {
 
   /// فاتورة الأصل للمردود.
   IntColumn get originalInvoiceId => integer().nullable()();
+
+  /// v203 — محجوز لرسوم الخدمة: لا يقرؤه كود في 203.
+  RealColumn get serviceAmount => real().withDefault(const Constant(0))();
 }
 
 @TableIndex(name: 'idx_sales_items_invoice', columns: {#invoiceId})
@@ -474,6 +481,20 @@ class SalesInvoiceItems extends Table {
   DateTimeColumn get deletedAt => dateTime().nullable()();
   TextColumn get originClientId => text().nullable()();
   IntColumn get rowVersion => integer().withDefault(const Constant(0))();
+
+  // === v203 — مصدر السعر والتكوين وروابط السطر (بلا FK) ===
+  /// غير فارغ فقط إذا جاء السعر من قائمة أسعار.
+  IntColumn get priceListId => integer().nullable()();
+  IntColumn get offerId => integer().nullable()();
+
+  /// لقطة الإضافات واختيارات الكومبو وقت البيع.
+  TextColumn get configJson => text().nullable()();
+
+  /// `global_id` سطر الكومبو الأب: العميل يعرفه قبل أن توجد أرقام السطور.
+  TextColumn get parentLineGlobalId => text().nullable()();
+
+  /// السطر المبيع الذي يرده سطر المرتجع هذا.
+  TextColumn get originalLineGlobalId => text().nullable()();
 }
 
 /// Held orders (suspended orders in POS that are not yet completed)

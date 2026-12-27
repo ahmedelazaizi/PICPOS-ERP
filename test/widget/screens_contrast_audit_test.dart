@@ -109,7 +109,7 @@ class _FakeCart extends CartController {
       ]);
 }
 
-db.SalesInvoiceData _invoice() => db.SalesInvoiceData(
+db.SalesInvoiceData _invoice() => db.SalesInvoiceData(serviceAmount: 0, 
       id: 1,
       invoiceNumber: 'INV-1',
       warehouseId: 1,

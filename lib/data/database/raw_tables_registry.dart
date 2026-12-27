@@ -866,6 +866,9 @@ extra_price R ! =0
 is_default O ! =0
 is_active O ! =1
 sort_order I ! =0
+max_quantity I ! =1
+linked_product_id I
+stock_quantity R ! =0
 global_id T
 last_modified_at B
 deleted_at B

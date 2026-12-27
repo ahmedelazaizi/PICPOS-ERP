@@ -1,4 +1,4 @@
-﻿// ألوانُ واجهة الطاولات: تباينٌ ≥ 4.5:1 رقمياً (نفس مساعد `contrast_audit`)
+// ألوانُ واجهة الطاولات: تباينٌ ≥ 4.5:1 رقمياً (نفس مساعد `contrast_audit`)
 // في الفاتح والداكن لكلّ حالة، وبطاقةٌ تعرض (الاسم/الحالة/المدّة/الإجمالي/
 // الضيوف)، وصفُّ الدلالة بالعدّادات، ولا فيضانَ عند 1024/1366/1920، وRTL.
 import 'package:flutter/material.dart';
@@ -47,6 +47,7 @@ class _Repo implements IRestaurantRepository {
         paidAmount: 0,
         openedAt: _now,
         rowVersion: 0,
+        serviceRate: 0,
       );
   @override
   dynamic noSuchMethod(Invocation i) => null;

@@ -30,7 +30,7 @@ import '../helpers/attachments_test_overrides.dart';
 
 final _now = DateTime.now();
 
-SalesInvoiceData _inv() => SalesInvoiceData(
+SalesInvoiceData _inv() => SalesInvoiceData(serviceAmount: 0, 
   id: 1,
   invoiceNumber: 'INV-0201',
   customerId: 5,

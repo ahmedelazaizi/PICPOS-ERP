@@ -112,6 +112,44 @@ class ClientSchemaGate {
       'products': {'unit_weight', 'unit_volume'},
       'journal_entry_lines': {'branch_id'},
     },
+    // v203 — 24 عموداً على تسعة جداول Drift قائمة + أعمدة `modifier_items` الخام
+    // الثلاثة (جدول مسحوب بـ`SELECT *` كغيره).
+    // **ليس فيه** جداول 203 التسعة الجديدة: عميل 202 لا يطلبها. تحرس مطابقته
+    // لـ`kV203AddedColumns` `schema_v203_columns_guard_test`.
+    203: {
+      'price_lists': {'channel', 'branch_id', 'priority'},
+      'price_list_items': {'product_unit_id'},
+      'offers': {'priority'},
+      'sales_invoice_items': {
+        'price_list_id',
+        'offer_id',
+        'config_json',
+        'parent_line_global_id',
+        'original_line_global_id',
+      },
+      'sales_invoices': {'service_amount'},
+      'table_order_items': {
+        'unit_name',
+        'quantity_in_base',
+        'config_json',
+        'price_list_id',
+        'offer_id',
+      },
+      'table_orders': {
+        'session_no',
+        'customer_id',
+        'customer_name',
+        'cancel_reason',
+        'service_rate',
+      },
+      'table_order_payments': {'source_table_order_id'},
+      'parties': {'email', 'customer_kind'},
+      'modifier_items': {
+        'max_quantity',
+        'linked_product_id',
+        'stock_quantity',
+      },
+    },
   };
 
   static int parse(String? header) =>

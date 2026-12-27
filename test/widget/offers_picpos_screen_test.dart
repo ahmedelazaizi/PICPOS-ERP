@@ -51,6 +51,7 @@ Offer _offer({
       endDate: endDate,
       currentUses: 0,
       isGlobal: true,
+      priority: 0,
       createdAt: DateTime(2026, 1, 1),
     );
 
