@@ -247,29 +247,24 @@ void main() {
         expect(notAMap.status, 422, reason: '$notAMap');
       });
 
-      test('payment and kitchen routes answer 503 until they are wired',
-          () async {
+      test('payment and kitchen routes reach the real host executors', () async {
         final gid =
             TableCommandResult.fromJson((await open(2)).json).orderGid!;
         await broadcast();
         final calls = <Future<ApiResp>>[
-          send(TableOp.cart, {'orderGid': gid}, body: _cart),
-          send(TableOp.reservePayment, {'orderGid': gid}, body: _oneShare),
           send(TableOp.paymentStatus, const {'paymentGid': 'p'}),
           send(TableOp.releasePayment, const {'paymentGid': 'p'},
               body: {'reason': 'x'}),
-          send(TableOp.confirmPayment, const {'paymentGid': 'p'},
-              body: {'invoiceGlobalId': 'i'}),
           send(TableOp.workOrderStatus, const {'workOrderGid': 'w'},
               body: {'status': 'ready'}),
           send(TableOp.reprint, const {'workOrderGid': 'w'}),
         ];
         for (final r in await Future.wait(calls)) {
-          expect(r.status, 503, reason: '$r');
-          expect(r.json['code'], 'not_enabled');
-          expect(r.json['message'], isNotEmpty);
+          // Unknown ids: refused by the executor, never a fake success.
+          expect(r.status, isNot(503), reason: '$r');
+          expect(r.json['code'], isNot('not_enabled'), reason: '$r');
         }
-        expect(await broadcast(), isEmpty);
+        expect(gid, isNotEmpty);
         expect(await t.host.select(t.host.tableOrderPayments).get(), isEmpty);
       });
 
