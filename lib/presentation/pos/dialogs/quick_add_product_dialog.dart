@@ -6,6 +6,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../data/providers/default_item_warehouse_provider.dart';
 import '../../../data/providers/providers.dart';
 import '../../widgets/dialogs/product_form_helpers.dart';
 
@@ -88,11 +89,14 @@ class _QuickAddProductDialogState
       //
       // See specs/029-sync-regression-hardening/contracts/quick-add-neg-sales.md.
       final productRepo = ref.read(productRepositoryProvider);
+      // WHDEF: مخزنُ الصنف من الإعدادات — بلا سؤال الكاشير.
+      final warehouse = await ref.read(defaultItemWarehouseProvider)();
       final id = await productRepo.quickAddProduct(
         name: name,
         salePrice: price,
         barcode: widget.barcode.isEmpty ? null : widget.barcode,
         categoryId: _selectedCategoryId,
+        warehouseId: warehouse.warehouseId,
       );
 
       // Issue 9 (Feature 018): on client mode the create routes through

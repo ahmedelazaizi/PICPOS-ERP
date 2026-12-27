@@ -13264,5 +13264,7 @@
   "لم تُطبع تذاكر المطبخ": "Kitchen tickets were not printed",
   "وصل الطلب إلى شاشة المطبخ ولم تُطبع هذه التذاكر: {p0}. أعد الطباعة أو سلّم الطلب يدوياً.": "The order reached the kitchen screen but these tickets were not printed: {p0}. Reprint them or hand the order over manually.",
   "أعد الطباعة": "Reprint",
-  "تغيّر إعداد «الأسعار شاملة الضريبة» والفاتورة مفتوحة. راجع الإجمالي ثم أعد الدفع.": "The «prices include tax» setting changed while the invoice was open. Check the total, then pay again."
+  "تغيّر إعداد «الأسعار شاملة الضريبة» والفاتورة مفتوحة. راجع الإجمالي ثم أعد الدفع.": "The «prices include tax» setting changed while the invoice was open. Check the total, then pay again.",
+  "المخزن الافتراضي (يُضبط من الإعدادات ← البيع السريع)": "Default warehouse (set in Settings → Quick Sale)",
+  "يُستخدم إذا لم يكن هناك إعداد مخصّص للفرع، ويُعبّأ تلقائياً للأصناف الجديدة": "Used if there is no custom setting for the branch, and pre-filled for new items"
 }
