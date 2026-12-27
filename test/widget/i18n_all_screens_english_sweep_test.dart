@@ -410,8 +410,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(treasuryTabBar.controller.index, 3);
     await scanSurface('treasury daily closing tab');
+    // ترتيبُ B: حقلُ بحث الخزينة في صفّ الأفعال لا داخل شريط التبويبات.
     final treasurySearch = find.descendant(
-      of: treasuryTabs,
+      of: find.byType(TreasurySearchFieldPicpos),
       matching: find.byType(TextField),
     );
     expect(treasurySearch, findsOneWidget);

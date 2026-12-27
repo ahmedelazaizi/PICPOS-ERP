@@ -34,7 +34,11 @@ class TreasuryActionsGridPicpos extends StatelessWidget {
     required this.onPayment,
     required this.onSafes,
     required this.onReconcile,
+    this.inline = false,
   });
+
+  /// صفُّ B الواحد (`actrow`): أزرارٌ بعنوانها، والوصفُ تلميحٌ.
+  final bool inline;
 
   final VoidCallback onReceipt;
   final VoidCallback onPayment;
@@ -54,6 +58,7 @@ class TreasuryActionsGridPicpos extends StatelessWidget {
           title: tr('سند قبض'),
           subtitle: tr('تحصيل من عميل أو جهة'),
           icon: PhosphorIconsBold.arrowCircleDown,
+          compact: inline,
           tint: AppColors.success,
           borderTinted: true,
           onTap: onReceipt,
@@ -68,6 +73,7 @@ class TreasuryActionsGridPicpos extends StatelessWidget {
           title: tr('سند صرف'),
           subtitle: tr('سداد مورد أو مصروف'),
           icon: PhosphorIconsBold.arrowCircleUp,
+          compact: inline,
           tint: AppColors.error,
           borderTinted: true,
           onTap: onPayment,
@@ -77,6 +83,7 @@ class TreasuryActionsGridPicpos extends StatelessWidget {
         title: tr('إدارة الصناديق'),
         subtitle: tr('إنشاء وربط طرق التحصيل'),
         icon: PhosphorIconsBold.vault,
+        compact: inline,
         tint: AppColors.primary,
         onTap: onSafes,
       ),
@@ -84,6 +91,7 @@ class TreasuryActionsGridPicpos extends StatelessWidget {
         title: tr('مراجعة الأرصدة'),
         subtitle: tr('مطابقة مع دفتر الأستاذ'),
         icon: PhosphorIconsBold.scales,
+        compact: inline,
         tint: AppColors.info,
         onTap: onReconcile,
       ),
@@ -103,6 +111,17 @@ class TreasuryActionsGridPicpos extends StatelessWidget {
     // و`IntrinsicHeight` تقيس أطولَ بطاقةٍ في الصفّ وتُثبّت الارتفاعَ عليه،
     // فتصير `stretch` مطلباً محدوداً — وتؤدّي غرضَها الأصليّ: بطاقتان
     // متساويتا الارتفاع مهما طال عنوانٌ فرعيّ.
+    if (inline) {
+      return Row(
+        children: [
+          for (final (i, cell) in cells.indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: cell),
+          ],
+        ],
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -143,7 +162,10 @@ class TreasuryActionCardPicpos extends StatelessWidget {
     required this.tint,
     required this.onTap,
     this.borderTinted = false,
+    this.compact = false,
   });
+
+  final bool compact;
 
   final String title;
   final String subtitle;
@@ -157,6 +179,45 @@ class TreasuryActionCardPicpos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      return Tooltip(
+        message: subtitle,
+        child: SizedBox(
+          height: 40,
+          child: OutlinedButton(
+            onPressed: onTap,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: context.picposCard,
+              foregroundColor: context.picposText,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              side: BorderSide(
+                color: borderTinted
+                    ? tint.withValues(alpha: .35)
+                    : TreasuryPicposTokens.hairlineOf(context),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: IconScale.action, color: tint),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: FontScale.bodySmall,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Material(
       color: context.picposCard,
       borderRadius: BorderRadius.circular(14),

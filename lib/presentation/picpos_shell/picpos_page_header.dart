@@ -44,18 +44,22 @@ class PicPosPageHeader extends StatelessWidget {
     this.actionsBar,
     this.onBack,
     this.document = false,
+    this.keepTitle = false,
   });
 
   /// ترويسةُ المستند (B4): ٤٨ بدل ٦٤، والوصفُ بجانب العنوان لا تحته.
   final bool document;
 
+  /// عنوانٌ لا يُبتر أمام أزرارٍ كثيرة: يأخذ عرضَه (حتى ٢٨٠) لا حصّةَ ٢٨٪.
+  final bool keepTitle;
+
   /// خانةُ العنوان. القديمُ: حصّةٌ مرنةٌ 28%. ومع [actionsBar]: عرضٌ طبيعيٌّ
   /// بسقف 240 — فيأخذ الشريطُ **كلَّ** ما تبقّى ويقيسه بدقّة، بدل أن يُحصَر في
   /// 72% فينزلق أوّلُ إجراءٍ خارجَ النافذة بصمت.
-  Widget _titleSlot(Widget child) => actionsBar == null
+  Widget _titleSlot(Widget child) => actionsBar == null && !keepTitle
       ? Flexible(flex: 28, child: child)
       : ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 240),
+          constraints: BoxConstraints(maxWidth: keepTitle ? 280 : 240),
           child: child,
         );
 

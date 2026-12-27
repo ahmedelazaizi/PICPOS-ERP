@@ -14,12 +14,12 @@ import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/navigation/screen_id.dart';
 import '../../../core/permissions/permission_codes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/readable_colors.dart';
 import '../../../data/providers/finance_dashboard_providers.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/due_cheques_summary.dart';
 import '../../../domain/models/finance_dashboard_models.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/notifications/providers/notification_provider.dart';
 
@@ -36,51 +36,66 @@ class _AlertRow extends StatelessWidget {
   const _AlertRow({
     required this.rowKey,
     required this.icon,
-    required this.color,
+    required this.tone,
     required this.text,
+    this.count,
     this.onView,
   });
 
   final String rowKey;
   final IconData icon;
-  final Color color;
+  final PicPosTone tone;
   final String text;
+
+  /// عددُ التنبيه في صدر السطر؛ بلا عددٍ ⇒ الأيقونة.
+  final int? count;
   final VoidCallback? onView;
 
   @override
   Widget build(BuildContext context) {
-    final bg = Color.alphaBlend(color.withValues(alpha: 0.08), context.picposCard);
+    final card = context.picposCard;
+    final ink = readableOn(context, context.picposInk(tone), on: card);
     return Container(
       key: Key('home_alert_$rowKey'),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      constraints: const BoxConstraints(minHeight: 46),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border(bottom: BorderSide(color: context.picposHairline)),
       ),
       child: Row(children: [
-        Icon(icon, size: IconScale.action, color: readableOn(context, color, on: bg)),
+        SizedBox(
+          width: 48,
+          child: Center(
+            child: count == null
+                ? Icon(icon, size: IconScale.medium, color: ink)
+                : Text('$count',
+                    maxLines: 1,
+                    style: TextStyle(
+                        fontSize: FontScale.section,
+                        fontWeight: FontWeight.w800,
+                        color: ink)),
+          ),
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: Text(text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: FontScale.bodySmall,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w700,
                   color: context.picposText)),
         ),
-        if (onView != null)
-          TextButton(
+        if (onView != null) ...[
+          const SizedBox(width: 8),
+          OutlinedButton(
               onPressed: onView,
-              style: TextButton.styleFrom(
-                  foregroundColor:
-                      readableOn(context, context.picposBrandInk, on: bg)),
-              child: Text(tr('عرض'), style: const TextStyle(fontSize: FontScale.caption))),
+              child: Text(tr('عرض'),
+                  style: const TextStyle(fontSize: FontScale.caption))),
+        ],
       ]),
     );
   }
 }
-
 class HomeAlertsPanel extends ConsumerWidget {
   const HomeAlertsPanel({super.key, this.onNavigate});
 
@@ -107,7 +122,8 @@ class HomeAlertsPanel extends ConsumerWidget {
         rows.add(_AlertRow(
           rowKey: 'low_stock',
           icon: PhosphorIconsBold.warning,
-          color: AppColors.warning,
+          tone: PicPosTone.warn,
+          count: n,
           text: tr('تنبيه: {p0} صنف وصل للحد الأدنى من المخزون', {'p0': n}),
           onView: go(ScreenId.inventory),
         ));
@@ -120,7 +136,8 @@ class HomeAlertsPanel extends ConsumerWidget {
         rows.add(_AlertRow(
           rowKey: 'approvals',
           icon: PhosphorIconsBold.checkCircle,
-          color: AppColors.info,
+          tone: PicPosTone.brand,
+          count: n,
           text: tr('{p0} موافقات بانتظارك', {'p0': n}),
           onView: go(ScreenId.approvals),
         ));
@@ -133,7 +150,7 @@ class HomeAlertsPanel extends ConsumerWidget {
       rows.add(_AlertRow(
         rowKey: 'overdue',
         icon: PhosphorIconsBold.clockCountdown,
-        color: AppColors.error,
+        tone: PicPosTone.bad,
         text: tr('ذمم مدينة متأخرة السداد'),
         onView: go(ScreenId.reports),
       ));
@@ -145,7 +162,8 @@ class HomeAlertsPanel extends ConsumerWidget {
       rows.add(_AlertRow(
         rowKey: 'due_cheques',
         icon: PhosphorIconsBold.money,
-        color: AppColors.warning,
+        tone: PicPosTone.warn,
+        count: cheques.value.count,
         text: tr('{p0} شيكات مستحقة خلال 7 أيام', {'p0': cheques.value.count}),
         onView: go(ScreenId.reports),
       ));
@@ -156,44 +174,51 @@ class HomeAlertsPanel extends ConsumerWidget {
       rows.add(_AlertRow(
         rowKey: 'notifications',
         icon: PhosphorIconsBold.bell,
-        color: AppColors.primary,
+        tone: PicPosTone.brand,
+        count: unread,
         text: tr('{p0} إشعارات غير مقروءة', {'p0': unread}),
       ));
     }
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(14),
+    final header = Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Text(tr('التنبيهات'),
+          style: TextStyle(
+              fontSize: FontScale.bodyLarge,
+              fontWeight: FontWeight.w700,
+              color: context.picposText)),
+    );
+    final empty = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Center(
+        child: Text(tr('لا توجد تنبيهات'),
+            style: TextStyle(
+                fontSize: FontScale.compat125,
+                color: readableOn(context, context.picposMuted,
+                    on: context.picposCard))),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(tr('التنبيهات'),
-                style: TextStyle(
-                    fontSize: FontScale.bodyLarge,
-                    fontWeight: FontWeight.w700,
-                    color: context.picposText)),
-          ),
-          if (rows.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Center(
-                child: Text(tr('لا توجد تنبيهات'),
-                    style: TextStyle(
-                        fontSize: FontScale.compat125,
-                        color: readableOn(context, context.picposMuted,
-                            on: context.picposCard))),
-              ),
-            )
-          else
-            ...rows,
-        ],
+    );
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: rows.isEmpty ? [empty] : rows,
+    );
+
+    return PicPosBox(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      // في ارتفاعٍ محدود يثبت العنوانُ وتتمرّر الأسطرُ وحدها.
+      child: LayoutBuilder(
+        builder: (context, c) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            header,
+            if (c.hasBoundedHeight)
+              Flexible(child: SingleChildScrollView(child: list))
+            else
+              list,
+          ],
+        ),
       ),
     );
   }

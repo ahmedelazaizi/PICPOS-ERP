@@ -60,7 +60,8 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
 
   Widget _buildTitle() => PicPosDocPageHeader(
         icon: PhosphorIconsBold.arrowUUpLeft,
-        title: tr('مرتجع مبيعات'),
+        // عنوانُ الصفحة فوقَه يقول ذلك؛ يبقى الرقمُ والحالة.
+        title: null,
         // رقمُ المرتجع (SRET-) يُولَّد داخلَ معاملة الترحيل — فلا رقمَ
         // مُخمَّناً هنا؛ والمسوّدةُ تُعرَّف بمعرّفها (J2).
         number: _screen._draftId != null

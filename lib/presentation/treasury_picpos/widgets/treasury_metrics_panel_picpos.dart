@@ -29,7 +29,10 @@ import '../../../core/constants/app_constants.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 class TreasuryMetricsPanelPicpos extends ConsumerWidget {
-  const TreasuryMetricsPanelPicpos({super.key, this.split});
+  const TreasuryMetricsPanelPicpos({super.key, this.split, this.stacked = false});
+
+  /// في عمود B الجانبيّ: الإجماليُّ فوقُ والتقسيمُ أسطرٌ تحته.
+  final bool stacked;
 
   /// تقسيمُ الرصيد — يُرسم **داخل** البطاقة الداكنة كما في التصميم.
   ///
@@ -73,8 +76,8 @@ class TreasuryMetricsPanelPicpos extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            child: Row(
-              children: [
+            child: _layout(
+              head: [
                 Container(
                   width: 44,
                   height: 44,
@@ -114,20 +117,6 @@ class TreasuryMetricsPanelPicpos extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 16),
-                // الشرائحُ **داخل** البطاقة الداكنة — لا تحتها على الفاتح.
-                // راجع تعليقَ [PicPosTreasurySplitChips]: وضعُها خارجاً هو ما
-                // أنتج «أبيضَ على فاتح» في لقطة المالك. والتصميمُ يضعها في
-                // آخر الصفّ (`margin-inline-start:auto`) لا تحت الرقم.
-                //
-                // ونسبةٌ ثابتةٌ من الصفّ (٣ مقابل ٢) لا عرضٌ طبيعيّ: بها تبقى
-                // الشرائحُ **متناسبةً مع مساحة البطاقة** على أيّ عرضِ نافذة،
-                // وتقسم ما تأخذه بالتساوي فلا تلتفّ ولا تفيض.
-                if (split != null)
-                  Expanded(
-                    flex: 3,
-                    child: PicPosTreasurySplitChips(split: split!),
-                  ),
               ],
             ),
           ),
@@ -135,23 +124,33 @@ class TreasuryMetricsPanelPicpos extends ConsumerWidget {
       ),
     );
   }
-}
 
-/// الرقمُ الكبير في البطاقة الداكنة، وكودُ العملة صغيراً بجانبه.
-///
-/// ═══ ⚠️ لماذا صفٌّ لا سلسلةٌ واحدة ═══
-///
-/// كان يُكتب `'$number $currency'` في `Text` واحدة. وفي فقرةٍ عربيّةٍ (RTL)
-/// تُشكّل الأرقامُ والحروفُ اللاتينيّةُ **مقطعاً واحداً يساريّاً**، فيُرسم
-/// الرقمُ ثمّ الكودُ يمينَه — أي الكودُ **بعد** الرقم بصريّاً. والتصميمُ يضعه
-/// **قبلَه** (`{{trTotal}}<span>EGP</span>` في حاوٍ RTL: الرقمُ يميناً والكودُ
-/// يسارَه).
-///
-/// فالصفُّ يحسم الترتيبَ بالتخطيط لا بخوارزمية bidi: أوّلُ عنصرٍ في `Row`
-/// تحت RTL يقع أقصى اليمين.
-///
-/// و[AppConstants.currencySymbolEn] **كودُ عملةِ المنشأة** لا `EGP` محفورة —
-/// التصميمُ مصريُّ العيّنة، والتنصيبةُ قد تكون أردنيّة.
+  Widget _layout({required List<Widget> head}) {
+    final parts = split;
+    if (!stacked) {
+      return Row(
+        children: [
+          ...head,
+          const SizedBox(width: 16),
+          // الشرائحُ **داخل** البطاقة الداكنة لا تحتها على الفاتح، بنسبةٍ
+          // ثابتةٍ من الصفّ فتتناسب مع مساحتها على أيّ عرض.
+          if (parts != null)
+            Expanded(flex: 3, child: PicPosTreasurySplitChips(split: parts)),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(children: head),
+        if (parts != null) ...[
+          const SizedBox(height: 8),
+          PicPosTreasurySplitChips(split: parts, vertical: true),
+        ],
+      ],
+    );
+  }
+}
 @visibleForTesting
 class TreasuryHeroAmountPicpos extends StatelessWidget {
   const TreasuryHeroAmountPicpos({super.key, required this.amount});
@@ -219,7 +218,11 @@ class PicPosTreasurySplitChips extends StatelessWidget {
     super.key,
     required this.split,
     this.onDark = true,
+    this.vertical = false,
   });
+
+  /// أسطرٌ (عمودُ B الضيّق) بدل ثلاث شرائحَ متجاورة.
+  final bool vertical;
 
   final PicPosTreasurySplit split;
 
@@ -253,6 +256,69 @@ class PicPosTreasurySplitChips extends StatelessWidget {
     // داخلَها يقصُّ اسمَه (`ellipsis`) ويصغّر مبلغَه (`FittedBox`) بلا قصٍّ
     // فلا فيضان — وهو ما يحفظه اختبارُ
     // العرضِ الضيّق في `picpos_treasury_metrics_test`.
+    if (vertical) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final s in split.slices)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: TreasuryPicposTokens.tintFor(s.kind),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    s.label,
+                    style: TextStyle(
+                      fontSize: FontScale.micro,
+                      fontWeight: FontWeight.w700,
+                      color: labelColor,
+                    ),
+                  ),
+                  if (split.hasBar) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      s.percentLabel,
+                      style: TextStyle(
+                        fontSize: FontScale.micro,
+                        fontWeight: FontWeight.w800,
+                        color: labelColor,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        NumberFormat.decimalPatternDigits(
+                          locale: 'ar',
+                          decimalDigits: AppConstants.decimalPlaces,
+                        ).format(s.value),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: FontScale.bodySmall,
+                          fontWeight: FontWeight.w800,
+                          color: valueColor,
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
     return Row(
       children: [
         for (final s in split.slices)

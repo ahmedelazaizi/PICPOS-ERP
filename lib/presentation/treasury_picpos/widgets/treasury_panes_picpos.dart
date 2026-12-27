@@ -60,42 +60,47 @@ class TreasuryPanesPicpos extends ConsumerWidget {
         for (final b in branches) b.id: b.name,
     };
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: 440,
-          child: _SafesPane(
-            safes: safes,
-            safeType: safeType,
-            emptyLabel: emptyLabel,
-            searchQuery: searchQuery,
-            branchNames: branchNames,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: TreasuryMovementsListPicpos(
-            transactions: transactions,
-            // الحركاتُ تُرشَّح بمعرِّفات صناديق **هذا التبويب** — نفسُ منطق
-            // `safeIds` في الأصل، لكنّ الاسمَ يأتي معه فيملأ عمودَ الصندوق.
-            safeNames: {
-              for (final s in _visibleSafes(safes, safeType, searchQuery,
-                  branchNames))
-                s.id: trData(s.name),
-            },
-            searchQuery: searchQuery,
-          ),
-        ),
-      ],
+    return TreasuryMovementsListPicpos(
+      transactions: transactions,
+      safeNames: {
+        for (final s in _visibleSafes(safes, safeType, searchQuery, branchNames))
+          s.id: trData(s.name),
+      },
+      searchQuery: searchQuery,
     );
   }
 }
 
-/// الصناديقُ الظاهرةُ في هذا التبويب بعد النوع والبحث.
-///
-/// ⚠️ **البحثُ يرشّح اللوحَين معاً**: لو رُشّحت البطاقاتُ وحدَها لبقيت حركاتُ
-/// صندوقٍ اختفت بطاقتُه معروضةً — لوحان يقولان شيئَين عن نفس الترشيح.
+/// لوحُ صناديق نوعٍ واحد — في ترتيب B يقف في العمود الجانبيّ تحت الإجمالي.
+class TreasurySafesPanePicpos extends ConsumerWidget {
+  const TreasurySafesPanePicpos({
+    super.key,
+    required this.safes,
+    required this.safeType,
+    required this.emptyLabel,
+    this.searchQuery = '',
+  });
+
+  final AsyncValue<List<SafeData>> safes;
+  final String safeType;
+  final String emptyLabel;
+  final String searchQuery;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final branches = ref.watch(allBranchesProvider).value;
+    return _SafesPane(
+      safes: safes,
+      safeType: safeType,
+      emptyLabel: emptyLabel,
+      searchQuery: searchQuery,
+      branchNames: {
+        if (branches != null)
+          for (final b in branches) b.id: b.name,
+      },
+    );
+  }
+}
 List<SafeData> _visibleSafes(
   AsyncValue<List<SafeData>> safes,
   String safeType,

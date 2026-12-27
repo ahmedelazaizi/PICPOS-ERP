@@ -26,6 +26,7 @@ import '../../../data/providers/dashboard_filter_provider.dart';
 import '../../../data/providers/manufacturing_providers.dart'
     show branchListProvider;
 import '../../../data/providers/providers.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_page_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/getting_started_checklist.dart';
@@ -33,10 +34,9 @@ import '../widgets/home_alerts_panel.dart';
 import '../widgets/home_kpi_strip.dart';
 import '../widgets/home_quick_actions.dart';
 
-/// muted مقروءٌ على الكرت (أو الصفحة عند [page]).
-Color _muted(BuildContext c, {bool page = false}) =>
-    readableOn(c, c.picposMuted,
-        on: page ? Theme.of(c).scaffoldBackgroundColor : c.picposCard);
+/// muted مقروءٌ على الكرت.
+Color _muted(BuildContext c) =>
+    readableOn(c, c.picposMuted, on: c.picposCard);
 
 class DashboardPicposScreen extends ConsumerWidget {
   const DashboardPicposScreen({super.key, this.onNavigate});
@@ -46,76 +46,119 @@ class DashboardPicposScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashFilter = ref.watch(dashboardFilterProvider);
-    final sectionTitle = TextStyle(
-      fontSize: FontScale.bodyLarge,
-      fontWeight: FontWeight.w700,
-      color: Theme.of(context).textTheme.titleLarge?.color,
-      letterSpacing: -0.3,
+    final period = Container(
+      height: 32,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.picposHairline)),
+      ),
+      child: Row(
+        children: [
+          Icon(PhosphorIconsBold.calendarBlank,
+              size: IconScale.compact, color: _muted(context)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              _dashboardPeriodLabel(dashFilter.from, dashFilter.to),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: FontScale.caption,
+                  fontWeight: FontWeight.w700,
+                  color: _muted(context)),
+            ),
+          ),
+        ],
+      ),
     );
 
     return PicPosScreenScaffoldDashboard(
       onNavigate: onNavigate,
-      child: SingleChildScrollView(
+      child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: _HomeLayout(
+          aside: [
             const _DashboardFilterBar(),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  Icon(PhosphorIconsBold.calendarBlank,
-                      size: IconScale.compact, color: _muted(context, page: true)),
-                  const SizedBox(width: 6),
-                  Text(
-                    _dashboardPeriodLabel(dashFilter.from, dashFilter.to),
-                    style: TextStyle(
-                        fontSize: FontScale.caption, color: _muted(context, page: true)),
-                  ),
-                ],
-              ),
-            ),
-            const HomeKpiStrip(),
-            HomeFinanceLink(onNavigate: onNavigate),
-            const SizedBox(height: 4),
-            // بلا Expanded/IntrinsicHeight: الصفُّ داخل SingleChildScrollView
-            // (ارتفاعٌ غيرُ محدود).
-            LayoutBuilder(builder: (context, c) {
-              final alerts = HomeAlertsPanel(onNavigate: onNavigate);
-              final actions = Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10, top: 4),
-                    child: Text(tr('إجراءات سريعة'), style: sectionTitle),
-                  ),
-                  HomeQuickActions(onNavigate: onNavigate),
-                ],
-              );
-              if (c.maxWidth < 900) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [alerts, const SizedBox(height: 12), actions],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 3, child: alerts),
-                  const SizedBox(width: 16),
-                  Expanded(flex: 4, child: actions),
-                ],
-              );
-            }),
-            const SizedBox(height: 12),
-            GettingStartedChecklist(onNavigate: onNavigate),
+            const SizedBox(height: 10),
+            HomeKpiStrip(split: period),
           ],
+          financeLink: HomeFinanceLink(onNavigate: onNavigate),
+          quick: HomeQuickActions(onNavigate: onNavigate),
+          alerts: HomeAlertsPanel(onNavigate: onNavigate),
+          start: GettingStartedChecklist(onNavigate: onNavigate),
         ),
       ),
     );
   }
+}
+
+/// ترتيبُ B: عمودٌ رئيسيّ (إجراءات · تنبيهات · ابدأ) وعمودٌ جانبيّ للفلاتر
+/// والأرصدة. التنبيهاتُ وحدها تتمرّر؛ وحين يضيق العرضُ أو الارتفاعُ تتمرّر
+/// الصفحةُ (أو العمود) فيبقى كلُّ فعلٍ قابلاً للوصول.
+class _HomeLayout extends StatelessWidget {
+  const _HomeLayout({
+    required this.aside,
+    required this.financeLink,
+    required this.quick,
+    required this.alerts,
+    required this.start,
+  });
+
+  final List<Widget> aside;
+  final Widget financeLink;
+  final Widget quick;
+  final Widget alerts;
+  final Widget start;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) {
+          const gap = SizedBox(height: 8);
+          final side = PicPosBox(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [...aside, financeLink],
+            ),
+          );
+          if (c.maxWidth < 760) {
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [side, gap, quick, gap, alerts, gap, start],
+              ),
+            );
+          }
+          final main = c.maxHeight >= 500
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    quick,
+                    gap,
+                    Expanded(child: alerts),
+                    gap,
+                    start,
+                  ],
+                )
+              : SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [quick, gap, alerts, gap, start],
+                  ),
+                );
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: main),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: c.maxWidth < 1000 ? 300 : 372,
+                child: SingleChildScrollView(child: side),
+              ),
+            ],
+          );
+        },
+      );
 }
 
 /// Short Arabic label for the dashboard KPI period — منسوخة حرفياً من
@@ -295,52 +338,14 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
   @override
   Widget build(BuildContext context) {
       final dateFormat = DateFormat('yyyy/MM/dd', uiLocaleCode);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: context.picposHairline),
-      ),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 10,
-        runSpacing: 8,
-        children: [
-          InkWell(
-            onTap: _pickDateRange,
-            borderRadius: BorderRadius.circular(8),
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                border: Border.all(color: context.picposHairline),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(PhosphorIconsBold.calendarBlank,
-                      size: IconScale.compact,
-                      color: context.picposIsDark
-                          ? readableBrand(context)
-                          : AppColors.primary),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${dateFormat.format(_fromDate)} - ${dateFormat.format(_toDate)}',
-                    style: const TextStyle(fontSize: FontScale.caption),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          _periodChip('today', tr('اليوم')),
-          _periodChip('yesterday', tr('أمس')),
-          _periodChip('month', tr('الشهر')),
-          _periodChip('year', tr('السنة')),
-          SizedBox(
-            width: 170,
-            child: Builder(
+    final text = Theme.of(context)
+        .textTheme
+        .bodyMedium
+        ?.copyWith(fontSize: FontScale.caption, color: context.picposText);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+          Builder(
               builder: (ctx) {
                 // نطاقٌ لم يُحسَم ⇒ لا أسماء فروع؛ وغيرُ كامل الصلاحيّة يُرشَّح
                 // بـ`isAllowed` (نفسُ قاعدة fin_filter_bar).
@@ -357,14 +362,21 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
                     branches.any((b) => b.id == _selectedBranchId)
                         ? _selectedBranchId
                         : null;
-                return DropdownButtonHideUnderline(
+                return Container(
+                  height: 36,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: context.picposField,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: DropdownButtonHideUnderline(
                   child: DropdownButton<int?>(
                     key: const Key('home_branch_dropdown'),
                     value: effectiveBranch,
                     isExpanded: true,
-                    hint: Text(tr('الفرع'), style: const TextStyle(fontSize: FontScale.caption)),
-                    style:
-                        TextStyle(fontSize: FontScale.caption, color: context.picposText),
+                    hint: Text(tr('الفرع'), style: text),
+                    style: text,
                     items: [
                       DropdownMenuItem<int?>(
                           value: null, child: Text(tr('كل الفروع'))),
@@ -376,11 +388,54 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
                     ],
                     onChanged: _onBranchChanged,
                   ),
+                  ),
                 );
               },
-            ),          ),
+          ),
+          InkWell(
+            onTap: _pickDateRange,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: context.picposField,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Icon(PhosphorIconsBold.calendarBlank,
+                      size: IconScale.compact,
+                      color: context.picposIsDark
+                          ? readableBrand(context)
+                          : AppColors.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${dateFormat.format(_fromDate)} - ${dateFormat.format(_toDate)}',
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: _periodChip('today', tr('اليوم'))),
+              const SizedBox(width: 4),
+              Expanded(child: _periodChip('yesterday', tr('أمس'))),
+              const SizedBox(width: 4),
+              Expanded(child: _periodChip('month', tr('الشهر'))),
+              const SizedBox(width: 4),
+              Expanded(child: _periodChip('year', tr('السنة'))),
+            ],
+          ),
         ],
-      ),
     );
   }
 
@@ -390,7 +445,8 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
       onTap: () => _onPeriodChanged(period),
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        height: 34,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected ? AppColors.primary : context.picposField,
           borderRadius: BorderRadius.circular(8),

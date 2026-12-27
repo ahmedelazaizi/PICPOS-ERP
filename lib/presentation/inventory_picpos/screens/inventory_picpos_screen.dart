@@ -22,7 +22,7 @@ import '../../../data/providers/stock_read_scope_provider.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_content_card.dart';
-import '../../picpos_shell/picpos_kpi_row.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../../domain/models/picpos_product_view.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
@@ -140,81 +140,131 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
     final tabs = <(Tab, Widget)>[
       if (canBalances)
         (
-          Tab(
-            text: tr('أرصدة المستودع'),
-            icon: const Icon(PhosphorIconsBold.package),
-          ),
+          Tab(height: 38, text: tr('أرصدة المستودع')),
           _buildBalancesTab(categoriesAsync, unitMapAsync),
         ),
       if (canMovements)
         (
-          Tab(
-            text: tr('حركة الأصناف'),
-            icon: const Icon(PhosphorIconsBold.arrowsLeftRight),
-          ),
+          Tab(height: 38, text: tr('حركة الأصناف')),
           const InventoryMovementsTabPicpos(),
         ),
     ];
 
+    final showTotals = canBalances && !restricted;
     return PicPosScreenScaffold(
       title: tr('المخزون'),
       icon: PhosphorIconsBold.warehouse,
-      subHeader: tabs.isEmpty
-          ? null
-          : Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 4),
-              child: Column(
-                children: [
-                  if (canBalances) ...[
-                    _buildKpiRow(),
-                    const SizedBox(height: 12),
-                    // إجماليُّ القيمة والتكلفة عالميٌّ (SQL) فلا يُعرض لمحصورٍ بنطاق.
-                    if (!restricted) ...[
-                      const InventorySummaryRowPicpos(),
-                      const SizedBox(height: 12),
-                    ],
-                  ],
-                  Row(children: [
-                    Expanded(child: _buildSearchField(context, ref)),
-                    const SizedBox(width: 12),
-                    _buildWarehouseFilter(context, ref),
-                    const SizedBox(width: 12),
-                    _buildCategoryFilter(context, ref),
-                    if (canBalances) ...[
-                      const SizedBox(width: 12),
-                      _buildLowStockToggle(ref, state),
-                    ],
-                  ]),
-                  const SizedBox(height: 8),
-                  TabBar(
-                    controller: _tabController,
-                    tabs: [for (final t in tabs) t.$1],
-                  ),
-                ],
-              ),
-            ),
       body: tabs.isEmpty
           ? PicPosEmptyState(
               icon: PhosphorIconsBold.lockKey,
               title: tr('لا تملك صلاحية عرض المخزون'),
               hint: tr('اطلب من المسؤول منحك صلاحية «عرض المخزون»'),
             )
-          : TabBarView(
-              controller: _tabController,
-              children: [for (final t in tabs) t.$2],
+          : PicPosSidebarLayout.filters(
+              sidebar: _buildSidebar(
+                state: state,
+                canBalances: canBalances,
+                showTotals: showTotals,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TabBar(
+                    controller: _tabController,
+                    tabs: [for (final t in tabs) t.$1],
+                  ),
+                  if (canBalances) _buildPageStats(),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [for (final t in tabs) t.$2],
+                    ),
+                  ),
+                ],
+              ),
             ),
     );
   }
 
-  /// صفُّ العدّادات — `invKpis` في التصميم.
+  /// عمودُ الفلاتر (B3): البحث ثمّ المستودع ثمّ التصنيف ثمّ النواقص، والمجاميعُ
+  /// ثابتةٌ أسفلَه.
+  Widget _buildSidebar({
+    required InventoryState state,
+    required bool canBalances,
+    required bool showTotals,
+  }) {
+    final notifier = ref.read(inventoryNotifierProvider.notifier);
+    // SEC-4: لا يُعرض مستودعٌ خارج نطاق المستخدم (فرعاً أو تخصيصاً).
+    final readableAsync = ref.watch(readableStockWarehouseIdsProvider);
+    final readable = readableAsync.value;
+    final all = ref.watch(allWarehousesProvider).value;
+    final warehouses = [
+      if (readableAsync.hasValue && all != null)
+        for (final w in all)
+          if (StockReadAccess.inScope(readable, w.id)) w,
+    ];
+    final categories = ref.watch(visibleCategoriesProvider).value;
+    return PicPosBox(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: 40, child: _buildSearchField(context, ref)),
+          const SizedBox(height: 8),
+          if (canBalances) _buildLowStockToggle(ref, state),
+          Expanded(
+            child: ListView(
+              children: [
+                if (warehouses.length > 1) ...[
+                  PicPosPanelSection(tr('المستودع')),
+                  PicPosOptionList<int?>(
+                    selected: state.selectedWarehouseId,
+                    onSelect: notifier.setWarehouse,
+                    options: [
+                      PicPosListOption(null, tr('كل المستودعات')),
+                      for (final w in warehouses)
+                        PicPosListOption(w.id, trData(w.name)),
+                    ],
+                  ),
+                ],
+                PicPosPanelSection(tr('التصنيف')),
+                PicPosOptionList<int?>(
+                  selected: state.selectedCategoryId,
+                  onSelect: notifier.setCategory,
+                  options: [
+                    PicPosListOption(null, tr('كل التصنيفات')),
+                    ...?categories?.map(
+                      (c) => PicPosListOption(c.id, c.name),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          // إجماليُّ القيمة والتكلفة عالميٌّ (SQL) فلا يُعرض لمحصورٍ بنطاق.
+          if (showTotals)
+            Container(
+              padding: const EdgeInsets.only(top: 4),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: context.picposHairline)),
+              ),
+              child: const InventorySummaryRowPicpos(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// عدّاداتُ الصفحة سطراً واحداً — `invKpis` في التصميم.
   ///
   /// ⚠️ **على الصفحة المحمَّلة لا على المستودع كلِّه.** تبويبُ الأرصدة مُصفَّحٌ
   /// (`_pagedItems` + `loadNextPage`)، فما في الذاكرة شريحةٌ لا الكلّ —
   /// والتسمياتُ تقول «في الصفحة» صراحةً. نفسُ قرارِ شاشة الأصناف.
   ///
-  /// وصفُّ [InventorySummaryRowPicpos] أسفلَه شيءٌ آخر: يعرض قيمةَ المخزون
-  /// وتكلفتَه من مزوِّدٍ يجمعها في SQL، فهو إجماليٌّ حقيقيٌّ ولا يُخلط بهذه.
-  Widget _buildKpiRow() {
+  /// و[InventorySummaryRowPicpos] أسفلَ العمود شيءٌ آخر: يعرض قيمةَ المخزون
+  /// من مزوِّدٍ يجمعها في SQL، فهو إجماليٌّ حقيقيٌّ ولا يُخلط بهذه.
+  Widget _buildPageStats() {
     // SEC-4: لمحصورٍ بنطاق مستودعات يُحسب «تحت الحدّ» من رصيد نطاقه لا الإجمالي.
     final scoped = ref
         .watch(
@@ -235,33 +285,43 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
         ),
     ]);
 
-    return PicPosKpiRow(
-      kpis: [
-        PicPosKpi(
-          label: tr('أصناف في الصفحة'),
-          value: '${kpis.loaded}',
-          icon: PhosphorIconsBold.package,
-          tint: AppColors.primary,
-        ),
-        PicPosKpi(
-          label: tr('نشط في الصفحة'),
-          value: '${kpis.active}',
-          icon: PhosphorIconsBold.checkCircle,
-          tint: AppColors.success,
-        ),
-        PicPosKpi(
-          label: tr('تحت الحد الأدنى'),
-          value: '${kpis.belowMinStock}',
-          icon: PhosphorIconsBold.warningCircle,
-          tint: kpis.belowMinStock > 0 ? AppColors.warning : AppColors.success,
-        ),
-        PicPosKpi(
-          label: tr('بلا تكلفة مسجّلة'),
-          value: '${kpis.missingCost}',
-          icon: PhosphorIconsBold.currencyCircleDollar,
-          tint: kpis.missingCost > 0 ? AppColors.warning : AppColors.success,
-        ),
-      ],
+    Widget stat(String label, int value, {bool warn = false}) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: FontScale.caption,
+                fontWeight: FontWeight.w600,
+                color: context.picposMuted,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$value',
+              style: TextStyle(
+                fontSize: FontScale.bodySmall,
+                fontWeight: FontWeight.w800,
+                color: warn && value > 0
+                    ? context.picposInk(PicPosTone.warn)
+                    : context.picposText,
+              ),
+            ),
+          ],
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 18,
+        runSpacing: 4,
+        children: [
+          stat(tr('أصناف في الصفحة'), kpis.loaded),
+          stat(tr('نشط في الصفحة'), kpis.active),
+          stat(tr('تحت الحد الأدنى'), kpis.belowMinStock, warn: true),
+          stat(tr('بلا تكلفة مسجّلة'), kpis.missingCost, warn: true),
+        ],
+      ),
     );
   }
 
@@ -273,105 +333,45 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
       decoration: InputDecoration(
         hintText: tr('بحث عن صنف أو كود...'),
         prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
-        filled: true,
-        fillColor: Theme.of(context).cardColor,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: context.picposHairline),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
-    );
-  }
-
-  Widget _buildWarehouseFilter(BuildContext context, WidgetRef ref) {
-    final warehousesAsync = ref.watch(allWarehousesProvider);
-    // SEC-4: لا يُعرض مستودعٌ خارج نطاق المستخدم (فرعاً أو تخصيصاً).
-    final readableAsync = ref.watch(readableStockWarehouseIdsProvider);
-    if (!readableAsync.hasValue) return const SizedBox.shrink();
-    final readable = readableAsync.value;
-    return warehousesAsync.when(
-      data: (all) {
-        final warehouses = [
-          for (final w in all)
-            if (StockReadAccess.inScope(readable, w.id)) w,
-        ];
-        if (warehouses.length <= 1) return const SizedBox.shrink();
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: context.picposHairline),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<int?>(
-              value: ref.watch(inventoryNotifierProvider).selectedWarehouseId,
-              hint:  Text(tr('كل المستودعات')),
-              items: [
-                 DropdownMenuItem(value: null, child: Text(tr('كل المستودعات'))),
-                ...warehouses.map(
-                  (w) => DropdownMenuItem(value: w.id, child: Text(trData(w.name))),
-                ),
-              ],
-              onChanged: (v) =>
-                  ref.read(inventoryNotifierProvider.notifier).setWarehouse(v),
-            ),
-          ),
-        );
-      },
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => const SizedBox.shrink(),
-    );
-  }
-
-  Widget _buildCategoryFilter(BuildContext context, WidgetRef ref) {
-    final categoriesAsync = ref.watch(visibleCategoriesProvider);
-    return categoriesAsync.when(
-      data: (cats) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: context.picposHairline),
-        ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<int?>(
-            value: ref.watch(inventoryNotifierProvider).selectedCategoryId,
-            hint:  Text(tr('كل التصنيفات')),
-            items: [
-               DropdownMenuItem(value: null, child: Text(tr('كل التصنيفات'))),
-              ...cats.map(
-                (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
-              ),
-            ],
-            onChanged: (v) =>
-                ref.read(inventoryNotifierProvider.notifier).setCategory(v),
-          ),
-        ),
-      ),
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => const SizedBox.shrink(),
     );
   }
 
   Widget _buildLowStockToggle(WidgetRef ref, InventoryState state) {
-    return FilterChip(
-      label:  Text(tr('نواقص المخزون')),
-      selected: state.showLowStockOnly,
-      onSelected: (v) =>
-          ref.read(inventoryNotifierProvider.notifier).toggleLowStock(v),
-      selectedColor: AppColors.warning.withValues(alpha: 0.2),
-      checkmarkColor: AppColors.warning,
-      labelStyle: TextStyle(
-        color: state.showLowStockOnly ? AppColors.warning : context.picposMuted,
-        fontWeight: state.showLowStockOnly
-            ? FontWeight.bold
-            : FontWeight.normal,
+    void toggle(bool v) =>
+        ref.read(inventoryNotifierProvider.notifier).toggleLowStock(v);
+    return InkWell(
+      onTap: () => toggle(!state.showLowStockOnly),
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        height: 36,
+        child: Row(
+          children: [
+            const SizedBox(width: 6),
+            Icon(
+              PhosphorIconsBold.warning,
+              size: IconScale.action,
+              color: context.picposInk(PicPosTone.warn),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                tr('نواقص المخزون'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: FontScale.compat125,
+                  fontWeight: FontWeight.w700,
+                  color: context.picposText,
+                ),
+              ),
+            ),
+            Switch(value: state.showLowStockOnly, onChanged: toggle),
+          ],
+        ),
       ),
     );
   }
-
   Widget _buildBalancesTab(
     AsyncValue<List<Category>> categoriesAsync,
     AsyncValue<Map<int, String>> unitMapAsync,

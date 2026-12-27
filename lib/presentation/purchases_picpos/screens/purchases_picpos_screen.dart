@@ -213,6 +213,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
         ref.watch(hasPermissionProvider(PermissionCodes.purchasesEdit)).value ??
             false;
 
+    final narrowHeader = MediaQuery.sizeOf(context).width < 1200;
     return AppShortcuts(
       searchFocusNode: _searchFocusNode,
       searchController: _searchController,
@@ -224,6 +225,9 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
         // وحدَها (الفرع الآخر يبني `PurchaseInvoicesScreen`).
         title: tr('الاستعلام عن فواتير المشتريات'),
         icon: PhosphorIconsBold.receipt,
+        // عند ١١٠٠ كان العنوانُ يُبتر أمام خمسة أزرار: يأخذ عرضَه، وتسقط
+        // أيقوناتُ الأزرار النصّية دون ١٢٠٠.
+        keepTitle: true,
         headerActions: [
           IconButton(
             icon: const Icon(PhosphorIconsBold.arrowClockwise),
@@ -239,7 +243,9 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
             OutlinedButton.icon(
               key: const Key('purchases.whReceipts'),
               onPressed: () => showWhReceiptsInboxDialog(context),
-              icon: const Icon(PhosphorIconsBold.package, size: IconScale.small),
+              icon: narrowHeader
+                  ? null
+                  : const Icon(PhosphorIconsBold.package, size: IconScale.small),
               label: Text(tr('استلامات المخازن')),
             ),
             const SizedBox(width: 8),
@@ -250,7 +256,10 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
                 MaterialPageRoute(builder: (_) => const PurchaseOrdersScreen()),
               );
             },
-            icon: const Icon(PhosphorIconsBold.clipboardText, size: IconScale.small),
+            icon: narrowHeader
+                ? null
+                : const Icon(PhosphorIconsBold.clipboardText,
+                    size: IconScale.small),
             label:  Text(tr('طلبات الشراء')),
           ),
           const SizedBox(width: 8),
@@ -258,7 +267,9 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
             onPressed: widget.openCreateOnStart
                 ? openPicPosInvoiceForm
                 : _openNewInvoiceFromList,
-            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
+            icon: narrowHeader
+                ? null
+                : const Icon(PhosphorIconsBold.plus, size: IconScale.action),
             label:  Text(tr('فاتورة جديدة')),
           ),
         ],

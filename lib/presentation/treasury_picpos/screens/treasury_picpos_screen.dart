@@ -30,7 +30,6 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // راجع lib/presentation/screens/treasury_screen.dart (الأصل).
 import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:flutter/material.dart';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -57,6 +56,7 @@ import '../../treasury/widgets/safe_management_dialog.dart';
 import '../../../services/reconciliation_service.dart';
 import '../../../domain/usecases/accounting/get_cashflow_statement_usecase.dart';
 import '../../screens/treasury_screen.dart' show safeTransactionsProvider;
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 // نمطُ ديالوجات PicPos — غلافُ الحوارات المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
@@ -136,136 +136,52 @@ class _TreasuryPicposScreenState extends ConsumerState<TreasuryPicposScreen>
       title: tr('الصناديق والخزينة'),
       subtitle: tr('النقدية والبنوك وإغلاق اليوم'),
       icon: PhosphorIconsBold.wallet,
-      // ⚠️ **الأزرارُ الأربعةُ لم تعد هنا.** التصميمُ يضعها شبكةَ ٢×٢ يسارَ
-      // البطاقة الداكنة (`grid-template-columns: 1fr 620px`) لا في شريط
-      // الهيدر — وحرّاسُها انتقلت معها إلى
-      // `widgets/treasury_actions_grid_picpos.dart`. راجع تعليقَ ذلك الملفّ:
-      // النقلُ وحدَه كان سيُسقط الفعلَ بعد موافقة المدير.
+      // ترتيبُ B6: صفُّ الأفعال والبحث، ثمّ عمودٌ للإجمالي وصناديق التبويب
+      // المفتوح، والمحتوى بجانبه. الأفعالُ الأربعةُ وحرّاسُها في
+      // `widgets/treasury_actions_grid_picpos.dart`.
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LayoutBuilder(
-            builder: (context, constraints) {
-              // التصميم: `1fr 620px`. وعلى نافذةٍ أضيقَ يُقلَّص العمودُ الثابت
-              // بدل أن يُصفَّر عرضُ البطاقة الداكنة أو يفيض الصفّ.
-              final actionsWidth = math.min(620.0, constraints.maxWidth * .45);
-              // ⚠️ `IntrinsicHeight` إلزاميّة: `stretch` داخلَ `Column` تطلب
-              // ارتفاعاً غيرَ محدودٍ فتُرمى — وفي الإصدار تُرسم شاشةٌ بيضاء.
-              // مقيسٌ في `picpos_treasury_layout_test`.
-              return IntrinsicHeight(
-                child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Total Balance Card
-                  // تقسيمُ الرصيد يُمرَّر إلى اللوح فيرسمه **داخل** بطاقته
-                  // الداكنة — كما في التصميم، وكما يوجب عقدُ الألوان.
-                  //
-                  // ويُبنى من **نفس** `scopedSafesProvider` الذي تقرؤه بطاقاتُ
-                  // الصناديق، فالمجموعُ هو مجموعُ ما يُعرض تحته بالضبط
-                  // (مسقوفاً بنطاق الفرع كما هو).
-                  Expanded(
-                    child: TreasuryMetricsPanelPicpos(
-                      split: safes.whenOrNull(
-                        data: (rows) => PicPosTreasurySplit.from([
-                          for (final s in rows)
-                            (kind: s.safeType, balance: s.balance),
-                        ]),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: actionsWidth,
-                    child: TreasuryActionsGridPicpos(
-                      onReceipt: () => showDialog(
-                        context: context,
-                        builder: (_) => const ReceiptVoucherDialogPicpos(),
-                      ),
-                      onPayment: () => showDialog(
-                        context: context,
-                        builder: (_) => const PaymentVoucherDialogPicpos(),
-                      ),
-                      onSafes: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const SafeManagementScreen(),
-                        ),
-                      ),
-                      onReconcile: () => _showReconciliationDialog(context),
-                    ),
-                  ),
-                ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-
-          // شريطُ التبويبات على شكل التصميم، وبحثُ الشاشة في آخره.
-          TreasuryTabBarPicpos(
-            controller: _tabController,
-            searchController: _searchController,
-            searchQuery: _searchQuery,
-            onSearchChanged: (v) =>
-                setState(() => _searchQuery = v.trim().toLowerCase()),
-            tabs: [
-              (
-                label: AppLocalizations.of(context)!.cashSafes,
-                icon: PhosphorIconsBold.money
-              ),
-              (
-                label: AppLocalizations.of(context)!.bankAccounts,
-                icon: PhosphorIconsBold.bank
-              ),
-              (label: tr('تحويل كليك'), icon: PhosphorIconsBold.cellSignalFull),
-              (
-                label: AppLocalizations.of(context)!.dailyClosing,
-                icon: PhosphorIconsBold.lockKey
-              ),
-              (label: tr('تدفقات نقدية'), icon: PhosphorIconsBold.chartLineUp),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Tab Content
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
+            builder: (context, c) => Row(
               children: [
-                // التبويباتُ الثلاثةُ الأولى **لوحٌ واحدٌ مرشَّح** لا ثلاثُ
-                // نسخ — كما يقول التصميمُ نفسُه
-                // (`list = tab==='bank' ? bank : tab==='click' ? click : …`).
-                TreasuryPanesPicpos(
-                  safes: safes,
-                  transactions: transactions,
-                  safeType: 'cash',
-                  emptyLabel: tr('لا توجد صناديق نقدية'),
-                  searchQuery: _searchQuery,
+                Expanded(
+                  child: TreasuryActionsGridPicpos(
+                    inline: true,
+                    onReceipt: () => showDialog(
+                      context: context,
+                      builder: (_) => const ReceiptVoucherDialogPicpos(),
+                    ),
+                    onPayment: () => showDialog(
+                      context: context,
+                      builder: (_) => const PaymentVoucherDialogPicpos(),
+                    ),
+                    onSafes: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SafeManagementScreen(),
+                      ),
+                    ),
+                    onReconcile: () => _showReconciliationDialog(context),
+                  ),
                 ),
-                TreasuryPanesPicpos(
-                  safes: safes,
-                  transactions: transactions,
-                  safeType: 'bank',
-                  emptyLabel: AppLocalizations.of(context)!.noBankAccounts,
-                  searchQuery: _searchQuery,
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: c.maxWidth < 1000 ? 220 : 300,
+                  child: TreasurySearchFieldPicpos(
+                    controller: _searchController,
+                    query: _searchQuery,
+                    onChanged: _onSearch,
+                  ),
                 ),
-                TreasuryPanesPicpos(
-                  safes: safes,
-                  transactions: transactions,
-                  safeType: 'click',
-                  emptyLabel: tr('لا توجد صناديق كليك'),
-                  searchQuery: _searchQuery,
-                ),
-
-                // Tab 4: Daily Closing
-                TreasuryClosingTab(
-                  safes: safes,
-                  onClosing: _showDailyClosingDialog,
-                ),
-
-                // Tab 5: Cash Flow Analytics
-                _CashFlowTab(transactions: transactions),
               ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: AnimatedBuilder(
+              animation: _tabController,
+              builder: (context, _) => _body(context, safes, transactions),
             ),
           ),
         ],
@@ -273,6 +189,111 @@ class _TreasuryPicposScreenState extends ConsumerState<TreasuryPicposScreen>
     );
   }
 
+  final _mainKey = GlobalKey();
+
+  void _onSearch(String value) =>
+      setState(() => _searchQuery = value.trim().toLowerCase());
+
+  Widget _body(
+    BuildContext context,
+    AsyncValue<List<SafeData>> safes,
+    AsyncValue<List<TransactionData>> transactions,
+  ) {
+    final kinds = [
+      ('cash', tr('لا توجد صناديق نقدية')),
+      ('bank', AppLocalizations.of(context)!.noBankAccounts),
+      ('click', tr('لا توجد صناديق كليك')),
+    ];
+    final main = Column(
+      key: _mainKey,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TreasuryTabBarPicpos(
+          controller: _tabController,
+          searchController: _searchController,
+          searchQuery: _searchQuery,
+          onSearchChanged: _onSearch,
+          showSearch: false,
+          tabs: [
+            (
+              label: AppLocalizations.of(context)!.cashSafes,
+              icon: PhosphorIconsBold.money
+            ),
+            (
+              label: AppLocalizations.of(context)!.bankAccounts,
+              icon: PhosphorIconsBold.bank
+            ),
+            (label: tr('تحويل كليك'), icon: PhosphorIconsBold.cellSignalFull),
+            (
+              label: AppLocalizations.of(context)!.dailyClosing,
+              icon: PhosphorIconsBold.lockKey
+            ),
+            (label: tr('تدفقات نقدية'), icon: PhosphorIconsBold.chartLineUp),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              // التبويباتُ الثلاثةُ الأولى **لوحٌ واحدٌ مرشَّح** لا ثلاثُ
+              // نسخ — كما يقول التصميمُ نفسُه
+              // (`list = tab==='bank' ? bank : tab==='click' ? click : …`).
+              for (final (type, empty) in kinds)
+                TreasuryPanesPicpos(
+                  safes: safes,
+                  transactions: transactions,
+                  safeType: type,
+                  emptyLabel: empty,
+                  searchQuery: _searchQuery,
+                ),
+
+              // Tab 4: Daily Closing
+              TreasuryClosingTab(
+                safes: safes,
+                onClosing: _showDailyClosingDialog,
+              ),
+
+              // Tab 5: Cash Flow Analytics
+              _CashFlowTab(transactions: transactions),
+            ],
+          ),
+        ),
+      ],
+    );
+    // الإقفالُ والتدفقات شبكاتٌ بعرض الصفحة؛ لا عمودَ صناديق معها.
+    final index = _tabController.index;
+    if (index >= kinds.length) return main;
+    final (type, empty) = kinds[index];
+    return PicPosSidebarLayout.groups(
+      sidebar: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // يُبنى من **نفس** `scopedSafesProvider` الذي تقرؤه بطاقاتُ
+          // الصناديق تحته، فالمجموعُ مجموعُ ما يُعرض (مسقوفاً بنطاق الفرع).
+          TreasuryMetricsPanelPicpos(
+            stacked: true,
+            split: safes.whenOrNull(
+              data: (rows) => PicPosTreasurySplit.from([
+                for (final s in rows)
+                  (kind: s.safeType, balance: s.balance),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: TreasurySafesPanePicpos(
+              safes: safes,
+              safeType: type,
+              emptyLabel: empty,
+              searchQuery: _searchQuery,
+            ),
+          ),
+        ],
+      ),
+      child: main,
+    );
+  }
   void _showDailyClosingDialog(SafeData safe) {
     showDialog(
       context: context,

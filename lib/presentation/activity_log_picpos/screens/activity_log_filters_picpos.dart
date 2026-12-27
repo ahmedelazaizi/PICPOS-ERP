@@ -48,7 +48,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
+          color: isSelected ? context.picposCard : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Row(
@@ -57,18 +57,15 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
             Icon(
               icon,
               size: IconScale.small,
-              color: isSelected
-                  ? AppColors.primary
-                  : Colors.white.withValues(alpha: 0.7),
+              color: isSelected ? context.picposBrandInk : context.picposMuted,
             ),
             const SizedBox(width: 4),
             Text(
               label,
               style: TextStyle(
                 fontSize: FontScale.caption,
-                color: isSelected
-                    ? AppColors.primary
-                    : Colors.white.withValues(alpha: 0.7),
+                color:
+                    isSelected ? context.picposBrandInk : context.picposMuted,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -78,6 +75,182 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
     );
   }
 
+  /// تصنيفاتُ السجلّ بترتيب عرضها: (التسمية، المفتاح، الأيقونة).
+  List<(String, String, IconData)> get _categories => [
+    (tr('الأصناف'), 'items', PhosphorIconsBold.package),
+    (tr('المبيعات'), 'sales', PhosphorIconsBold.shoppingCart),
+    (tr('المشتريات'), 'purchases', PhosphorIconsBold.receipt),
+    (tr('الخزينة'), 'treasury', PhosphorIconsBold.money),
+    (tr('العملاء'), 'customers', PhosphorIconsBold.users),
+    (tr('الموردين'), 'suppliers', PhosphorIconsBold.truck),
+    (tr('البيع السريع'), 'pos', PhosphorIconsBold.storefront),
+    (tr('نقطة بيع الطاولات'), 'table_pos', PhosphorIconsBold.table),
+    (tr('العروض'), 'offers', PhosphorIconsBold.tag),
+    (tr('المخزون'), 'inventory', PhosphorIconsBold.warehouse),
+    (tr('الإعدادات'), 'settings', PhosphorIconsBold.gear),
+    (tr('الجلسات'), 'auth', PhosphorIconsBold.userCircle),
+    (tr('المستخدمين'), 'users', PhosphorIconsBold.usersThree),
+    (tr('الطاولات'), 'tables', PhosphorIconsBold.table),
+    (tr('التوصيل'), 'delivery', PhosphorIconsBold.moped),
+    (tr('الطابعات'), 'printers', PhosphorIconsBold.printer),
+    (tr('الموارد البشرية'), 'hr', PhosphorIconsBold.userPlus),
+    (tr('الأدوار'), 'roles', PhosphorIconsBold.shieldCheck),
+    (tr('تصميم الفواتير'), 'invoice_design', PhosphorIconsBold.fileText),
+    (tr('الفروع'), 'branches', PhosphorIconsBold.buildings),
+  ];
+
+  void _selectCategory(String? category) {
+    setState(() {
+      selectedCategory = category;
+      selectedAction = null;
+      selectedSubAction = null;
+    });
+    loadLogs();
+  }
+
+  void _clearFilters() {
+    setState(() {
+      fromDate = DateTime.now().subtract(const Duration(days: 7));
+      toDate = DateTime.now();
+      selectedUserId = null;
+      selectedAction = null;
+      selectedCategory = null;
+      selectedSubAction = null;
+      selectedBranchId = null;
+    });
+    loadLogs();
+  }
+
+  // Date Range (auto-reload on pick)
+  List<Widget> _dateButtons() => [
+    _buildDateButton(tr('من'), fromDate, (date) {
+      setState(() => fromDate = date);
+      loadLogs();
+    }),
+    _buildDateButton(tr('إلى'), toDate, (date) {
+      setState(() => toDate = date);
+      loadLogs();
+    }),
+  ];
+
+  List<Widget> _subActionChips() => [
+    if (selectedCategory != null &&
+        subActionLabelsMap.containsKey(selectedCategory))
+      for (final e in subActionLabelsMap[selectedCategory]!.entries)
+        _buildSubActionChip(e.value, e.key),
+  ];
+
+  Widget _searchButton() => FilledButton.icon(
+    onPressed: loadLogs,
+    icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
+    label: Text(tr('بحث')),
+  );
+
+  Widget _clearButton() =>
+      TextButton(onPressed: _clearFilters, child: Text(tr('مسح الفلاتر')));
+
+  Widget _logCount() => Text(
+    tr('عدد العمليات: {p0}', {'p0': logs.length}),
+    style: TextStyle(
+      fontSize: FontScale.bodySmall,
+      fontWeight: FontWeight.w800,
+      color: context.picposText,
+    ),
+  );
+
+  /// عمودُ فلاتر B3: المدى والمستخدم والفرع ثابتةٌ مع التصنيفات في تمريرٍ
+  /// واحد، والبحثُ والعددُ ثابتان أسفلَه.
+  Widget buildFiltersSidebar() {
+    return PicPosBox(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              // مجرى شريط التمرير فلا يركب على حواف الحقول.
+              padding: const EdgeInsetsDirectional.only(end: 10),
+              children: [
+                for (final date in _dateButtons()) ...[
+                  date,
+                  const SizedBox(height: 8),
+                ],
+                buildUserFilter(expanded: true),
+                const SizedBox(height: 8),
+                buildBranchFilter(expanded: true),
+                const SizedBox(height: 8),
+                for (final (label, key, icon) in _categories) ...[
+                  _categoryRow(label, key, icon),
+                  if (selectedCategory == key)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        14, 4, 0, 6),
+                      child: Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: _subActionChips(),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const Divider(height: 12),
+          _logCount(),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(child: _searchButton()),
+              const SizedBox(width: 6),
+              _clearButton(),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryRow(String label, String category, IconData icon) {
+    final isSelected = selectedCategory == category;
+    final ink = isSelected ? context.picposBrandInk : context.picposText;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: Material(
+        color: isSelected ? context.picposSel2 : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => _selectCategory(isSelected ? null : category),
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                Icon(icon, size: IconScale.compact, color: ink),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: FontScale.compat125,
+                      fontWeight:
+                          isSelected ? FontWeight.w800 : FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// دون ٧٦٠ (نافذةٌ ضيّقة) يبقى شريطُ الرقاقات فوقَ السجلّ.
   Widget buildFiltersBar() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -91,165 +264,28 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
         spacing: 12,
         runSpacing: 12,
         children: [
-          // Date Range (auto-reload on pick)
-          _buildDateButton(tr('من'), fromDate, (date) {
-            setState(() => fromDate = date);
-            loadLogs();
-          }),
-          _buildDateButton(tr('إلى'), toDate, (date) {
-            setState(() => toDate = date);
-            loadLogs();
-          }),
-
-          // User filter dropdown
+          ..._dateButtons(),
           buildUserFilter(),
-
-          // Branch filter dropdown
           buildBranchFilter(),
-
-          // Quick Category Chips
-          const SizedBox(width: 8),
-          _buildCategoryChip(tr('الأصناف'), 'items', PhosphorIconsBold.package),
-          _buildCategoryChip(
-            tr('المبيعات'),
-            'sales',
-            PhosphorIconsBold.shoppingCart,
-          ),
-          _buildCategoryChip(
-            tr('المشتريات'),
-            'purchases',
-            PhosphorIconsBold.receipt,
-          ),
-          _buildCategoryChip(tr('الخزينة'), 'treasury', PhosphorIconsBold.money),
-          _buildCategoryChip(tr('العملاء'), 'customers', PhosphorIconsBold.users),
-          _buildCategoryChip(tr('الموردين'), 'suppliers', PhosphorIconsBold.truck),
-          _buildCategoryChip(tr('البيع السريع'), 'pos', PhosphorIconsBold.storefront),
-          _buildCategoryChip(tr('نقطة بيع الطاولات'), 'table_pos', PhosphorIconsBold.table),
-          _buildCategoryChip(tr('العروض'), 'offers', PhosphorIconsBold.tag),
-          _buildCategoryChip(
-            tr('المخزون'),
-            'inventory',
-            PhosphorIconsBold.warehouse,
-          ),
-          _buildCategoryChip(tr('الإعدادات'), 'settings', PhosphorIconsBold.gear),
-          _buildCategoryChip(tr('الجلسات'), 'auth', PhosphorIconsBold.userCircle),
-          _buildCategoryChip(
-            tr('المستخدمين'),
-            'users',
-            PhosphorIconsBold.usersThree,
-          ),
-          _buildCategoryChip(tr('الطاولات'), 'tables', PhosphorIconsBold.table),
-          _buildCategoryChip(tr('التوصيل'), 'delivery', PhosphorIconsBold.moped),
-          _buildCategoryChip(tr('الطابعات'), 'printers', PhosphorIconsBold.printer),
-          _buildCategoryChip(
-            tr('الموارد البشرية'),
-            'hr',
-            PhosphorIconsBold.userPlus,
-          ),
-          _buildCategoryChip(tr('الأدوار'), 'roles', PhosphorIconsBold.shieldCheck),
-          _buildCategoryChip(
-            tr('تصميم الفواتير'),
-            'invoice_design',
-            PhosphorIconsBold.fileText,
-          ),
-          _buildCategoryChip(tr('الفروع'), 'branches', PhosphorIconsBold.buildings),
-
-          // Sub-filter chips (appear when category is selected)
-          if (selectedCategory != null &&
-              subActionLabelsMap.containsKey(selectedCategory)) ...[
-            const SizedBox(width: 4),
-            Container(
-              width: 1,
-              height: 24,
-              color: Theme.of(context).dividerColor,
-            ),
-            const SizedBox(width: 4),
-            ...subActionLabelsMap[selectedCategory]!.entries.map(
-              (e) => _buildSubActionChip(e.value, e.key),
-            ),
-          ],
-
-          // Search Button
-          ElevatedButton.icon(
-            onPressed: loadLogs,
-            icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
-            label:  Text(tr('بحث')),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
-          ),
-
-          // Clear Filters
-          TextButton(
-            onPressed: () {
-              setState(() {
-                fromDate = DateTime.now().subtract(const Duration(days: 7));
-                toDate = DateTime.now();
-                selectedUserId = null;
-                selectedAction = null;
-                selectedCategory = null;
-                selectedSubAction = null;
-                selectedBranchId = null;
-              });
-              loadLogs();
-            },
-            child:  Text(tr('مسح الفلاتر')),
-          ),
-
-          // Log Count
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.info.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              tr('عدد العمليات: {p0}', {'p0': logs.length}),
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.info,
-              ),
-            ),
-          ),
+          for (final (label, key, icon) in _categories)
+            _buildCategoryChip(label, key, icon),
+          ..._subActionChips(),
+          _searchButton(),
+          _clearButton(),
+          _logCount(),
         ],
       ),
     );
   }
 
   Widget _buildCategoryChip(String label, String category, IconData icon) {
-    final isSelected = selectedCategory == category;
     return FilterChip(
-      selected: isSelected,
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: IconScale.compact,
-            color: isSelected ? Colors.white : AppColors.primary,
-          ),
-          const SizedBox(width: 4),
-          Text(label),
-        ],
-      ),
-      selectedColor: AppColors.primary,
-      checkmarkColor: Colors.white,
-      labelStyle: TextStyle(
-        color: isSelected ? Colors.white : AppColors.primary,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-      ),
-      onSelected: (selected) {
-        setState(() {
-          selectedCategory = selected ? category : null;
-          selectedAction = null;
-          selectedSubAction = null;
-        });
-        loadLogs();
-      },
+      selected: selectedCategory == category,
+      avatar: Icon(icon, size: IconScale.compact),
+      label: Text(label),
+      onSelected: (selected) => _selectCategory(selected ? category : null),
     );
   }
-
   Widget _buildSubActionChip(String label, String actionKey) {
     final isSelected = selectedSubAction == actionKey;
     return Padding(
@@ -306,8 +342,12 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
               color: context.picposMuted,
             ),
             const SizedBox(width: 8),
-            Text(
-              tr('{label}: {p0}', {'label': label, 'p0': date != null ? '${date.day}/${date.month}/${date.year}' : tr('اختر')}),
+            Flexible(
+              child: Text(
+                tr('{label}: {p0}', {'label': label, 'p0': date != null ? '${date.day}/${date.month}/${date.year}' : tr('اختر')}),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -315,7 +355,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
     );
   }
 
-  Widget buildUserFilter() {
+  Widget buildUserFilter({bool expanded = false}) {
     final usersAsync = ref.watch(allUsersProvider);
     return usersAsync.when(
       data: (users) {
@@ -328,6 +368,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int?>(
               value: selectedUserId,
+              isExpanded: expanded,
               hint:  Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -365,7 +406,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
     );
   }
 
-  Widget buildBranchFilter() {
+  Widget buildBranchFilter({bool expanded = false}) {
     final branchesAsync = ref.watch(allBranchesProvider);
     return branchesAsync.when(
       data: (branches) {
@@ -379,6 +420,7 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int?>(
               value: selectedBranchId,
+              isExpanded: expanded,
               hint:  Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

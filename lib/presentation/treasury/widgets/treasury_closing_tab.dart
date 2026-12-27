@@ -124,21 +124,23 @@ class _TreasuryClosingTabState extends State<TreasuryClosingTab> {
             ),
             const SizedBox(height: 12),
 
-            // Safes grid — 4 columns, slimmer cards (ratio 3.0 ≈ doubles
+            // Safes grid — up to 4 columns, slimmer cards (ratio 3.0 ≈ doubles
             // the rows visible per screen vs. the previous 1.8). Wrapped
             // in a Scrollbar with thumbVisibility:true so the operator
             // can SEE the list extends beyond the viewport instead of
             // assuming the visible cards are all of them.
             Expanded(
-              child: Scrollbar(
+              child: LayoutBuilder(
+                builder: (context, c) => Scrollbar(
                 controller: _scrollController,
                 thumbVisibility: true,
                 child: GridView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsetsDirectional.only(end: 6),
                   gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
+                      SliverGridDelegateWithFixedCrossAxisCount(
+                    // Below 200px a card wraps its text and overflows.
+                    crossAxisCount: (c.maxWidth ~/ 200).clamp(1, 4),
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                     childAspectRatio: 3.0,
@@ -152,6 +154,7 @@ class _TreasuryClosingTabState extends State<TreasuryClosingTab> {
                       closeTooltip: localizations.close,
                     );
                   },
+                ),
                 ),
               ),
             ),
