@@ -78,6 +78,9 @@ class FakeDesktop implements ApiTransport {
   /// Restaurant tables: whether `/api/health` announces them, errors thrown by
   /// the next writes (one per call), and the writes' idempotency keys.
   bool hostHasTables = true;
+
+  /// `GET /api/settings`: what says the business is a restaurant.
+  Map<String, String> hostSettings = {'industry_mode': 'restaurant'};
   final List<Object> tableFailures = [];
   final tableKeys = <String>[];
   static const tableOrder = <String, Object?>{
@@ -109,6 +112,8 @@ class FakeDesktop implements ApiTransport {
   Future<ApiResponse> send(ApiRequest request) async {
     requests.add(request);
     switch (request.path) {
+      case '/api/settings':
+        return ApiResponse(200, jsonEncode({'settings': hostSettings}));
       case '/api/m1/info':
         return const ApiResponse(200, '{"serverId":"s","apiLevel":1,"tls":true}');
       case '/api/pair':

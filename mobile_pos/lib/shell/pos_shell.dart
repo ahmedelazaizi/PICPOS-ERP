@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:picpos_device/picpos_device.dart'
     show BluetoothThermalTransport, MemorySecretStore;
+import 'package:picpos_permissions/picpos_permissions.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
@@ -11,11 +14,14 @@ import '../screens/sale_page.dart';
 import '../screens/settings_page.dart';
 import '../screens/shift_page.dart';
 import '../session/pos_session.dart';
+import '../tables/tables_gate.dart';
+import '../tables/tables_page.dart';
 import 'pos_return_access.dart';
 
 /// The shell's tabs, in their full order. [PosShell.initialIndex] counts in
-/// this order; the bar shows only the tabs the user may see (CON-V).
-enum _Tab { sale, holds, shift, returns, settings }
+/// this order; the bar shows only the tabs the user may see (CON-V). `tables`
+/// is last so those indexes stay; the bar places it after the sale.
+enum _Tab { sale, holds, shift, returns, settings, tables }
 
 /// M-B screen map (ARCHITECTURE-M §3.2): tablet landscape first (rail),
 /// phone allowed (bottom bar).
@@ -42,12 +48,20 @@ class PosShell extends StatefulWidget {
   State<PosShell> createState() => _PosShellState();
 }
 
-class _PosShellState extends State<PosShell> {
-  late _Tab _tab = _Tab.values[widget.initialIndex.clamp(0, _Tab.values.length - 1)];
+class _PosShellState extends State<PosShell> with WidgetsBindingObserver {
+  late _Tab _tab = _Tab.values[widget.initialIndex.clamp(0, PosShell.destinationCount - 1)];
 
   /// `policy['permissions']` of the last bootstrap; null = not known (yet, or
   /// an older office): the returns tab stays visible, as it always was.
   Object? _grants;
+
+  /// The tables tab needs the permission and the main's word; hidden until both.
+  bool _tables = false;
+  bool _askingTables = false;
+
+  /// The main could not be asked; ask again, but only with the app in front.
+  bool _tablesUnanswered = false;
+  Timer? _tablesRetry;
   late final PosPrinting _printing =
       widget.printing ??
       PosPrinting(
@@ -59,14 +73,35 @@ class _PosShellState extends State<PosShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _printing.load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _tablesRetry?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _tablesRetry?.cancel();
+    } else if (_tablesUnanswered) {
+      unawaited(_checkTables());
+    }
   }
 
   bool get _showReturns => posReturnsVisible(_grants);
 
   List<_Tab> get _visible => [
-    for (final tab in _Tab.values)
-      if (tab != _Tab.returns || _showReturns) tab,
+    _Tab.sale,
+    if (_tables) _Tab.tables,
+    _Tab.holds,
+    _Tab.shift,
+    if (_showReturns) _Tab.returns,
+    _Tab.settings,
   ];
 
   void _open(_Tab tab) => setState(() => _tab = tab);
@@ -74,6 +109,32 @@ class _PosShellState extends State<PosShell> {
   void _onPermissions(Object? grants) {
     if (!mounted) return;
     setState(() => _grants = grants);
+    unawaited(_checkTables());
+  }
+
+  Future<void> _checkTables() async {
+    _tablesRetry?.cancel();
+    final session = widget.session;
+    if (session == null || !posHasGrant(_grants, Perm.tablesView)) {
+      if (_tables) setState(() => _tables = false);
+      return;
+    }
+    if (_askingTables) return;
+    _askingTables = true;
+    final offered = await hostOffersTables(session);
+    _askingTables = false;
+    if (!mounted) return;
+    _tablesUnanswered = offered == null;
+    if (offered == null) {
+      // Could not ask: keep what is shown and try again.
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state == null || state == AppLifecycleState.resumed) {
+        _tablesRetry = Timer(const Duration(seconds: 15), () => unawaited(_checkTables()));
+      }
+      return;
+    }
+    // The permission may have been taken back while the main was answering.
+    setState(() => _tables = offered && posHasGrant(_grants, Perm.tablesView));
   }
 
   Widget _only(_Tab tab, Widget Function() page) =>
@@ -86,6 +147,11 @@ class _PosShellState extends State<PosShell> {
           icon: Icons.shopping_cart_outlined,
           selectedIcon: Icons.shopping_cart,
           label: t('navSale'),
+        ),
+        _Tab.tables => PicPosDestination(
+          icon: Icons.table_restaurant_outlined,
+          selectedIcon: Icons.table_restaurant,
+          label: t('navTables'),
         ),
         _Tab.holds => PicPosDestination(
           icon: Icons.pause_circle_outline,
@@ -118,6 +184,13 @@ class _PosShellState extends State<PosShell> {
       onOpenShift: () => _open(_Tab.shift),
       onOpenReturns: () => _open(_Tab.returns),
       onPermissions: _onPermissions,
+    ),
+    // Kept alive like the sale (picked items survive a tab change); it asks
+    // the main only while it is the open tab.
+    _Tab.tables => TablesPage(
+      session: widget.session!,
+      grants: _grants,
+      isVisible: _tab == _Tab.tables,
     ),
     // Only the sale page keeps its state (cart, catalog, connection) while
     // another tab is open. The other tabs rebuild (and refresh) on each
