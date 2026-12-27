@@ -7,22 +7,28 @@
 // يحسب `SUM(quantity × unitPrice)` ناقصاً خصمَ الطلب. فكان الرقمان يفترقان
 // كلّما فُعّلت الضريبة، وحارسُ [checkTableCharge] يرفض التحصيل — بحقّ.
 //
-// هذا النموذجُ هو المحرّكُ الواحد. خالصٌ بلا Drift ولا Riverpod ولا ودجت، كي
-// تستعمله **الخدمةُ والشاشةُ والطباعةُ** جميعاً فيخرج منها رقمٌ واحدٌ لا
-// ثلاثة. ودلالاتُه منسوخةٌ عن `CalculateInvoiceTotalsUseCase` بحرفها —
-// مواضعُ التقريب نفسُها بـ`NumberUtils.roundCurrency` — فما يتطابقان إلّا
-// إلى آخر وحدةٍ نقديّة. وذلك مقيسٌ لا مأمول: انظر اختبارَ التطابق في
-// `test/unit/table_order_totals_test.dart`.
+// هذا النموذجُ خالصٌ بلا Drift ولا Riverpod ولا ودجت، كي تستعمله **الخدمةُ
+// والشاشةُ والطباعةُ** جميعاً. ولا حسابَ فيه: يمرّر بنودَ الطلب وخصمَه إلى
+// `CalculateInvoiceTotalsUseCase` — محرّكِ البيع نفسِه — فالمطلوبُ على الطاولة
+// إجماليُّ فاتورتها بالبناء. وكان نسخةً من قاعدته، ففاتها إعدادُ «الأسعار
+// شاملة الضريبة» وطلبت 116.000 على صنفٍ فاتورتُه 100.000.
 //
 // **الضريبةُ تُحسب على الصافي بعد الخصم لا على المجمل** (مواصفة ١٣٧،
 // BUG-C02/BUG-H01)، ولا تُؤخذ قطُّ من قيمةٍ مخزَّنةٍ سلفاً.
 
-import 'dart:math' as math;
-
-import '../../core/constants/app_constants.dart';
-import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/utils/number_utils.dart';
+import '../entities/cart_item_entity.dart';
+import '../usecases/sales/calculate_invoice_totals_usecase.dart';
 import 'tax_rate_bounds.dart';
+
+/// هل يولد طلبُ طاولةٍ بضريبة؟ نعم إن كانت الضريبةُ مفعّلةً في إعداد المتجر
+/// (`tax_enabled`) ولقطةُ نسبته [taxRate] (كسريّةً) نسبةً تُحصَّل.
+Future<bool> isNewTableOrderTaxed(
+  Future<String?> Function(String key) readSetting,
+  double taxRate,
+) async =>
+    taxRate >= TaxRateBounds.minRate &&
+    await readSetting('tax_enabled') == 'true';
 
 /// سطرٌ واحدٌ في طلبِ طاولةٍ، مجرَّداً من الجدول ومن الكيان.
 ///
@@ -71,6 +77,7 @@ class TableOrderTotals {
     required this.taxAmount,
     required this.total,
     this.lineTotals = const [],
+    this.includedLineTaxes = const [],
   });
 
   const TableOrderTotals.empty()
@@ -79,9 +86,11 @@ class TableOrderTotals {
         netAfterDiscount = 0,
         taxAmount = 0,
         total = 0,
-        lineTotals = const [];
+        lineTotals = const [],
+        includedLineTaxes = const [];
 
-  /// مجموعُ صوافي البنود قبل خصم الطلب.
+  /// مجموعُ البنود قبل خصم الطلب **وبلا ضريبة**: حين تكون الأسعارُ شاملةً
+  /// تُطرح منه الضريبةُ التي فيها، كما في رأس الفاتورة.
   final double subtotal;
 
   /// خصمُ الطلب مبلغاً — مقصوصاً عند [subtotal] مهما كان نوعُه أو قيمتُه،
@@ -98,14 +107,18 @@ class TableOrderTotals {
   final double total;
 
   /// حصّةُ كلِّ بندٍ من [total] بترتيب البنود الممرَّرة — نصيبُه من الخصم
-  /// وضريبتُه فوقه. **مجموعُها يساوي [total] بالضبط**، والفرقُ الكسريُّ
-  /// يُحمَّل على البند الأخير كما تفعل `SplitPlan.equal`.
+  /// ومعه ضريبتُه. **مجموعُها يساوي [total] بالضبط**، والفرقُ الكسريُّ حيث
+  /// يضعه محرّكُ الفاتورة (أكبرُ البنود).
   ///
   /// التقسيمُ بالأصناف يبني عليها. وكان يبني على `TableOrderItems.total`
   /// الخام (كميّة × سعر)، فمجموعُ الحصص لا يبلغ المستحقَّ متى كان على
   /// الطلب خصمٌ أو ضريبة — تُسوَّى الحصصُ كلُّها والطاولةُ لا تصير مدفوعةً
   /// أبداً، بلا رسالةِ خطأٍ واحدة.
   final List<double> lineTotals;
+
+  /// الضريبةُ الداخلةُ في سعر كلِّ بندٍ، بترتيب [lineTotals]. فارغةٌ حين تُضاف
+  /// الضريبةُ فوق السعر.
+  final List<double> includedLineTaxes;
 
   /// النسبةُ المخزَّنةُ في `TableOrders.taxRate` كسريّةٌ (0.16) لأنها لقطةٌ من
   /// `pos_default_tax_rate` مرآةً لـ`CartState.taxRate`، بينما [compute]
@@ -140,94 +153,67 @@ class TableOrderTotals {
   /// يحسب الإجمالياتِ من بنودِ الطلب وخصمِه وضريبتِه.
   ///
   /// [discountType] بقيمتَي `TableOrders.discountType`: `percent` نسبةً من
-  /// [subtotal]، و`amount` مبلغاً مقطوعاً — وأيُّ قيمةٍ أخرى (أو `null`) لا
+  /// مجموع البنود، و`amount` مبلغاً مقطوعاً — وأيُّ قيمةٍ أخرى (أو `null`) لا
   /// خصمَ لها. و[taxPercent] نسبةُ الطلب **مئويّةً**؛ انظر
-  /// [taxPercentFromRate].
+  /// [taxPercentFromRate]. و[pricesIncludeTax] إعدادُ `prices_include_tax`:
+  /// تُستخرَج الضريبةُ من السعر بدل أن تُضاف فوقه.
   factory TableOrderTotals.compute({
     required List<TableOrderLine> lines,
     String? discountType,
     double discountValue = 0,
     bool taxEnabled = false,
     double taxPercent = 0,
+    bool pricesIncludeTax = false,
   }) {
-    // **الحارسُ مشروطٌ بالتفعيل.** النسبتان — نسبةُ الطلب ونِسَبُ البنود — لا
-    // تدخلان الحسابَ إلّا داخل `if (taxEnabled)` أدناه، فطلبٌ مطفأٌ لا يمكن أن
-    // تظهر نسبتُه على فاتورةِ زبونٍ مهما كانت وحدتُها. ولا شيءَ يُمسَك.
-    //
-    // وهذا تصحيحُ مدىً لا إلغاءُ حارس: ترقيةُ v157 **تُبقي** لقطةً دون الحدّ
-    // على طلبٍ مطفأ — القيدُ لا يطارد مطفأً — و`taxPercentFromRate(0.005)`
-    // تساوي `0.5`. فحارسٌ غيرُ مشروطٍ كان يُسقط حسابَ تلك الطاولة في التطوير
-    // على حالةٍ **قصدَها التصميم**. مقيسٌ لا مفترض:
-    // `Failed assertion: نسبةُ الطلب = 0.5` من `totalsFor` على طلبٍ مطفأ.
-    if (taxEnabled) _requirePercent(taxPercent, 'نسبةُ الطلب');
-
+    // **الحارسُ مشروطٌ بالتفعيل**: النسبُ لا تدخل حسابَ طلبٍ مطفأ. وترقيةُ
+    // v157 **تُبقي** لقطةً دون الحدّ على طلبٍ مطفأ — القيدُ لا يطارد مطفأً —
+    // فحارسٌ غيرُ مشروطٍ كان يُسقط حسابَ تلك الطاولة في التطوير.
+    if (taxEnabled) {
+      _requirePercent(taxPercent, 'نسبةُ الطلب');
+      for (final line in lines) {
+        _requirePercent(line.taxRate, 'نسبةُ البند');
+      }
+    }
     if (lines.isEmpty) return const TableOrderTotals.empty();
 
-    var gross = 0.0;
-    for (final line in lines) {
-      if (taxEnabled) _requirePercent(line.taxRate, 'نسبةُ البند');
-      gross += line.lineNet;
-    }
-    if (gross < 0) gross = 0;
+    final gross = lines.fold<double>(0, (sum, line) => sum + line.lineNet);
+    final invoice = CalculateInvoiceTotalsUseCase().execute(
+      items: [
+        for (final line in lines)
+          CartItemEntity(
+            productId: 0,
+            productName: '',
+            productCode: '',
+            quantity: line.quantity,
+            unitPrice: line.unitPrice,
+            taxRate: line.taxRate,
+            taxExempt: line.taxExempt,
+          ),
+      ],
+      // المحرّكُ يقصّ المبلغَ عند المجموع، فخصمُ ١٠٠٪ يقف عند الصفر.
+      invoiceDiscountAmount: switch (discountType) {
+        'percent' => NumberUtils.roundCurrency(gross * (discountValue / 100)),
+        'amount' => discountValue,
+        _ => 0,
+      },
+      taxPercent: taxPercent,
+      taxEnabled: taxEnabled,
+      pricesIncludeTax: pricesIncludeTax,
+    );
 
-    var discount = 0.0;
-    if (discountValue > 0) {
-      if (discountType == 'percent') {
-        discount = NumberUtils.roundCurrency(gross * (discountValue / 100));
-      } else if (discountType == 'amount') {
-        discount = NumberUtils.roundCurrency(discountValue);
-      }
-      // القصُّ هنا هو ما يمنع الإجماليَّ السالب: خصمُ ١٠٠٪ يُنزله إلى صفرٍ
-      // ويقف. و`setOrderDiscount` يحرس المبلغَ عند التثبيت، لكنّ نموذجاً
-      // خالصاً يُستدعى من ثلاث طبقاتٍ لا يتّكل على حارسٍ في واحدةٍ منها.
-      if (discount > gross) discount = NumberUtils.roundCurrency(gross);
-    }
-
-    final net = gross - discount;
-
-    // النسبةُ التي تُنزل صافيَ كلِّ بندٍ إلى الوعاء بعد الخصم، فتبقى نِسَبُ
-    // البنود محفوظةً وتقع الضريبةُ مع ذلك على الصافي. منقولةٌ عن
-    // `CalculateInvoiceTotalsUseCase` حرفاً.
-    final discountRatio = gross > 0 ? (net / gross) : 0.0;
-
-    var taxAmount = 0.0;
-    // حصّةُ كلِّ بندٍ من المستحقّ — تُبنى في نفس المرور كي لا تفترق عنه.
-    final shares = <double>[];
-    for (final line in lines) {
-      final base = line.lineNet * discountRatio;
-      var lineTax = 0.0;
-      if (taxEnabled) {
-        final rate = effectiveItemTaxRate(
-          rate: line.taxRate,
-          exempt: line.taxExempt,
-          companyDefault: taxPercent,
-        );
-        lineTax = NumberUtils.roundCurrency(base * (rate / 100));
-        taxAmount += lineTax;
-      }
-      shares.add(base + lineTax);
-    }
-    taxAmount = NumberUtils.roundCurrency(taxAmount);
-
-    final total = NumberUtils.roundCurrency(net + taxAmount);
-
-    // الحصصُ تُقاس بوحداتٍ صحيحةٍ ويُحمَّل الفرقُ الكسريُّ على الأخيرة، فيصحّ
-    // الثابت: مجموعُ الحصص = المستحقُّ بالضبط. جمعُ `double` المقرَّبةِ
-    // إفراديّاً يُنقص وحدةً أو يزيدها، ووحدةٌ واحدةٌ تكفي لتبقى الطاولةُ
-    // «غيرَ مدفوعةٍ» بعد تسوية كلِّ حصصها.
-    final unitFactor = math.pow(10, AppConstants.decimalPlaces).toDouble();
-    final lineUnits = shares.map((s) => (s * unitFactor).round()).toList();
-    final drift =
-        (total * unitFactor).round() - lineUnits.fold<int>(0, (a, b) => a + b);
-    if (lineUnits.isNotEmpty) lineUnits[lineUnits.length - 1] += drift;
-
+    final inside = pricesIncludeTax ? invoice.taxAmount : 0.0;
     return TableOrderTotals(
-      subtotal: NumberUtils.roundCurrency(gross),
-      discount: discount,
-      netAfterDiscount: NumberUtils.roundCurrency(net),
-      taxAmount: taxAmount,
-      total: total,
-      lineTotals: [for (final u in lineUnits) u / unitFactor],
+      subtotal: NumberUtils.roundCurrency(invoice.subtotal - inside),
+      discount: invoice.invoiceDiscount,
+      netAfterDiscount:
+          NumberUtils.roundCurrency(invoice.total - invoice.taxAmount),
+      taxAmount: invoice.taxAmount,
+      total: invoice.total,
+      lineTotals: [
+        for (var i = 0; i < lines.length; i++)
+          NumberUtils.roundCurrency(invoice.lineNets[i] + invoice.lineTaxes[i]),
+      ],
+      includedLineTaxes: pricesIncludeTax ? invoice.lineTaxes : const [],
     );
   }
 

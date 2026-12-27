@@ -2,7 +2,7 @@
 // setting of the main. A dish shown at 100.000 on a main with 16% VAT.
 //
 // `prices_include_tax` is ON after the first-run wizard (`ServerSetupInput`), and
-// an order is born with its tax off (`TableSessionService._insertOrder`).
+// an order opened there is taxed from the start (`isNewTableOrderTaxed`).
 //   PG half: PG_TEST_DSN=...@127.0.0.1:55432/picpos_qa_<suite>, run with -j 1.
 @Timeout(Duration(minutes: 10))
 library;
@@ -13,7 +13,6 @@ import 'package:picpos_erp/services/api/server_sale_tax_guard.dart';
 import 'package:picpos_erp/services/table_checkout_coordinator.dart';
 import 'package:picpos_erp/services/tables_net/table_wire.dart';
 
-import '../helpers/fleet_harness.dart' show knownDefect;
 import '../support/fleet_harness.dart';
 import '../support/table_fleet_money.dart';
 
@@ -35,12 +34,14 @@ void main() {
         expect(await t.host.getSettingValue('pos_default_tax_rate'), '0.16');
       });
 
-      test('prices without tax: tax on gives 100.000 with 13.793; tax off is '
-          'refused to a cashier who may not change the tax', () async {
+      test('prices without tax: an order nobody touched the tax of gives '
+          '100.000 with 13.793; tax turned off is refused to a cashier who may '
+          'not change it', () async {
         final m = await FleetMoney.seed(t);
         final a = m.till(t.branchA);
         final before = await m.books();
-        final taxed = await a.serve(0, {m.dish: 1});
+        final taxed = await a.open(0);
+        expect((await a.cart(taxed, {m.dish: 1})).status, 200);
         expect(await a.collect(taxed, {m.dish: 1}), 'paid');
         expect((await m.books()).since(before), Books.oneDish);
 
@@ -53,10 +54,7 @@ void main() {
     }, skip: engine == FleetEngine.postgres ? pgFleetSkip : false);
   }
 
-  // The table's total (`TableOrderTotals`) adds the tax over the price whatever
-  // the setting says, and the invoice takes it out of the price: 116.000 against
-  // 100.000. A branch device is refused; the main's screen charges 116.000 and
-  // its invoice says 100.000.
+  // The table used to ask for 116.000 here while its invoice said 100.000.
   group('prices that include tax', () {
     late TableFleet t;
     late FleetMoney m;
@@ -105,7 +103,5 @@ void main() {
           'tax ${invoice?.tax} paid ${invoice?.paid}');
       expect((due, invoice?.total, invoice?.paid), (100, 100, 100));
     });
-  },
-      skip: knownDefect('KNOWN-DEFECT-D11-1: table totals ignore '
-          'prices_include_tax'));
+  });
 }

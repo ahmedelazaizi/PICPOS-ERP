@@ -7,7 +7,13 @@ typedef TableReservePart = ({
   String? paymentGid,
 });
 
-/// إجمالياتُ عدّة طلباتٍ باستعلامَين لا باستعلامات لكلّ طلب: اللقطةُ الحيّةُ تُقرأ
+/// حصصُ البنود من المستحقّ، والضريبةُ الداخلةُ في أسعارها (فارغةٌ حين تُضاف فوقها).
+typedef TableLineShares = ({
+  Map<int, double> totals,
+  Map<int, double> includedTaxes,
+});
+
+/// إجمالياتُ عدّة طلباتٍ باستعلاماتٍ ثابتة العدد لا باستعلامات لكلّ طلب: اللقطةُ الحيّةُ تُقرأ
 /// كلَّ بضع ثوانٍ من كلّ جهاز، وقاعدةُ الرئيسي اتصالٌ واحدٌ يخدم الجميع.
 extension TableSessionBatchTotals on TableSessionService {
   Future<Map<int, TableOrderTotals>> totalsForOrders(
@@ -17,6 +23,7 @@ extension TableSessionBatchTotals on TableSessionService {
           ..orderBy([(i) => OrderingTerm.asc(i.id)]))
         .get();
     final exempt = await _exemptIdsOf(items);
+    final pricesIncludeTax = await _pricesIncludeTax();
     final byOrder = <int, List<TableOrderItem>>{};
     for (final i in items) {
       (byOrder[i.tableOrderId] ??= []).add(i);
@@ -24,7 +31,7 @@ extension TableSessionBatchTotals on TableSessionService {
     return {
       for (final o in orders)
         o.id: TableSessionService._totalsOfItems(
-            o, byOrder[o.id] ?? const [], exempt),
+            o, byOrder[o.id] ?? const [], exempt, pricesIncludeTax),
     };
   }
 }

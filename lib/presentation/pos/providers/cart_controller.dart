@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/number_utils.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/usecases/sales/sales_usecases.dart';
 import '../../../data/providers/providers.dart';
@@ -76,6 +77,9 @@ class CartState {
   final double loyaltyRedeemValue;
   final bool taxEnabled;
   final double taxRate;
+
+  /// إعدادُ «الأسعار شاملة الضريبة»: يُعرض ما ستحمله الفاتورةُ لا أكثر منه.
+  final bool pricesIncludeTax;
   final int? selectedCustomerId;
   final String? selectedCustomerName;
   final double deliveryFee;
@@ -128,6 +132,7 @@ class CartState {
     this.loyaltyRedeemValue = 0,
     this.taxEnabled = false,
     this.taxRate = 0.16,
+    this.pricesIncludeTax = false,
     this.selectedCustomerId,
     this.selectedCustomerName,
     this.deliveryFee = 0,
@@ -182,9 +187,15 @@ class CartState {
     loyaltyDiscountAmount: loyaltyRedeemValue,
     taxPercent: taxEnabled ? taxRate * 100 : 0,
     taxEnabled: taxEnabled,
+    pricesIncludeTax: pricesIncludeTax,
   );
 
   double get subtotal => totals.subtotal;
+
+  /// المجموعُ قبل الضريبة كما في رأس الفاتورة: [subtotal] بلا الضريبة التي فيه.
+  double get netSubtotal => pricesIncludeTax
+      ? NumberUtils.roundCurrency(totals.subtotal - totals.taxAmount)
+      : totals.subtotal;
   double get total => totals.total + deliveryFee;
   bool get isNegative => total < 0;
 
@@ -199,6 +210,7 @@ class CartState {
     double? loyaltyRedeemValue,
     bool? taxEnabled,
     double? taxRate,
+    bool? pricesIncludeTax,
     Object? selectedCustomerId = _unset,
     Object? selectedCustomerName = _unset,
     double? deliveryFee,
@@ -230,6 +242,7 @@ class CartState {
       loyaltyRedeemValue: loyaltyRedeemValue ?? this.loyaltyRedeemValue,
       taxEnabled: taxEnabled ?? this.taxEnabled,
       taxRate: taxRate ?? this.taxRate,
+      pricesIncludeTax: pricesIncludeTax ?? this.pricesIncludeTax,
       selectedCustomerId: selectedCustomerId == _unset ? this.selectedCustomerId : selectedCustomerId as int?,
       selectedCustomerName: selectedCustomerName == _unset ? this.selectedCustomerName : selectedCustomerName as String?,
       deliveryFee: deliveryFee ?? this.deliveryFee,
@@ -307,11 +320,19 @@ class CartController extends Notifier<CartState> {
         state = state.copyWith(taxRate: next.value);
       }
     });
+    ref.listen(pricesIncludeTaxProvider, (prev, next) {
+      if (next is AsyncData<bool>) {
+        state = state.copyWith(pricesIncludeTax: next.value);
+      }
+    });
 
     // Try to get initial value if already loaded
     final initialTax = ref.read(posDefaultTaxRateProvider).value ?? 0.16;
 
-    return CartState(taxRate: initialTax);
+    return CartState(
+      taxRate: initialTax,
+      pricesIncludeTax: ref.read(pricesIncludeTaxProvider).value ?? false,
+    );
   }
 
   /// Would the stock guard refuse [product]? Delegates to [CartState.blocksAdd]
@@ -846,6 +867,29 @@ class CartController extends Notifier<CartState> {
     state = state.copyWith(taxRate: rate);
   }
 
+  /// ضريبةُ البيع السريع كما تركها الكاشير، ما دامت السلّةُ لطاولة.
+  ({bool enabled, double rate})? _tillTax;
+
+  /// السلّةُ على ضريبة طلب طاولة. والسلّةُ واحدةٌ للشاشتين، فتعود ضريبةُ البيع
+  /// السريع كما كانت عند [clearCart].
+  void useOrderTax({required bool enabled, required double rate}) {
+    _tillTax ??= (enabled: state.taxEnabled, rate: state.taxRate);
+    state = state.copyWith(taxEnabled: enabled, taxRate: rate);
+  }
+
+  /// يقرأ «الأسعار شاملة الضريبة» من القاعدة إلى السلّة ويعيده. يُنادى قبل كلّ
+  /// تحصيل: الإعدادُ يصل الجهازَ الفرعيَّ بالمزامنة ولا يُعلَم به المزوّد.
+  Future<bool> refreshPricesIncludeTax() async {
+    final value = await ref
+            .read(databaseProvider)
+            .getSettingValue('prices_include_tax') ==
+        'true';
+    if (state.pricesIncludeTax != value) {
+      state = state.copyWith(pricesIncludeTax: value);
+    }
+    return value;
+  }
+
   void setCustomer(int? id, String? name) =>
       state = cartWithCustomer(state, id, name);
 
@@ -1128,6 +1172,11 @@ class CartController extends Notifier<CartState> {
   }
 
   void clearCart() {
+    final total = state.total;
+    if (_tillTax case final till?) {
+      _tillTax = null;
+      state = state.copyWith(taxEnabled: till.enabled, taxRate: till.rate);
+    }
     if (state.items.isEmpty) {
       ref.read(checkoutControllerProvider.notifier).clearError();
       return;
@@ -1135,10 +1184,10 @@ class CartController extends Notifier<CartState> {
 
     // Clear previous checkout errors when user clears cart
     ref.read(checkoutControllerProvider.notifier).clearError();
-    final total = state.total;
     state = CartState(
       taxEnabled: state.taxEnabled,
       taxRate: state.taxRate,
+      pricesIncludeTax: state.pricesIncludeTax,
       // Keep layout-neutral settings
     );
     _lastWeightByProduct.clear();  // reset duplicate-weight tracking

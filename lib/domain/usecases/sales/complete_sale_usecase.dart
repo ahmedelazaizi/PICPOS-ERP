@@ -47,6 +47,7 @@ class CompleteSaleUseCase {
         invoiceDiscountAmount: request.invoiceDiscountAmount,
         taxPercent: request.taxEnabled ? request.taxPercent : 0,
         taxEnabled: request.taxEnabled,
+        pricesIncludeTax: request.pricesIncludeTax,
       );
       // BUG-C04: the delivery fee is part of the amount due — totals.total
       // excludes it (it is added at the orchestrator), so a split payment must

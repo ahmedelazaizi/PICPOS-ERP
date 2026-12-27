@@ -88,7 +88,7 @@ class _SplitBillPersonsDialogState
     final session = ref.read(tableSessionServiceProvider);
     final items = await widget.restaurantRepo.getTableOrderItems(orderId);
     final totals = await session.totalsFor(orderId);
-    final lineTotals = await session.effectiveLineTotals(orderId);
+    final shares = await session.lineShares(orderId);
     final productRepo = ref.read(productRepositoryProvider);
     final named = <({int itemId, String name, double quantity, double unitPrice})>[];
     for (final i in items) {
@@ -102,7 +102,8 @@ class _SplitBillPersonsDialogState
     }
     return TableBillSplitService.buildLines(
       items: named,
-      lineTotals: lineTotals,
+      lineTotals: shares.totals,
+      includedTaxes: shares.includedTaxes,
       discountTotal: totals.discount,
     );
   }
@@ -591,9 +592,11 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
   Future<double> fillCart(Map<int, double>? itemQuantities) async {
     final cart = ref.read(cartControllerProvider.notifier);
     cart.clearCart();
+    await cart.refreshPricesIncludeTax();
     final order = await restaurantRepo.getActiveOrderForTable(table.id);
-    cart.toggleTax(order?.taxEnabled ?? false);
-    if (order != null) cart.setTaxRate(order.taxRate);
+    cart.useOrderTax(
+        enabled: order?.taxEnabled ?? false,
+        rate: order?.taxRate ?? ref.read(cartControllerProvider).taxRate);
     final items = await restaurantRepo.getTableOrderItems(orderId);
     final productRepo = ref.read(productRepositoryProvider);
     for (final item in items) {
@@ -604,7 +607,10 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
       final product = await productRepo.getProductById(item.productId);
       if (product == null) continue;
       cart.addItem(product,
-          quantity: qty, customPrice: item.unitPrice, taxRate: item.taxRate);
+          quantity: qty,
+          customPrice: item.unitPrice,
+          taxRate: item.taxRate,
+          forceNewEntry: true);
     }
     if (order != null && order.discountValue > 0) {
       final gross = items.fold<double>(
@@ -631,7 +637,7 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
         textDirection: TextDirection.rtl,
         child: PaymentSheet(
           total: chargeTotal,
-          subtotal: cartState.subtotal,
+          subtotal: cartState.netSubtotal,
           discount: cartState.totals.totalDiscount,
           tax: cartState.totals.taxAmount,
           onConfirm: (r) => Navigator.pop(c, r),

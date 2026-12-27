@@ -381,6 +381,12 @@ final posDefaultTaxRateProvider = FutureProvider<double>((ref) async {
   return readDefaultTaxFraction(db.getSettingValue);
 });
 
+/// «الأسعار شاملة الضريبة».
+final pricesIncludeTaxProvider = FutureProvider<bool>((ref) async {
+  final db = ref.watch(databaseProvider);
+  return await db.getSettingValue('prices_include_tax') == 'true';
+});
+
 /// نفسُ الإعداد **مئويّةً** (‏١٦) لا كسراً (‏٠٫١٦).
 ///
 /// ── لماذا مزوِّدٌ ثانٍ لا ضربٌ عند المنادي ────────────────────────────────

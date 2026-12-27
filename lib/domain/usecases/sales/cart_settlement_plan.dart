@@ -62,6 +62,7 @@ CartSettlementPlan planCartSettlement({
   double? invoiceDiscountAmount,
   double taxPercent = 0,
   bool taxEnabled = true,
+  bool pricesIncludeTax = false,
   double deliveryFee = 0,
 }) {
   final calc = CalculateInvoiceTotalsUseCase();
@@ -83,6 +84,7 @@ CartSettlementPlan planCartSettlement({
                 invoiceDiscountAmount: invoiceDiscountAmount,
                 taxPercent: taxPercent,
                 taxEnabled: taxEnabled,
+                pricesIncludeTax: pricesIncludeTax,
               )
               .total +
           deliveryFee);
@@ -93,6 +95,7 @@ CartSettlementPlan planCartSettlement({
             items: returns,
             taxPercent: taxPercent,
             taxEnabled: taxEnabled,
+            pricesIncludeTax: pricesIncludeTax,
           )
           .total;
 

@@ -1,9 +1,8 @@
 // Money on the tables fleet: a taxed, stocked dish on the main, what a device
 // sends to collect it, and the main's books before and after. NOT a test file.
 //
-// The dish is 86.207 + 16% = 100.000 with 13.793 of VAT and costs 40.000, on a
-// main whose prices do NOT include tax: the only setting the table totals follow
-// (see `tables_fleet_tax_test.dart`).
+// The dish is 100.000 with 13.793 of VAT and costs 40.000: 86.207 + 16% on a
+// main whose prices do not include tax, 100.000 on one whose prices do.
 import 'dart:io';
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
@@ -282,15 +281,13 @@ class Till {
   Future<ApiResp> tax(String order, {bool enabled = true, String? key}) =>
       run(TableOp.tax, {'orderGid': order}, body: {'enabled': enabled}, key: key);
 
-  /// A taxed order of [lines] on [table]; returns its gid.
+  /// An order of [lines] on [table], with its tax on or off; returns its gid.
   Future<String> serve(int table, Lines lines, {bool taxed = true}) async {
     final gid = await open(table);
     final cartAnswer = await cart(gid, lines);
     expect(cartAnswer.status, 200, reason: '$cartAnswer');
-    if (taxed) {
-      final taxAnswer = await tax(gid);
-      expect(taxAnswer.status, 200, reason: '$taxAnswer');
-    }
+    final taxAnswer = await tax(gid, enabled: taxed);
+    expect(taxAnswer.status, 200, reason: '$taxAnswer');
     return gid;
   }
 

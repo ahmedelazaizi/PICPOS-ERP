@@ -165,6 +165,7 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
       invoiceDiscountAmount: cartState.invoiceDiscountAmount,
       taxPercent: cartState.taxEnabled ? cartState.taxRate * 100 : 0,
       taxEnabled: cartState.taxEnabled,
+      pricesIncludeTax: cartState.pricesIncludeTax,
       deliveryFee: cartState.deliveryFee,
     );
     if (plan.returnTotal <= 0) {

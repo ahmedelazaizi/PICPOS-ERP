@@ -185,13 +185,11 @@ class PosController extends Notifier<PosState> {
         // السلّةُ مرآةُ الطلب في الضريبة كذلك، لا في الأصناف وحدَها: الزرُّ
         // يعرض حالةَ الطلب حين تُفتح الشاشةُ ثانيةً، وإجماليُّ الشاشة يطابق
         // ما سيُشحَن عند التحصيل.
-        ref.read(cartControllerProvider.notifier).state = ref
-            .read(cartControllerProvider)
-            .copyWith(
-              items: cartItems,
-              taxEnabled: order.taxEnabled,
-              taxRate: order.taxRate,
-            );
+        final cart = ref.read(cartControllerProvider.notifier);
+        await cart.refreshPricesIncludeTax();
+        cart.useOrderTax(enabled: order.taxEnabled, rate: order.taxRate);
+        cart.state =
+            ref.read(cartControllerProvider).copyWith(items: cartItems);
 
         state = state.copyWith(orderId: order.id, isProcessing: false);
       } else {
@@ -207,14 +205,17 @@ class PosController extends Notifier<PosState> {
         );
         ref.read(tableKitchenDispatchProvider).cartLoaded(orderId, const []);
         // `clearCart` تحتفظ بالضريبة عمداً (سلوكُ سلّة الكاشير)، وهو هنا
-        // خطأ: الطلبُ المولودُ لتوّه ضريبتُه مطفأةٌ، فلو ورثت السلّةُ ضريبةَ
-        // **طاولةٍ سابقةٍ** لَعرض الزرُّ «مفعلة» على طلبٍ لا ضريبةَ فيه —
-        // واختلف المشحونُ عن المسجَّل عند التحصيل. والنسبةُ هي المكتوبةُ
-        // على الطلب نفسِها، فلا استعلامَ لقراءتها ثانيةً.
-        ref.read(cartControllerProvider.notifier)
+        // خطأ: لو ورثت السلّةُ ضريبةَ **طاولةٍ سابقةٍ** لاختلف المشحونُ عن
+        // المسجَّل عند التحصيل. فتُقرأ الضريبةُ من الطلب كما وُلد (إعدادُ
+        // المتجر؛ وعلى الفرعي كتبه الرئيسي).
+        final opened = await restaurantRepo.getActiveOrderForTable(tableId);
+        final cart = ref.read(cartControllerProvider.notifier);
+        await cart.refreshPricesIncludeTax();
+        cart
           ..clearCart()
-          ..toggleTax(false)
-          ..setTaxRate(snapshotRate);
+          ..useOrderTax(
+              enabled: opened?.taxEnabled ?? false,
+              rate: opened?.taxRate ?? snapshotRate);
         state = state.copyWith(orderId: orderId, isProcessing: false);
       }
     } on TableApiException catch (e) {

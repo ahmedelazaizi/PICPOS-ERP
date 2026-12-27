@@ -216,9 +216,10 @@ class TableSessionService {
             tableId: tableId,
             userId: Value(waiterId),
             guestCount: Value(guestCount),
-            // `taxEnabled` يبقى على افتراضه `false` — النسبةُ تُلقَط عند
-            // الفتح لكنّ تفعيلَها قرارُ الكاشير من الزرّ، تماماً كسلّة
-            // نقطة البيع.
+            // متجرٌ ضريبتُه مفعّلةٌ يولد طلبُه بها. ولو وُلد بلاها ونسيها
+            // الكاشيرُ لَصدرت فاتورتُه بلا ضريبة، أو رفضها الرئيسي من الفرعي.
+            taxEnabled:
+                Value(await isNewTableOrderTaxed(_db.getSettingValue, taxRate)),
             taxRate: Value(taxRate),
             openedAt: Value(DateTime.now()),
             globalId: Value(UuidV7.generate()),
@@ -440,8 +441,11 @@ class TableSessionService {
           await _db.getActiveOrderForTable(tgt));
 
   Future<MergeDiscountPlan> _mergePlan(TableOrder? s, TableOrder? t) =>
+      // مجموعُ الأصناف بأسعارها: وعاءُ الخصم، ولو كانت الضريبةُ فيها.
       planMergeDiscount(s, t, (o) async => (await _totalsOf(o.copyWith(
-              discountType: const Value(null), discountValue: 0)))
+              discountType: const Value(null),
+              discountValue: 0,
+              taxEnabled: false)))
           .subtotal);
 
   /// نقلُ الطلبِ كاملاً إلى طاولةٍ متاحة.
@@ -572,17 +576,23 @@ class TableSessionService {
     final items = await (_db.select(_db.tableOrderItems)
           ..where((i) => i.tableOrderId.equals(order.id)))
         .get();
-    return _totalsOfItems(order, items, await _exemptIdsOf(items));
+    return _totalsOfItems(
+        order, items, await _exemptIdsOf(items), await _pricesIncludeTax());
   }
 
   /// B3 — «معفى» products among the order lines (raw `products.tax_exempt`).
   Future<Set<int>> _exemptIdsOf(List<TableOrderItem> items) =>
       _db.getTaxExemptProductIds(items.map((i) => i.productId));
 
+  /// «الأسعار شاملة الضريبة» — الإعدادُ الذي تُحسب به الفاتورة.
+  Future<bool> _pricesIncludeTax() async =>
+      await _db.getSettingValue('prices_include_tax') == 'true';
+
   static TableOrderTotals _totalsOfItems(
     TableOrder order,
     List<TableOrderItem> items,
     Set<int> exemptProductIds,
+    bool pricesIncludeTax,
   ) {
     return TableOrderTotals.compute(
       lines: items
@@ -597,6 +607,7 @@ class TableSessionService {
       discountValue: order.discountValue,
       taxEnabled: order.taxEnabled,
       taxPercent: TableOrderTotals.taxPercentFromRate(order.taxRate),
+      pricesIncludeTax: pricesIncludeTax,
     );
   }
 
@@ -613,16 +624,27 @@ class TableSessionService {
   ///
   /// والقراءةُ هنا مرّةٌ واحدةٌ بقصد: الحصصُ تُزاوَج بالبنود بالفهرس، فلا
   /// يجوز أن يُعاد الاستعلامُ بينهما وقد تغيّر الترتيب.
-  Future<Map<int, double>> effectiveLineTotals(int orderId) async {
+  Future<Map<int, double>> effectiveLineTotals(int orderId) async =>
+      (await lineShares(orderId)).totals;
+
+  /// [effectiveLineTotals] ومعها `itemId → الضريبةُ الداخلةُ في سعره`.
+  Future<TableLineShares> lineShares(int orderId) async {
     final order = await _order(orderId);
     final items = await (_db.select(_db.tableOrderItems)
           ..where((i) => i.tableOrderId.equals(order.id)))
         .get();
-    final totals = _totalsOfItems(order, items, await _exemptIdsOf(items));
-    return {
-      for (var i = 0; i < items.length; i++)
-        items[i].id: totals.lineTotals[i],
-    };
+    final totals = _totalsOfItems(
+        order, items, await _exemptIdsOf(items), await _pricesIncludeTax());
+    return (
+      totals: {
+        for (var i = 0; i < items.length; i++)
+          items[i].id: totals.lineTotals[i],
+      },
+      includedTaxes: {
+        for (var i = 0; i < totals.includedLineTaxes.length; i++)
+          items[i].id: totals.includedLineTaxes[i],
+      },
+    );
   }
 
   /// المتبقّي على الطلب: الإجماليُّ بعد الخصم ناقصاً ما دُفع منه.

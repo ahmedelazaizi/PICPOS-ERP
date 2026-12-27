@@ -244,6 +244,8 @@ extension TablesDao on AppDatabase {
         TableOrdersCompanion.insert(
           tableId: tableId,
           userId: Value(userId),
+          taxEnabled:
+              Value(await isNewTableOrderTaxed(getSettingValue, taxRate)),
           taxRate: Value(taxRate),
           openedAt: Value(DateTime.now()),
           globalId: Value(UuidV7.generate()),
