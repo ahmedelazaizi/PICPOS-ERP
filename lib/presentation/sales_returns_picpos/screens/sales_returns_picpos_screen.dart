@@ -31,6 +31,7 @@ import '../../shared_widgets/open_shift_prompt.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_returns_panel.dart';
 import '../../picpos_shell/picpos_return_form_kit.dart';
+import '../../shared_widgets/b_return_form_layout.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../picpos_shell/picpos_totals_bar.dart';
 import '../../../data/providers/manufacturing_providers.dart'

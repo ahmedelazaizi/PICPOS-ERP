@@ -50,7 +50,9 @@ import '../../screens/quotations/quotations_tab.dart';
 import '../../../domain/entities/quotation_entity.dart';
 import '../../../domain/entities/invoice_entity.dart';
 import '../../../domain/models/sales_invoice_net_settlement.dart';
-import '../../assistant_picpos/assistant_fab.dart' show kAssistantFabClearance;
+import '../../picpos_shell/b/picpos_b.dart';
+import '../../picpos_shell/picpos_empty_state.dart';
+import '../../shared_widgets/b_panel_actions.dart';
 import '../../../domain/printing/cash_tender_tag.dart';
 import '../../../domain/repositories/sales_repository.dart';
 import '../../../core/tax/line_tax_rate_override.dart';
@@ -97,6 +99,7 @@ part 'sales_invoice_dialogs.dart';
 part 'sales_invoice_actions.dart';
 part 'sales_invoice_save_edit.dart';
 part 'sales_batch_action_bar.dart';
+part 'sales_invoice_panel.dart';
 part 'sales_invoice_cash_customer.dart';
 
 /// شاشة فواتير البيع بهوية PicPos. تُختار بالعلامة في app_main_screen
@@ -217,16 +220,10 @@ class _SalesInvoicesPicposScreenState
                   label: tr('فاتورة مبيعات'),
                 ),
                 const SalesSummaryRow(),
-                SalesFilterBar(
-                  searchController: _searchController,
-                  searchFocusNode: _searchFocusNode,
-                ),
-                const SizedBox(height: 16),
-                // ملاحظة تخطيط: SalesInvoicesTable بترجع Expanded من جوّاها
-                // (منسوخة حرفياً بلا تعديل منطقي — مصيدة النسخ)، فما بتتلفّش
-                // بـ PicPosContentCard (Container بيكسر ParentDataWidget بتاع
-                // Expanded لو حط بينها وبين الـ Flex). AppDataTable أصلاً
-                // بترسم حدودها كـ"كارت" بنفسها، فمفيش فرق بصري محسوس.
+                const SalesFilterBar(),
+                const SizedBox(height: 8),
+                // ملاحظة تخطيط: SalesInvoicesTable بترجع Expanded من جوّاها،
+                // فما تتلفّش بحاوية بينها وبين الـFlex.
                 SalesInvoicesTable(
                   onView: _showInvoiceDetails,
                   onEdit: _editInvoice,
@@ -234,7 +231,6 @@ class _SalesInvoicesPicposScreenState
                   onDelete: _deleteInvoice,
                   onWhatsApp: _sendInvoiceWhatsApp,
                 ),
-                const SalesBatchActionBar(),
               ],
             ),
           );
@@ -255,6 +251,13 @@ class _SalesInvoicesPicposScreenState
             ? PhosphorIconsBold.fileText
             : PhosphorIconsBold.receipt,
         headerActions: [
+          if (!quotationsOnly) ...[
+            SalesSearchField(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+            ),
+            const SizedBox(width: 8),
+          ],
           IconButton(
             icon: const Icon(PhosphorIconsBold.arrowClockwise),
             tooltip: tr('تحديث'),

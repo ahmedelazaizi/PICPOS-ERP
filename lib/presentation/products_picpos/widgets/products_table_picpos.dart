@@ -27,6 +27,7 @@ import '../../../data/providers/manufacturing_providers.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../widgets/permission_guard.dart';
 import '../../picpos_shell/b/picpos_b.dart';
+import '../../shared_widgets/b_panel_actions.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../../domain/models/picpos_product_view.dart';
 import '../../picpos_shell/picpos_kpi_row.dart' show picposMuted;

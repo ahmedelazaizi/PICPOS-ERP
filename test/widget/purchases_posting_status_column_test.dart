@@ -91,11 +91,17 @@ Future<void> _pump(WidgetTester tester, Set<int>? posted) async {
   await tester.pump();
 }
 
+/// لوحةُ المختار تعيد حالةَ الفاتورة المعروضة، فالقياسُ على القائمة وحدَها.
+Finder _inList(Finder f) => find.descendant(
+      of: find.byKey(const Key('purchases_list')),
+      matching: f,
+    );
+
 void main() {
   testWidgets('مرساةٌ — الصفّان رُسما فعلاً', (tester) async {
     await _pump(tester, const {1});
-    expect(find.text('PINV-0201'), findsOneWidget);
-    expect(find.text('PINV-0202'), findsOneWidget,
+    expect(_inList(find.text('PINV-0201')), findsOneWidget);
+    expect(_inList(find.text('PINV-0202')), findsOneWidget,
         reason: 'الجدولُ لم يرسم الصفَّين — كلُّ ما تحته يقيس لا شيء');
   });
 
@@ -110,29 +116,29 @@ void main() {
   testWidgets('ويفرّق بين المُرحَّل وغيرِه — والاثنتان isLocked',
       (tester) async {
     await _pump(tester, const {1});
-    expect(find.text('مُرحَّل'), findsOneWidget);
-    expect(find.text('غير مُرحَّل'), findsOneWidget,
+    expect(_inList(find.text('مُرحَّل')), findsOneWidget);
+    expect(_inList(find.text('غير مُرحَّل')), findsOneWidget,
         reason: 'لم يُميَّز صفٌّ بلا قيد — العمودُ يقرأ الرايةَ لا الأستاذ');
   });
 
   testWidgets('ولا قيدَ لأيٍّ منهما ⇒ كلاهما «غير مُرحَّل»', (tester) async {
     await _pump(tester, const {});
-    expect(find.text('غير مُرحَّل'), findsNWidgets(2));
-    expect(find.text('مُرحَّل'), findsNothing);
+    expect(_inList(find.text('غير مُرحَّل')), findsNWidgets(2));
+    expect(_inList(find.text('مُرحَّل')), findsNothing);
   });
 
   testWidgets('و«لم يُعرَف بعد» لا يُرسَم إنذاراً', (tester) async {
     // ⚠️ هذا هو الفرقُ بين `null` والمجموعة الفارغة، وهو الفرقُ بين
     // «لا نعلم» و«لا شيءَ مُرحَّل» — والثانيةُ تُقلق محاسباً بلا سبب.
     await _pump(tester, null);
-    expect(find.text('غير مُرحَّل'), findsNothing,
+    expect(_inList(find.text('غير مُرحَّل')), findsNothing,
         reason: 'إنذارٌ ماليٌّ كاذبٌ على كلّ صفٍّ قبل وصول الجواب');
-    expect(find.text('مُرحَّل'), findsNothing);
+    expect(_inList(find.text('مُرحَّل')), findsNothing);
     // ⚠️ ولا يُبحَث عن «—» نصّاً: خليّةُ مركز التكلفة ترسمها أيضاً حين
     // يغيب المركز (Spec 119)، فستّةُ مطابقاتٍ تظهر لصفَّين. والتلميحُ
     // يخصّ هذا الوسمَ وحدَه.
     expect(
-      find.byTooltip('حالة الترحيل قيد القراءة من دفتر الأستاذ'),
+      _inList(find.byTooltip('حالة الترحيل قيد القراءة من دفتر الأستاذ')),
       findsNWidgets(2),
     );
   });

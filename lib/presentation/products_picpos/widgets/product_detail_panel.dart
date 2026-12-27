@@ -75,41 +75,57 @@ class ProductDetailPanel extends ConsumerWidget {
       subtitle: '${p.code} · ${p.barcode ?? '-'}',
       tags: [_StatusBadge(product: p, lockedCategoryIds: lockedCategoryIds)],
       actions: [
-        OutlinedButton.icon(
-          key: const Key('product-edit'),
-          onPressed: () => showDialog(
-            context: context,
-            builder: (_) => ProductEditDialog(product: p),
-          ),
-          icon: const Icon(PhosphorIconsBold.pencil, size: IconScale.compact),
-          label: Text(tr('تعديل'), maxLines: 1),
-        ),
-        OutlinedButton.icon(
-          key: const Key('product-barcode'),
-          onPressed: () => BarcodePrintDialog.show(context, p),
-          icon: const Icon(PhosphorIconsBold.barcode, size: IconScale.compact),
-          label: Text(
-            tr('طباعة الباركود'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
+        // السطرُ الأخيرُ («حذف») يُزاح عن زرّ المساعد العائم.
         PicPosWideAction(
-          buildProductLockButton(
-            isLocked: p.isLocked,
-            onToggle: () => _toggleLock(context, ref, p),
-          ),
-        ),
-        PicPosWideAction(
-          OutlinedButton.icon(
-            key: const Key('product-delete'),
-            style: PicPosButtonStyles.dangerOutlined(context),
-            onPressed: () => showDialog(
-              context: context,
-              builder: (_) => ProductDeleteDialog(product: p),
-            ),
-            icon: const Icon(PhosphorIconsBold.trash, size: IconScale.compact),
-            label: Text(tr('حذف')),
+          BPanelActions(
+            actions: [
+              OutlinedButton.icon(
+                key: const Key('product-edit'),
+                onPressed: () => showDialog(
+                  context: context,
+                  builder: (_) => ProductEditDialog(product: p),
+                ),
+                icon: const Icon(
+                  PhosphorIconsBold.pencil,
+                  size: IconScale.compact,
+                ),
+                label: Text(tr('تعديل'), maxLines: 1),
+              ),
+              OutlinedButton.icon(
+                key: const Key('product-barcode'),
+                onPressed: () => BarcodePrintDialog.show(context, p),
+                icon: const Icon(
+                  PhosphorIconsBold.barcode,
+                  size: IconScale.compact,
+                ),
+                label: Text(
+                  tr('طباعة الباركود'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              PicPosWideAction(
+                buildProductLockButton(
+                  isLocked: p.isLocked,
+                  onToggle: () => _toggleLock(context, ref, p),
+                ),
+              ),
+              PicPosWideAction(
+                OutlinedButton.icon(
+                  key: const Key('product-delete'),
+                  style: PicPosButtonStyles.dangerOutlined(context),
+                  onPressed: () => showDialog(
+                    context: context,
+                    builder: (_) => ProductDeleteDialog(product: p),
+                  ),
+                  icon: const Icon(
+                    PhosphorIconsBold.trash,
+                    size: IconScale.compact,
+                  ),
+                  label: Text(tr('حذف')),
+                ),
+              ),
+            ],
           ),
         ),
       ],

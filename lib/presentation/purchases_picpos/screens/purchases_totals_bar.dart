@@ -29,7 +29,7 @@ Color _purMuted(BuildContext context) =>
         ? const Color(0xFF94A3B8)
         : context.picposMuted;
 
-/// شريطُ الإجماليّات — سطرٌ واحدٌ يلتفّ، بدل صفِّ بطاقات.
+/// شريطُ الإجماليّات — سطرٌ دفتريٌّ واحد (التصميم B).
 class PurchasesTotalsBar extends ConsumerWidget {
   const PurchasesTotalsBar({super.key});
 
@@ -51,42 +51,27 @@ class PurchasesTotalsBar extends ConsumerWidget {
         false;
 
     String money(double v) => canSeeFigures
-        ? '${v.toStringAsFixed(AppConstants.decimalPlaces)} '
-            '${AppConstants.currencySymbolEn}'
+        ? v.toStringAsFixed(AppConstants.decimalPlaces)
         : '—';
+    PicPosFigure figure(String label, double value, [PicPosTone? tone]) =>
+        PicPosFigure(
+          label: label,
+          value: money(value),
+          unit: canSeeFigures ? AppConstants.currencySymbolEn : null,
+          tone: tone,
+        );
 
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 6),
-      child: PicPosTotalsBar(
-        items: [
-          PicPosTotal(
-            label: tr('إجمالي المشتريات'),
-            value: money(totalAmount),
-          ),
-          PicPosTotal(
-            label: tr('إجمالي المرتجعات'),
-            value: money(totalReturns),
-            tone: AppColors.error,
-          ),
-          // ⚠️ **الصافي مطروحٌ لا مجموع**: `total - returns` هي عينُ معادلة
-          // البطاقة الرئيسيّة المحذوفة، ونقلُها كما هي شرطُ ألّا يتغيّر رقمٌ
-          // مع تغيّر الشكل.
-          PicPosTotal(
-            label: tr('الصافي'),
-            value: money(totalAmount - totalReturns),
-            emphasis: true,
-          ),
-          PicPosTotal(
-            label: tr('المسدَّد'),
-            value: money(totalPaid),
-            tone: AppColors.success,
-          ),
-          PicPosTotal(
-            label: tr('المتبقي'),
-            value: money(totalRemaining),
-            tone: AppColors.warning,
-          ),
-          PicPosTotal(label: tr('عدد الفواتير'), value: '$invoiceCount'),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
+      child: PicPosKpiLine(
+        figures: [
+          figure(tr('إجمالي المشتريات'), totalAmount),
+          figure(tr('إجمالي المرتجعات'), totalReturns, PicPosTone.bad),
+          // ⚠️ **الصافي مطروحٌ لا مجموع**: `total - returns`.
+          figure(tr('الصافي'), totalAmount - totalReturns),
+          figure(tr('المسدَّد'), totalPaid, PicPosTone.ok),
+          figure(tr('المتبقي'), totalRemaining, PicPosTone.warn),
+          PicPosFigure(label: tr('عدد الفواتير'), value: '$invoiceCount'),
         ],
       ),
     );

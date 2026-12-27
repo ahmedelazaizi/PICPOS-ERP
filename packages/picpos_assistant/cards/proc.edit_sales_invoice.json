@@ -48,8 +48,8 @@
       "value": "await InvoiceEditPolicy.assertEditable(db.getSettingValue);"
     },
     {
-      "file": "lib/presentation/sales_invoices_picpos/screens/sales_invoices_table.dart",
-      "value": "if (!invoice.isLocked && !policyLocked) ...["
+      "file": "lib/presentation/sales_invoices_picpos/screens/sales_invoice_panel.dart",
+      "value": "final editable = !invoice.isLocked && !widget.policyLocked;"
     },
     {
       "file": "lib/data/providers/invoice_edit_policy_provider.dart",

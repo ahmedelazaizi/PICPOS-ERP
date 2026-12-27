@@ -53,11 +53,13 @@ class _CollectionCell extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+        // سطران لا سطرٌ: العمودُ بجانب اللوحة أضيقُ من أن يحمل المبلغين معاً،
+        // وبترُ مبلغٍ أسوأُ من سطرٍ زائد.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Flexible(
+            FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(
                 fmt(paid),
                 maxLines: 1,
@@ -70,14 +72,13 @@ class _CollectionCell extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Flexible(
+            FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(
                 tr('متبقي {p0}',
                     {'p0': remaining == null ? '—' : fmt(remaining!)}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
                 style: TextStyle(
                   fontSize: FontScale.micro,
                   fontWeight: FontWeight.w700,

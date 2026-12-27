@@ -40,6 +40,7 @@ import '../../../data/providers/return_records_providers.dart';
 import '../../../domain/models/document_record.dart';
 import '../../../domain/models/return_draft.dart';
 import '../../../data/providers/providers.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_attachments_panel.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
@@ -157,30 +158,29 @@ class _PurchaseReturnRecordsPicPosScreenState
                 title: tr('تعذّرت قراءةُ السجلّ'),
                 hint: '${async.error}',
               )
-            : ListView(
-                children: [
-                  ReturnRecordsTable(
-                    title: tr('المردوداتُ المحفوظة'),
-                    rows: rows,
-                    statusChip: _statusChip,
-                    onStatusChip: (i) => setState(() {
-                      _statusChip = i;
-                      _selectedKey = null;
-                    }),
-                    selectedKey: _selectedKey,
-                    onSelect: (k) => setState(() => _selectedKey = k),
-                    partyLabel: tr('المورّد'),
-                    loading: async.isLoading,
-                    emptyLabel: tr('لا مردوداتٍ في هذا المدى'),
-                  ),
-                  if (selected != null) ...[
-                    const SizedBox(height: 10),
-                    ReturnRecordActionBar(
-                      row: selected,
-                      actions: _actionsFor(selected, posted, extras),
-                    ),
-                  ],
-                ],
+            : PicPosSplitLayout(
+                list: ReturnRecordsTable(
+                  title: tr('المردوداتُ المحفوظة'),
+                  rows: rows,
+                  statusChip: _statusChip,
+                  onStatusChip: (i) => setState(() {
+                    _statusChip = i;
+                    _selectedKey = null;
+                  }),
+                  selectedKey: _selectedKey,
+                  onSelect: (k) => setState(() => _selectedKey = k),
+                  partyLabel: tr('المورّد'),
+                  loading: async.isLoading,
+                  emptyLabel: tr('لا مردوداتٍ في هذا المدى'),
+                ),
+                panel: ReturnRecordActionBar(
+                  row: selected,
+                  actions: selected == null
+                      ? const []
+                      : _actionsFor(selected, posted, extras),
+                  partyLabel: tr('المورّد'),
+                  emptyTitle: tr('مرتجع المشتريات'),
+                ),
               ),
       ),
     );

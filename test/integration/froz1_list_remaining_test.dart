@@ -190,7 +190,7 @@ Future<void> _expectClearOfAssistant(WidgetTester tester, String label) async {
   final fab = find.byKey(const Key('assistant_entry_button'));
   expect(fab, findsOneWidget);
   final button = tester.getRect(find.ancestor(
-      of: find.text(label), matching: find.bySubtype<ElevatedButton>()));
+      of: find.text(label), matching: find.bySubtype<ButtonStyleButton>()));
   expect(tester.getRect(fab).overlaps(button), isFalse,
       reason: '$label $button تحت زرّ المساعد ${tester.getRect(fab)}');
   // RTL: نهايةُ الشريط يسارٌ، وهناك يقف الزرُّ العائم.
@@ -262,7 +262,8 @@ void main() {
     // صفٌّ واحدٌ ظاهر: نصُّ شارته يظهر مرّتين (الشريحةُ والصفّ).
     controller.updateSearchQuery('مورد مسدد');
     await _beat(tester, 30);
-    expect(find.text('مدفوع'), findsNWidgets(2));
+    // والثالثُ لوحةُ الفاتورة المختارة (التصميم B).
+    expect(find.text('مدفوع'), findsNWidgets(3));
     expect(find.text('غير مدفوع'), findsOneWidget);
     controller.updateSearchQuery('');
 

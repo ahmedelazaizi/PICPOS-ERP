@@ -1,97 +1,54 @@
 // ignore_for_file: library_private_types_in_public_api
-// نسخةُ PicPos من قائمة فواتير المشتريات — **مرآةُ شكلٍ** لتوأمِ المبيعات
-// في `sales_invoices_picpos/screens/sales_invoices_table.dart`: صفوفُ
-// `AppDataTable` صارت بطاقاتٍ مضغوطةً في `ListView.builder`.
+// قائمةُ فواتير المشتريات — **مرآةُ شكلٍ** لتوأمِ المبيعات (التصميم B، النمط
+// B1): أسطرٌ دفتريّةٌ + لوحةُ الفاتورة المختارة، وأفعالُ الصفّ في أسفلها.
 //
-// ═══ ولماذا `ListView.builder` بالذات ═══
-//
-// لأن `DataTable2` **مُفهرَسٌ أصلاً** — يلفّ صفوفَه في `ListView.builder`،
-// وذلك إصلاحٌ موثَّقٌ لتجمّدٍ فعليٍّ وقع مع `DataTable` القياسيّ. فالانتقالُ
-// إلى بطاقاتٍ في `Column` كان سيُعيد العطبَ نفسَه بعد أن حُلّ. والبطاقةُ
-// المضغوطةُ ~٥٦ بكسل مقابل ~٤٨ للصفّ،
+// والقائمةُ `ListView.builder` عمداً: قائمةٌ بلا فهرسةٍ سبق أن جمّدت الشاشة.
 //
 // ⚠️ **وثلاثةُ فروقٍ مقيسةٍ لا منسوخة:**
 //
 // ‏١) **لا حجبَ على المبالغ** — لا وجودَ لـ`purchases_amounts_view`. اقرأ
 //    التفصيلَ في رأس `purchases_totals_bar.dart`.
 //
-// ‏٢) **ثلاثةُ إجراءاتٍ لا أربعة.** فورك UralCash للمشتريات لا يحمل زرَّ حذفٍ
-//    في الصفّ إطلاقاً (عرضٌ · تعديلٌ · طباعة فقط)، والحذفُ المجمَّع وحدَه في
-//    شريط التحديد. وإضافةُ زرِّ حذفٍ «مطابقةً للمبيعات» كانت ستخلق إجراءً
-//    مدمِّراً لم يكن موجوداً — لا مرآةَ شكلٍ بل توسيعُ سطحِ خطر.
+// ‏٢) **ثلاثةُ إجراءاتٍ لا أربعة.** لا حذفَ مفرداً لفاتورة الشراء (عرضٌ ·
+//    تعديلٌ · طباعة فقط)، والحذفُ المجمَّع وحدَه في لوحة التحديد. وإضافةُ زرِّ
+//    حذفٍ «مطابقةً للمبيعات» كانت ستخلق إجراءً مدمِّراً لم يكن موجوداً.
 //
 // ‏٣) **بوّابةُ التعديل صلاحيةٌ لا قفل.** المبيعاتُ تُظهر زرَّ التعديل حين
 //    `!isLocked`؛ والمشترياتُ تُظهره دائماً وتُعطّله بـ`purchases_edit`
 //    (قرارُ مالكٍ 2026-07-22 — التعديلُ مسموحٌ ولو رُحِّلت، بتأكيدٍ صريح).
 part of 'purchases_picpos_screen.dart';
 
-/// أوزانُ الأعمدة — مصدرٌ واحدٌ يشترك فيه سطرُ العناوين وكلُّ بطاقة.
-///
-/// نسختان منفصلتان كانتا ستنحرفان بأوّل تعديل، فتُزاح العناوينُ عن أعمدتها
-/// بلا ما يكسر بناءً — وهو انحرافٌ لا يظهر إلا بالعين.
-const _kPurColNum = 150;
-const _kPurColParty = 130;
-const _kPurColDate = 80;
-const _kPurColPlace = 135;
-const _kPurColTotal = 100;
-const _kPurColPay = 155;
-/// عرضُ عمود «حالة الترحيل» — قرارُ المالك 2026-09-18:
-/// «الحالة» **عمودان** لا عمودٌ واحد.
-const double _kPurColPostedW = 118;
-const double _kPurColStatusW = 104;
+const double _kPurColCheckW = 34;
+const double _kPurColPostedW = 108;
+const double _kPurColStatusW = 96;
 
+/// دون هذا العرض: «السداد» يُطوى تحت الإجمالي، وحالتا الترحيل والسداد عمودٌ
+/// واحدٌ بسطرين.
+const double _kPurCompactList = 640;
 
-/// ثلاثةُ أزرارٍ (‏31) وفاصلان (‏5) = ‏103؛ و‏118 تترك هامشاً لا ينضغط.
-const double _kPurColActionsW = 118;
-const double _kPurColCheckW = 38;
-
-/// زرُّ إجراءٍ صغيرٌ مربَّعٌ — إطارٌ رفيعٌ وأيقونةٌ ملوّنةٌ بمعناها.
-class _PurRowAction extends StatelessWidget {
-  const _PurRowAction({
-    required this.icon,
-    required this.color,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String tooltip;
-
-  /// `null` ⇒ معطَّل. يبقى الزرُّ مرئيّاً كي يعرف المستخدمُ أن الإجراءَ موجودٌ
-  /// لكنه لا يملكه — لا أن يختفي فيبدو غيرَ مدعوم.
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(9),
-          child: Container(
-            width: 31,
-            height: 31,
-            decoration: BoxDecoration(
-              border: Border.all(color: Theme.of(context).dividerColor),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(
-              icon,
-              size: 14,
-              color: enabled ? color : color.withValues(alpha: .32),
-            ),
-          ),
-        ),
-      ),
-    );
+/// حالةُ السداد المعروضة: تسميتُها ولونُها.
+(String, PicPosTone) _purStatusOf(InvoiceEntity invoice, double? remaining) {
+  final shown = invoiceSettlementStatus(
+      status: invoice.status, paid: invoice.paid, openRemaining: remaining);
+  if (shown == InvoiceStatus.paid) return (tr('مدفوع'), PicPosTone.ok);
+  if (shown == InvoiceStatus.partial) return (tr('جزئي'), PicPosTone.warn);
+  if (invoice.status == InvoiceStatus.cancelled) {
+    return (tr('ملغي'), PicPosTone.bad);
   }
+  return (tr('غير مدفوع'), PicPosTone.bad);
 }
 
-class PurchasesInvoicesTable extends ConsumerWidget {
+/// «غير محدد» لا «مورد #N» — فاتورةُ شراءٍ بلا مورّدٍ مسجَّلٍ حالةٌ واردةٌ.
+String _purSupplierName(InvoiceEntity invoice, Map<int, String> names) {
+  final id = invoice.partyId;
+  if (id == null) return tr('غير محدد');
+  return names[id] ?? tr('غير محدد');
+}
+
+String _purWarehouse(int? id, Map<int, String> names) =>
+    id != null ? (names[id] ?? 'WH#$id') : '—';
+
+class PurchasesInvoicesTable extends ConsumerStatefulWidget {
   final void Function(InvoiceEntity) onView;
   final void Function(InvoiceEntity) onEdit;
   final void Function(InvoiceEntity) onPrint;
@@ -99,16 +56,30 @@ class PurchasesInvoicesTable extends ConsumerWidget {
   /// `purchases_edit` — تُقاس مرّةً في الشاشة وتُمرَّر، لا تُقرأ لكلّ صفّ.
   final bool canEdit;
 
+  /// لوحةُ التحديد الجماعيّ — تحلّ محلَّ لوحة الفاتورة حين يُحدَّد شيء.
+  final Widget? batchPanel;
+
   const PurchasesInvoicesTable({
     super.key,
     required this.onView,
     required this.onEdit,
     required this.onPrint,
     required this.canEdit,
+    this.batchPanel,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PurchasesInvoicesTable> createState() =>
+      _PurchasesInvoicesTableState();
+}
+
+class _PurchasesInvoicesTableState
+    extends ConsumerState<PurchasesInvoicesTable> {
+  /// الفاتورةُ المعروضةُ في اللوحة؛ بلا نقرٍ تُعرض أوّلُ القائمة.
+  int? _focusedId;
+
+  @override
+  Widget build(BuildContext context) {
     final filteredInvoices = ref.watch(
         purchaseInvoicesControllerProvider.select((s) => s.filteredInvoices));
     final docs = ref.watch(
@@ -134,217 +105,362 @@ class PurchasesInvoicesTable extends ConsumerWidget {
 
     final notifier = ref.read(purchaseInvoicesControllerProvider.notifier);
 
-    if (docs.isEmpty) {
-      // تُميَّز «لا فواتيرَ إطلاقاً» من «المرشِّحاتُ ضيّقت النتيجةَ إلى الصفر»
-      // — والثانيةُ تعرض إعادةَ تعيينٍ كي لا يفكّ المستخدمُ كلَّ حبّةٍ وحدَها.
-      final hasFilters = notifier.hasActiveFilters;
-      return Expanded(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                hasFilters
-                    ? PhosphorIconsBold.funnelSimple
-                    : PhosphorIconsBold.shoppingCart,
-                size: 64,
-                color: context.picposMuted.withValues(alpha: 0.3),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                hasFilters
-                    ? tr('لا نتائج تطابق الفلاتر الحالية')
-                    : tr('لا توجد فواتير مشتريات'),
-                style: TextStyle(color: context.picposMuted),
-              ),
-              if (hasFilters) ...[
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  icon: const Icon(PhosphorIconsBold.arrowsCounterClockwise,
-                      size: 16),
-                  label:  Text(tr('إعادة تعيين الفلاتر')),
-                  onPressed: notifier.clearAllFilters,
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-
     // ⚠️ ويُقاس على الفواتير وحدَها: الأوامرُ لا تُحدّد، فلو دخلت
     // المقامَ لما اكتمل «تحديدُ الكلّ» أبداً.
     final allSelected = filteredInvoices.isNotEmpty &&
         selectedInvoices.length == filteredInvoices.length;
+    final focused = filteredInvoices
+            .where((i) => i.id == _focusedId)
+            .firstOrNull ??
+        filteredInvoices.firstOrNull;
+
+    // ‏`branchId` المختومُ على الفاتورة (‏L3)، ويُرجَع إلى المخزن للصفوف
+    // القديمة التي لم تُعبَّأ بعد.
+    String branchOf(InvoiceEntity i) {
+      final whId = i.warehouseId;
+      final id =
+          i.branchId ?? (whId != null ? warehouseBranchId[whId] : null);
+      if (id == null) return '—';
+      return branchNames[id] ?? tr('فرع #{brId}', {'brId': id});
+    }
+
+    // Spec 119 (Bug K) — «—» أنظفُ من «م.ت #6» حين يغيب مركزُ التكلفة.
+    String costCenterOf(int? id) =>
+        id != null ? (costCenterNames[id] ?? '—') : '—';
+
+    final detail = focused == null
+        ? PicPosDetailPanel(
+            title: '',
+            empty: Center(
+              child: PicPosEmptyState(
+                icon: PhosphorIconsBold.receipt,
+                title: tr('الاستعلام عن فواتير المشتريات'),
+              ),
+            ),
+            children: const [],
+          )
+        : _PurInvoicePanel(
+            key: ValueKey('purchase_panel_${focused.id}'),
+            invoice: focused,
+            supplier: _purSupplierName(focused, supplierNames),
+            branch: branchOf(focused),
+            warehouse: _purWarehouse(focused.warehouseId, warehouseNames),
+            costCenter: costCenterOf(focused.costCenterId),
+            returnedAmount: returnedAmounts[focused.id] ?? 0.0,
+            remaining: openRemaining[focused.id],
+            posted: postedIds?.contains(focused.id),
+            canEdit: widget.canEdit,
+            onView: widget.onView,
+            onEdit: widget.onEdit,
+            onPrint: widget.onPrint,
+          );
 
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          children: [
-            _PurHeaderRow(
-              allSelected: allSelected,
-              onToggleAll: notifier.toggleAllSelection,
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              // مُفهرَسٌ — لا تُبنى إلا البطاقاتُ المرئيّة. اقرأ رأسَ الملفّ
-              // لسبب هذا الاختيار بالذات.
-              child: ListView.separated(
-                itemCount: docs.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 6),
-                itemBuilder: (context, i) {
-                  // مستندان لا واحد — وكلٌّ ببطاقته: أمرُ الشراء
-                  // يفتقر إلى نصف أعمدة الفاتورة.
-                  final doc = docs[i];
-                  if (doc is PurchaseOrderDoc) {
-                    return _PurOrderCard(
-                      order: doc.order,
-                      supplierNames: supplierNames,
-                      warehouseNames: warehouseNames,
-                      costCenterNames: costCenterNames,
-                    );
-                  }
-                  final invoice = (doc as PurchaseInvoiceDoc).invoice;
-                  return _PurInvoiceCard(
-                    invoice: invoice,
-                    selected: selectedInvoices.contains(invoice.id),
-                    onToggleSelect: () {
-                      final id = invoice.id;
-                      if (id != null) notifier.toggleSelection(id);
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
+        child: PicPosSplitLayout(
+          list: PicPosListBox(
+            key: const Key('purchases_list'),
+            child: docs.isEmpty
+                ? _emptyState(context, notifier)
+                : LayoutBuilder(
+                    builder: (context, c) {
+                      final compact = c.maxWidth < _kPurCompactList;
+                      return Column(
+                        children: [
+                          _PurHeaderRow(
+                            compact: compact,
+                            allSelected: allSelected,
+                            onToggleAll: notifier.toggleAllSelection,
+                          ),
+                          Expanded(
+                            child: ListView.builder(
+                              itemCount: docs.length,
+                              itemBuilder: (context, i) {
+                                // مستندان لا واحد — وكلٌّ بسطره: أمرُ الشراء
+                                // يفتقر إلى نصف أعمدة الفاتورة.
+                                final doc = docs[i];
+                                if (doc is PurchaseOrderDoc) {
+                                  return _PurOrderRow(
+                                    compact: compact,
+                                    order: doc.order,
+                                    supplierNames: supplierNames,
+                                    warehouseName: _purWarehouse(
+                                      doc.order.warehouseId,
+                                      warehouseNames,
+                                    ),
+                                    costCenter:
+                                        costCenterOf(doc.order.costCenterId),
+                                  );
+                                }
+                                final invoice =
+                                    (doc as PurchaseInvoiceDoc).invoice;
+                                return _PurInvoiceRow(
+                                  compact: compact,
+                                  invoice: invoice,
+                                  focused: invoice.id == focused?.id,
+                                  selected:
+                                      selectedInvoices.contains(invoice.id),
+                                  onToggleSelect: () {
+                                    final id = invoice.id;
+                                    if (id != null) {
+                                      notifier.toggleSelection(id);
+                                    }
+                                  },
+                                  onFocus: () => setState(
+                                    () => _focusedId = invoice.id,
+                                  ),
+                                  returnedAmount:
+                                      returnedAmounts[invoice.id] ?? 0.0,
+                                  remaining: openRemaining[invoice.id],
+                                  posted: postedIds?.contains(invoice.id),
+                                  supplier: _purSupplierName(
+                                    invoice,
+                                    supplierNames,
+                                  ),
+                                  branch: branchOf(invoice),
+                                  warehouse: _purWarehouse(
+                                    invoice.warehouseId,
+                                    warehouseNames,
+                                  ),
+                                  costCenter:
+                                      costCenterOf(invoice.costCenterId),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      );
                     },
-                    returnedAmount: returnedAmounts[invoice.id] ?? 0.0,
-                    remaining: openRemaining[invoice.id],
-                    posted: postedIds?.contains(invoice.id),
-
-                    supplierNames: supplierNames,
-                    warehouseNames: warehouseNames,
-                    warehouseBranchId: warehouseBranchId,
-                    branchNames: branchNames,
-                    costCenterNames: costCenterNames,
-                    canEdit: canEdit,
-                    onView: onView,
-                    onEdit: onEdit,
-                    onPrint: onPrint,
-                  );
-                },
-              ),
-            ),
-          ],
+                  ),
+          ),
+          panel: selectedInvoices.isEmpty
+              ? detail
+              : widget.batchPanel ?? detail,
         ),
       ),
     );
   }
-}
 
-/// سطرُ عناوين الأعمدة — خارجَ التمرير كي يبقى ثابتاً كرأس الجدول القديم.
-class _PurHeaderRow extends StatelessWidget {
-  const _PurHeaderRow({required this.allSelected, required this.onToggleAll});
-
-  final bool allSelected;
-  final VoidCallback onToggleAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = _purMuted(context);
-    Widget label(String t, int flex, {TextAlign? align}) => Expanded(
-          flex: flex,
-          child: Text(
-            t,
-            textAlign: align,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: muted,
-            ),
-          ),
-        );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(
+  /// تُميَّز «لا فواتيرَ إطلاقاً» من «المرشِّحاتُ ضيّقت النتيجةَ إلى الصفر»
+  /// — والثانيةُ تعرض إعادةَ تعيينٍ كي لا يفكّ المستخدمُ كلَّ حبّةٍ وحدَها.
+  Widget _emptyState(
+    BuildContext context,
+    PurchaseInvoicesController notifier,
+  ) {
+    final hasFilters = notifier.hasActiveFilters;
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SizedBox(
-            width: _kPurColCheckW,
-            child: Checkbox(
-              value: allSelected,
-              onChanged: (_) => onToggleAll(),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
+          Icon(
+            hasFilters
+                ? PhosphorIconsBold.funnelSimple
+                : PhosphorIconsBold.shoppingCart,
+            size: 64,
+            color: context.picposMuted.withValues(alpha: 0.3),
           ),
-          label(tr('رقم الفاتورة'), _kPurColNum),
-          label(tr('المورد'), _kPurColParty),
-          label(tr('التاريخ'), _kPurColDate),
-          label(tr('الفرع · المخزن · مركز التكلفة'), _kPurColPlace),
-          label(tr('الإجمالي'), _kPurColTotal, align: TextAlign.end),
-          label(tr('السداد'), _kPurColPay),
-          SizedBox(
-            width: _kPurColPostedW,
-            child: Text(
-              tr('حالة الترحيل'),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: muted,
-              ),
-            ),
+          const SizedBox(height: 16),
+          Text(
+            hasFilters
+                ? tr('لا نتائج تطابق الفلاتر الحالية')
+                : tr('لا توجد فواتير مشتريات'),
+            style: TextStyle(color: context.picposMuted),
           ),
-          SizedBox(
-            width: _kPurColStatusW,
-            child: Text(
-              tr('حالة السداد'),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: muted,
-              ),
+          if (hasFilters) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              icon: const Icon(PhosphorIconsBold.arrowsCounterClockwise,
+                  size: 16),
+              label: Text(tr('إعادة تعيين الفلاتر')),
+              onPressed: notifier.clearAllFilters,
             ),
-          ),
-          SizedBox(
-            width: _kPurColActionsW,
-            child: Text(
-              tr('الإجراءات'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: muted,
-              ),
-            ),
-          ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// بطاقةُ فاتورةٍ واحدة — مضغوطةٌ بارتفاعٍ ~٥٦ كي تبقى الكثافةُ قريبةً من
-/// الجدول الذي حلّت محلَّه.
-class _PurInvoiceCard extends StatelessWidget {
-  const _PurInvoiceCard({
+TextStyle _purStrong(BuildContext context) => TextStyle(
+      fontSize: FontScale.bodySmall,
+      fontWeight: FontWeight.w800,
+      color: context.picposText,
+      fontFeatures: const [ui.FontFeature.tabularFigures()],
+    );
+
+TextStyle _purFaint(BuildContext context) => TextStyle(
+      fontSize: FontScale.micro,
+      fontWeight: FontWeight.w600,
+      color: _purMuted(context),
+      fontFeatures: const [ui.FontFeature.tabularFigures()],
+    );
+
+Widget _purLine(String text, TextStyle style, {TextAlign? align}) => Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: align,
+      style: style,
+    );
+
+/// هيكلُ السطر وسطر العناوين: أعمدةٌ واحدةٌ كي لا ينحرف أحدُهما عن الآخر.
+class _PurColumns extends StatelessWidget {
+  const _PurColumns({
+    required this.compact,
+    required this.check,
+    required this.number,
+    required this.supplier,
+    required this.total,
+    required this.payment,
+    required this.posted,
+    required this.status,
+  });
+
+  final bool compact;
+  final Widget check;
+  final Widget number;
+  final Widget supplier;
+  final Widget total;
+  final Widget payment;
+  final Widget posted;
+  final Widget status;
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = SizedBox(width: 8);
+    Widget start(Widget w) =>
+        Align(alignment: AlignmentDirectional.centerStart, child: w);
+    return Row(
+      children: [
+        SizedBox(width: _kPurColCheckW, child: check),
+        Expanded(flex: 11, child: number),
+        gap,
+        Expanded(flex: 10, child: supplier),
+        gap,
+        Expanded(flex: 6, child: total),
+        gap,
+        if (compact)
+          SizedBox(
+            width: _kPurColPostedW,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [status, const SizedBox(height: 2), posted],
+            ),
+          )
+        else ...[
+          Expanded(flex: 9, child: payment),
+          gap,
+          SizedBox(width: _kPurColPostedW, child: start(posted)),
+          SizedBox(width: _kPurColStatusW, child: start(status)),
+        ],
+      ],
+    );
+  }
+}
+
+/// سطرُ عناوين الأعمدة — خارجَ التمرير كي يبقى ثابتاً.
+class _PurHeaderRow extends StatelessWidget {
+  const _PurHeaderRow({
+    required this.compact,
+    required this.allSelected,
+    required this.onToggleAll,
+  });
+
+  final bool compact;
+  final bool allSelected;
+  final VoidCallback onToggleAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: FontScale.micro,
+      height: 15 / 11,
+      fontWeight: FontWeight.w800,
+      color: _purMuted(context),
+    );
+    Widget label(String t, {TextAlign? align}) =>
+        _purLine(t, style, align: align);
+    Widget two(String top, String bottom) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [label(top), label(bottom)],
+        );
+
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: context.picposField,
+        border: Border(bottom: BorderSide(color: context.picposHairline)),
+      ),
+      child: _PurColumns(
+        compact: compact,
+        check: Checkbox(
+          value: allSelected,
+          onChanged: (_) => onToggleAll(),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        number: two(tr('رقم الفاتورة'), tr('التاريخ')),
+        supplier: two(tr('المورد'), tr('الفرع · المخزن · مركز التكلفة')),
+        total: label(tr('الإجمالي'), align: TextAlign.end),
+        payment: label(tr('السداد')),
+        posted: label(tr('حالة الترحيل')),
+        status: label(tr('حالة السداد')),
+      ),
+    );
+  }
+}
+
+Widget _purRowFrame(
+  BuildContext context, {
+  required Widget child,
+  bool focused = false,
+  VoidCallback? onTap,
+}) =>
+    Material(
+      color: focused
+          ? context.picposSel2
+          : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.picposHairline)),
+          ),
+          child: child,
+        ),
+      ),
+    );
+
+/// سطرُ فاتورة: نقرُه يعرضها في اللوحة، ومربّعُه للتحديد الجماعيّ.
+class _PurInvoiceRow extends StatelessWidget {
+  const _PurInvoiceRow({
+    required this.compact,
     required this.invoice,
+    required this.focused,
     required this.selected,
     required this.onToggleSelect,
+    required this.onFocus,
     required this.returnedAmount,
     required this.remaining,
     required this.posted,
-    required this.supplierNames,
-    required this.warehouseNames,
-    required this.warehouseBranchId,
-    required this.branchNames,
-    required this.costCenterNames,
-    required this.canEdit,
-    required this.onView,
-    required this.onEdit,
-    required this.onPrint,
+    required this.supplier,
+    required this.branch,
+    required this.warehouse,
+    required this.costCenter,
   });
 
+  final bool compact;
   final InvoiceEntity invoice;
+  final bool focused;
   final bool selected;
   final VoidCallback onToggleSelect;
+  final VoidCallback onFocus;
   final double returnedAmount;
 
   /// المتبقي المفتوح؛ `null` ⇒ لم يُقرأ.
@@ -352,368 +468,133 @@ class _PurInvoiceCard extends StatelessWidget {
 
   /// هل لهذه الفاتورة قيدٌ مُرحَّلٌ في الأستاذ؟ `null` ⇒ **لم يُعرَف بعد**.
   final bool? posted;
-  final Map<int, String> supplierNames;
-  final Map<int, String> warehouseNames;
-  final Map<int, int?> warehouseBranchId;
-  final Map<int, String> branchNames;
-  final Map<int, String> costCenterNames;
-  final bool canEdit;
-  final void Function(InvoiceEntity) onView;
-  final void Function(InvoiceEntity) onEdit;
-  final void Function(InvoiceEntity) onPrint;
-
-  /// نفسُ احتياطِ فورك UralCash حرفاً بحرف: «غير محدد» لا «مورد #N» — فاتورةُ
-  /// شراءٍ بلا مورّدٍ مسجَّلٍ حالةٌ واردةٌ لا خطأُ بحثٍ في خريطة.
-  String get _supplierName {
-    final id = invoice.partyId;
-    if (id == null) return tr('غير محدد');
-    return supplierNames[id] ?? tr('غير محدد');
-  }
+  final String supplier;
+  final String branch;
+  final String warehouse;
+  final String costCenter;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final muted = _purMuted(context);
+    final (statusLabel, tone) = _purStatusOf(invoice, remaining);
+    final strong = _purStrong(context);
+    final faint = _purFaint(context);
 
-    final shownStatus = invoiceSettlementStatus(
-        status: invoice.status,
-        paid: invoice.paid,
-        openRemaining: remaining);
-    final isPaid = shownStatus == InvoiceStatus.paid;
-    final isPartial = shownStatus == InvoiceStatus.partial;
-    final isCancelled = invoice.status == InvoiceStatus.cancelled;
-
-    final statusColor = isPaid
-        ? AppColors.success
-        : isPartial
-            ? AppColors.warning
-            : AppColors.error;
-    final statusLabel = isPaid
-        ? tr('مدفوع')
-        : isPartial
-            ? tr('جزئي')
-            : isCancelled
-                ? tr('ملغي')
-                : tr('غير مدفوع');
-    final statusIcon = isPaid
-        ? PhosphorIconsBold.checkCircle
-        : isPartial
-            ? PhosphorIconsBold.clock
-            : isCancelled
-                ? PhosphorIconsBold.prohibit
-                : PhosphorIconsBold.warningCircle;
-
-    final whId = invoice.warehouseId;
-    final whName = whId != null ? (warehouseNames[whId] ?? 'WH#$whId') : '—';
-    // يُفضَّل `branchId` المختوم على الفاتورة (‏L3)، ويُرجَع إلى المخزن للصفوف
-    // القديمة التي لم تُعبَّأ بعد.
-    final brId =
-        invoice.branchId ?? (whId != null ? warehouseBranchId[whId] : null);
-    final brName = brId != null ? (branchNames[brId] ?? tr('فرع #{brId}', {'brId': brId})) : null;
-    // Spec 119 (Bug K) — «—» أنظفُ من «م.ت #6» حين يغيب مركزُ التكلفة.
-    final ccName = invoice.costCenterId != null
-        ? (costCenterNames[invoice.costCenterId] ?? '—')
-        : '—';
-
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(
-          color: selected ? AppColors.primary : theme.dividerColor,
+    return _purRowFrame(
+      context,
+      focused: focused,
+      onTap: onFocus,
+      child: _PurColumns(
+        compact: compact,
+        check: Checkbox(
+          value: selected,
+          onChanged: (_) => onToggleSelect(),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: _kPurColCheckW,
-            child: Checkbox(
-              value: selected,
-              onChanged: (_) => onToggleSelect(),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-          ),
-
-          // ── رقمُ الفاتورة + شارةُ المرتجع + المخزن سطراً خافتاً ────────
-          Expanded(
-            flex: _kPurColNum,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+        number: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        invoice.invoiceNumber,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: theme.textTheme.bodyLarge?.color,
-                          fontFeatures: const [
-                            ui.FontFeature.tabularFigures()
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (invoice.status == InvoiceStatus.returned ||
-                        invoice.status == InvoiceStatus.partialReturn) ...[
-                      const SizedBox(width: 5),
-                      _PurchaseReturnBadge(
-                        full: invoice.status == InvoiceStatus.returned,
-                      ),
-                    ],
-                    if (invoice.isLocked) ...[
-                      const SizedBox(width: 5),
-                      Tooltip(
-                        message: tr('مُرحّلة محاسبياً'),
-                        child: Icon(PhosphorIconsBold.lockSimple,
-                            size: 11, color: muted),
-                      ),
-                    ],
-                  ],
-                ),
-                PurchaseInvoiceSubLines(
-                  supplierRef: invoice.supplierInvoiceNumber,
-                  whName: whName,
-                  muted: muted,
-                ),
-              ],
-            ),
-          ),
-
-          // ── المورد ────────────────────────────────────────────────────
-          Expanded(
-            flex: _kPurColParty,
-            child: Text(
-              _supplierName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              // برتقاليٌّ لا أزرق — نفسُ لونِ المورد في فورك UralCash، ويُبقي
-              // الطرفَ المقابلَ مميَّزاً عن العميل في شاشة المبيعات.
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.warning,
-              ),
-            ),
-          ),
-
-          // ── التاريخ ───────────────────────────────────────────────────
-          Expanded(
-            flex: _kPurColDate,
-            child: Text(
-              invoice.invoiceDate.toString().substring(0, 10),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: theme.textTheme.bodyMedium?.color,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-
-          // ── الفرع · المخزن · مركز التكلفة ─────────────────────────────
-          Expanded(
-            flex: _kPurColPlace,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    const Icon(PhosphorIconsBold.buildings,
-                        size: 11, color: AppColors.primary),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        brName ?? '—',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: theme.textTheme.bodyMedium?.color,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  '$whName · $ccName',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: muted,
+                Flexible(child: _purLine(invoice.invoiceNumber, strong)),
+                if (invoice.isLocked) ...[
+                  const SizedBox(width: 4),
+                  Tooltip(
+                    message: tr('مُرحّلة محاسبياً'),
+                    child: Icon(PhosphorIconsBold.lockSimple,
+                        size: 11, color: muted),
                   ),
-                ),
+                ],
               ],
             ),
-          ),
-
-          // ── الإجمالي ──────────────────────────────────────────────────
-          Expanded(
-            flex: _kPurColTotal,
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
+            _purLine(
+              invoice.invoiceDate.toString().substring(0, 10),
+              faint,
+            ),
+            if (invoice.status == InvoiceStatus.returned ||
+                invoice.status == InvoiceStatus.partialReturn)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: _PurchaseReturnBadge(
+                  full: invoice.status == InvoiceStatus.returned,
+                ),
+              ),
+          ],
+        ),
+        supplier: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _purLine(supplier, strong.copyWith(fontWeight: FontWeight.w700)),
+            PurchaseInvoiceSubLines(
+              supplierRef: invoice.supplierInvoiceNumber,
+              whName: '$branch · $warehouse · $costCenter',
+              muted: muted,
+            ),
+          ],
+        ),
+        total: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(
                 invoice.total.toStringAsFixed(AppConstants.decimalPlaces),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.3,
-                  color: theme.textTheme.bodyLarge?.color,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
-                ),
+                style: strong.copyWith(fontSize: FontScale.body),
               ),
             ),
-          ),
-
-          const SizedBox(width: 10),
-
-          // ── السداد: المسدَّد · المتبقي · شريطٌ رفيع ────────────────────
-          Expanded(
-            flex: _kPurColPay,
-            child: _PurPaymentCell(
-              paid: invoice.paid,
-              remaining: remaining,
-              total: invoice.total,
-              returned: returnedAmount,
-            ),
-          ),
-
-          // ── حالةُ الترحيل — من الأستاذ لا من `isLocked` ─────────
-          SizedBox(
-            width: _kPurColPostedW,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: _PurPostedPill(posted: posted),
-            ),
-          ),
-
-          // ── حالةُ السداد ───────────────────────────────
-          SizedBox(
-            width: _kPurColStatusW,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: .12),
-                  border: Border.all(color: statusColor.withValues(alpha: .35)),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(statusIcon, size: 11, color: statusColor),
-                    const SizedBox(width: 5),
-                    // ونفسُ العلّة هنا: «غير مدفوع» أطولُ من الخانة.
-                    Flexible(
-                      child: Text(
-                        statusLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: statusColor,
-                        ),
-                      ),
-                    ),
-                  ],
+            if (compact && (remaining ?? 0) > 0)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  tr('متبقي {p0}', {
+                    'p0': remaining!
+                        .toStringAsFixed(AppConstants.decimalPlaces),
+                  }),
+                  style: faint,
                 ),
               ),
-            ),
-          ),
-
-          // ── الإجراءات — ثلاثةٌ لا أربعة (اقرأ رأسَ الملفّ) ─────────────
-          SizedBox(
-            width: _kPurColActionsW,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _PurRowAction(
-                  icon: PhosphorIconsBold.eye,
-                  color: AppColors.info,
-                  tooltip: tr('عرض التفاصيل'),
-                  onTap: () => onView(invoice),
-                ),
-                const SizedBox(width: 5),
-                _PurRowAction(
-                  icon: PhosphorIconsBold.pencilSimple,
-                  color: AppColors.warning,
-                  // نفسُ مصدرِ عمود «حالة الترحيل» — الأستاذُ لا `isLocked`
-                  // التي لا يرفعها مسارُ الإنشاء أصلاً. و`posted == null`
-                  // («لم يُعرَف بعد») تُقرأ تلميحاً محايداً لا ادّعاءَ فيه.
-                  tooltip: canEdit
-                      ? (posted == true ? tr('تعديل فاتورة مُرحّلة') : tr('تعديل'))
-                      : tr('لا تملك صلاحية تعديل فواتير المشتريات'),
-                  onTap: canEdit ? () => onEdit(invoice) : null,
-                ),
-                const SizedBox(width: 5),
-                // purchases_print — نفسُ حارسِ فورك UralCash، بنفس
-                // `allowManagerOverride` و`actionName`.
-                PermissionGuard(
-                  permission: PermissionCodes.purchasesPrint,
-                  allowManagerOverride: true,
-                  actionName: tr('طباعة فاتورة مشتريات'),
-                  onGranted: () => onPrint(invoice),
-                  child: _PurRowAction(
-                    icon: PhosphorIconsBold.printer,
-                    color: AppColors.primary,
-                    tooltip: tr('طباعة'),
-                    onTap: () => onPrint(invoice),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
+        payment: _PurPaymentCell(
+          paid: invoice.paid,
+          remaining: remaining,
+          total: invoice.total,
+          returned: returnedAmount,
+        ),
+        // من الأستاذ لا من `isLocked`.
+        posted: _PurPostedPill(posted: posted),
+        status: PicPosPill(statusLabel, tone: tone),
       ),
     );
   }
 }
 
-
-/// بطاقةُ **أمرِ شراء** — أخٌ لبطاقة الفاتورة لا حالةٌ منها.
-///
-/// ═══ لماذا بطاقةٌ مستقلّة ═══
-///
-/// أمرُ الشراء يفتقر إلى نصف أعمدة الفاتورة: لا مسدَّدَ له ولا متبقّي ولا
-/// قيدَ في الأستاذ ولا فرعَ مختوماً عليه. وبطاقةٌ واحدةٌ تُفرِغ نصفَ خاناتها
-/// كانت ستعرض «مدفوعٌ ٠ من ٥٠٠٠» على التزامٍ لم يُستلَم بعد — وصفرٌ في خانةِ
-/// سدادٍ يُقرأ «متأخّراً» لا «غيرَ منطبق».
-///
-/// ⚠️ **والخانتان تُرسَمان «—» بتلميحَيهما**، ودورةُ حياة الأمر تظهر وسماً
-/// بجوار رقمه — حيث يرى القارئُ أصلاً أنّه ليس فاتورة. فلا عمودٌ يقول شيئاً
-/// ليس هو.
-class _PurOrderCard extends StatelessWidget {
-  const _PurOrderCard({
+/// سطرُ **أمرِ شراء** — أخٌ لسطر الفاتورة لا حالةٌ منها: لا مسدَّدَ له ولا
+/// قيدَ في الأستاذ، فخانتاهما «—» بتلميحَيهما، ولا خانةَ تحديدٍ (الأفعالُ
+/// المجمّعة للفواتير وحدَها) ولا أفعالَ له في اللوحة.
+class _PurOrderRow extends StatelessWidget {
+  const _PurOrderRow({
+    required this.compact,
     required this.order,
     required this.supplierNames,
-    required this.warehouseNames,
-    required this.costCenterNames,
+    required this.warehouseName,
+    required this.costCenter,
   });
 
+  final bool compact;
   final PurchaseOrderRow order;
   final Map<int, String> supplierNames;
-  final Map<int, String> warehouseNames;
-  final Map<int, String> costCenterNames;
+  final String warehouseName;
+  final String costCenter;
 
   /// تسميةُ حالة الأمر ولونُها — مفرداتٌ خاصّةٌ به لا مفرداتُ السداد.
-  static (String, Color) _statusOf(BuildContext context, String raw) => switch (raw) {
+  static (String, Color) _statusOf(BuildContext context, String raw) =>
+      switch (raw) {
         'draft' => (tr('مسودة'), context.picposMuted),
         'sent' => (tr('مُرسَل'), AppColors.info),
         'confirmed' => (tr('مؤكَّد'), AppColors.primary),
@@ -724,162 +605,82 @@ class _PurOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final muted = _purMuted(context);
     final (statusLabel, statusColor) = _statusOf(context, order.status);
-    final whName = order.warehouseId != null
-        ? (warehouseNames[order.warehouseId] ?? 'WH#${order.warehouseId}')
-        : '—';
-    final ccName = order.costCenterId != null
-        ? (costCenterNames[order.costCenterId] ?? '—')
-        : '—';
-
+    final strong = _purStrong(context);
+    final faint = _purFaint(context);
     Widget dash(String tip) => Tooltip(
           message: tip,
-          child: Text(
-            '—',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: muted,
-            ),
-          ),
+          child: Text('—', style: faint),
         );
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(color: theme.dividerColor),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: Row(
-        children: [
-          // خانةُ التحديد تبقى فارغةً: الأفعالُ المجمّعة (طباعةٌ وحذف) مبنيّةٌ
-          // على الفواتير، وصندوقٌ يُؤشَّر ولا يفعل شيئاً أسوأُ من غيابه.
-          const SizedBox(width: _kPurColCheckW),
-
-          Expanded(
-            flex: _kPurColNum,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+    return _purRowFrame(
+      context,
+      child: _PurColumns(
+        compact: compact,
+        check: const SizedBox.shrink(),
+        number: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 5,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Wrap(
-                  spacing: 5,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      order.orderNumber,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: theme.textTheme.bodyMedium?.color,
-                      ),
-                    ),
-                    const _PurDocKindBadge(),
-                    _PurOrderStatusBadge(label: statusLabel, color: statusColor),
-                    if (order.isConverted)
-                      Tooltip(
-                        message: tr('حُوِّل إلى فاتورة مشتريات'),
-                        child: Icon(PhosphorIconsBold.arrowBendUpLeft,
-                            size: 11, color: muted),
-                      ),
-                  ],
-                ),
-                Text(
-                  whName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: muted,
+                Text(order.orderNumber, style: strong),
+                const _PurDocKindBadge(),
+                _PurOrderStatusBadge(label: statusLabel, color: statusColor),
+                if (order.isConverted)
+                  Tooltip(
+                    message: tr('حُوِّل إلى فاتورة مشتريات'),
+                    child: Icon(PhosphorIconsBold.arrowBendUpLeft,
+                        size: 11, color: muted),
                   ),
-                ),
               ],
             ),
-          ),
-
-          Expanded(
-            flex: _kPurColParty,
-            child: Text(
-              supplierNames[order.supplierId] ?? tr('مورد #{p0}', {'p0': order.supplierId}),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-          ),
-
-          Expanded(
-            flex: _kPurColDate,
-            child: Text(
+            _purLine(
               '${order.orderDate.day}/${order.orderDate.month}/'
               '${order.orderDate.year}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: muted),
+              faint,
             ),
-          ),
-
-          Expanded(
-            flex: _kPurColPlace,
-            child: Text(
-              ccName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: muted),
+          ],
+        ),
+        supplier: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _purLine(
+              supplierNames[order.supplierId] ??
+                  tr('مورد #{p0}', {'p0': order.supplierId}),
+              strong.copyWith(fontWeight: FontWeight.w700),
             ),
-          ),
-
-          Expanded(
-            flex: _kPurColTotal,
-            child: Text(
+            _purLine('$warehouseName · $costCenter', faint),
+          ],
+        ),
+        total: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _purLine(
               order.total.toStringAsFixed(AppConstants.decimalPlaces),
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+              strong,
+              align: TextAlign.end,
             ),
-          ),
-          const SizedBox(width: 10),
-
-          Expanded(
-            flex: _kPurColPay,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: dash(tr('أمرُ الشراء التزامٌ — لا سدادَ عليه حتى يُفوتَر')),
-            ),
-          ),
-
-          SizedBox(
-            width: _kPurColPostedW,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: dash(tr('أمرُ الشراء لا يُرحَّل إلى دفتر الأستاذ')),
-            ),
-          ),
-
-          SizedBox(
-            width: _kPurColStatusW,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: dash(tr('حالةُ الأمر موسومةٌ بجوار رقمه')),
-            ),
-          ),
-
-          const SizedBox(width: _kPurColActionsW),
-        ],
+            if (compact)
+              dash(tr('أمرُ الشراء التزامٌ — لا سدادَ عليه حتى يُفوتَر')),
+          ],
+        ),
+        payment: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: dash(tr('أمرُ الشراء التزامٌ — لا سدادَ عليه حتى يُفوتَر')),
+        ),
+        posted: dash(tr('أمرُ الشراء لا يُرحَّل إلى دفتر الأستاذ')),
+        status: dash(tr('حالةُ الأمر موسومةٌ بجوار رقمه')),
       ),
     );
   }
 }
-
 /// وسمُ «أمر شراء» — يميّز الصفَّ عن الفاتورة بنظرة.
 class _PurDocKindBadge extends StatelessWidget {
   const _PurDocKindBadge();
@@ -1032,11 +833,13 @@ class _PurPaymentCell extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+        // سطران لا سطرٌ: العمودُ بجانب اللوحة أضيقُ من أن يحمل المبلغين معاً،
+        // وبترُ مبلغٍ أسوأُ من سطرٍ زائد.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Flexible(
+            FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(
                 fmt(paid),
                 maxLines: 1,
@@ -1049,14 +852,13 @@ class _PurPaymentCell extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Flexible(
+            FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(
                 tr('متبقي {p0}',
                     {'p0': remaining == null ? '—' : fmt(remaining!)}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,

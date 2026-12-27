@@ -30,7 +30,6 @@ import '../../../services/invoice_generator.dart';
 import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
 import '../../../domain/entities/invoice_entity.dart';
 import '../../../domain/models/sales_invoice_net_settlement.dart';
-import '../../assistant_picpos/assistant_fab.dart' show kAssistantFabClearance;
 import '../../../domain/repositories/purchases_repository.dart';
 import '../../../core/tax/line_tax_rate_override.dart';
 import 'purchases_picpos_tax_lines.dart';
@@ -47,7 +46,9 @@ import '../../invoice_form_picpos/kept_route_page.dart';
 import '../../../domain/models/picpos_invoice_draft.dart';
 import '../../../domain/models/purchase_doc.dart';
 import '../../../domain/models/purchase_line_discount.dart';
-import '../../picpos_shell/picpos_totals_bar.dart';
+import '../../picpos_shell/b/picpos_b.dart';
+import '../../picpos_shell/picpos_empty_state.dart';
+import '../../shared_widgets/b_panel_actions.dart';
 // نمطُ ديالوجات PicPos — الغلافُ وحوارُ التأكيد المشتركان.
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_attachments_panel.dart';
@@ -68,6 +69,7 @@ part 'purchases_picpos_details.dart';
 part 'purchases_totals_bar.dart';
 part 'purchases_filter_bar.dart';
 part 'purchases_invoices_table.dart';
+part 'purchase_invoice_panel.dart';
 
 /// شاشة المشتريات بهوية PicPos. تُختار بالعلامة في app_main_screen.
 /// أثقل fork حتى الآن: منطق الحفظ (`createNewInvoice` / `editInvoice` /
@@ -280,21 +282,17 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
                 searchController: _searchController,
                 searchFocusNode: _searchFocusNode,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
               // ملاحظةُ تخطيط: `PurchasesInvoicesTable` ترجع `Expanded` من
-              // جوّاها، فلا تُلَفّ بـ`PicPosContentCard` — الـ`Container`
-              // بينها وبين الـ`Flex` يكسر `ParentDataWidget` بتاع `Expanded`.
-              // والبطاقاتُ ترسم حدودَها بنفسها، فلا فرقَ بصريَّ محسوس.
+              // جوّاها، فلا تُلَفّ بحاويةٍ بينها وبين الـ`Flex`.
               PurchasesInvoicesTable(
                 onView: showInvoiceDetails,
                 onEdit: _confirmEditInvoice,
                 onPrint: printInvoice,
                 canEdit: canEditPurchase,
+                batchPanel: _buildBatchPanel(state, controller),
               ),
-              if (state.selectedInvoices.isNotEmpty)
-                _buildBatchActionBar(state, controller),
-              const SizedBox(height: 16),
             ],
           ), // Column
         ), // AppStateView
@@ -355,79 +353,58 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
     );
   }
 
-  Widget _buildBatchActionBar(PurchaseInvoicesScreenState state, PurchaseInvoicesController controller) {
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-          24, 12, kAssistantFabClearance, 12),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          )
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            tr('تم تحديد {p0} فاتورة مسجلة', {'p0': state.selectedInvoices.length}),
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontScale.title),
-          ),
-          Row(
-            children: [
+  /// لوحةُ التحديد الجماعيّ — تحلّ محلَّ لوحة الفاتورة حين يُحدَّد شيء.
+  Widget _buildBatchPanel(PurchaseInvoicesScreenState state, PurchaseInvoicesController controller) {
+    return PicPosDetailPanel(
+      title: tr('تم تحديد {p0} فاتورة مسجلة', {'p0': state.selectedInvoices.length}),
+      children: const [],
+      actions: [
+        PicPosWideAction(
+          BPanelActions(
+            actions: [
               TextButton.icon(
                 onPressed: () {
                   controller.clearSelection();
                 },
-                icon: const Icon(PhosphorIconsBold.x, color: Colors.white70),
-                label:  Text(tr('إلغاء التحديد'), style: const TextStyle(color: Colors.white70)),
+                icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
+                label: Text(tr('إلغاء التحديد')),
               ),
-              const SizedBox(width: 16),
-              ElevatedButton.icon(
+              OutlinedButton.icon(
                 onPressed: () => _batchPrint(state),
-                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.action),
-                label:  Text(tr('طباعة المحددة')),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
-                ),
+                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
+                label: Text(tr('طباعة المحددة')),
               ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                onPressed: () async {
-                  // حوارُ تأكيدٍ مدمِّر — أحمرُ وأيقونةُ سلّة، والافتراضُ
-                  // **الرفضُ** حتى لو أُغلق بالنقر في الفراغ.
-                  final confirm = await showPicPosConfirm(
-                    context,
-                    icon: PhosphorIconsBold.warning,
-                    danger: true,
-                    title: tr('تأكيد الحذف المجمع'),
-                    message: tr('هل أنت متأكد من حذف {p0} فاتورة مشتريات محددة؟', {'p0': state.selectedInvoices.length}),
-                    confirmLabel: tr('حذف الجميع'),
-                  );
+              PicPosWideAction(
+                Builder(
+                  builder: (context) => OutlinedButton.icon(
+                    style: PicPosButtonStyles.dangerOutlined(context),
+                    onPressed: () async {
+                      // حوارُ تأكيدٍ مدمِّر — أحمرُ وأيقونةُ سلّة، والافتراضُ
+                      // **الرفضُ** حتى لو أُغلق بالنقر في الفراغ.
+                      final confirm = await showPicPosConfirm(
+                        this.context,
+                        icon: PhosphorIconsBold.warning,
+                        danger: true,
+                        title: tr('تأكيد الحذف المجمع'),
+                        message: tr('هل أنت متأكد من حذف {p0} فاتورة مشتريات محددة؟', {'p0': state.selectedInvoices.length}),
+                        confirmLabel: tr('حذف الجميع'),
+                      );
 
-                  if (confirm) {
-                    await _batchDelete(state, controller);
-                  }
-                },
-                icon: const Icon(PhosphorIconsBold.trash, size: IconScale.action),
-                label:  Text(tr('حذف المحددة')),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error,
-                  foregroundColor: Colors.white,
+                      if (confirm) {
+                        await _batchDelete(state, controller);
+                      }
+                    },
+                    icon: const Icon(PhosphorIconsBold.trash, size: IconScale.small),
+                    label: Text(tr('حذف المحددة')),
+                  ),
                 ),
               ),
             ],
-          )
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
-
   /// رفضُ فاتورةٍ لا يوقف الباقي، ولا يُعلَن نجاحٌ وقد رُفض منها شيء.
   Future<void> _batchDelete(PurchaseInvoicesScreenState state,
       PurchaseInvoicesController controller) async {

@@ -198,7 +198,7 @@ void main() {
       // درس f8d3fa9: من غير `onGranted` الحارس بيفكّ القفل وبس.
       expect(guard.onGranted, isNotNull);
 
-      await tester.tap(find.byType(IconButton));
+      await tester.tap(find.byKey(const Key('product-lock')));
       await tester.pump();
       expect(toggled, 1);
     });
@@ -212,7 +212,8 @@ void main() {
         const [],
       );
 
-      await tester.tap(find.byType(IconButton), warnIfMissed: false);
+      await tester.tap(find.byKey(const Key('product-lock')),
+          warnIfMissed: false);
       await tester.pump();
       expect(toggled, 0);
     });

@@ -65,7 +65,7 @@ class _PurFilterPill<T> extends StatelessWidget {
               isDense: true,
               borderRadius: BorderRadius.circular(12),
               icon: Icon(PhosphorIconsBold.caretDown, size: 11, color: muted),
-              style: TextStyle(
+              style: theme.textTheme.bodyMedium?.copyWith(
                 fontSize: FontScale.caption,
                 fontWeight: FontWeight.w700,
                 color: theme.textTheme.bodyMedium?.color,
@@ -213,13 +213,8 @@ class PurchasesFilterBar extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          border: Border.all(color: theme.dividerColor),
-          borderRadius: BorderRadius.circular(14),
-        ),
+      child: SizedBox(
+        width: double.infinity,
         // ⚠️ **`Row` يفيض ولا يلتفّ.** بحثٌ بعرض ٢٦٠ + حبّةُ تاريخٍ
         // + ثلاثُ قوائمَ + ثلاثُ شرائحَ يتجاوزون عرضَ نافذةٍ متوسّطة،
         // و`Spacer` داخلَ `Row` مكتظٍّ يأخذ صفراً ثمّ يُبتَر ما بعده.
