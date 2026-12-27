@@ -459,8 +459,8 @@ void _suite(FleetEngine engine) {
 
   test('no link: an old device\'s table invoice is refused', () async {
     await order();
-    await expectRefusedSale(invoice(null), 409, 'table_payment_required');
-    await expectRefusedSale(invoice(const []), 409, 'table_payment_required');
+    await expectRefusedSale(invoice(null), 422, 'table_payment_required');
+    await expectRefusedSale(invoice(const []), 422, 'table_payment_required');
   });
 
   test('a released or unknown hold: 409 and no invoice', () async {
@@ -580,7 +580,7 @@ void _suite(FleetEngine engine) {
       'returnLegs': [invoice(null)],
       'sale': invoice(null),
     });
-    expect((reply.status, reply.body['code']), (409, 'table_payment_required'),
+    expect((reply.status, reply.body['code']), (422, 'table_payment_required'),
         reason: '${reply.body}');
     expect(await footprint(), before);
   });

@@ -275,6 +275,9 @@ class CheckoutController extends Notifier<CheckoutState> {
         finalNotes = CashTenderTag.appendTo(finalNotes, cashTender);
       }
       final returnPart = asReturn && onlyItems != null;
+      final tablePaymentGids = isReturnDoc
+          ? const <String>[]
+          : ref.read(tableSessionServiceProvider).takeHeldPaymentGids(saleType);
       // R3: نفسُ المعرّف عند إعادة المحاولة بنفس السلّة بعد فشلٍ جزئي.
       final attemptGlobalId = _attemptId.idFor(CheckoutAttemptId.fingerprint(
         items: onlyItems ?? cartState.items,
@@ -283,6 +286,7 @@ class CheckoutController extends Notifier<CheckoutState> {
         paidAmount: paidAmount,
         asReturn: isReturnDoc,
         warehouseId: warehouseId,
+        tablePaymentGids: tablePaymentGids,
       ));
       final request = SaleRequest(
         items: onlyItems ?? cartState.items,
@@ -321,9 +325,7 @@ class CheckoutController extends Notifier<CheckoutState> {
         platformOrderNumber: cartState.platformOrderNumber,
         provisionalCosts: provisionalCosts,
         globalId: attemptGlobalId,
-        tablePaymentGids: isReturnDoc
-            ? const []
-            : ref.read(tableSessionServiceProvider).takeHeldPaymentGids(saleType),
+        tablePaymentGids: tablePaymentGids,
       );
 
       final result = await useCase.execute(request);

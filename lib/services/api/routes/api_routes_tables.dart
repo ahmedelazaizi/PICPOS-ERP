@@ -24,6 +24,7 @@ const _paymentOps = {
   TableOp.paymentStatus,
   TableOp.releasePayment,
   TableOp.confirmPayment,
+  TableOp.resolvePayment,
 };
 const _kitchenOps = {TableOp.cart, TableOp.workOrderStatus, TableOp.reprint};
 
@@ -139,6 +140,8 @@ extension ApiHandlerTableRoutes on ApiHandler {
         (await _tablePayments!.release(actor, c)).toJson(),
       ConfirmPaymentCommand c =>
         (await _tablePayments!.confirm(actor, c)).toJson(),
+      ResolvePaymentCommand c =>
+        (await _tablePayments!.resolve(actor, c)).toJson(),
       SubmitTableCartCommand c =>
         (await _tableKitchen!.submitCart(actor, c)).toJson(),
       SetWorkOrderStatusCommand c =>

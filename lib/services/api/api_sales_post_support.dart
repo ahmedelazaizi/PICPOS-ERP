@@ -92,6 +92,19 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
   Response _tableRefusal(TableApiException e) =>
       jsonResponse(e.toBody(), statusCode: e.code.status);
 
+  /// م-1: المعرّفُ على الفاتورة [invoiceId]، لكنّ الحجوزَ المرسلةَ ليست مثبَّتةً
+  /// عليها: هي فاتورةُ طاولةٍ أخرى بالبنود نفسِها لا إعادةُ إرسال. «مكرّر» هنا
+  /// يعني نقداً قُبض بلا فاتورة. `null` = إعادةٌ صحيحة، أو بيعٌ بلا حجوز.
+  Future<Response?> _otherTablesInvoice(
+      Map<String, dynamic>? sent, int invoiceId) async {
+    final gids = sent?[kSaleTablePaymentGidsField];
+    if (gids is! List || gids.isEmpty) return null;
+    if (await areHoldsSettledOn(db, [for (final g in gids) '$g'], invoiceId)) {
+      return null;
+    }
+    return _tableRefusal(TableApiException(TableErrorCode.paymentMismatch));
+  }
+
   /// H7: طلبان متزامنان بالـ`globalId` نفسه يمرّان معاً من فحص التكرار (قبل المعاملة)؛ الخاسر
   /// يصطدم بالفهرس الفريد (SQLite 2067 / PG 23505) رغم أن الفاتورة محفوظة. نُرجع نجاحاً
   /// `duplicate: true` كالإعادة المتأخرة بدل 500 كاذب. `null` = ليس هذه الحالة.
@@ -150,6 +163,8 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
         'message': 'globalId already used by an invoice with different content',
       }, statusCode: 409);
     }
+    final other = await _otherTablesInvoice(sent, row.id);
+    if (other != null) return other;
     await DiagnosticLogger.log(
       'API-SALE',
       '⚠ duplicate-after-race globalId=$gid serverId=${row.id} '

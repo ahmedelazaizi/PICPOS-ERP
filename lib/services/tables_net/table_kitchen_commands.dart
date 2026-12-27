@@ -23,6 +23,7 @@ import '../table_kitchen_dispatch.dart';
 import '../table_session_service.dart';
 import '../templated_invoice_service.dart' show TemplatePrintException;
 import 'table_command_runner.dart';
+import 'table_hold_info.dart';
 import 'table_kitchen_printer.dart';
 import 'table_locks.dart';
 import 'table_views.dart';
@@ -130,9 +131,8 @@ class TableKitchenCommands implements TableKitchenApi {
         resolved.hostIds[e.key] ?? e.key: e.value,
     });
     // حارسُ `tables_dao` يرفض الحجزَ المعلّقَ أيضاً؛ وهنا يأخذ كودَه على السلك.
-    if ((await _session.pendingReservations(order.id)).isNotEmpty) {
-      throw TableApiException(TableErrorCode.paymentInProgress);
-    }
+    final held = (await _session.pendingReservations(order.id)).firstOrNull;
+    if (held != null) throw await _db.tablePaymentInProgress(held);
 
     final before = (await _session.totalsFor(order.id)).total;
     final itemsBefore = await _quantities(order.id);

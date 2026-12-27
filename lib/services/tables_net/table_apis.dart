@@ -104,6 +104,12 @@ abstract interface class TablePaymentApi {
   /// نفسِها نجاح.
   Future<TablePaymentResult> confirm(
       TableActor actor, ConfirmPaymentCommand command);
+
+  /// حسمُ حجزٍ عالقٍ ومعه كلُّ المعلّق على طلبه. الغائبُ نجاحٌ (`notFound`)؛
+  /// المثبَّتُ `table_payment_already_settled`. والتحريرُ يُرفَض إن وُجدت فاتورةٌ
+  /// بمبلغه لم تُربط: يُعاد الأمرُ بها.
+  Future<TablePaymentResult> resolve(
+      TableActor actor, ResolvePaymentCommand command);
 }
 
 /// خطّافُ الرئيسي داخل معاملة الفاتورة (`api_sales_handler`). لا ينفّذه الفرعي.

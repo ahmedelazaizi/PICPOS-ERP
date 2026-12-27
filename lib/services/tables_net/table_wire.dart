@@ -132,6 +132,10 @@ enum TableOp {
       '/payments/<paymentGid>/release', PermissionCodes.tablesCheckout),
   confirmPayment('POST', TableRouteRoot.tables,
       '/payments/<paymentGid>/confirm', PermissionCodes.tablesCheckout),
+
+  /// حسمُ حجزٍ عالقٍ حجزه غيرُ المستدعي: بصلاحية من يُلغي طلباً، لا من يحصّل.
+  resolvePayment('POST', TableRouteRoot.tables,
+      '/payments/<paymentGid>/resolve', PermissionCodes.tablesCancel),
   workOrderStatus('POST', TableRouteRoot.kitchen,
       '/work-orders/<workOrderGid>/status', PermissionCodes.kitchenManage),
   reprint('POST', TableRouteRoot.kitchen,

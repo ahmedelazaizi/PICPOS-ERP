@@ -39,6 +39,7 @@ import 'api_user_context.dart';
 import 'api_auth_middleware.dart';
 import '../stock_shortage_policy_service.dart';
 import '../tables_net/table_payment_commands.dart';
+import '../tables_net/table_sale_link.dart';
 import '../tables_net/table_wire.dart';
 import 'api_handler_base.dart';
 import 'host_cash_drawer.dart';
@@ -158,6 +159,8 @@ class ApiSalesHandler extends ApiHandlerBase {
                 '${existingByGid.id} invoice=${existingByGid.invoiceNumber} '
                 '(idempotent return, no insert)',
           );
+          final other = await _otherTablesInvoice(data, existingByGid.id);
+          if (other != null) return other;
           return jsonResponse({
             'success': true,
             'duplicate': true,

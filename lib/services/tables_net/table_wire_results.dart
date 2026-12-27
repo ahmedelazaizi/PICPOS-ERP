@@ -143,6 +143,10 @@ class TablePaymentState {
     this.invoiceId,
     this.invoiceGlobalId,
     this.invoiceNumber,
+    this.heldBy,
+    this.heldAt,
+    this.unlinkedInvoiceGid,
+    this.unlinkedInvoiceNumber,
   });
   final String paymentGid;
   final TablePaymentStatus status;
@@ -155,6 +159,14 @@ class TablePaymentState {
   final String? invoiceGlobalId;
   final String? invoiceNumber;
 
+  /// للمعلّقة في ردّ الاستعلام (`GET /payments/<gid>`) وحدَه: من حجزها ومتى.
+  final String? heldBy;
+  final DateTime? heldAt;
+
+  /// فاتورةٌ بمبلغها صدرت بعدها ولم تُربط: تُربط ولا تُحرَّر الدفعة.
+  final String? unlinkedInvoiceGid;
+  final String? unlinkedInvoiceNumber;
+
   Map<String, dynamic> toJson() => {
         'paymentGid': paymentGid,
         'status': status.wire,
@@ -164,6 +176,10 @@ class TablePaymentState {
         'invoiceId': ?invoiceId,
         'invoiceGlobalId': ?invoiceGlobalId,
         'invoiceNumber': ?invoiceNumber,
+        'heldBy': ?heldBy,
+        'heldAt': ?heldAt?.toUtc().toIso8601String(),
+        'unlinkedInvoiceGid': ?unlinkedInvoiceGid,
+        'unlinkedInvoiceNumber': ?unlinkedInvoiceNumber,
       };
   factory TablePaymentState.fromJson(Map<String, dynamic> m) =>
       TablePaymentState(
@@ -176,6 +192,10 @@ class TablePaymentState {
         invoiceId: (m['invoiceId'] as num?)?.toInt(),
         invoiceGlobalId: m['invoiceGlobalId'] as String?,
         invoiceNumber: m['invoiceNumber'] as String?,
+        heldBy: m['heldBy'] as String?,
+        heldAt: _t(m['heldAt']),
+        unlinkedInvoiceGid: m['unlinkedInvoiceGid'] as String?,
+        unlinkedInvoiceNumber: m['unlinkedInvoiceNumber'] as String?,
       );
 }
 

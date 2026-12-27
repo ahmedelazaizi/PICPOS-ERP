@@ -13191,6 +13191,8 @@
   "رفض الجهاز الرئيسي العملية.": "The main device rejected the operation.",
   "تغيّر الطلب من جهاز آخر. أعد فتحه ثم كرّر التعديل.": "The order was changed from another device. Reopen it and repeat the change.",
   "قيد الدفع من جهاز آخر": "Being paid from another device",
+  "دفعة معلّقة بمبلغ {p0} حجزها {p1} ({p2})": "a pending payment of {p0} reserved by {p1} ({p2})",
+  "صدرت الفاتورة {p0} بمبلغ هذه الدفعة ولم تُربط بها. اربط الدفعة بالفاتورة بدل تحريرها.": "Invoice {p0} was issued for this payment's amount but not linked to it. Link the payment to the invoice instead of releasing it.",
   "لا حجز دفعة معلّق لهذه الفاتورة، فلم تصدر.": "There is no pending payment reservation for this invoice, so it was not issued.",
   "فاتورة الطاولة تحتاج حجز دفعة على الجهاز الرئيسي. حدّث هذا الجهاز.": "A table invoice needs a payment reservation on the main device. Update this device.",
   "هذه الدفعة مثبّتة على فاتورة ولا تُحرَّر.": "This payment is settled on an invoice and cannot be released.",

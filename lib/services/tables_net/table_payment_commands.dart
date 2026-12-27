@@ -10,11 +10,13 @@
 // ⚠️ لا يُفحص صلاحيةً: المسارُ يفحص `TableOp.permission` قبل النداء.
 import 'package:drift/drift.dart';
 
+import '../../core/i18n/tr.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/table_status.dart';
 import '../table_session_service.dart';
 import 'table_command_runner.dart';
+import 'table_hold_info.dart';
 import 'table_locks.dart';
 import 'table_views.dart';
 import 'table_wire.dart';
@@ -73,7 +75,22 @@ class TablePaymentCommands implements TablePaymentApi, TableSaleLink {
   Future<TablePaymentState> status(TableActor actor, String paymentGid) async {
     final row = (await _payments([paymentGid])).firstOrNull;
     if (row == null) return _absent(paymentGid);
-    return (await _result(row.tableOrderId, [paymentGid])).payments.single;
+    final state =
+        (await _result(row.tableOrderId, [paymentGid])).payments.single;
+    if (state.status != TablePaymentStatus.pending) return state;
+    final unlinked = await _db.unlinkedTableInvoice(
+        await _session.pendingReservations(row.tableOrderId));
+    return TablePaymentState(
+      paymentGid: state.paymentGid,
+      status: state.status,
+      orderGid: state.orderGid,
+      amount: state.amount,
+      splitLabel: state.splitLabel,
+      heldBy: await _db.tableHolderName(row),
+      heldAt: row.paidAt,
+      unlinkedInvoiceGid: unlinked?.globalId,
+      unlinkedInvoiceNumber: unlinked?.invoiceNumber,
+    );
   }
 
   @override
@@ -95,6 +112,61 @@ class TablePaymentCommands implements TablePaymentApi, TableSaleLink {
         );
         return _result(held.tableOrderId, [command.paymentGid]);
       });
+
+  @override
+  Future<TablePaymentResult> resolve(
+          TableActor actor, ResolvePaymentCommand command) =>
+      _run(command, () async {
+        final held = await _lockPayment(command.paymentGid);
+        if (held == null) {
+          return TablePaymentResult(payments: [_absent(command.paymentGid)]);
+        }
+        if (_isSettled(held)) {
+          throw TableApiException(TableErrorCode.paymentAlreadySettled);
+        }
+        // حصصُ الفاتورة الواحدة حُجزت معاً فتُحسَم معاً.
+        final group = await _session.pendingReservations(held.tableOrderId);
+        final invoiceGid = command.invoiceGlobalId;
+        if (invoiceGid == null) {
+          await _releaseByHand(actor, group, command.reason);
+        } else {
+          await _linkByHand(actor, group, invoiceGid);
+        }
+        return _result(
+            held.tableOrderId, [for (final p in group) ?p.globalId]);
+      });
+
+  Future<void> _releaseByHand(
+      TableActor actor, List<TableOrderPayment> group, String reason) async {
+    final issued = await _db.unlinkedTableInvoice(group);
+    if (issued != null) {
+      throw TableApiException(TableErrorCode.transitionRejected,
+          serverMessage: tr(
+              'صدرت الفاتورة {p0} بمبلغ هذه الدفعة ولم تُربط بها. اربط الدفعة بالفاتورة بدل تحريرها.',
+              {'p0': issued.invoiceNumber}));
+    }
+    final who = await _db.describeTableHold(group.first);
+    for (final p in group) {
+      await _session.releaseReservation(
+        reservationId: p.id,
+        reason: 'تحريرٌ يدويّ: $reason ($who)',
+        userId: actor.userId,
+        userName: actor.userName,
+      );
+    }
+  }
+
+  Future<void> _linkByHand(TableActor actor, List<TableOrderPayment> group,
+      String invoiceGlobalId) async {
+    final invoice = await _lockTableInvoice(invoiceGlobalId);
+    if (_sum(group) != _units(invoice.total)) {
+      throw TableApiException(TableErrorCode.paymentMismatch);
+    }
+    for (final p in group) {
+      await _requireUncovered(invoice, p);
+      await _settle(actor, p, invoice.id);
+    }
+  }
 
   @override
   Future<TablePaymentResult> confirm(
@@ -165,9 +237,8 @@ class TablePaymentCommands implements TablePaymentApi, TableSaleLink {
   Future<void> _requireRoom(
       TableOrder order, List<TablePaymentPart> parts) async {
     if (!kLiveTableOrderStatuses.contains(order.status)) return;
-    if ((await _session.pendingReservations(order.id)).isNotEmpty) {
-      throw TableApiException(TableErrorCode.paymentInProgress);
-    }
+    final held = (await _session.pendingReservations(order.id)).firstOrNull;
+    if (held != null) throw await _db.tablePaymentInProgress(held);
     final asked = parts.fold<int>(0, (sum, p) => sum + _units(p.amount));
     if (asked > _units(await _session.amountDue(order.id))) {
       throw TableApiException(TableErrorCode.paymentExceedsDue);

@@ -146,12 +146,12 @@ void main() {
         expect(await t.invariantViolations(), isEmpty);
       });
 
-      test('an old device sends a table sale without the link: 409, no invoice',
+      test('an old device sends a table sale without the link: 422, no invoice',
           () async {
         final before = await tableInvoices();
         final reply = await t.branchA.send('POST', '/api/sales',
             body: sale('LAN-3'), idempotencyKey: newTableCommandKey());
-        expect((reply.status, reply.code), (409, 'table_payment_required'),
+        expect((reply.status, reply.code), (422, 'table_payment_required'),
             reason: '$reply');
         expect(await tableInvoices(), before);
       });
