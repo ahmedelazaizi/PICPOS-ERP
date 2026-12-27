@@ -1,3 +1,4 @@
+import '../core/errors/app_exceptions.dart';
 import '../domain/models/split_plan.dart';
 import '../domain/models/table_charge_check.dart';
 
@@ -38,6 +39,15 @@ class SplitRunResult {
   final double? orphanAmount;
 }
 
+/// رُفض البيعُ ولم تصدر فاتورة. يرميه [SplitSettlementPort.payFilledCart] فتُحرَّر
+/// الحجوز؛ وأيُّ خطأٍ غيرِه يُبقيها، فقد تكون الفاتورةُ صدرت.
+class SplitSaleRejected implements Exception {
+  const SplitSaleRejected(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
 /// ما تحتاجه [SplitSettlementRunner] من العالم الخارجيّ.
 ///
 /// حلقةُ التسوية هي الموضعُ الذي يمسّ الدفاتر: تُصدر فواتيرَ حقيقيّةً
@@ -75,7 +85,7 @@ abstract class SplitSettlementPort {
   Future<double> fillCart(Map<int, double>? itemQuantities);
 
   /// يأخذ طريقةَ الدفع من الكاشير ويُرحّل الفاتورة، ويعيد رقمَها.
-  /// `null` = تراجَع الكاشيرُ قبل أيّ ترحيل.
+  /// `null` = تراجَع الكاشيرُ قبل أيّ ترحيل، و[SplitSaleRejected] = رُفض البيع.
   Future<int?> payFilledCart(double chargeTotal);
 
   /// تقدُّمٌ للعرض بعد كلّ حصّةٍ سُوِّيت.
@@ -142,7 +152,7 @@ class SplitSettlementRunner {
         );
       }
 
-      final invoiceId = await _port.payFilledCart(part.amount);
+      final invoiceId = await _pay(part.amount, [reservationId]);
       if (invoiceId == null) {
         await _port.releaseReservations([reservationId]);
         return SplitRunResult(
@@ -173,6 +183,19 @@ class SplitSettlementRunner {
       status: SplitRunStatus.success,
       settledCount: settledCount,
     );
+  }
+
+  /// فاتورةُ الحصص المحجوزة، وتحريرُها إن عُرف أنها لم تصدر (رفضٌ، أو لا ورديّة).
+  Future<int?> _pay(double total, List<int> reservationIds) async {
+    try {
+      return await _port.payFilledCart(total);
+    } on SplitSaleRejected {
+      await _port.releaseReservations(reservationIds);
+      rethrow;
+    } on ShiftRequiredException {
+      await _port.releaseReservations(reservationIds);
+      rethrow;
+    }
   }
 
   /// بالتساوي وبمبلغ: فاتورةٌ واحدةٌ لكلّ الأصناف، وإيصالُ حصّةٍ لكلّ دافع.
@@ -225,7 +248,7 @@ class SplitSettlementRunner {
           message: mismatch.message,
         );
       }
-      final posted = await _port.payFilledCart(expected);
+      final posted = await _pay(expected, reservationIds);
       if (posted == null) {
         await _port.releaseReservations(reservationIds);
         return const SplitRunResult(

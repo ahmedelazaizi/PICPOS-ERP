@@ -6,6 +6,7 @@
 // ينتظر مؤقّت drift في المنطقة الوهميّة). المنفذُ الوهميُّ هنا يسجّل كلَّ
 // نداءٍ فيُثبَت **ما لم يقع** بقدر ما يُثبَت ما وقع: أن الفاتورة لم تُرحَّل.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/errors/app_exceptions.dart';
 import 'package:picpos_erp/domain/models/split_plan.dart';
 import 'package:picpos_erp/services/split_settlement_runner.dart';
 
@@ -30,6 +31,9 @@ class _FakePort implements SplitSettlementPort {
   final int invoiceId = 900;
   bool cancelPayment;
   String? settleThrowsOnLabel;
+
+  /// ما يرميه الترحيلُ بدل أن يعيد رقماً.
+  Object? paymentThrows;
 
   final List<Map<int, double>?> fills = [];
   final List<double> charges = [];
@@ -108,6 +112,7 @@ class _FakePort implements SplitSettlementPort {
   @override
   Future<int?> payFilledCart(double chargeTotal) async {
     if (cancelPayment) return null;
+    if (paymentThrows case final error?) throw error;
     charges.add(chargeTotal);
     return invoiceId;
   }
@@ -361,6 +366,36 @@ void main() {
       expect(result.status, SplitRunStatus.aborted);
       expect(port.released, hasLength(3));
       expect(port.settled, isEmpty);
+    });
+
+    for (final error in [
+      const SplitSaleRejected('رفض الجهاز الرئيسي'),
+      ShiftRequiredException(cashAmount: 5),
+    ]) {
+      test('رُفض البيعُ (${error.runtimeType}) ⇒ تُحرَّر كلُّ الحجوز ويصل السبب',
+          () async {
+        final plan = SplitPlan.equal(total: 100, ways: 3);
+        final port = _FakePort(plan: plan, unsettled: plan.parts)
+          ..paymentThrows = error;
+
+        await expectLater(
+            SplitSettlementRunner(port).run(previewSum: _sum(plan)),
+            throwsA(same(error)));
+
+        expect(port.released, hasLength(3));
+      });
+    }
+
+    test('خطأٌ مجهولٌ عند الترحيل ⇒ لا يُحرَّر: قد تكون الفاتورةُ صدرت',
+        () async {
+      final plan = SplitPlan.equal(total: 100, ways: 2);
+      final port = _FakePort(plan: plan, unsettled: plan.parts)
+        ..paymentThrows = StateError('x');
+
+      await expectLater(SplitSettlementRunner(port).run(previewSum: _sum(plan)),
+          throwsStateError);
+
+      expect(port.released, isEmpty);
     });
 
     test('فشلُ الربط بعد الترحيل ⇒ تسويةٌ مطلوبةٌ ولا يُحرَّر الحجز', () async {

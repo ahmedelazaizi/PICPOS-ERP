@@ -21,6 +21,10 @@ export 'server_rejected_exception.dart';
 import 'interceptor/pre_init_write_buffer.dart';
 import 'delta_pull_service.dart';
 import 'offline_sync_worker.dart';
+import 'tables_net/table_replica_sync.dart';
+import 'tables_net/table_sale_outcome.dart';
+import 'tables_net/table_wire.dart'
+    show TableApiException, TableErrorCode, kSaleTablePaymentGidsField;
 import 'write_router.dart';
 import 'mirror_connectivity.dart';
 import 'approval/approval_proof_carrier.dart';

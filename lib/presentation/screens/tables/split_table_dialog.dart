@@ -403,9 +403,11 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
       clickAmount: result.clickAmount,
       bankSafeId: ref.read(cartControllerProvider).bankSafeId,
       customerId: result.customerId,
+      saleType: 'table',
     );
     if (!success) {
-      throw Exception(ref.read(checkoutControllerProvider).error ?? 'فشل الدفع');
+      throw SplitSaleRejected(
+          ref.read(checkoutControllerProvider).error ?? 'فشل الدفع');
     }
     final invoiceId = ref.read(checkoutControllerProvider).lastInvoiceId;
     if (invoiceId == null) {

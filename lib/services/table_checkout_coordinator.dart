@@ -1,7 +1,9 @@
+import '../core/i18n/tr.dart';
 import '../data/database/database.dart';
 import '../domain/models/split_plan.dart';
 import '../domain/models/table_charge_check.dart';
 import 'table_session_service.dart';
+import 'tables_net/table_wire.dart' show TableApiException, TableErrorCode;
 
 /// يحوّل طلبَ طاولةٍ إلى خطّةِ تقسيمٍ، ويُسوّي حصّةً بعد صدور فاتورتها.
 ///
@@ -99,18 +101,19 @@ class TableCheckoutCoordinator {
     try {
       invoiceId = await postInvoice();
     } catch (e) {
-      await _releaseQuietly(reservationId, 'فشلَ الترحيل: $e', userId, userName);
-      return TableSettleOutcome(
-          status: TableSettleStatus.aborted, message: 'فشلَ الترحيل: $e');
+      return _withoutInvoice(reservationId,
+          reason: 'فشلَ الترحيل: $e',
+          message: 'فشلَ الترحيل: $e',
+          userId: userId,
+          userName: userName);
     }
 
     if (invoiceId == null) {
-      await _releaseQuietly(
-          reservationId, 'أُلغيت طريقةُ الدفع', userId, userName);
-      return const TableSettleOutcome(
-        status: TableSettleStatus.aborted,
-        message: 'أُلغيت طريقةُ الدفع — لم تُصدَر فاتورة',
-      );
+      return _withoutInvoice(reservationId,
+          reason: 'أُلغيت طريقةُ الدفع',
+          message: 'أُلغيت طريقةُ الدفع — لم تُصدَر فاتورة',
+          userId: userId,
+          userName: userName);
     }
 
     try {
@@ -137,10 +140,17 @@ class TableCheckoutCoordinator {
         status: TableSettleStatus.success, invoiceId: invoiceId);
   }
 
-  Future<void> _releaseQuietly(
-      int reservationId, String reason, int? userId, String? userName) async {
-    // التحريرُ نفسُه قد يفشل على عطلِ قرص؛ وابتلاعُه هنا مقصود — الفشلُ
-    // الأصليُّ هو ما يُبلَّغ، والحجزُ المعلّقُ يظهر في سجلّ الطاولة.
+  /// لم يعد رقمُ فاتورة: يُحرَّر الحجزُ ويعود [message].
+  ///
+  /// على الفرعي لا يُقال «لم تُصدَر فاتورة» إلا إن حرّر الرئيسي الحجزَ فعلاً:
+  /// رفضُه للتحرير يعني أنها صدرت، وانقطاعُه يعني أن مصيرَها مجهول.
+  Future<TableSettleOutcome> _withoutInvoice(
+    int reservationId, {
+    required String reason,
+    required String message,
+    required int? userId,
+    required String? userName,
+  }) async {
     try {
       await _session.releaseReservation(
         reservationId: reservationId,
@@ -148,7 +158,23 @@ class TableCheckoutCoordinator {
         userId: userId,
         userName: userName,
       );
-    } catch (_) {}
+    } on TableApiException catch (e) {
+      if (e.code == TableErrorCode.paymentAlreadySettled) {
+        return TableSettleOutcome(
+          status: TableSettleStatus.reconcileNeeded,
+          message: tr(
+              'صدرت الفاتورة على الجهاز الرئيسي وثُبّتت دفعتها، ولم يكتمل حفظها على هذا الجهاز. لا تحصّل مرة ثانية.'),
+        );
+      }
+      return TableSettleOutcome(
+          status: TableSettleStatus.aborted,
+          message: TableErrorCode.outcomeUnknown.message);
+    } catch (_) {
+      // التحريرُ نفسُه قد يفشل على عطلِ قرص؛ وابتلاعُه هنا مقصود — الفشلُ
+      // الأصليُّ هو ما يُبلَّغ، والحجزُ المعلّقُ يظهر في سجلّ الطاولة.
+    }
+    return TableSettleOutcome(
+        status: TableSettleStatus.aborted, message: message);
   }
 
   /// تسجيلُ حصّةٍ على فاتورةٍ **صدرت بالفعل** — حجزٌ وتثبيتٌ في معاملةٍ واحدة.

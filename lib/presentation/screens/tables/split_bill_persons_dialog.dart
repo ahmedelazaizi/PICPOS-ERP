@@ -650,9 +650,11 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
       clickAmount: result.clickAmount,
       bankSafeId: ref.read(cartControllerProvider).bankSafeId,
       customerId: result.customerId,
+      saleType: 'table',
     );
     if (!ok) {
-      throw Exception(ref.read(checkoutControllerProvider).error ?? 'فشل الدفع');
+      throw SplitSaleRejected(
+          ref.read(checkoutControllerProvider).error ?? 'فشل الدفع');
     }
     final id = ref.read(checkoutControllerProvider).lastInvoiceId;
     if (id == null) throw Exception('تعذّر الحصول على رقم الفاتورة');

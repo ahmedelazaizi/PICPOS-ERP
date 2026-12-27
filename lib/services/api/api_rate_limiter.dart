@@ -139,6 +139,9 @@ class ApiRateLimiter {
     const MapEntry('/api/expenses', RateLimitClass.critical),
     const MapEntry('/api/receipts', RateLimitClass.critical),
     const MapEntry('/api/vouchers', RateLimitClass.critical),
+    // أوامرُ الطاولات من الأجهزة، ومعها لقطةٌ حيّةٌ بعد كلّ سحب.
+    const MapEntry('/api/tables', RateLimitClass.critical),
+    const MapEntry('/api/kitchen', RateLimitClass.critical),
 
     // ── Telemetry ──────────────────────────────────────────────────────
     const MapEntry('/api/activity-logs', RateLimitClass.telemetry),
