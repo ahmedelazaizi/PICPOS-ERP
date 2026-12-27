@@ -198,6 +198,7 @@ class InvoiceGenerator {
     /// `customer_tax_number` و`tax_breakdown`.
     String? customerTaxNumber,
     List<TaxBreakdownLine> taxBreakdown = const [],
+    String? salesEmployee,
     AppDatabase? db,
     int? printerId,
   }) async {
@@ -242,6 +243,7 @@ class InvoiceGenerator {
             companyPhone: companyPhone ?? '',
             companyTaxId: companyTaxId,
             notes: notes, // ADDED: Pass notes to template engine
+            salesEmployee: salesEmployee,
             customerTaxNumber: customerTaxNumber,
             taxBreakdown: taxBreakdown,
             type: kind.type,
@@ -276,6 +278,7 @@ class InvoiceGenerator {
       companyPhone: companyPhone,
       companyTaxId: companyTaxId,
       notes: CashTenderTag.forReceipt(notes), // Render a tag as readable tender text in fallback PDF
+      salesEmployee: salesEmployee,
       title: title,
     );
   }

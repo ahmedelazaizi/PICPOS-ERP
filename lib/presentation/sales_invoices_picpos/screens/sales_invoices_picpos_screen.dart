@@ -30,6 +30,7 @@ import '../../../data/repositories/void_on_host.dart' show VoidPendingException;
 import '../../../core/navigation/dirty_screens_registry.dart';
 import '../../touch_keyboard/providers/touch_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../data/database/sales_employee_link.dart';
 import '../../../data/database/sync_interceptor.dart';
 import '../../../domain/models/warehouse_branch_scope.dart';
 import '../../../domain/models/default_tax_rate.dart';
@@ -101,6 +102,7 @@ part 'sales_invoice_save_edit.dart';
 part 'sales_batch_action_bar.dart';
 part 'sales_invoice_panel.dart';
 part 'sales_invoice_cash_customer.dart';
+part 'sales_invoice_employee.dart';
 
 /// شاشة فواتير البيع بهوية PicPos. تُختار بالعلامة في app_main_screen
 /// (كتالوج الشاشات). تعيد استخدام نفس `salesInvoicesControllerProvider` /

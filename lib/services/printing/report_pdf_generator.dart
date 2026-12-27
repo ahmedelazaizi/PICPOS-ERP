@@ -39,6 +39,7 @@ class ReportPdfGenerator {
     String? companyCrNumber,
     String locale = 'ar',
     String? notes,
+    String? salesEmployee,
     String title = 'فاتورة مبيعات',
     String? printedBy,
   }) async {
@@ -61,6 +62,7 @@ class ReportPdfGenerator {
         companyCrNumber: companyCrNumber,
         locale: locale,
         notes: notes,
+        salesEmployee: salesEmployee,
         title: title,
         printedBy: printedBy,
       ),
@@ -98,6 +100,7 @@ class ReportPdfGenerator {
     String? companyCrNumber,
     String locale = 'ar',
     String? notes,
+    String? salesEmployee,
     String title = 'فاتورة مبيعات',
     String? printedBy,
   }) async {
@@ -152,6 +155,11 @@ class ReportPdfGenerator {
             pw.Text(
               'العميل: $customerName',
               style: pw.TextStyle(font: _arabicFont, fontSize: 14),
+            ),
+          if (salesEmployee != null && salesEmployee.isNotEmpty)
+            pw.Text(
+              'موظف البيع: $salesEmployee',
+              style: pw.TextStyle(font: _arabicFont, fontSize: 12),
             ),
           if (notes != null && notes.isNotEmpty) ...[
             pw.SizedBox(height: 10),

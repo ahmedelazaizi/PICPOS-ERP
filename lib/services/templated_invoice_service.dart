@@ -12,6 +12,7 @@ import 'printing/layout_engine.dart' show narrowPaperMm;
 import 'printing/pdf_compute_helper.dart';
 import 'printing/print_decision.dart';
 import 'printing/print_target.dart';
+import 'printing/sales_employee_slot.dart';
 import 'printing/pdf_text_sanitizer.dart' show sanitizeForPdf;
 import 'package:flutter/foundation.dart';
 import '../core/i18n/tr.dart';
@@ -167,6 +168,7 @@ class TemplatedInvoiceService {
     String type = 'thermal',
     String category = 'receipt',
     String? cashierName,
+    String? salesEmployee,
     String? notes,
     String? adhocCustomerName,
     String? adhocCustomerPhone,
@@ -227,13 +229,7 @@ class TemplatedInvoiceService {
 
     /// تُبنى الوثيقةُ وتُعاد بايتاتُها **بلا دفعٍ إلى الطابعة**.
     ///
-    /// كانت هذه الدالّةُ تبني `pw.Document` وتدفعه إلى `Printing.*` في نفس
-    /// النَّفَس، فلا مِقبضَ يقيس ما يصل الورقة — ولذلك كانت حراسُ المطبوع
-    /// **بنيويةً** تقرأ المصدرَ ولا ترى ورقة. واختباراتُ التوصيف تحتاج
-    /// البايتات: ترسم القوالبَ المبذورةَ كلَّها وتُثبّت بصمتَها قبل أن
-    /// يتحرّك سطرٌ واحدٌ في الراسم.
-    ///
-    /// ولا يغيّر هذا المطبوعَ بحرف: نفسُ الوثيقةِ تُبنى في الحالتين.
+    /// مِقبضُ اختبارات التوصيف: نفسُ الوثيقةِ تُبنى في الحالتين بلا فرق.
     @visibleForTesting bool debugBuildOnly = false,
 
     /// وجهةُ الطباعة (لفّةٌ أم ورقةٌ ثابتة). `null` ⇒ تُحسم من الطابعة المختارة،
@@ -322,10 +318,20 @@ class TemplatedInvoiceService {
       ),
     );
 
-    final elements = await _TemplatedInvoiceResolution._withTaxRateLabels(
-      db,
-      orderElementsForPrint(templateData.elements),
+    final slot = placeSalesEmployee(
+      await _TemplatedInvoiceResolution._withTaxRateLabels(
+        db,
+        orderElementsForPrint(templateData.elements),
+      ),
+      salesEmployee: salesEmployee,
+      paperWidthMm: templateData.template.paperWidth,
+      locale: locale,
+      cashierName: cashierName,
+      notes: notes,
     );
+    final elements = slot.elements;
+    cashierName = slot.cashierName;
+    notes = slot.notes;
 
     debugPrint(
       '[TemplatedInvoice] Template: "${templateData.template.name}", elements: ${elements.length}, items: ${items.length}',

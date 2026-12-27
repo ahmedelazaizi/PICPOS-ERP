@@ -28,6 +28,7 @@ import 'api_errors.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:drift/drift.dart';
 import '../../data/database/database.dart';
+import '../../data/database/sales_employee_link.dart';
 import '../network_service.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isServerSecretSettingKey;

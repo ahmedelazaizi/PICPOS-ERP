@@ -191,6 +191,10 @@ abstract class SalesRepository {
     // default) BEFORE the repost, so the new JE credits it. False ⇒ untouched.
     bool changeRevenueAccount,
     int? revenueAccountId,
+    // SELL-1 — «موظف البيع» الجديد حين [changeSalesEmployee] (`null` ⇒ مندوبُ
+    // مسار العميل أو بلا). لا يعكس قيداً ولا يعيد ترحيله.
+    bool changeSalesEmployee,
+    int? salesEmployeeId,
   });
 
   /// Watch all raw sales invoices (Drift type)
@@ -281,6 +285,9 @@ class SalesPrintData {
   /// اسمُ فرع الفاتورة — `null` حين لا فرعَ مسجَّلاً عليها.
   final String? branchName;
 
+  /// «موظف البيع» المسؤول عن الفاتورة — غيرُ [cashierName] (المستخدمُ الداخل).
+  final String? salesEmployeeName;
+
   /// ضريبةُ الفاتورة مجمَّعةً بالنسبة من أسطرها.
   final List<TaxBreakdownLine> taxBreakdown;
 
@@ -318,6 +325,7 @@ class SalesPrintData {
     this.originalInvoiceNumber,
     this.taxBreakdown = const [],
     this.branchName,
+    this.salesEmployeeName,
   });
 }
 

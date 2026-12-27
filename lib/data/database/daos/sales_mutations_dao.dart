@@ -350,7 +350,10 @@ extension SalesMutationsDao on AppDatabase {
       if (revenueAccountId != null) {
         await setSalesInvoiceRevenueAccountId(invoiceId, revenueAccountId);
       }
-      if (saleType == 'return') await stampReturnOriginalInvoice(invoiceId, notes);
+      if (saleType == 'return') {
+        await stampReturnOriginalInvoice(invoiceId, notes);
+        if (repStamp?.isEmpty ?? true) await stampReturnRepFromOriginal(invoiceId);
+      }
       // v185 — المندوبُ والمسارُ يُختَمان لحظةَ الإنشاء.
       await stampDocumentRep(
         'sales_invoices',

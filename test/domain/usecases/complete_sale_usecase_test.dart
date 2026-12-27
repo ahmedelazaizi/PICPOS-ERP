@@ -150,6 +150,8 @@ class MockSalesRepository implements SalesRepository {
     required int? userId,
     bool changeRevenueAccount = false,
     int? revenueAccountId,
+    bool changeSalesEmployee = false,
+    int? salesEmployeeId,
   }) async {}
 
   @override
