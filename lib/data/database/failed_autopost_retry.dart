@@ -156,7 +156,9 @@ extension FailedAutopostRetry on AppDatabase {
     final bankRefund =
         isBankPaymentMethod(pm) ? ret.paid : (isSplit ? ret.bankPaid : 0.0);
     final clickRefund = pm == 'click' ? ret.paid : (isSplit ? ret.clickPaid : 0.0);
-    final arRefund = (ret.total - ret.paid).clamp(0.0, double.infinity);
+    final arRefund =
+        FinancialUtils.writerRound(ret.total - ret.paid - ret.roundingAdjustment)
+            .clamp(0.0, double.infinity);
     final items = await (select(salesInvoiceItems)
           ..where((i) => i.invoiceId.equals(ret.id)))
         .get();

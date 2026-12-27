@@ -670,7 +670,8 @@ extension SalesMutationsDao on AppDatabase {
               : ((paymentMethod == 'multiple' || paymentMethod == 'mixed')
                     ? (clickAmount ?? 0)
                     : 0.0);
-          final arRefund = (total - paid - returnShortfall).clamp(0.0, double.infinity);
+          // ث-1: سطرُ الذمّة = ما حملته البطاقة (بعد فرق التقريب).
+          final arRefund = partyDue.clamp(0.0, double.infinity);
           final cogsAmount = items.fold<double>(
             0.0,
             (s, i) =>
