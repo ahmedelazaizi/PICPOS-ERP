@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
+import '../../domain/models/table_order_totals.dart';
 import '../table_kitchen_dispatch.dart';
 import '../table_session_service.dart';
 import 'table_wire.dart';
@@ -68,17 +69,22 @@ class TableViewLoader {
     };
     final items = await _itemsByOrder(ids);
     final payments = await _paymentsByOrder(orders);
+    final totals = await _session.totalsForOrders(orders);
+    final sent = await _kitchen.sentQuantitiesOf([for (final o in orders) o.id]);
     return [
       for (final o in orders)
         await _orderView(o, tableGids[o.tableId]!, items[o.id] ?? const [],
-            payments[o.id] ?? const []),
+            payments[o.id] ?? const [], totals[o.id]!, sent[o.id]!),
     ];
   }
 
-  Future<TableOrderView> _orderView(TableOrder o, String tableGid,
-      List<TableItemView> items, List<TablePaymentState> payments) async {
-    final totals = await _session.totalsFor(o.id);
-    final sent = await _kitchen.sentQuantities(o.id);
+  Future<TableOrderView> _orderView(
+      TableOrder o,
+      String tableGid,
+      List<TableItemView> items,
+      List<TablePaymentState> payments,
+      TableOrderTotals totals,
+      Map<int, double> sent) async {
     return TableOrderView(
       gid: await _gid('table_orders', o.id, o.globalId),
       id: o.id,

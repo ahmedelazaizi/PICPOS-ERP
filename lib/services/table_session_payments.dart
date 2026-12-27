@@ -7,6 +7,28 @@ typedef TableReservePart = ({
   String? paymentGid,
 });
 
+/// إجمالياتُ عدّة طلباتٍ باستعلامَين لا باستعلامات لكلّ طلب: اللقطةُ الحيّةُ تُقرأ
+/// كلَّ بضع ثوانٍ من كلّ جهاز، وقاعدةُ الرئيسي اتصالٌ واحدٌ يخدم الجميع.
+extension TableSessionBatchTotals on TableSessionService {
+  Future<Map<int, TableOrderTotals>> totalsForOrders(
+      List<TableOrder> orders) async {
+    final items = await (_db.select(_db.tableOrderItems)
+          ..where((i) => i.tableOrderId.isIn([for (final o in orders) o.id]))
+          ..orderBy([(i) => OrderingTerm.asc(i.id)]))
+        .get();
+    final exempt = await _exemptIdsOf(items);
+    final byOrder = <int, List<TableOrderItem>>{};
+    for (final i in items) {
+      (byOrder[i.tableOrderId] ??= []).add(i);
+    }
+    return {
+      for (final o in orders)
+        o.id: TableSessionService._totalsOfItems(
+            o, byOrder[o.id] ?? const [], exempt),
+    };
+  }
+}
+
 /// كتاباتُ الدفع — تعمل داخل معاملةِ المستدعي.
 extension _TablePaymentWrites on TableSessionService {
   static int _units(double value) => TableSessionService._units(value);

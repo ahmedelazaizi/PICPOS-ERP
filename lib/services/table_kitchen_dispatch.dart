@@ -126,45 +126,64 @@ class TableKitchenDispatch {
 
   final AppDatabase _db;
 
-  /// الطلبُ وكلُّ طلبٍ دُمج فيه (مباشرةً أو بالتسلسل): تذاكرُ الطاولة
+  /// كلُّ طلبٍ ومعه ما دُمج فيه (مباشرةً أو بالتسلسل): تذاكرُ الطاولة
   /// المصدر تبقى مربوطةً بطلبها المغلق، وهي مما أُرسل لهذا الحساب.
-  Future<Set<int>> orderFamily(int orderId) async {
-    final family = <int>{orderId};
-    var frontier = <int>{orderId};
+  Future<Map<int, Set<int>>> _families(Iterable<int> orderIds) async {
+    final families = {
+      for (final id in orderIds) id: <int>{id},
+    };
+    var frontier = families.keys.toSet();
     while (frontier.isNotEmpty) {
       final merged = await (_db.select(_db.tableOrders)
             ..where((o) => o.mergedToId.isIn(frontier.toList())))
           .get();
       frontier = {
         for (final o in merged)
-          if (family.add(o.id)) o.id,
+          for (final family in families.values)
+            if (family.contains(o.mergedToId) && family.add(o.id)) o.id,
       };
     }
-    return family;
+    return families;
   }
 
   /// `productId → الكمّيّةُ المُرسَلةُ فعلاً إلى المطبخ`.
-  Future<Map<int, double>> sentQuantities(int orderId) async {
-    final family = (await orderFamily(orderId)).toList();
-    final orders = await (_db.select(_db.workOrders)
-          ..where((w) => w.tableOrderId.isIn(family)))
-        .get();
-    final sent = <int, double>{};
-    for (final wo in orders) {
-      final isCancel = wo.orderNumber.startsWith(kKitchenCancelPrefix);
-      // تذكرةٌ ألغاها المطبخُ نفسُه لم تُحضَّر — لا تُحسب مُرسَلة.
-      if (!isCancel && wo.status == 'cancelled') continue;
-      final items = await (_db.select(_db.workOrderItems)
-            ..where((i) => i.workOrderId.equals(wo.id)))
-          .get();
-      for (final i in items) {
-        sent[i.productId] =
-            (sent[i.productId] ?? 0) + (isCancel ? -i.quantity : i.quantity);
+  Future<Map<int, double>> sentQuantities(int orderId) async =>
+      (await sentQuantitiesOf([orderId]))[orderId]!;
+
+  /// [sentQuantities] لعدّة طلباتٍ بعددِ استعلاماتٍ لا يزيد بعددها.
+  Future<Map<int, Map<int, double>>> sentQuantitiesOf(
+      Iterable<int> orderIds) async {
+    final families = await _families(orderIds);
+    final tickets = {
+      for (final w in await (_db.select(_db.workOrders)
+            ..where((w) => w.tableOrderId
+                .isIn({for (final f in families.values) ...f})))
+          .get())
+        // تذكرةٌ ألغاها المطبخُ نفسُه لم تُحضَّر — لا تُحسب مُرسَلة.
+        if (_isCancelTicket(w) || w.status != 'cancelled') w.id: w,
+    };
+    final sent = {
+      for (final id in families.keys) id: <int, double>{},
+    };
+    for (final i in await (_db.select(_db.workOrderItems)
+          ..where((i) => i.workOrderId.isIn(tickets.keys)))
+        .get()) {
+      final ticket = tickets[i.workOrderId]!;
+      final quantity = _isCancelTicket(ticket) ? -i.quantity : i.quantity;
+      for (final e in families.entries) {
+        if (!e.value.contains(ticket.tableOrderId)) continue;
+        sent[e.key]!.update(i.productId, (q) => q + quantity,
+            ifAbsent: () => quantity);
       }
     }
-    sent.removeWhere((_, q) => q <= 1e-9);
+    for (final quantities in sent.values) {
+      quantities.removeWhere((_, q) => q <= 1e-9);
+    }
     return sent;
   }
+
+  static bool _isCancelTicket(WorkOrder ticket) =>
+      ticket.orderNumber.startsWith(kKitchenCancelPrefix);
 
   Future<KitchenPlan> plan(int orderId, List<KitchenCartLine> cart) async =>
       KitchenPlan.compute(cart: cart, sent: await sentQuantities(orderId));
