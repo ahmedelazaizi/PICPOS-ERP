@@ -449,14 +449,7 @@ class M1PosApiClient {
         return M1PosPreview(_object(res));
       });
 
-  String newIdempotencyKey() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    final hex = bytes.map((v) => v.toRadixString(16).padLeft(2, '0')).join();
-    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
-  }
+  String newIdempotencyKey() => newM1IdempotencyKey();
 
   Future<M1PosSaleResult> createSale(
     Map<String, Object?> sale, {
@@ -809,3 +802,13 @@ class M1PosApiClient {
 
 Map<String, Object?> _map(Object? value) =>
     value is Map ? value.cast<String, Object?>() : <String, Object?>{};
+
+/// A random (UUID v4) `x-idempotency-key` for one user action.
+String newM1IdempotencyKey() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((v) => v.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}

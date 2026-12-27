@@ -75,6 +75,22 @@ class FakeDesktop implements ApiTransport {
   final saleBodies = <Map<String, Object?>>[];
   final requests = <ApiRequest>[];
 
+  /// Restaurant tables: whether `/api/health` announces them, errors thrown by
+  /// the next writes (one per call), and the writes' idempotency keys.
+  bool hostHasTables = true;
+  final List<Object> tableFailures = [];
+  final tableKeys = <String>[];
+  static const tableOrder = <String, Object?>{
+    'gid': 'o1',
+    'tableGid': 't1',
+    'status': 'open',
+    'guestCount': 2,
+    'total': 100,
+    'items': [
+      {'gid': 'i1', 'productId': 11, 'productName': 'Tea', 'quantity': 1},
+    ],
+  };
+
   static Map<String, Object?> product(int id, String name, String barcode, num price) =>
       _product(id, name, barcode, price);
 
@@ -102,7 +118,16 @@ class FakeDesktop implements ApiTransport {
         );
       case '/api/auth/session':
         return const ApiResponse(200, '{"token":"SESS","userId":5,"expiresInMs":1000}');
+      case '/api/health':
+        return ApiResponse(
+          200,
+          jsonEncode({
+            'status': 'ok',
+            'hostFeatures': [if (hostHasTables) M1TableRoutes.hostFeature],
+          }),
+        );
     }
+    if (request.path.startsWith('${M1TableRoutes.root}/')) return _tables(request);
     if (request.method == 'GET' && request.path == M1Routes.printers) {
       if (printersFailure != null) throw printersFailure!;
       return ApiResponse(200, jsonEncode(printersBody));
@@ -221,6 +246,34 @@ class FakeDesktop implements ApiTransport {
         },
       }),
     );
+  }
+
+  ApiResponse _tables(ApiRequest request) {
+    if (request.method == 'GET') {
+      return ApiResponse(
+        200,
+        jsonEncode({
+          'serverTime': '2026-11-08T14:00:00',
+          'sections': [{'gid': 's1', 'id': 1, 'name': 'Hall'}],
+          'tables': [{'gid': 't1', 'id': 1, 'sectionGid': 's1', 'name': 'T1', 'capacity': 4, 'status': 'occupied'}],
+          'orders': [tableOrder],
+        }),
+      );
+    }
+    tableKeys.add(request.headers['x-idempotency-key']!);
+    if (tableFailures.isNotEmpty) throw tableFailures.removeAt(0);
+    final Map<String, Object?> answer;
+    if (request.path.endsWith('/cart')) {
+      answer = {
+        'order': tableOrder,
+        'tickets': [
+          {'workOrderGid': 'w1', 'orderNumber': 'WO-1', 'station': 'bar', 'printed': false},
+        ],
+      };
+    } else {
+      answer = {'orders': [tableOrder], 'orderGid': 'o1'};
+    }
+    return ApiResponse(200, jsonEncode(answer));
   }
 
   M1PosApiClient api() => M1PosApiClient(

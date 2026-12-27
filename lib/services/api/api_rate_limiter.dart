@@ -142,6 +142,7 @@ class ApiRateLimiter {
     // أوامرُ الطاولات من الأجهزة، ومعها لقطةٌ حيّةٌ بعد كلّ سحب.
     const MapEntry('/api/tables', RateLimitClass.critical),
     const MapEntry('/api/kitchen', RateLimitClass.critical),
+    const MapEntry('/api/m1/tables', RateLimitClass.critical),
 
     // ── Telemetry ──────────────────────────────────────────────────────
     const MapEntry('/api/activity-logs', RateLimitClass.telemetry),

@@ -51,7 +51,10 @@ extension ApiHandlerTableRoutes on ApiHandler {
     ));
   }
 
-  Future<Response> _tableRequest(TableOp op, Request request) async {
+  /// [phoneBranchId] marks a request of the phone routes, which have already
+  /// checked the paired device's kind and branch.
+  Future<Response> _tableRequest(TableOp op, Request request,
+      {int? phoneBranchId}) async {
     try {
       final denied = await ApiUserCtx.requirePermission(
           request, _db, op.permission);
@@ -64,8 +67,8 @@ extension ApiHandlerTableRoutes on ApiHandler {
           (_kitchenOps.contains(op) && _tableKitchen == null)) {
         return _tableNotEnabled();
       }
-      final actor =
-          await _tableActor(request, ApiUserCtx.userIdOf(request)!);
+      final actor = await _tableActor(
+          request, ApiUserCtx.userIdOf(request)!, phoneBranchId);
       final params = {
         for (final e in request.params.entries)
           e.key: Uri.decodeComponent(e.value),
@@ -86,6 +89,9 @@ extension ApiHandlerTableRoutes on ApiHandler {
         return _json(state.toJson());
       }
       final command = await _tableCommand(op, request, params);
+      if (phoneBranchId != null && command is SubmitTableCartCommand) {
+        await _m1RequireBranchProducts(command, phoneBranchId);
+      }
       if (command is ReservePaymentCommand &&
           (command.parts.length > 1 ||
               command.parts.any((p) => p.splitLabel != null))) {
@@ -163,11 +169,12 @@ extension ApiHandlerTableRoutes on ApiHandler {
   }
 
   /// Identity is the signed session's and the paired device's, never the body's.
-  Future<TableActor> _tableActor(Request request, int userId) async {
+  Future<TableActor> _tableActor(
+      Request request, int userId, int? phoneBranchId) async {
     final user = await (_db.select(_db.users)
           ..where((u) => u.id.equals(userId)))
         .getSingle();
-    final branchId =
+    final branchId = phoneBranchId ??
         (await ApiRequestBranch.resolve(request, _db, userId)).branchId;
     final discount = await _db.userGrantMode(
         userId, PermissionCodes.tablesDiscount,
@@ -175,7 +182,7 @@ extension ApiHandlerTableRoutes on ApiHandler {
     return TableActor(
       userId: userId,
       userName: user.displayName,
-      origin: TableOrigin.branch,
+      origin: phoneBranchId == null ? TableOrigin.branch : TableOrigin.phone,
       deviceId: request.context['lanDeviceId'] as String?,
       branchId: branchId,
       canDiscount: discount == PermissionCodes.grantAllow,

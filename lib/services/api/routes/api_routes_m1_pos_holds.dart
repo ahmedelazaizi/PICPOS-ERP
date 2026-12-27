@@ -12,6 +12,14 @@ extension ApiHandlerM1PosHolds on ApiHandler {
   }
 
   Future<(int, int)?> _m1PosHoldScope(Request request) async {
+    final scope = await _m1PosDeviceScope(request);
+    if (scope != null) await _db.ensureM1PosHoldsSchema();
+    return scope;
+  }
+
+  /// (user, branch) of a paired Cashier phone: kind `pos`, `pos_access` and a
+  /// device branch the user may work in; otherwise null.
+  Future<(int, int)?> _m1PosDeviceScope(Request request) async {
     if (request.context['lanDeviceKind'] != LanDeviceRoutePolicy.posKind)
       return null;
     final user = ApiUserCtx.userIdOf(request);
@@ -30,7 +38,6 @@ extension ApiHandlerM1PosHolds on ApiHandler {
     )..where((a) => a.userId.equals(user))).get();
     if (allowed.isNotEmpty && !allowed.any((a) => a.branchId == branch))
       return null;
-    await _db.ensureM1PosHoldsSchema();
     return (user, branch);
   }
 

@@ -117,6 +117,7 @@ part 'routes/api_routes_m1_pos_returns.dart';
 part 'routes/api_routes_m1_printing.dart';
 part 'routes/api_routes_m1_label_printing.dart';
 part 'routes/api_routes_tables.dart';
+part 'routes/api_routes_m1_tables.dart';
 part 'data/api_data_m1_pos_shifts.dart';
 part 'data/api_data_m1_pos_shift_support.dart';
 part 'routes/api_routes_m1_pos_holds.dart';
@@ -226,6 +227,7 @@ class ApiHandler {
     _registerM1PosRoutes(router);
     _registerM1PrintingRoutes(router);
     _registerTableRoutes(router);
+    _registerM1TableRoutes(router);
     _registerWriteRoutes(router);
     _registerAdminWriteRoutes(router);
     _registerUserPermissionRoutes(router);
