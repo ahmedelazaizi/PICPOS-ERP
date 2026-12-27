@@ -718,22 +718,21 @@ category	warehouse_mobile	name=تطبيق المخازن والأجهزة	icon=5
 9	audit
 10	warehouse_mobile
 # ENFORCEMENT REGISTRIES
-## knownUnenforced (15)
-0	tables_discount
-1	dashboard_sales_today
-2	pos_keyboard
-3	pos_low_stock_alert
-4	pos_notifications
-5	pos_offers
-6	pos_table_bill
-7	pos_table_select
-8	sales_orders_create
-9	sales_orders_edit
-10	sales_orders_delete
-11	sales_orders_edit_approved
-12	sales_orders_attach
-13	quotes_edit_prices
-14	sales_invoice_correct_payment
+## knownUnenforced (14)
+0	dashboard_sales_today
+1	pos_keyboard
+2	pos_low_stock_alert
+3	pos_notifications
+4	pos_offers
+5	pos_table_bill
+6	pos_table_select
+7	sales_orders_create
+8	sales_orders_edit
+9	sales_orders_delete
+10	sales_orders_edit_approved
+11	sales_orders_attach
+12	quotes_edit_prices
+13	sales_invoice_correct_payment
 ## picposParityGaps (4)
 0	pos_deleted_items
 1	tables_add_items
