@@ -42,8 +42,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  PartyCardActions actions(List<String> log, {bool canAssign = true}) =>
-      PartyCardActions(
+  PartyRowActions actions(List<String> log, {bool canAssign = true}) =>
+      PartyRowActions(
         onStatement: (_) {},
         onEdit: (_) {},
         onVoucher: (_) {},
@@ -54,12 +54,12 @@ void main() {
 
   for (final dark in [false, true]) {
     for (final dir in TextDirection.values) {
-      testWidgets('الشبكةُ تعرض المسار والمنطقة والمندوب — '
+      testWidgets('الجدولُ يعرض المسار والمنطقة والمندوب — '
           '${dark ? 'dark' : 'light'}/${dir.name}', (tester) async {
         final log = <String>[];
         await show(
           tester,
-          PartiesCardGrid(
+          PartiesTable(
             parties: const [_onRoute, _offRoute],
             actions: actions(log),
             showRoute: true,
@@ -81,7 +81,7 @@ void main() {
   testWidgets('بلا صلاحيّةٍ لا زرَّ إسناد', (tester) async {
     await show(
       tester,
-      PartiesCardGrid(
+      PartiesTable(
         parties: const [_onRoute],
         actions: actions([], canAssign: false),
         showRoute: true,
@@ -94,7 +94,7 @@ void main() {
   testWidgets('قائمةُ الموردين بلا صفّ المسار', (tester) async {
     await show(
       tester,
-      PartiesCardGrid(parties: const [_onRoute], actions: actions([])),
+      PartiesTable(parties: const [_onRoute], actions: actions([])),
     );
     expect(find.byKey(const Key('party-route-7')), findsNothing);
   });

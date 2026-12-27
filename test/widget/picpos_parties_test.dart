@@ -3,12 +3,14 @@
 // من `Party` يقع في الشاشة وحدَها.
 //
 // ما يُقاس هنا:
-//  ‏١) البطاقةُ تعرض ما أُعطيت — ولا تعرض بانرَ التجاوز إلّا حين يقع فعلاً.
-//  ‏٢) الإجراءاتُ الأربعةُ كلُّها موصولةٌ — بما فيها الاثنان تحت النقاط
-//     الثلاث. (‏زرٌّ يُنقَر بلا أثرٍ كان عطبَ الجلسة السابقة الحقيقيّ.)
+//  ‏١) الصفُّ تعرض ما أُعطيت — ولا تعرض بانرَ التجاوز إلّا حين يقع فعلاً.
+//  ‏٢) الأفعالُ كلُّها موصولةٌ — بما فيها «الحذف» تحت «المزيد».
+//     (‏زرٌّ يُنقَر بلا أثرٍ كان عطبَ الجلسة السابقة الحقيقيّ.)
 //  ‏٣) **لا فيضانَ تخطيطٍ** عند الضيق: الفيضُ لا يُسقط اختباراً إلّا إن فُحص
 //     صراحةً بـ`tester.takeException`.
 //  ‏٤) الشريطُ ينتقي ترشيحاً واحداً ويُبلِّغ به.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -58,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  PartyCardActions recordingActions(List<String> log) => PartyCardActions(
+  PartyRowActions recordingActions(List<String> log) => PartyRowActions(
         onStatement: (c) => log.add('statement:${c.id}'),
         onEdit: (c) => log.add('edit:${c.id}'),
         onVoucher: (c) => log.add('voucher:${c.id}'),
@@ -66,13 +68,13 @@ void main() {
         onWhatsApp: (c) => log.add('whatsapp:${c.id}'),
       );
 
-  group('PartyCard — العرض', () {
+  group('PartyRow — العرض', () {
     testWidgets('يعرض الاسمَ والتفاصيلَ والشارةَ والرصيد', (tester) async {
       await show(
         tester,
         SizedBox(
-          width: 360,
-          child: PartyCard(
+          width: 1100,
+          child: PartyRow(
             party: _card(name: 'شركة الأمل', balance: 250),
             actions: recordingActions([]),
           ),
@@ -82,7 +84,6 @@ void main() {
       expect(find.text('شركة الأمل'), findsOneWidget);
       expect(find.text('0790123456 · عمّان'), findsOneWidget);
       expect(find.text('عميل'), findsOneWidget);
-      expect(find.text('الرصيد'), findsOneWidget);
       expect(find.text('بلا حدّ ائتمان'), findsOneWidget);
     });
 
@@ -90,8 +91,8 @@ void main() {
       await show(
         tester,
         SizedBox(
-          width: 360,
-          child: PartyCard(
+          width: 1100,
+          child: PartyRow(
             party: _card(name: 'أحمد سولا'),
             actions: recordingActions([]),
           ),
@@ -104,8 +105,8 @@ void main() {
       await show(
         tester,
         SizedBox(
-          width: 360,
-          child: PartyCard(
+          width: 1100,
+          child: PartyRow(
             party: _card(balance: 50, creditLimit: 100),
             actions: recordingActions([]),
           ),
@@ -118,8 +119,8 @@ void main() {
       await show(
         tester,
         SizedBox(
-          width: 360,
-          child: PartyCard(
+          width: 1100,
+          child: PartyRow(
             party: _card(balance: 500, creditLimit: 100),
             actions: recordingActions([]),
           ),
@@ -136,8 +137,8 @@ void main() {
       await show(
         tester,
         SizedBox(
-          width: 360,
-          child: PartyCard(
+          width: 1100,
+          child: PartyRow(
             party: _card(balance: 999999, creditLimit: 0),
             actions: recordingActions([]),
           ),
@@ -147,14 +148,14 @@ void main() {
     });
   });
 
-  group('PartyCard — الإجراءات', () {
+  group('PartyRow — الإجراءات', () {
     testWidgets('«كشف حساب» يُنادى بالطرف الصحيح', (tester) async {
       final log = <String>[];
       await show(
         tester,
         SizedBox(
-          width: 360,
-          child: PartyCard(
+          width: 1100,
+          child: PartyRow(
             party: _card(id: 42),
             actions: recordingActions(log),
           ),
@@ -170,8 +171,8 @@ void main() {
       await show(
         tester,
         SizedBox(
-          width: 360,
-          child: PartyCard(
+          width: 1100,
+          child: PartyRow(
             party: _card(id: 7),
             actions: recordingActions(log),
           ),
@@ -182,34 +183,53 @@ void main() {
       expect(log, ['edit:7']);
     });
 
-    // الإجراءان اللذان انتقلا تحت النقاط الثلاث. لولا هذا الفحصُ لكان
-    // «اختصارُ» الصفِّ قد أسقط قدرتَين قائمتَين بصمت.
-    testWidgets('«سند مالي» تحت النقاط الثلاث موصولٌ', (tester) async {
+    // B: الأفعالُ ظاهرةٌ في الصفّ؛ «الحذف» وحدَه تحت «المزيد».
+    testWidgets('«سند قبض» و«إرسال واتساب» ظاهران وموصولان', (tester) async {
       final log = <String>[];
       await show(
         tester,
-        SizedBox(
-          width: 360,
-          child: PartyCard(
-            party: _card(id: 5),
-            actions: recordingActions(log),
-          ),
-        ),
+        PartyRow(party: _card(id: 5), actions: recordingActions(log)),
       );
-      await tester.tap(find.byKey(const Key('party-more')));
+      await tester.tap(find.text('سند قبض'));
+      await tester.tap(find.byKey(const Key('party-whatsapp')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('سند مالي'));
-      await tester.pumpAndSettle();
-      expect(log, ['voucher:5']);
+      expect(log, ['voucher:5', 'whatsapp:5']);
     });
 
+    for (final (name, customer, supplier, label) in const [
+      ('عميل', true, false, 'سند قبض'),
+      ('مورد', false, true, 'سند صرف'),
+      ('عميل مورد يقبض', true, true, 'سند قبض'),
+    ]) {
+      testWidgets('مسمّى السند — $name: $label', (tester) async {
+        await show(
+          tester,
+          PartyRow(
+            party: _card(isCustomer: customer, isSupplier: supplier),
+            actions: recordingActions([]),
+          ),
+        );
+        expect(find.text(label), findsOneWidget);
+        expect(find.text('سند مالي'), findsNothing);
+      });
+    }
+
+    test('لا «سند مالي» في شاشة الأطراف', () {
+      for (final f in Directory('lib/presentation/parties_picpos')
+          .listSync(recursive: true)
+          .whereType<File>()) {
+        final src = f.readAsStringSync();
+        expect(src.contains("tr('سند مالي')"), isFalse, reason: f.path);
+        expect(src.contains("tr('إنشاء سند مالي')"), isFalse, reason: f.path);
+      }
+    });
     testWidgets('«حذف» تحت النقاط الثلاث موصولٌ', (tester) async {
       final log = <String>[];
       await show(
         tester,
         SizedBox(
-          width: 360,
-          child: PartyCard(
+          width: 1100,
+          child: PartyRow(
             party: _card(id: 9),
             actions: recordingActions(log),
           ),
@@ -229,8 +249,9 @@ void main() {
       await show(
         tester,
         SizedBox(
-          width: 240,
-          child: PartyCard(
+          width: 760,
+          child: PartyRow(
+            compact: true,
             party: _card(
               name: 'مؤسسة النور التجارية للمواد الغذائية والاستيراد',
               address: 'عمّان — شارع المدينة المنوّرة — مجمّع الحسيني',
@@ -249,7 +270,7 @@ void main() {
         (tester) async {
       await show(
         tester,
-        PartiesCardGrid(
+        PartiesTable(
           parties: [for (var i = 0; i < 6; i++) _card(id: i)],
           actions: recordingActions([]),
         ),
@@ -280,7 +301,7 @@ void main() {
         (tester) async {
       await show(
         tester,
-        const PartiesSummaryCards(
+        const PartiesSummaryStrip(
           kpis: PicPosPartyKpis(
             total: 1234,
             customers: 900,
@@ -373,12 +394,12 @@ void main() {
     });
   });
 
-  group('PartiesCardGrid', () {
+  group('PartiesTable', () {
     testWidgets('قائمةٌ فارغةٌ تعرض حالةَ الفراغ لا شبكةً عمياء',
         (tester) async {
       await show(
         tester,
-        PartiesCardGrid(parties: const [], actions: recordingActions([])),
+        PartiesTable(parties: const [], actions: recordingActions([])),
       );
       expect(find.text('لا يوجد أطراف'), findsOneWidget);
       expect(find.byIcon(PhosphorIconsBold.users), findsOneWidget);
@@ -387,7 +408,7 @@ void main() {
     testWidgets('تعرض بطاقةً لكلّ طرف', (tester) async {
       await show(
         tester,
-        PartiesCardGrid(
+        PartiesTable(
           parties: [
             _card(id: 1, name: 'الأول'),
             _card(id: 2, name: 'الثاني'),
@@ -396,17 +417,19 @@ void main() {
           actions: recordingActions([]),
         ),
       );
-      expect(find.byType(PartyCard), findsNWidgets(3));
+      expect(find.byType(PartyRow), findsNWidgets(3));
+      expect(find.text('الرصيد'), findsOneWidget);
+      expect(find.text('إجراءات'), findsOneWidget);
       expect(find.text('الأول'), findsOneWidget);
       expect(find.text('الثالث'), findsOneWidget);
     });
   });
 
-  group('PartiesSummaryCards', () {
+  group('PartiesSummaryStrip', () {
     testWidgets('تعرض العدّاداتِ الأربعةَ بقيمها', (tester) async {
       await show(
         tester,
-        const PartiesSummaryCards(
+        const PartiesSummaryStrip(
           kpis: PicPosPartyKpis(
             total: 120,
             customers: 90,

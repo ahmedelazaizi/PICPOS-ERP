@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/models/picpos_party_view.dart';
 import 'package:picpos_erp/presentation/parties_picpos/screens/parties_picpos_screen.dart';
 
-PartyCardActions _actions() => PartyCardActions(
+PartyRowActions _actions() => PartyRowActions(
       onStatement: (_) {},
       onEdit: (_) {},
       onVoucher: (_) {},
@@ -24,7 +24,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: PartyCard(
+          body: PartyRow(
             party: _party(),
             actions: _actions(),
             canSeeFigures: false,
@@ -43,7 +43,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: PartyCard(
+          body: PartyRow(
             party: _party(),
             actions: _actions(),
             canSeeFigures: true,

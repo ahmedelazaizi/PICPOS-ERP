@@ -33,47 +33,45 @@ class ItemPricingTab extends ConsumerWidget {
     final prices = {
       for (final w in data.warehouses) w.warehouseId: w.warehousePrice,
     };
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          FactGrid([
-            (tr('سعر البيع'), money(p.salePrice)),
-            (tr('سعر الجملة'), money(p.wholesalePrice)),
-            (tr('سعر طلبات'), money(p.priceTalabat)),
-            (tr('سعر كريم'), money(p.priceCareem)),
-            (tr('سعر أشيائي'), money(p.priceAshyae)),
-          ]),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text('${tr('التكلفة')}: '),
-              PermissionMaskedText(
-                permission: PermissionCodes.productsCostView,
-                text: money(p.costPrice),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FactGrid([
+          (tr('سعر البيع'), money(p.salePrice)),
+          (tr('سعر الجملة'), money(p.wholesalePrice)),
+          (tr('سعر طلبات'), money(p.priceTalabat)),
+          (tr('سعر كريم'), money(p.priceCareem)),
+          (tr('سعر أشيائي'), money(p.priceAshyae)),
+        ]),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text('${tr('التكلفة')}: '),
+            PermissionMaskedText(
+              permission: PermissionCodes.productsCostView,
+              text: money(p.costPrice),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(tr('أسعار المستودعات'), style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        if (whs.isEmpty)
+          PicPosEmptyState(
+            icon: PhosphorIconsBold.tray,
+            title: tr('لا أسعار خاصة بالمستودعات'),
           ),
-          const SizedBox(height: 16),
-          Text(tr('أسعار المستودعات'), style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
-          if (whs.isEmpty)
-            PicPosEmptyState(
-              icon: PhosphorIconsBold.tray,
-              title: tr('لا أسعار خاصة بالمستودعات'),
-            ),
-          for (final w in whs)
-            _PriceRow(
-              key: ValueKey('wh-price-${w.id}'),
-              productId: p.id,
-              warehouseId: w.id,
-              name: w.name,
-              price: prices[w.id],
-              editable: perms.price,
-            ),
-        ],
-      ),
+        for (final w in whs)
+          _PriceRow(
+            key: ValueKey('wh-price-${w.id}'),
+            productId: p.id,
+            warehouseId: w.id,
+            name: w.name,
+            price: prices[w.id],
+            editable: perms.price,
+          ),
+      ],
     );
   }
 }
@@ -178,71 +176,69 @@ class _ItemIdentityTabState extends ConsumerState<ItemIdentityTab> {
     final d = widget.data;
     final p = d.product;
     final perms = ref.watch(itemCardPermsProvider).value ?? const ItemCardPerms();
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(tr('الباركودات'), style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              if ((p.barcode ?? '').isNotEmpty)
-                Chip(label: Text('${p.barcode} (${tr('أساسي')})')),
-              for (final b in d.barcodeRows)
-                Chip(
-                  key: ValueKey('barcode-${b.id}'),
-                  label: Text(b.barcode),
-                  onDeleted: perms.barcode
-                      ? () => ref
-                            .read(itemCardActionsProvider)
-                            .removeBarcode(p.id, b.id)
-                      : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(tr('الباركودات'), style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            if ((p.barcode ?? '').isNotEmpty)
+              Chip(label: Text('${p.barcode} (${tr('أساسي')})')),
+            for (final b in d.barcodeRows)
+              Chip(
+                key: ValueKey('barcode-${b.id}'),
+                label: Text(b.barcode),
+                onDeleted: perms.barcode
+                    ? () => ref
+                          .read(itemCardActionsProvider)
+                          .removeBarcode(p.id, b.id)
+                    : null,
+              ),
+            for (final b in d.barcodes)
+              if (b != p.barcode && !d.barcodeRows.any((r) => r.barcode == b))
+                Chip(label: Text(b)),
+          ],
+        ),
+        if (perms.barcode)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                ItemField(controller: _newBarcode, label: tr('باركود إضافي')),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  key: const Key('add_barcode'),
+                  onPressed: _add,
+                  child: Text(tr('إضافة')),
                 ),
-              for (final b in d.barcodes)
-                if (b != p.barcode && !d.barcodeRows.any((r) => r.barcode == b))
-                  Chip(label: Text(b)),
-            ],
-          ),
-          if (perms.barcode)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  ItemField(controller: _newBarcode, label: tr('باركود إضافي')),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    key: const Key('add_barcode'),
-                    onPressed: _add,
-                    child: Text(tr('إضافة')),
-                  ),
-                ],
-              ),
+              ],
             ),
-          const SizedBox(height: 16),
-          Text(tr('الوحدات'), style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 6),
-          if (d.units.isEmpty)
-            Text(tr('لا وحدات إضافية لهذا الصنف'))
-          else
-            for (final u in d.units)
-              _UnitRow(
-                key: ValueKey('unit-${u.id ?? u.name}'),
-                productId: p.id,
-                unit: u,
-                editable: perms.units && u.id != null && !u.isBase,
-              ),
-          const SizedBox(height: 16),
-          FactGrid([
-            (tr('نوع الميزان'), p.scaleType ?? ''),
-            (tr('رقم PLU'), p.scalePluNumber?.toString() ?? ''),
-            (tr('يباع بالوزن'), yesNo(p.isSoldByWeight)),
-            (tr('سعر الكيلو'), p.pricePerUnit == null ? '' : money(p.pricePerUnit!)),
-            (tr('التوفر حسب الفرع'), tr('غير معروض')),
-          ]),
-        ],
-      ),
+          ),
+        const SizedBox(height: 16),
+        Text(tr('الوحدات'), style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        if (d.units.isEmpty)
+          Text(tr('لا وحدات إضافية لهذا الصنف'))
+        else
+          for (final u in d.units)
+            _UnitRow(
+              key: ValueKey('unit-${u.id ?? u.name}'),
+              productId: p.id,
+              unit: u,
+              editable: perms.units && u.id != null && !u.isBase,
+            ),
+        const SizedBox(height: 16),
+        FactGrid([
+          (tr('نوع الميزان'), p.scaleType ?? ''),
+          (tr('رقم PLU'), p.scalePluNumber?.toString() ?? ''),
+          (tr('يباع بالوزن'), yesNo(p.isSoldByWeight)),
+          (tr('سعر الكيلو'), p.pricePerUnit == null ? '' : money(p.pricePerUnit!)),
+          (tr('التوفر حسب الفرع'), tr('غير معروض')),
+        ]),
+      ],
     );
   }
 }
@@ -301,7 +297,7 @@ class _UnitRowState extends ConsumerState<_UnitRow> {
             label: tr('معامل التحويل'),
             enabled: widget.editable,
             number: true,
-            width: 130,
+            width: 100,
           ),
           const SizedBox(width: 8),
           ItemField(
@@ -309,7 +305,7 @@ class _UnitRowState extends ConsumerState<_UnitRow> {
             label: tr('السعر'),
             enabled: widget.editable,
             number: true,
-            width: 130,
+            width: 100,
           ),
           if (widget.editable)
             IconButton(
@@ -345,7 +341,8 @@ class ItemLocationsTab extends ConsumerWidget {
         title: tr('لا مواقع معيّنة لهذا الصنف'),
       );
     }
-    return ListView(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final w in shown)
           _WarehouseLocations(

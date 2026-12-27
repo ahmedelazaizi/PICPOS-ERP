@@ -319,13 +319,10 @@ void main() {
       await s.show(supplier
           ? const PartiesPicposScreen.suppliers()
           : const PartiesPicposScreen.customers());
-      final card = find.ancestor(
-          of: find.text(d.party.name), matching: find.byType(Column));
-      final more = find.descendant(
-          of: card, matching: find.byKey(const Key('party-more')));
-      await tester.tap(more.first);
-      await s.beat();
-      await tester.tap(find.text('سند مالي'));
+      final row = find.ancestor(
+          of: find.text(d.party.name), matching: find.byType(PartyRow));
+      await tester.tap(find.descendant(
+          of: row, matching: find.text(supplier ? 'سند صرف' : 'سند قبض')));
       await s.beat();
       await s.amountInDialog('300');
       expect(s.field(supplier, d.older), findsOneWidget);
