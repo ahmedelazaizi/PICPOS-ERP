@@ -13252,5 +13252,9 @@
   "تعليم صنف واحد متاح على الجهاز الرئيسي فقط. غيّر حالة التذكرة كلها.": "Marking a single item is available on the main device only. Change the status of the whole ticket.",
   "صدرت فاتورة الدفعة السابقة على هذا الطلب ({p0}). راجع الطاولة ولا تحصّل مرة ثانية.": "The invoice of the previous payment on this order was issued ({p0}). Check the table and do not collect again.",
   "صدرت الفاتورة على الجهاز الرئيسي وثُبّتت دفعتها، ولم يكتمل حفظها على هذا الجهاز. لا تحصّل مرة ثانية.": "The invoice was issued on the main device and its payment is settled, but it was not fully saved on this device. Do not collect again.",
-  "نوع الطرف": "Party Type"
+  "نوع الطرف": "Party Type",
+  "آخر تحديث {p0}": "Last updated {p0}",
+  "لم تُطبع تذاكر المطبخ": "Kitchen tickets were not printed",
+  "وصل الطلب إلى شاشة المطبخ ولم تُطبع هذه التذاكر: {p0}. أعد الطباعة أو سلّم الطلب يدوياً.": "The order reached the kitchen screen but these tickets were not printed: {p0}. Reprint them or hand the order over manually.",
+  "أعد الطباعة": "Reprint"
 }

@@ -38,6 +38,7 @@ import '../../screens/tables/providers/tables_state_provider.dart';
 import '../../screens/tables/widgets/table_card.dart';
 import '../../screens/tables_screen.dart' show TableActionsHost, TableActionsRunner;
 import '../../widgets/permission_guard.dart';
+import '../../widgets/table_host_status.dart';
 import '../logic/tables_grid_model.dart';
 import '../widgets/guest_requests_banner.dart';
 import '../widgets/table_session_pin_card.dart';
@@ -157,7 +158,7 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
       // شريطُ طلبات الضيوف فوق كلِّ شيء — يظهر حين يوجد ما ينتظر، ويختفي
       // تماماً حين لا يوجد. وفوقَ الأقسام لا داخلَها: الطلبُ قد يصل من طاولةٍ
       // في قسمٍ غيرِ المعروض الآن، فإخفاؤه مع القسم يُضيع النداء.
-      body: Column(
+      body: TableHostWatch(child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const GuestRequestsBanner(),
@@ -223,7 +224,7 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
                   ),
           ),
         ],
-      ),
+      )),
     );
   }
 

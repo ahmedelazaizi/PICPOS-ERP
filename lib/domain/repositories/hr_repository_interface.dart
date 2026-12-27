@@ -1,5 +1,10 @@
 import '../../../data/database/database_barrel.dart';
 
+/// مستودعٌ يعيد **مستخدمين** في صورة موظفين (نُدُل «لايت»): `Employee.id` فيه
+/// هو `users.id`. وما عداه فمعرّفُ الموظف لا يدلّ على مستخدم: لا رابطَ بين
+/// الجدولين في المخطط.
+abstract interface class UserBackedEmployees {}
+
 abstract class IHRRepository {
   // Employee management
   //

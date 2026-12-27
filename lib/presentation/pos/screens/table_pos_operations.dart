@@ -81,7 +81,14 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       }
     } else {
       final repo = ref.read(restaurantRepositoryProvider);
-      await repo.updateTableStatus(widget.tableId, 'available');
+      try {
+        await repo.updateTableStatus(widget.tableId, 'available');
+      } on TableTransitionException catch (e) {
+        // الرفضُ يُعرَض ولا يحبس الكاشيرَ في الشاشة.
+        if (mounted) {
+          AppToast.show(context, e.message, type: ToastType.error);
+        }
+      }
       if (mounted) Navigator.of(context).pop();
     }
   }
@@ -296,9 +303,14 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     // الطلبُ مع السلّة أوّلاً (بالفرق لا بالجمع).
     final screenLines = _kitchenCartLinesOf(ref);
     if (screenLines.isNotEmpty) {
-      await ref
-          .read(tableKitchenDispatchProvider)
-          .syncOrderToCart(orderId, screenLines);
+      try {
+        await ref
+            .read(tableKitchenDispatchProvider)
+            .syncOrderToCart(orderId, screenLines);
+      } on TableTransitionException catch (e) {
+        if (mounted) await showTableHostMessage(context, e.message);
+        return;
+      }
       if (!mounted) return;
     }
 
@@ -439,17 +451,32 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
 
     if (!mounted) return;
 
+    // على الفرعي تبقى رسالةُ الرفض حتى تُغلَق: منها «لا تحصّل مرة ثانية».
+    Future<void> refused(String message) async {
+      if (BranchTableGateway.isBranch) {
+        await showTableHostMessage(context, message);
+      } else {
+        AppToast.show(context, message, type: ToastType.error);
+      }
+    }
+
     switch (outcome.status) {
       case TableSettleStatus.rejected:
         // لم يُرحَّل شيء — رسالةٌ واحدةٌ تكفي ولا تسويةَ تُطلَب.
-        AppToast.show(context, outcome.message ?? tr('تعذّر التحصيل'),
-            type: ToastType.error);
+        await refused(outcome.message ?? tr('تعذّر التحصيل'));
         return;
 
       case TableSettleStatus.aborted:
         final error = ref.read(checkoutControllerProvider).error;
-        AppToast.show(context, outcome.message ?? tr('فشل الدفع: {error}', {'error': error}),
-            type: ToastType.error);
+        // على الفرعي يرفض الرئيسي البيعَ نفسَه، فرسالتُه أصدقُ من «أُلغيت طريقةُ
+        // الدفع» — إلا حين لا يُعرَف هل صدرت الفاتورة.
+        final saleRefusal = BranchTableGateway.isBranch &&
+                outcome.message != TableErrorCode.outcomeUnknown.message
+            ? error
+            : null;
+        await refused(saleRefusal ??
+            outcome.message ??
+            tr('فشل الدفع: {error}', {'error': error}));
         return;
 
       case TableSettleStatus.reconcileNeeded:
@@ -467,11 +494,10 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
               );
         } catch (_) {}
         if (mounted) {
-          AppToast.show(
-            context,
-            tr('⚠️ فاتورة #{p0} صدرت والمبلغُ مسجَّلٌ على {p1}، لكن تعذّر ربطُهما — راجع الطاولةَ يدويّاً', {'p0': outcome.invoiceId, 'p1': widget.tableName}),
-            type: ToastType.error,
-          );
+          // بلا رقمِ فاتورةٍ هنا: صدرت على الرئيسي ولم تُحفظ على هذا الجهاز.
+          await refused(outcome.invoiceId == null
+              ? outcome.message ?? tr('تعذّر التحصيل')
+              : tr('⚠️ فاتورة #{p0} صدرت والمبلغُ مسجَّلٌ على {p1}، لكن تعذّر ربطُهما — راجع الطاولةَ يدويّاً', {'p0': outcome.invoiceId, 'p1': widget.tableName}));
         }
         return;
 
@@ -524,8 +550,15 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     final orderId = posState.orderId;
     if (orderId != null) {
       final restaurantRepo = ref.read(restaurantRepositoryProvider);
-      await restaurantRepo.clearTableOrderItems(orderId);
-      await restaurantRepo.updateTableStatus(widget.tableId, 'available');
+      try {
+        await restaurantRepo.clearTableOrderItems(orderId);
+        await restaurantRepo.updateTableStatus(widget.tableId, 'available');
+      } on TableTransitionException catch (e) {
+        if (mounted) {
+          AppToast.show(context, e.message, type: ToastType.error);
+        }
+        return;
+      }
     }
 
     ref.read(cartControllerProvider.notifier).clearCart();

@@ -10,6 +10,14 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
   bool _savingSection = false;
   bool _savingTable = false;
 
+  /// طاولةٌ تُنشأ أو تُعدَّل على الفرعي لا تصل الرئيسي.
+  bool _refusedOnBranch() {
+    if (!BranchTableGateway.isBranch) return false;
+    AppToast.show(context, tr('إضافة الطاولات وتعديلها من الجهاز الرئيسي فقط.'),
+        type: ToastType.error);
+    return true;
+  }
+
   void _showAddSectionDialog(
     BuildContext context,
     IRestaurantRepository restaurantRepo,
@@ -321,6 +329,7 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
     RestaurantTable? existingTable, {
     int? sectionId,
   }) {
+    if (_refusedOnBranch()) return;
     final nameController = TextEditingController(
       text: existingTable?.name ?? '',
     );
@@ -586,6 +595,7 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
     IRestaurantRepository restaurantRepo,
     RestaurantTable table,
   ) async {
+    if (_refusedOnBranch()) return;
     if (table.status != 'available' && table.status != 'reserved') {
               if (!mounted) return;
       AppToast.show(

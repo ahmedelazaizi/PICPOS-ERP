@@ -9,6 +9,9 @@ import '../../../../core/design_system/type_scale.dart';
 import '../../../../data/database/database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/permissions/permission_codes.dart';
+import '../../../../core/widgets/app_toast.dart';
+import '../../../../services/table_session_service.dart'
+    show TableTransitionException;
 import '../../../../domain/entities/product_entity.dart';
 import '../../../../domain/repositories/restaurant_repository.dart';
 import '../../../../data/providers/repository_providers.dart';
@@ -173,9 +176,16 @@ class TableOrderPanel extends ConsumerWidget {
                   if (table.status == 'cleaning')
                     _panelAction(tr('جاهزة'), PhosphorIconsBold.checkCircle,
                         const Color(0xFF10B981), () async {
-                      await restaurantRepo.updateTableStatus(
-                          table.id, 'available');
-                      uiNotifier.selectTable(null);
+                      try {
+                        await restaurantRepo.updateTableStatus(
+                            table.id, 'available');
+                        uiNotifier.selectTable(null);
+                      } on TableTransitionException catch (e) {
+                        if (context.mounted) {
+                          AppToast.show(context, e.message,
+                              type: ToastType.error);
+                        }
+                      }
                     }),
                 ],
               ),

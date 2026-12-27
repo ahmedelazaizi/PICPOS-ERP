@@ -24,6 +24,7 @@
 import 'package:drift/drift.dart' show OrderingTerm;
 
 import '../../core/permissions/lite_waiter_permission.dart';
+import '../../domain/repositories/hr_repository_interface.dart';
 import '../database/database.dart';
 import 'hr_repository_impl.dart';
 
@@ -31,7 +32,8 @@ import 'hr_repository_impl.dart';
 const String kLiteWaiterRole = 'waiter';
 
 
-class LiteWaiterHrRepository extends HRRepositoryImpl {
+class LiteWaiterHrRepository extends HRRepositoryImpl
+    implements UserBackedEmployees {
   LiteWaiterHrRepository(this._liteDb) : super(_liteDb);
 
   final AppDatabase _liteDb;

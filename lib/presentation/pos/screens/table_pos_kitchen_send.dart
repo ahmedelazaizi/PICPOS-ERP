@@ -22,10 +22,71 @@ List<KitchenCartLine> _kitchenCartLinesOf(WidgetRef ref) => [
     ];
 
 mixin _TablePosKitchenMixin on ConsumerState<TablePosScreen> {
+  bool _sendingFromBranch = false;
+
+  /// الفرعي لا ينشئ تذاكرَ ولا يطبع: أمرٌ واحدٌ ينفّذه الرئيسي كلَّه.
+  Future<void> _sendFromBranch() async {
+    if (_sendingFromBranch) return;
+    final orderId = ref.read(posControllerProvider).orderId;
+    if (orderId == null) {
+      AppToast.show(context, tr('لا يوجد طلب مفتوح لهذه الطاولة'),
+          type: ToastType.warning);
+      return;
+    }
+    final cartState = ref.read(cartControllerProvider);
+    final user = ref.read(authProvider).user;
+    final userId = user?.id ?? 0;
+    final userName = user?.displayName ?? tr('مجهول');
+    final dispatch = ref.read(tableKitchenDispatchProvider);
+    _sendingFromBranch = true;
+    try {
+      final result = await dispatch.submitCart(
+        orderId: orderId,
+        lines: _kitchenCartLinesOf(ref),
+        sendToKitchen: true,
+        orderType: cartState.orderType,
+        orderNote: cartState.orderNote,
+        userId: userId,
+        userName: userName,
+      );
+      if (!mounted) return;
+      if (result.tickets.isEmpty) {
+        AppToast.show(context, tr('لا توجد أصناف جديدة للإرسال إلى المطبخ'),
+            type: ToastType.info);
+        return;
+      }
+      ref.read(cartControllerProvider.notifier).clearCart();
+      if (result.allPrinted) {
+        AppToast.show(context, tr('✅ تم إرسال الطلب للمطبخ'),
+            type: ToastType.success);
+      } else {
+        await showUnprintedTickets(
+          context,
+          failed: [
+            for (final t in result.tickets)
+              if (!t.printed) t,
+          ],
+          reprint: (gid) =>
+              dispatch.reprint(gid, userId: userId, userName: userName),
+        );
+      }
+      if (mounted) Navigator.pop(context);
+    } on TableTransitionException catch (e) {
+      if (mounted) await showTableHostMessage(context, e.message);
+    } catch (e) {
+      if (mounted) {
+        AppToast.show(context, tr('فشل الإرسال: {e}', {'e': e}),
+            type: ToastType.error);
+      }
+    } finally {
+      _sendingFromBranch = false;
+    }
+  }
 
   Future<void> _sendToKitchen() async {
     final cartState = ref.read(cartControllerProvider);
     if (cartState.items.isEmpty) return;
+    if (BranchTableGateway.isBranch) return _sendFromBranch();
 
     try {
       final kitchenRepo = ref.read(kitchenRepositoryProvider);

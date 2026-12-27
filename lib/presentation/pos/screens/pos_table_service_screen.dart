@@ -33,6 +33,11 @@ import '../../../services/table_checkout_coordinator.dart';
 import '../../../services/table_kitchen_dispatch.dart';
 import '../../../services/invoice_generator.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../services/table_session_service.dart'
+    show TableTransitionException;
+import '../../../services/tables_net/branch_table_gateway.dart';
+import '../../../services/tables_net/table_wire.dart' show TableErrorCode;
+import '../../widgets/table_host_status.dart';
 
 // ── Part files (logic and operations) ──────────────────────────────────
 part 'table_pos_dialogs.dart';
@@ -60,13 +65,18 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
   void initState() {
     super.initState();
     _initOperations();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       barcodeFocus.requestFocus();
-      // Load existing table order items into cart
-      ref.read(posControllerProvider.notifier)
-         .initTableOrder(widget.tableId, widget.tableName);
       // Auto-select first category
       _autoSelectFirstCategory();
+      // Load existing table order items into cart
+      final refusal = await ref.read(posControllerProvider.notifier)
+         .initTableOrder(widget.tableId, widget.tableName);
+      // لم يُفتح طلبٌ على الرئيسي: لا تبقى شاشةٌ على سلّةٍ ومعرّفِ طلبٍ سابقين.
+      if (refusal != null && mounted) {
+        AppToast.show(context, refusal, type: ToastType.error);
+        Navigator.of(context).pop();
+      }
     });
   }
 
@@ -92,7 +102,7 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
           children: [
             Scaffold(
               backgroundColor: const Color(0xFF080E1E),
-              body: Column(
+              body: TableHostWatch(child: Column(
                 children: [
                   TablePosHeader(
                     tableName: widget.tableName,
@@ -140,7 +150,7 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
                     ),
                   ),
                 ],
-              ),
+              )),
             ),
             if (isProcessing) _buildProcessingOverlay(),
           ],

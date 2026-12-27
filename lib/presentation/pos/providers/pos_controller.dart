@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../data/providers/providers.dart';
+import '../../../services/tables_net/table_wire.dart' show TableApiException;
 import 'cart_controller.dart';
 
 // pos_controller.dart
@@ -139,7 +140,9 @@ class PosController extends Notifier<PosState> {
   }
 
   /// Initialize POS for a specific table
-  Future<void> initTableOrder(int tableId, String tableName) async {
+  ///
+  /// يعيد رسالةَ الرئيسي حين يرفض أو لا يُجيب (الجهاز الفرعي)، وإلا `null`.
+  Future<String?> initTableOrder(int tableId, String tableName) async {
     state = state.copyWith(
       isProcessing: true,
       tableId: tableId,
@@ -214,12 +217,16 @@ class PosController extends Notifier<PosState> {
           ..setTaxRate(snapshotRate);
         state = state.copyWith(orderId: orderId, isProcessing: false);
       }
+    } on TableApiException catch (e) {
+      state = state.copyWith(isProcessing: false, error: e.message);
+      return e.message;
     } catch (e) {
       state = state.copyWith(
         isProcessing: false,
         error: tr('فشل تحميل طلب الطاولة'),
       );
     }
+    return null;
   }
 
   /// Print invoice (delegated to PrintingService)
