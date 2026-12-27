@@ -131,8 +131,15 @@ Future<void> _pump(
   }
 }
 
+Finder _toc(String label) => find.byKey(ValueKey('item-toc-$label'));
+
+/// ما داخل قسمٍ بعينه: الأقسامُ كلُّها مرسومةٌ معاً في صفحةٍ واحدة.
+Finder _in(String section, Finder matching) => find.descendant(
+  of: find.byKey(ValueKey('item-section-$section')),
+  matching: matching,
+);
 Future<void> _openTab(WidgetTester tester, String label) async {
-  await tester.tap(find.widgetWithText(Tab, label));
+  await tester.tap(_toc(label));
   await tester.pumpAndSettle();
 }
 
@@ -159,7 +166,8 @@ void main() {
         'الملفات والمحاسبة',
         'مواقع المخزون',
       ]) {
-        expect(find.widgetWithText(Tab, tab), findsOneWidget, reason: tab);
+        expect(_toc(tab), findsOneWidget, reason: tab);
+        expect(_in(tab, find.text(tab)), findsOneWidget, reason: tab);
       }
     });
   }
@@ -176,7 +184,7 @@ void main() {
     expect(find.byKey(const ValueKey('item-pick-1')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('item-pick-1')));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(Tab, 'نظرة عامة'), findsOneWidget);
+    expect(_toc('نظرة عامة'), findsOneWidget);
   });
 
   testWidgets('المستودعات والتسعير: أرقامٌ من الأرصدة وأسعار المستودعات', (
@@ -184,12 +192,12 @@ void main() {
   ) async {
     await _pump(tester, productId: 1);
     await _openTab(tester, 'المستودعات');
-    expect(find.text('مستودع إربد'), findsOneWidget);
-    expect(find.text('615.000'), findsOneWidget);
-    expect(find.text('860.000'), findsOneWidget);
+    expect(_in('المستودعات', find.text('مستودع إربد')), findsOneWidget);
+    expect(_in('المستودعات', find.text('615.000')), findsOneWidget);
+    expect(_in('المستودعات', find.text('860.000')), findsOneWidget);
     await _openTab(tester, 'التسعير');
-    expect(find.text('800.000'), findsOneWidget); // الجملة
-    expect(find.text('860.000'), findsOneWidget); // سعر مستودع
+    expect(_in('التسعير', find.text('800.000')), findsOneWidget); // الجملة
+    expect(_in('التسعير', find.text('860.000')), findsOneWidget); // سعر مستودع
   });
 
   testWidgets('الحركة والوحدات والإعدادات والمواقع من بياناتٍ حقيقيّة', (
@@ -204,21 +212,30 @@ void main() {
     expect(find.text('CT-1'), findsOneWidget);
     expect(find.textContaining('EXTRA-BC-1'), findsOneWidget);
     await _openTab(tester, 'الإعدادات');
-    expect(find.text('نسبة الضريبة'), findsOneWidget);
-    expect(find.text('16.00'), findsOneWidget);
+    expect(_in('الإعدادات', find.text('نسبة الضريبة')), findsOneWidget);
+    expect(_in('الإعدادات', find.text('16.00')), findsOneWidget);
     await _openTab(tester, 'الملفات والمحاسبة');
     expect(find.text('لابتوب أعمال'), findsOneWidget);
     expect(find.text('لا توجد صورة'), findsOneWidget);
     await _openTab(tester, 'مواقع المخزون');
-    expect(find.textContaining('A-01-04'), findsOneWidget);
+    expect(_in('مواقع المخزون', find.textContaining('A-01-04')), findsOneWidget);
     expect(find.textContaining('رف لابتوبات'), findsOneWidget);
   });
 
-  testWidgets('RTL: شريطُ التبويبات يبدأ من اليمين', (tester) async {
+  testWidgets('RTL: الفهرسُ على اليمين والملخّصُ على اليسار', (tester) async {
     await _pump(tester, productId: 1);
-    final first = tester.getCenter(find.widgetWithText(Tab, 'نظرة عامة')).dx;
-    final last = tester.getCenter(find.widgetWithText(Tab, 'المستودعات')).dx;
-    expect(first, greaterThan(last));
+    final section = tester.getCenter(find.byKey(const ValueKey('item-section-نظرة عامة'))).dx;
+    expect(tester.getCenter(_toc('نظرة عامة')).dx, greaterThan(section));
+    expect(tester.getCenter(find.byKey(const Key('item_stock_card'))).dx, lessThan(section));
+  });
+
+  testWidgets('الفهرسُ ينقل إلى القسم ولا يُخفي غيرَه', (tester) async {
+    await _pump(tester, productId: 1);
+    final files = find.byKey(const ValueKey('item-section-الملفات والمحاسبة'));
+    final before = tester.getTopLeft(files).dy;
+    await _openTab(tester, 'الملفات والمحاسبة');
+    expect(tester.getTopLeft(files).dy, lessThan(before));
+    expect(find.byKey(const ValueKey('item-section-نظرة عامة')), findsOneWidget);
   });
 
   testWidgets('صنفٌ غير موجود: رسالة، وبلا صلاحية العرض: رفض', (tester) async {
@@ -227,6 +244,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await _pump(tester, perms: const [], productId: 1);
     expect(find.text('لا تملك صلاحية عرض المخزون'), findsOneWidget);
-    expect(find.widgetWithText(Tab, 'نظرة عامة'), findsNothing);
+    expect(_toc('نظرة عامة'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
   });
 }

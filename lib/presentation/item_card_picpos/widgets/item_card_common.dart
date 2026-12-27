@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../domain/stock_level.dart';
+import '../../picpos_shell/b/picpos_b_tokens.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -44,7 +45,7 @@ class FactGrid extends StatelessWidget {
       children: [
         for (final (label, value) in facts)
           SizedBox(
-            width: 240,
+            width: 180,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -62,7 +63,8 @@ class FactGrid extends StatelessWidget {
   }
 }
 
-/// جدولٌ بسيطٌ بأعمدةٍ مرنةٍ (لا يفيض عرضاً).
+/// جدولٌ بسيطٌ بأعمدةٍ مرنةٍ (لا يفيض عرضاً)، بارتفاع صفوفه: البطاقةُ كلُّها
+/// صفحةٌ واحدةٌ تتمرّر.
 class SimpleTable extends StatelessWidget {
   const SimpleTable({super.key, required this.headers, required this.rows, this.empty});
 
@@ -93,21 +95,18 @@ class SimpleTable extends StatelessWidget {
           ),
         ),
         const Divider(height: 1),
-        Expanded(
-          child: ListView.separated(
-            itemCount: rows.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (_, i) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  for (final c in rows[i])
-                    Expanded(child: Text(c, overflow: TextOverflow.ellipsis)),
-                ],
-              ),
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                for (final c in row)
+                  Expanded(child: Text(c, overflow: TextOverflow.ellipsis)),
+              ],
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -145,16 +144,19 @@ class ItemField extends StatelessWidget {
 }
 
 /// شارةُ مستوى المخزون: نفد (≤0) · منخفض (≤ الحدّ الأدنى) · جيد.
-({String label, Color color}) stockStatus(
+({String label, Color color, PicPosTone tone}) stockStatus(
   BuildContext context,
   double total,
   double minStock, {
   double? reorderPoint,
 }) {
-  final scheme = Theme.of(context).colorScheme;
-  if (total <= 0) return (label: tr('مخزون نافد'), color: scheme.error);
+  ({String label, Color color, PicPosTone tone}) of(
+    String label,
+    PicPosTone tone,
+  ) => (label: label, color: context.picposInk(tone), tone: tone);
+  if (total <= 0) return of(tr('مخزون نافد'), PicPosTone.bad);
   if (isLowStockLevel(total, minStock, reorderPoint: reorderPoint)) {
-    return (label: tr('مخزون منخفض'), color: Colors.orange.shade800);
+    return of(tr('مخزون منخفض'), PicPosTone.warn);
   }
-  return (label: tr('مخزون جيد'), color: Colors.green.shade700);
+  return of(tr('مخزون جيد'), PicPosTone.ok);
 }

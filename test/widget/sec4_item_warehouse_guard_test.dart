@@ -97,8 +97,15 @@ Future<void> _pumpCard(
   }
 }
 
+Finder _toc(String label) => find.byKey(ValueKey('item-toc-$label'));
+
+/// ما داخل قسمٍ بعينه: الأقسامُ كلُّها مرسومةٌ معاً في صفحةٍ واحدة.
+Finder _in(String section, Finder matching) => find.descendant(
+  of: find.byKey(ValueKey('item-section-$section')),
+  matching: matching,
+);
 Future<void> _openTab(WidgetTester tester, String label) async {
-  await tester.tap(find.widgetWithText(Tab, label));
+  await tester.tap(_toc(label));
   await tester.pumpAndSettle();
 }
 
@@ -182,9 +189,11 @@ void main() {
       tester,
     ) async {
       await _pumpCard(tester, perms: const ['inventory_view']);
-      expect(find.widgetWithText(Tab, 'الحركة'), findsNothing);
-      expect(find.widgetWithText(Tab, 'المستودعات'), findsOneWidget);
-      expect(find.widgetWithText(Tab, 'نظرة عامة'), findsOneWidget);
+      expect(_toc('الحركة'), findsNothing);
+      expect(find.byKey(const ValueKey('item-section-الحركة')), findsNothing);
+      expect(find.text('حركة_أ'), findsNothing);
+      expect(_toc('المستودعات'), findsOneWidget);
+      expect(_toc('نظرة عامة'), findsOneWidget);
     });
 
     testWidgets('مخزني (inventory_view + stock_view): يرى «الحركة» بحركاتها', (
@@ -206,8 +215,8 @@ void main() {
       expect(find.textContaining('3.00'), findsWidgets); // إجمالي نطاقه
       expect(find.textContaining('12.00'), findsNothing); // لا إجمالي المستودعين
       await _openTab(tester, 'المستودعات');
-      expect(find.text('مستودع-فرع-ب'), findsOneWidget);
-      expect(find.text('مستودع-فرع-أ'), findsNothing);
+      expect(_in('المستودعات', find.text('مستودع-فرع-ب')), findsOneWidget);
+      expect(_in('المستودعات', find.text('مستودع-فرع-أ')), findsNothing);
       await _openTab(tester, 'الحركة');
       expect(find.text('حركة_ب'), findsOneWidget);
       expect(find.text('حركة_أ'), findsNothing);
@@ -216,8 +225,8 @@ void main() {
     testWidgets('مدير النظام: يرى كلّ المستودعات والحركات', (tester) async {
       await _pumpCard(tester, perms: const ['system_admin']);
       await _openTab(tester, 'المستودعات');
-      expect(find.text('مستودع-فرع-أ'), findsOneWidget);
-      expect(find.text('مستودع-فرع-ب'), findsOneWidget);
+      expect(_in('المستودعات', find.text('مستودع-فرع-أ')), findsOneWidget);
+      expect(_in('المستودعات', find.text('مستودع-فرع-ب')), findsOneWidget);
       await _openTab(tester, 'الحركة');
       expect(find.text('حركة_أ'), findsOneWidget);
       expect(find.text('حركة_ب'), findsOneWidget);

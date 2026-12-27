@@ -31,6 +31,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../../data/providers/providers.dart';
@@ -46,10 +47,7 @@ import '../../screens/parties/party_data_gate.dart';
 import '../../screens/parties/party_dialogs.dart';
 import '../../screens/parties/party_groups_screen.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
-import '../../picpos_shell/picpos_content_card.dart';
-import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
-import '../../picpos_shell/picpos_kpi_row.dart';
 import '../../shared_widgets/whatsapp_send_dialog.dart';
 import '../../widgets/permission_guard.dart';
 import '../../../domain/models/whatsapp_message.dart';
@@ -66,22 +64,22 @@ import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 part 'parties_summary_cards.dart';
 part 'parties_filter_bar.dart';
-part 'parties_card_grid.dart';
+part 'parties_table.dart';
 
 /// شاشة العملاء والموردين بهوية PicPos. تُختار بالعلامة في app_main_screen
 /// (كتالوج الشاشات). تعيد استخدام نفس `allPartiesProvider` (عبر Consumer
-/// يلفّ الكارت فقط، مش على مستوى الشاشة كلها) والحوارات من
+/// يلفّ الجدول فقط، مش على مستوى الشاشة كلها) والحوارات من
 /// `parties/party_dialogs.dart` وHelpers من `parties/party_helpers.dart`
 /// و`ReceiptVoucherDialog`/`PaymentVoucherDialog` و`PartyGroupsScreen` من
-/// UralCash — فقط طبقة العرض تبدّلت لـ picpos_shell (هيدر PicPosScreenScaffold
-/// بدل Row يدوي، وPicPosContentCard حول القائمة بدل Card+elevation).
+/// UralCash — فقط طبقة العرض تبدّلت لـ picpos_shell (التصميم B: جدولٌ بأفعالٍ
+/// ظاهرة).
 ///
 /// وأزرار كشف الحساب الثلاثة تفتح `PartyStatementPicposScreen` — نسخة PicPos
 /// المستقلة بتبويباتها الخمس، مش شاشة UralCash.
 ///
 /// FULL PARITY مع الأصل: فلتر نوع الطرف (الكل/عملاء/موردين/توصيل/عميل مورد
-/// عبر SegmentedButton)، البحث بالاسم أو الهاتف، قائمة الأطراف مع بطاقة كل
-/// طرف (الرصيد + حد الائتمان + أزرار سند مالي/كشف حساب/تعديل/حذف)، إضافة/
+/// عبر SegmentedButton)، البحث بالاسم أو الهاتف، جدول الأطراف بصفٍّ لكل
+/// طرف (الرصيد + حد الائتمان + أزرار سند قبض/صرف وكشف حساب وتعديل وحذف)، إضافة/
 /// تعديل/حذف طرف، تصدير/استيراد إكسل، التنقّل لكشف حساب عميل/مورد وشاشة
 /// المجموعات.
 ///
@@ -116,6 +114,9 @@ class PartiesPicposScreen extends ConsumerStatefulWidget {
 
 class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
   final _searchController = TextEditingController();
+
+  /// دونه تُرسَم أزرارُ الترويسة بلا أيقونات.
+  static const double _headerIconsFrom = 1200;
   late PicPosPartyFilter _typeFilter;
   String _query = '';
 
@@ -134,7 +135,7 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
   /// تحويلُ صفِّ القاعدة إلى صورةِ العرض.
   ///
   /// هنا — وهنا وحدَه — يلتقي `Party` بـ[PicPosPartyCard]. الملفّاتُ الثلاثةُ
-  /// الأخرى (البطاقات · الشريط · الشبكة) لا تعرف القاعدةَ إطلاقاً، فتُختبَر
+  /// الأخرى (العدّادات · الشريط · الجدول) لا تعرف القاعدةَ إطلاقاً، فتُختبَر
   /// بلا فتحِ قاعدةٍ ولا حقنِ مزوِّد.
   PicPosPartyCard _toCard(
     Party p, [
@@ -159,39 +160,48 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // خمسةُ أزرارٍ بأيقوناتها لا تسع ترويسةَ ١١٠٠ فيُقصّ أوّلُها؛ النصُّ يبقى.
+    final icons = MediaQuery.sizeOf(context).width >= _headerIconsFrom;
+    Widget headerButton({
+      required String label,
+      required IconData icon,
+      required VoidCallback onPressed,
+      Color? color,
+    }) => OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: icons ? Icon(icon, size: IconScale.action) : null,
+      label: Text(label),
+      style: OutlinedButton.styleFrom(foregroundColor: color),
+    );
     return PicPosScreenScaffold(
       title: tr(widget.title),
       subtitle: tr(widget.subtitle),
       icon: PhosphorIconsBold.usersThree,
       headerActions: [
-        OutlinedButton.icon(
+        headerButton(
+          label: tr('كشف حساب عميل'),
+          icon: PhosphorIconsBold.user,
+          color: AppColors.primary,
           onPressed: () => _openHeaderStatement(supplier: false),
-          icon: const Icon(PhosphorIconsBold.user, size: IconScale.action),
-          label:  Text(tr('كشف حساب عميل')),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.primary,
-          ),
         ),
         const SizedBox(width: 8),
-        OutlinedButton.icon(
+        headerButton(
+          label: tr('كشف حساب مورد'),
+          icon: PhosphorIconsBold.truck,
+          color: AppColors.warning,
           onPressed: () => _openHeaderStatement(supplier: true),
-          icon: const Icon(PhosphorIconsBold.truck, size: IconScale.action),
-          label:  Text(tr('كشف حساب مورد')),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.warning,
-          ),
         ),
         const SizedBox(width: 8),
-        OutlinedButton.icon(
+        headerButton(
+          label: tr('تصدير'),
+          icon: PhosphorIconsBold.fileArrowUp,
           onPressed: () => showExcelOptionsDialog(context, ref, isExport: true),
-          icon: const Icon(PhosphorIconsBold.fileArrowUp, size: IconScale.action),
-          label:  Text(tr('تصدير')),
         ),
         const SizedBox(width: 8),
-        OutlinedButton.icon(
+        headerButton(
+          label: tr('استيراد'),
+          icon: PhosphorIconsBold.fileArrowDown,
           onPressed: () => showExcelOptionsDialog(context, ref, isExport: false),
-          icon: const Icon(PhosphorIconsBold.fileArrowDown, size: IconScale.action),
-          label:  Text(tr('استيراد')),
         ),
         const SizedBox(width: 12),
         PermissionGuard.anyOf(
@@ -284,12 +294,12 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
         scoped.where((card) => card.matches(_typeFilter, _query)).toList();
 
     // خريطةُ الرجوع إلى صفِّ القاعدة: الحوارُ والسندُ يحتاجان `Party` كاملاً،
-    // والبطاقةُ لا تحمله. البحثُ بالمعرّف لا بالفهرس — الترشيحُ يُزيح
+    // وصورةُ العرض لا تحمله. البحثُ بالمعرّف لا بالفهرس — الترشيحُ يُزيح
     // الفهارسَ فيُفتَح حوارُ طرفٍ غيرِ الذي نُقر.
     final byId = {for (final p in rows) p.id: p};
     Party? lookup(PicPosPartyCard c) => byId[c.id];
 
-    final actions = PartyCardActions(
+    final actions = PartyRowActions(
       onStatement: (c) => _openStatement(lookup(c)),
       onEdit: (c) => _openEdit(lookup(c)),
       onVoucher: (c) => _openVoucher(lookup(c)),
@@ -301,30 +311,35 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
     );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PartiesSummaryCards(kpis: kpis, canSeeFigures: canSeeFigures),
-        const SizedBox(height: 12),
-        PartiesFilterBar(
-          controller: _searchController,
-          filter: _typeFilter,
-          onFilterChanged: (f) => setState(() => _typeFilter = f),
-          onSearchChanged: (v) => setState(() => _query = v),
-          showTypeFilters: widget.scope == PicPosPartyFilter.all,
-          onGroupsPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const PartyGroupsScreen()),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: PicPosContentCard(
-            child: PartiesCardGrid(
-              parties: filtered,
-              actions: actions,
-              showRoute: showRoute,
-              canSeeFigures: canSeeFigures,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 6,
+          children: [
+            PartiesFilterBar(
+              controller: _searchController,
+              filter: _typeFilter,
+              onFilterChanged: (f) => setState(() => _typeFilter = f),
+              onSearchChanged: (v) => setState(() => _query = v),
+              showTypeFilters: widget.scope == PicPosPartyFilter.all,
+              onGroupsPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PartyGroupsScreen()),
+              ),
             ),
+            PartiesSummaryStrip(kpis: kpis, canSeeFigures: canSeeFigures),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: PartiesTable(
+            parties: filtered,
+            actions: actions,
+            showRoute: showRoute,
+            canSeeFigures: canSeeFigures,
           ),
         ),
       ],
@@ -478,11 +493,15 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
 
   Future<void> _openVoucher(Party? party) async {
     if (party == null) return;
-    final permission = party.isSupplier && !party.isCustomer
+    final paysOut = _paysOut(
+      isSupplier: party.isSupplier,
+      isCustomer: party.isCustomer,
+    );
+    final permission = paysOut
         ? PermissionCodes.treasuryPaymentsCreate
         : PermissionCodes.treasuryReceiptsCreate;
     if (!await ensurePermission(ref, context, permission,
-        actionName: tr('إنشاء سند مالي'))) {
+        actionName: paysOut ? tr('إنشاء سند صرف') : tr('إنشاء سند قبض'))) {
       return;
     }
     if (!mounted) return;
@@ -495,7 +514,7 @@ class _PartiesPicposScreenState extends ConsumerState<PartiesPicposScreen> {
       showDialog(
         context: context,
         builder: (context) {
-          if (party.isSupplier && !party.isCustomer) {
+          if (paysOut) {
             return PaymentVoucherDialogPicpos(initialParty: party);
           } else {
             return ReceiptVoucherDialogPicpos(initialParty: party);

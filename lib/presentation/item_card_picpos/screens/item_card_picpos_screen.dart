@@ -8,16 +8,17 @@ import '../../../data/providers/providers.dart';
 import '../../../data/providers/stock_read_scope_provider.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/models/item_card_data.dart';
-import '../../picpos_shell/picpos_content_card.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../widgets/permission_guard.dart';
 import '../providers/item_card_providers.dart';
 import '../widgets/item_card_header.dart';
+import '../widgets/item_card_sections.dart';
 import '../widgets/item_card_tabs.dart';
 
-/// «بطاقة الصنف» — منتقي صنفٍ (بالاسم أو الكود أو الباركود) ثم رأسٌ للقراءة
-/// فقط وثمانية تبويبات كلُّها من بيانات موجودة. لا كتابةَ هنا.
+/// «بطاقة الصنف» — منتقي صنفٍ (بالاسم أو الكود أو الباركود) في الهيدر، ثم ثمانيةُ
+/// أقسامٍ متّصلةٍ بفهرسٍ جانبيّ وعمودُ ملخّص، كلُّها من بيانات موجودة.
 class ItemCardPicposScreen extends ConsumerStatefulWidget {
   const ItemCardPicposScreen({super.key, this.productId});
 
@@ -65,6 +66,21 @@ class _ItemCardPicposScreenState extends ConsumerState<ItemCardPicposScreen> {
       title: tr('بطاقة الصنف'),
       subtitle: tr('نظرة شاملة على الصنف'),
       icon: PhosphorIconsBold.identificationCard,
+      headerSearch: PermissionGuard(
+        permission: PermissionCodes.inventoryView,
+        fallback: const SizedBox.shrink(),
+        child: SizedBox(
+          width: 320,
+          child: TextField(
+            controller: _search,
+            decoration: InputDecoration(
+              hintText: tr('ابحث بالاسم أو الباركود'),
+              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+      ),
       body: PermissionGuard(
         permission: PermissionCodes.inventoryView,
         fallback: PicPosEmptyState(
@@ -75,19 +91,8 @@ class _ItemCardPicposScreenState extends ConsumerState<ItemCardPicposScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 420,
-              child: TextField(
-                controller: _search,
-                decoration: InputDecoration(
-                  labelText: tr('ابحث بالاسم أو الباركود'),
-                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass),
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            if (matches.isNotEmpty)
-              PicPosContentCard(
+            if (matches.isNotEmpty) ...[
+              PicPosBox(
                 padding: const EdgeInsets.all(4),
                 child: Column(
                   children: [
@@ -110,7 +115,8 @@ class _ItemCardPicposScreenState extends ConsumerState<ItemCardPicposScreen> {
                   ],
                 ),
               ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
+            ],
             Expanded(
               child: _productId == null
                   ? PicPosEmptyState(
@@ -173,26 +179,10 @@ class _Loaded extends ConsumerWidget {
       (tr('الملفات والمحاسبة'), ItemFilesTab(data: data)),
       (tr('مواقع المخزون'), ItemLocationsTab(data: data)),
     ];
-    return DefaultTabController(
-      length: tabs.length,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ItemCardHeader(data: data),
-          const SizedBox(height: 8),
-          TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [for (final t in tabs) Tab(text: t.$1)],
-          ),
-          Expanded(
-            child: PicPosContentCard(
-              padding: const EdgeInsets.all(14),
-              child: TabBarView(children: [for (final t in tabs) t.$2]),
-            ),
-          ),
-        ],
-      ),
+    return ItemCardSections(
+      key: ValueKey(p.id),
+      sections: tabs,
+      summary: ItemCardHeader(data: data),
     );
   }
 }

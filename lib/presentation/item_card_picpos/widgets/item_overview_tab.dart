@@ -74,13 +74,17 @@ class ItemStockLevelCard extends StatelessWidget {
   Widget _kv(String k, String v) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [Text(k), Text(v, style: const TextStyle(fontWeight: FontWeight.w700))],
+      children: [
+        Expanded(child: Text(k, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        const SizedBox(width: 8),
+        Text(v, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ],
     ),
   );
 }
 
-/// نظرة عامة: نموذج قابل للتعديل (بحسب الصلاحية) وبطاقة مستوى المخزون.
+/// نظرة عامة: نموذج قابل للتعديل (بحسب الصلاحية). بطاقةُ مستوى المخزون في عمود
+/// الملخّص (‏`ItemCardHeader`).
 class ItemOverviewTab extends ConsumerStatefulWidget {
   const ItemOverviewTab({super.key, required this.data});
 
@@ -162,21 +166,24 @@ class _ItemOverviewTabState extends ConsumerState<ItemOverviewTab> {
     final editExtras = perms.edit;
     return LayoutBuilder(
       builder: (context, c) {
-        final form = Column(
+        // عمودان ما دام الحقلُ لا ينزل عن ١٧٠.
+        final field = c.maxWidth >= 356 ? (c.maxWidth - 16) / 2 : c.maxWidth;
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Wrap(
               spacing: 16,
               runSpacing: 14,
               children: [
-                ItemField(controller: _name, label: tr('الاسم'), enabled: editCore),
+                ItemField(controller: _name, label: tr('الاسم'), enabled: editCore, width: field),
                 ItemField(
                   controller: _nameEn,
                   label: tr('الاسم بالإنجليزية'),
                   enabled: editExtras,
+                  width: field,
                 ),
                 SizedBox(
-                  width: 240,
+                  width: field,
                   child: DropdownButtonFormField<int>(
                     key: const Key('item_category_field'),
                     initialValue: cats.any((x) => x.id == _categoryId)
@@ -194,19 +201,21 @@ class _ItemOverviewTabState extends ConsumerState<ItemOverviewTab> {
                     onChanged: editCore ? (v) => setState(() => _categoryId = v) : null,
                   ),
                 ),
-                ItemField(controller: _barcode, label: tr('الباركود'), enabled: editCore),
-                ItemField(controller: _brand, label: tr('العلامة التجارية'), enabled: editExtras),
+                ItemField(controller: _barcode, label: tr('الباركود'), enabled: editCore, width: field),
+                ItemField(controller: _brand, label: tr('العلامة التجارية'), enabled: editExtras, width: field),
                 ItemField(
                   controller: _minStock,
                   label: tr('الحد الأدنى'),
                   enabled: editCore,
                   number: true,
+                  width: field,
                 ),
                 ItemField(
                   controller: _reorder,
                   label: tr('حد إعادة الطلب'),
                   enabled: editExtras,
                   number: true,
+                  width: field,
                 ),
               ],
             ),
@@ -226,25 +235,6 @@ class _ItemOverviewTabState extends ConsumerState<ItemOverviewTab> {
               ),
             ],
           ],
-        );
-        final card = ItemStockLevelCard(data: widget.data);
-        if (c.maxWidth < 760) {
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [card, const SizedBox(height: 16), form],
-            ),
-          );
-        }
-        return SingleChildScrollView(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: form),
-              const SizedBox(width: 24),
-              SizedBox(width: 300, child: card),
-            ],
-          ),
         );
       },
     );

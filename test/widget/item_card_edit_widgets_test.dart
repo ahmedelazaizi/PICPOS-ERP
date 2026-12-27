@@ -1,4 +1,4 @@
-﻿// بطاقة الصنف القابلة للتعديل — واجهات التبويبات على بياناتٍ وهميّة: الحقول،
+// بطاقة الصنف القابلة للتعديل — واجهات التبويبات على بياناتٍ وهميّة: الحقول،
 // بطاقة مستوى المخزون وشريطها وشارتها، حالات الصلاحية (قراءة فقط/تعديل)، قفل
 // الحقول غير المدعومة بالخادم في وضع العميل، وعدم الفيض عند 1024/1366/1920.
 import 'dart:typed_data';
@@ -160,8 +160,9 @@ Future<void> _pump(
   }
 }
 
+/// ينقل الفهرسُ الجانبيُّ إلى القسم.
 Future<void> _tab(WidgetTester t, String label) async {
-  final f = find.widgetWithText(Tab, label);
+  final f = find.byKey(ValueKey('item-toc-$label'));
   await t.ensureVisible(f);
   await t.pumpAndSettle();
   await t.tap(f);
@@ -293,7 +294,13 @@ void main() {
     await _pump(t, perms: _editor);
     await _tab(t, 'المستودعات');
     expect(find.text('A-01'), findsOneWidget);
-    expect(find.text('إربد'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('item-section-المستودعات')),
+        matching: find.text('إربد'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('الحركة: مرشّح المستودع يُخفي حركات المستودع الآخر', (t) async {

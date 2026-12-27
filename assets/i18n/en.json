@@ -13245,5 +13245,6 @@
   "اختيار المجلد": "Choose folder",
   "اختر مجلداً على قرص آخر للنسخ الاحتياطية": "Choose a folder on another drive for backups",
   "ستُحفظ كل نسخة احتياطية هنا أيضاً: {p0}": "Every backup will also be saved here: {p0}",
-  "تعذّرت الكتابة في المجلد المختار: {p0}": "Could not write to the chosen folder: {p0}"
+  "تعذّرت الكتابة في المجلد المختار: {p0}": "Could not write to the chosen folder: {p0}",
+  "نوع الطرف": "Party Type"
 }

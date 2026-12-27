@@ -34,7 +34,7 @@ const _files = <String>[
   '${_p}widgets/report_components.dart',
   '${_p}widgets/inventory_aging_report.dart',
   '${_p}activity_log_picpos/screens/activity_log_items_picpos.dart',
-  '${_p}parties_picpos/screens/parties_card_grid.dart',
+  '${_p}parties_picpos/screens/parties_table.dart',
   '${_p}widgets/branch_pl_filter.dart',
   '${_p}widgets/settings/company_info_widget_web.dart',
   '${_p}invoice_form_picpos/picpos_invoice_lines.dart',
@@ -54,7 +54,7 @@ const _parents = <String, String>{
       '${_p}invoice_form_picpos/picpos_invoice_form.dart',
   '${_p}invoice_form_picpos/picpos_invoice_money.dart':
       '${_p}invoice_form_picpos/picpos_invoice_form.dart',
-  '${_p}parties_picpos/screens/parties_card_grid.dart':
+  '${_p}parties_picpos/screens/parties_table.dart':
       '${_p}parties_picpos/screens/parties_picpos_screen.dart',
   '${_p}purchases_picpos/screens/purchases_invoices_table.dart':
       '${_p}purchases_picpos/screens/purchases_picpos_screen.dart',

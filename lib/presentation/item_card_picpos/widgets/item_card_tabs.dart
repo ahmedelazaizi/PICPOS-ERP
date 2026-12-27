@@ -29,8 +29,9 @@ class ItemWarehousesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Expanded(child: _table()),
+      _table(),
       TransferDocsExpander(productId: data.product.id),
     ],
   );
@@ -101,6 +102,7 @@ class _ItemMovementsTabState extends ConsumerState<ItemMovementsTab> {
               m,
         ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Wrap(
               spacing: 12,
@@ -137,29 +139,26 @@ class _ItemMovementsTabState extends ConsumerState<ItemMovementsTab> {
                 ),
               ],
             ),
-            Expanded(
-              child: SimpleTable(
-                headers: [
-                  tr('التاريخ'),
-                  tr('المستودع'),
-                  tr('النوع'),
-                  tr('الكمية'),
-                  tr('الرصيد بعد'),
-                ],
-                rows: [
-                  for (final m in sorted.take(300))
-                    [
-                      m.createdAt.toIso8601String().substring(0, 10),
-                      trData(m.warehouseName ?? ''),
-                      m.movementType,
-                      qty(m.quantity),
-                      qty(m.balanceAfter),
-                    ],
-                ],
-                empty: tr('لا توجد حركات لهذا الصنف'),
-              ),
+            SimpleTable(
+              headers: [
+                tr('التاريخ'),
+                tr('المستودع'),
+                tr('النوع'),
+                tr('الكمية'),
+                tr('الرصيد بعد'),
+              ],
+              rows: [
+                for (final m in sorted.take(300))
+                  [
+                    m.createdAt.toIso8601String().substring(0, 10),
+                    trData(m.warehouseName ?? ''),
+                    m.movementType,
+                    qty(m.quantity),
+                    qty(m.balanceAfter),
+                  ],
+              ],
+              empty: tr('لا توجد حركات لهذا الصنف'),
             ),
-            TransferDocsExpander(productId: widget.productId),
           ],
         );
       },
@@ -194,29 +193,27 @@ class ItemSettingsTab extends ConsumerWidget {
       );
     }
 
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          flag('flag_active', tr('نشط'), p.isActive, perms.edit,
-              (v) => actions.saveCore(p, isActive: v)),
-          flag('flag_track', tr('تتبع المخزون'), p.trackInventory, perms.edit,
-              (v) => actions.saveCore(p, trackInventory: v)),
-          flag('flag_negative', tr('السماح بالبيع بالسالب'), p.allowNegativeSale,
-              perms.edit, (v) => actions.saveCore(p, allowNegativeSale: v)),
-          flag('flag_expiry', tr('تتبع الصلاحية'), p.trackExpiry,
-              perms.edit && perms.expiry, (v) => actions.saveCore(p, trackExpiry: v)),
-          const SizedBox(height: 12),
-          FactGrid([
-            (tr('مقفل'), yesNo(p.isLocked)),
-            (tr('أيام الصلاحية الافتراضية'), '${p.defaultShelfDays}'),
-            (tr('التنبيه قبل (يوم)'), '${p.alertDaysBefore}'),
-            (tr('نسبة الضريبة'), qty(p.taxRate)),
-            (tr('معفى من الضريبة'), yesNo(p.taxExempt)),
-            (tr('الحد الأدنى'), qty(p.minStock)),
-          ]),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        flag('flag_active', tr('نشط'), p.isActive, perms.edit,
+            (v) => actions.saveCore(p, isActive: v)),
+        flag('flag_track', tr('تتبع المخزون'), p.trackInventory, perms.edit,
+            (v) => actions.saveCore(p, trackInventory: v)),
+        flag('flag_negative', tr('السماح بالبيع بالسالب'), p.allowNegativeSale,
+            perms.edit, (v) => actions.saveCore(p, allowNegativeSale: v)),
+        flag('flag_expiry', tr('تتبع الصلاحية'), p.trackExpiry,
+            perms.edit && perms.expiry, (v) => actions.saveCore(p, trackExpiry: v)),
+        const SizedBox(height: 12),
+        FactGrid([
+          (tr('مقفل'), yesNo(p.isLocked)),
+          (tr('أيام الصلاحية الافتراضية'), '${p.defaultShelfDays}'),
+          (tr('التنبيه قبل (يوم)'), '${p.alertDaysBefore}'),
+          (tr('نسبة الضريبة'), qty(p.taxRate)),
+          (tr('معفى من الضريبة'), yesNo(p.taxExempt)),
+          (tr('الحد الأدنى'), qty(p.minStock)),
+        ]),
+      ],
     );
   }
 }
@@ -232,37 +229,35 @@ class ItemFilesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = data.product;
-    return SingleChildScrollView(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 160,
-            height: 160,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              border: Border.all(color: Theme.of(context).dividerColor),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: p.imageData == null
-                ? Text(tr('لا توجد صورة'))
-                : Image.memory(p.imageData!, fit: BoxFit.cover),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 160,
+          height: 160,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border.all(color: Theme.of(context).dividerColor),
+            borderRadius: BorderRadius.circular(8),
           ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: FactGrid([
-              (tr('الوصف'), p.description ?? ''),
-              (tr('نسبة الضريبة'), qty(p.taxRate)),
-              (tr('معفى من الضريبة'), yesNo(p.taxExempt)),
-              (tr('كود EGS'), data.egsCode ?? ''),
-              (tr('كود GPC'), data.gpcCode ?? ''),
-              (tr('نوع ضريبة الصنف'), data.itemTaxType ?? ''),
-              (tr('النوع الفرعي للضريبة'), data.itemTaxSubtype ?? ''),
-              (tr('حسابات الصنف'), tr('من الحسابات الافتراضية للنظام')),
-            ]),
-          ),
-        ],
-      ),
+          child: p.imageData == null
+              ? Text(tr('لا توجد صورة'))
+              : Image.memory(p.imageData!, fit: BoxFit.cover),
+        ),
+        const SizedBox(width: 24),
+        Expanded(
+          child: FactGrid([
+            (tr('الوصف'), p.description ?? ''),
+            (tr('نسبة الضريبة'), qty(p.taxRate)),
+            (tr('معفى من الضريبة'), yesNo(p.taxExempt)),
+            (tr('كود EGS'), data.egsCode ?? ''),
+            (tr('كود GPC'), data.gpcCode ?? ''),
+            (tr('نوع ضريبة الصنف'), data.itemTaxType ?? ''),
+            (tr('النوع الفرعي للضريبة'), data.itemTaxSubtype ?? ''),
+            (tr('حسابات الصنف'), tr('من الحسابات الافتراضية للنظام')),
+          ]),
+        ),
+      ],
     );
   }
 }
