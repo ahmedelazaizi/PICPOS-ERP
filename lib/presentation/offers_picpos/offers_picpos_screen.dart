@@ -31,7 +31,9 @@ import 'package:drift/drift.dart' hide Column;
 import '../../core/constants/app_constants.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../widgets/permission_guard.dart';
+import '../picpos_shell/b/picpos_b.dart';
 import '../picpos_shell/picpos_dialog.dart';
+import '../shared_widgets/b_panel_actions.dart';
 import '../picpos_shell/picpos_empty_state.dart';
 import '../picpos_shell/picpos_screen_scaffold.dart';
 import '../picpos_shell/picpos_kpi_row.dart';
@@ -157,6 +159,29 @@ class _OffersPicPosScreenState extends ConsumerState<OffersPicPosScreen>
       offers = offers.where((o) => o.name.toLowerCase().contains(q)).toList();
     }
     return offers;
+  }
+
+  int? _selectedOfferId;
+
+  /// B1: قائمةُ العروض ولوحةُ المختار. بلا اختيارٍ يُعرض أوّلُ عرض.
+  Widget _buildListAndPanel(List<Offer> offers, IOffersRepository repo,
+      IProductRepository productRepo) {
+    final selected =
+        offers.where((o) => o.id == _selectedOfferId).firstOrNull ??
+            offers.first;
+    return PicPosSplitLayout(
+      list: PicPosListBox(
+        child: ListView.builder(
+          itemCount: offers.length,
+          itemBuilder: (ctx, index) => buildOfferRow(
+            offers[index],
+            selected: offers[index].id == selected.id,
+            onTap: () => setState(() => _selectedOfferId = offers[index].id),
+          ),
+        ),
+      ),
+      panel: buildOfferPanel(selected, repo, productRepo),
+    );
   }
 
   @override
@@ -296,19 +321,7 @@ class _OffersPicPosScreenState extends ConsumerState<OffersPicPosScreen>
                               )
                             : null,
                       )
-                    : GridView.builder(
-                        padding: EdgeInsets.zero,
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 400,
-                          mainAxisExtent: 280,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                        ),
-                        itemCount: offers.length,
-                        itemBuilder: (ctx, index) =>
-                            buildOfferCard(offers[index], repo, productRepo),
-                      ),
+                    : _buildListAndPanel(offers, repo, productRepo),
           );
         },
       ),

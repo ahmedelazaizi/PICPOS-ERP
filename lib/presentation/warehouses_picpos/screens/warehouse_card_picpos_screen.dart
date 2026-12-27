@@ -7,11 +7,9 @@ import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/stock_read_scope_provider.dart';
 import '../../../data/providers/providers.dart' show Warehouse;
-import '../../picpos_shell/picpos_content_card.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
-import '../../picpos_shell/picpos_kpi_row.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
-import '../../picpos_shell/picpos_surface.dart';
 import '../../stock_transfer_picpos/transfer_docs_panel.dart';
 import '../../widgets/permission_guard.dart';
 import '../providers/warehouse_locations_providers.dart';
@@ -102,70 +100,101 @@ class _Card extends ConsumerWidget {
               title: tr('المستودع غير موجود'),
             );
     }
-    final muted = context.picposMuted;
-    Widget field(String label, String? value) => SizedBox(
-      width: 260,
+    final showStock = ref.watch(canViewStockBalancesProvider);
+    String dash(String? v) => (v == null || v.isEmpty) ? '—' : v;
+    final info = PicPosBox(
+      radius: 17,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: TextStyle(color: muted, fontSize: FontScale.caption)),
-          const SizedBox(height: 2),
-          Text(
-            (value == null || value.isEmpty) ? '—' : value,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showPicker)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: SizedBox(
-                width: 320,
-                child: DropdownButtonFormField<int>(
-                  initialValue: all.any((x) => x.id == warehouseId)
-                      ? warehouseId
-                      : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: tr('المستودع')),
-                  items: [
-                    for (final x in all)
-                      DropdownMenuItem(
-                        value: x.id,
-                        child: Text(
-                          trData(x.name),
-                          overflow: TextOverflow.ellipsis,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                if (showPicker) ...[
+                  DropdownButtonFormField<int>(
+                    initialValue: all.any((x) => x.id == warehouseId)
+                        ? warehouseId
+                        : null,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: tr('المستودع')),
+                    items: [
+                      for (final x in all)
+                        DropdownMenuItem(
+                          value: x.id,
+                          child: Text(
+                            trData(x.name),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                    ],
+                    onChanged: onPick,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        trData(w.name),
+                        style: Theme.of(context).textTheme.titleLarge,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
+                    ),
+                    const SizedBox(width: 8),
+                    PicPosPill(
+                      w.isActive ? tr('نشط') : tr('معطل'),
+                      tone: w.isActive ? PicPosTone.ok : PicPosTone.neutral,
+                    ),
                   ],
-                  onChanged: onPick,
                 ),
-              ),
+                const SizedBox(height: 8),
+                if (summary != null)
+                  PicPosLedgerLines(
+                    lines: [
+                      // SEC-4: عددُ الأصناف وقيمةُ المخزون أرصدةٌ ⇒
+                      // `inventory_view`.
+                      if (showStock) ...[
+                        PicPosLedgerLine(
+                          tr('عدد الأصناف'),
+                          '${summary.itemCount}',
+                        ),
+                        PicPosLedgerLine(
+                          tr('قيمة المخزون'),
+                          summary.stockValue.toStringAsFixed(3),
+                        ),
+                      ],
+                      PicPosLedgerLine(
+                        tr('عدد المواقع'),
+                        '${summary.locationCount}',
+                      ),
+                      PicPosLedgerLine(
+                        tr('مواقع فارغة'),
+                        '${summary.emptyLocationCount}',
+                      ),
+                    ],
+                  ),
+                const Divider(height: 20),
+                PicPosLedgerLines(
+                  lines: [
+                    PicPosLedgerLine(tr('الاسم'), trData(w.name)),
+                    PicPosLedgerLine(tr('رمز المستودع'), dash(w.code)),
+                    PicPosLedgerLine(tr('النوع'), warehouseTypeLabel(w.type)),
+                    PicPosLedgerLine(tr('العنوان'), dash(w.address)),
+                    PicPosLedgerLine(tr('ملاحظات'), dash(w.notes)),
+                  ],
+                ),
+              ],
             ),
           ),
-        PicPosContentCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+          if (manage)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      trData(w.name),
-                      style: Theme.of(context).textTheme.titleLarge,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Chip(label: Text(w.isActive ? tr('نشط') : tr('معطل'))),
-                  if (manage) ...[
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
+                    child: OutlinedButton.icon(
                       onPressed: () =>
                           addOrEditWarehouse(context, ref, existing: w),
                       icon: const Icon(
@@ -174,8 +203,13 @@ class _Card extends ConsumerWidget {
                       ),
                       label: Text(tr('تعديل')),
                     ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: w.isActive
+                          ? PicPosButtonStyles.dangerOutlined(context)
+                          : null,
                       onPressed: () => toggleWarehouseActive(context, ref, w),
                       icon: Icon(
                         w.isActive
@@ -185,97 +219,67 @@ class _Card extends ConsumerWidget {
                       ),
                       label: Text(w.isActive ? tr('تعطيل') : tr('تفعيل')),
                     ),
-                  ],
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 24,
-                runSpacing: 12,
-                children: [
-                  field(tr('الاسم'), trData(w.name)),
-                  field(tr('رمز المستودع'), w.code),
-                  field(tr('النوع'), warehouseTypeLabel(w.type)),
-                  field(tr('العنوان'), w.address),
-                  field(tr('ملاحظات'), w.notes),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (summary != null)
-          PicPosKpiRow(
-            kpis: [
-              // SEC-4: عددُ الأصناف وقيمةُ المخزون أرصدةٌ ⇒ `inventory_view`.
-              if (ref.watch(canViewStockBalancesProvider)) ...[
-                PicPosKpi(
-                  label: tr('عدد الأصناف'),
-                  value: '${summary.itemCount}',
-                  icon: PhosphorIconsBold.package,
-                  tint: Theme.of(context).colorScheme.primary,
-                ),
-                PicPosKpi(
-                  label: tr('قيمة المخزون'),
-                  value: summary.stockValue.toStringAsFixed(3),
-                  icon: PhosphorIconsBold.coins,
-                  tint: Theme.of(context).colorScheme.primary,
-                ),
-              ],
-              PicPosKpi(
-                label: tr('عدد المواقع'),
-                value: '${summary.locationCount}',
-                icon: PhosphorIconsBold.mapPin,
-                tint: Theme.of(context).colorScheme.primary,
-              ),
-              PicPosKpi(
-                label: tr('مواقع فارغة'),
-                value: '${summary.emptyLocationCount}',
-                icon: PhosphorIconsBold.tray,
-                tint: Theme.of(context).colorScheme.primary,
-              ),
-            ],
-          ),
-        const SizedBox(height: 12),
-        PicPosContentCard(
-          padding: const EdgeInsets.all(12),
-          child: SizedBox(
-            height: 200,
-            child: SingleChildScrollView(
-              child: TransferDocsPanel(warehouseId: warehouseId),
             ),
+        ],
+      ),
+    );
+    final locations = PicPosBox(
+      radius: 17,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tr('المواقع التابعة'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              if (manage)
+                OutlinedButton.icon(
+                  onPressed: () => addLocation(context, ref, warehouseId),
+                  icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
+                  label: Text(tr('إضافة موقع')),
+                ),
+            ],
           ),
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: PicPosContentCard(
-            padding: const EdgeInsets.all(12),
+          const SizedBox(height: 8),
+          Expanded(child: LocationsTreeView(warehouseId: warehouseId)),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, c) => Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: c.maxWidth >= 900 ? 340 : 280, child: info),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        tr('المواقع التابعة'),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                Expanded(flex: 3, child: locations),
+                const SizedBox(height: 12),
+                Expanded(
+                  flex: 2,
+                  child: PicPosBox(
+                    radius: 17,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: SingleChildScrollView(
+                      child: TransferDocsPanel(warehouseId: warehouseId),
                     ),
-                    if (manage)
-                      OutlinedButton.icon(
-                        onPressed: () => addLocation(context, ref, warehouseId),
-                        icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
-                        label: Text(tr('إضافة موقع')),
-                      ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Expanded(child: LocationsTreeView(warehouseId: warehouseId)),
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

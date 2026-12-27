@@ -91,9 +91,8 @@ void main() {
     }
 
     await settle();
-    await tester.tap(find.byType(PopupMenuButton<String>));
-    await settle();
-    await tester.tap(find.text('تعديل'));
+    // B1: «تعديل» زرٌّ ظاهرٌ في لوحة العرض المختار.
+    await tester.tap(find.byKey(const Key('offer_action_edit')));
     await settle();
 
     Future<void> save(String percent) async {

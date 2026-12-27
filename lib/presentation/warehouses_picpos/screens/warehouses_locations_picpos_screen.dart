@@ -6,7 +6,7 @@ import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart' show Warehouse;
-import '../../picpos_shell/picpos_content_card.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../widgets/permission_guard.dart';
@@ -42,29 +42,41 @@ class _WarehousesLocationsPicposScreenState
       title: tr('إدارة المستودعات والمواقع'),
       subtitle: tr('المستودعات وشجرة مواقع التخزين'),
       icon: PhosphorIconsBold.mapPin,
+      keepTitle: true,
       headerActions: [
         if (manage) ...[
-          IconButton(
-            tooltip: tr('إضافة مستودع'),
-            icon: const Icon(PhosphorIconsBold.warehouse),
-            onPressed: () async {
-              final id = await addOrEditWarehouse(context, ref);
-              if (id != null) setState(() => _selectedId = id);
-            },
-          ),
-          if (selected != null)
-            IconButton(
-              tooltip: tr('إضافة موقع'),
-              icon: const Icon(PhosphorIconsBold.plus),
-              onPressed: () => addLocation(context, ref, selected.id),
+          if (selected != null) ...[
+            Tooltip(
+              message: tr('إضافة موقع'),
+              child: OutlinedButton.icon(
+                onPressed: () => addLocation(context, ref, selected.id),
+                icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
+                label: Text(tr('إضافة موقع')),
+              ),
             ),
+            const SizedBox(width: 8),
+          ],
+          Tooltip(
+            message: tr('إضافة مستودع'),
+            child: FilledButton.icon(
+              onPressed: () async {
+                final id = await addOrEditWarehouse(context, ref);
+                if (id != null) setState(() => _selectedId = id);
+              },
+              icon: const Icon(
+                PhosphorIconsBold.warehouse,
+                size: IconScale.small,
+              ),
+              label: Text(tr('إضافة مستودع')),
+            ),
+          ),
         ],
       ],
       body: PermissionGuard(
         permission: PermissionCodes.warehousesView,
         fallback: const PermissionDeniedView(),
         child: list.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const PicPosSkeleton(),
           error: (e, _) => Center(child: Text('$e')),
           data: (all) => all.isEmpty || selected == null
               ? PicPosEmptyState(
@@ -72,29 +84,24 @@ class _WarehousesLocationsPicposScreenState
                   title: tr('لا توجد مستودعات'),
                 )
               : LayoutBuilder(
-                  builder: (context, c) => c.maxWidth >= 900
-                      ? Row(
-                          children: [
-                            SizedBox(width: 280, child: _list(all, selected)),
-                            const SizedBox(width: 12),
-                            Expanded(child: _detail(selected, manage)),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            SizedBox(height: 170, child: _list(all, selected)),
-                            const SizedBox(height: 12),
-                            Expanded(child: _detail(selected, manage)),
-                          ],
-                        ),
+                  builder: (context, c) => Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: c.maxWidth >= 900 ? 280 : 232,
+                        child: _list(all, selected),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: _detail(selected, manage)),
+                    ],
+                  ),
                 ),
         ),
       ),
     );
   }
 
-  Widget _list(List<Warehouse> all, Warehouse selected) => PicPosContentCard(
-    padding: const EdgeInsets.all(8),
+  Widget _list(List<Warehouse> all, Warehouse selected) => PicPosListBox(
     child: ListView(
       children: [
         for (final w in all)
@@ -102,6 +109,7 @@ class _WarehousesLocationsPicposScreenState
             key: ValueKey('warehouse-tile-${w.id}'),
             dense: true,
             selected: w.id == selected.id,
+            selectedTileColor: context.picposSel,
             leading: Icon(
               w.isActive
                   ? PhosphorIconsBold.warehouse
@@ -123,22 +131,25 @@ class _WarehousesLocationsPicposScreenState
     ),
   );
 
-  Widget _detail(Warehouse w, bool manage) => PicPosContentCard(
+  Widget _detail(Warehouse w, bool manage) => PicPosBox(
+    radius: 17,
     padding: const EdgeInsets.all(12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(
+          tr('مواقع: {name}', {'name': trData(w.name)}),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              tr('مواقع: {name}', {'name': trData(w.name)}),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -157,6 +168,9 @@ class _WarehousesLocationsPicposScreenState
                 label: Text(tr('تعديل')),
               ),
               OutlinedButton.icon(
+                style: w.isActive
+                    ? PicPosButtonStyles.dangerOutlined(context)
+                    : null,
                 onPressed: () => toggleWarehouseActive(context, ref, w),
                 icon: Icon(
                   w.isActive

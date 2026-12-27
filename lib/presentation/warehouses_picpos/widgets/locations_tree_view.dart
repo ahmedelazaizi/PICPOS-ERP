@@ -79,6 +79,8 @@ class LocationsTreeView extends ConsumerWidget {
             const Divider(height: 1),
             Expanded(
               child: ListView.separated(
+                // آخرُ صفٍّ يصعد فوق زرّ المساعد العائم.
+                padding: const EdgeInsets.only(bottom: 56),
                 itemCount: rows.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, i) {

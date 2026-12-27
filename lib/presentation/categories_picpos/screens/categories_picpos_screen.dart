@@ -18,26 +18,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/shimmer_loading.dart';
 
 import '../../products/providers/categories_controller.dart';
 import '../../widgets/enhanced_components.dart';
 import '../../widgets/category_icon_picker.dart';
-import '../../widgets/category_card.dart';
 import '../../../services/label_scale_service.dart';
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
-import '../../picpos_shell/picpos_content_card.dart';
-import '../../picpos_shell/picpos_toolbar.dart';
+import '../../picpos_shell/b/picpos_b.dart';
+import '../../picpos_shell/picpos_empty_state.dart';
+import '../../shared_widgets/b_panel_actions.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
+part 'categories_picpos_screen_rows.dart';
 part 'categories_picpos_screen_sections.dart';
 
 /// شاشة التصنيفات بهوية PicPos. تُختار بالعلامة في app_main_screen
 /// (كتالوج الشاشات). تعيد استخدام نفس `categoriesControllerProvider`
 /// (وتوابعه `CategoriesState`/`CategoriesNotifier`) و`CategoryCard` و
 /// `CategoryIconPicker` من UralCash — فقط طبقة العرض تبدّلت لـ picpos_shell
-/// (هيدر + PicPosContentCard حول الشبكة بدل SectionHeader + Scaffold).
+/// (هيدر + قائمة ولوحة المختار بالتصميم B).
 ///
 /// FULL PARITY مع الأصل: إضافة/تعديل تصنيف، حذف تصنيف فارغ (حوار تأكيد
 /// بسيط)، حذف تصنيف بأصناف نشطة (حوار نقل ثم حذف مع اختيار وجهة)، تحذير
@@ -57,6 +57,7 @@ class _CategoriesPicposScreenState
     extends ConsumerState<CategoriesPicposScreen> {
   bool _isReorderMode = false;
   List<Category>? _reorderableCategories;
+  int? _selectedId;
 
   void _showAddCategoryDialog(BuildContext context) {
     final nameController = TextEditingController();
@@ -801,12 +802,13 @@ class _CategoriesPicposScreenState
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(allCategoriesProvider);
+    final reordering = _isReorderMode && _reorderableCategories != null;
 
     return PicPosScreenScaffold(
       title: tr('التصنيفات'),
       subtitle: tr('تنظيم تصنيفات الأصناف'),
       icon: PhosphorIconsBold.squaresFour,
-      toolbar: PicPosToolbar(children: [
+      headerActions: [
         if (_isReorderMode) ...[
           FilledButton.icon(
             onPressed: _saveReorder,
@@ -814,6 +816,7 @@ class _CategoriesPicposScreenState
             label:  Text(tr('حفظ الترتيب')),
             style: FilledButton.styleFrom(backgroundColor: AppColors.success),
           ),
+          const SizedBox(width: 8),
           OutlinedButton.icon(
             onPressed: () => setState(() {
               _isReorderMode = false;
@@ -839,227 +842,203 @@ class _CategoriesPicposScreenState
             icon: const Icon(PhosphorIconsBold.arrowsDownUp, size: IconScale.action),
             label:  Text(tr('ترتيب')),
           ),
+          const SizedBox(width: 8),
           ElevatedButton.icon(
             onPressed: () => _showAddCategoryDialog(context),
             icon: const Icon(PhosphorIconsBold.plus),
             label:  Text(tr('إضافة تصنيف')),
           ),
         ],
-      ]),
-      body: PicPosContentCard(
-        padding: const EdgeInsets.all(16),
-        child: _isReorderMode && _reorderableCategories != null
-            ? _buildReorderGrid()
-            : categories.when(
-                data: (cats) => GridView.builder(
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 220,
-                        childAspectRatio: 1.2,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                      ),
-                  itemCount: cats.length,
-                  itemBuilder: (context, index) {
-                    final cat = cats[index];
-                    Color color;
-                    try {
-                      color = Color(int.parse(cat.color.replaceFirst('#', '0xFF')));
-                    } catch (_) {
-                      color = const Color(0xFF2563EB); // Fallback color
-                    }
-                    final isLocked = cat.isLocked;
-                    final isExcluded = cat.isExcluded;
-                    // Get icon based on saved iconName or fallback to auto-detection
-                    final categoryIcon = cat.iconName != null
-                        ? CategoryIconPicker.getIconData(cat.iconName)
-                        : EnhancedCategoryFilter.getIconForCategory(
-                            cat.name,
-                          );
-
-                    return CategoryCard(
-                      cat: cat,
-                      color: color,
-                      isLocked: isLocked,
-                      isExcluded: isExcluded,
-                      categoryIcon: categoryIcon,
-                      onLockToggle: () async {
-                        await ref
-                            .read(categoriesControllerProvider.notifier)
-                            .toggleCategoryLock(
-                              cat.id,
-                              !isLocked,
-                              cat.name,
-                            );
-                        if (context.mounted) {
-                          AppToast.show(
-                            context,
-                            isLocked
-                                ? tr('تم فتح التصنيف - يمكن بيع الأصناف الآن')
-                                : tr('تم قفل التصنيف وجميع أصنافه - يمكنك فتح أصناف معينة من شاشة الأصناف'),
-                            type: ToastType.warning,
-                          );
-                        }
-                      },
-                      onExcludeAll: () async {
-                        await ref
-                            .read(categoriesControllerProvider.notifier)
-                            .toggleCategoryExclusion(
-                              cat.id,
-                              !isExcluded,
-                              cat.name,
-                            );
-                        if (context.mounted) {
-                          if (!isExcluded) {
-                            AppToast.show(
-                              context,
-                              tr('تم استثناء التصنيف - أصنافه مخفية من العرض ولكن يمكن البحث عنها'),
-                              type: ToastType.warning,
-                            );
-                          } else {
-                            AppToast.show(
-                              context,
-                              tr('تم إلغاء استثناء التصنيف - جميع الأصناف ظاهرة الآن'),
-                              type: ToastType.success,
-                            );
-                          }
-                        }
-                      },
-                      onEdit: () =>
-                          _showEditCategoryDialog(context, cat),
-                      onDelete: () =>
-                          _showDeleteCategoryDialog(context, cat),
-                      onScaleUpload: () => _uploadCategoryToScale(cat),
-                      onPosVisibilityToggle: () async {
-                        await ref
-                            .read(categoriesControllerProvider.notifier)
-                            .toggleShowInPos(
-                              cat.id,
-                              !cat.showInPos,
-                              cat.name,
-                            );
-                        if (context.mounted) {
-                          AppToast.show(
-                            context,
-                            cat.showInPos
-                                ? tr('تم إخفاء التصنيف من البيع السريع')
-                                : tr('تم إظهار التصنيف في البيع السريع'),
-                            type: cat.showInPos
-                                ? ToastType.warning
-                                : ToastType.success,
-                          );
-                        }
-                      },
-                    );
-                  },
-                ),
-                loading: () => Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: ShimmerLoading.list(itemCount: 5),
-                ),
-                error: (e, _) => Center(child: Text(tr('خطأ: {e}', {'e': e}))),
-              ),
-      ),
+      ],
+      body: reordering
+          ? PicPosListBox(child: _buildReorderList())
+          : categories.when(
+              data: _buildListAndPanel,
+              loading: () => const PicPosListBox(child: PicPosSkeleton()),
+              error: (e, _) => Center(child: Text(tr('خطأ: {e}', {'e': e}))),
+            ),
     );
   }
 
-  /// Build the reorder grid with swap buttons
-  Widget _buildReorderGrid() {
+  Widget _buildReorderList() {
     final cats = _reorderableCategories!;
-    return GridView.builder(
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 5,
-        childAspectRatio: 1.2,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
+    return ListView.builder(
       itemCount: cats.length,
-      itemBuilder: (context, index) {
-        final cat = cats[index];
-        Color color;
-        try {
-          color = Color(int.parse(cat.color.replaceFirst('#', '0xFF')));
-        } catch (_) {
-          color = const Color(0xFF2563EB); // Fallback
-        }
-        return Container(
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withValues(alpha: 0.4)),
+      itemBuilder: (context, index) => _CategoryRow(
+        category: cats[index],
+        position: index + 1,
+        moves: [
+          PicPosIconButton(
+            dense: true,
+            icon: PhosphorIconsBold.arrowUp,
+            tooltip: tr('تحريك لأعلى'),
+            onPressed:
+                index > 0 ? () => _swapCategories(index, index - 1) : null,
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Position badge
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '${index + 1}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: FontScale.body,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                cat.name,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                  fontSize: FontScale.body,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    onPressed: index > 0
-                        ? () => _swapCategories(index, index - 1)
-                        : null,
-                    icon: const Icon(PhosphorIconsBold.arrowUp, size: IconScale.medium),
-                    tooltip: tr('تحريك لأعلى'),
-                    style: IconButton.styleFrom(
-                      backgroundColor: index > 0
-                          ? AppColors.primary.withValues(alpha: 0.1)
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: index < cats.length - 1
-                        ? () => _swapCategories(index, index + 1)
-                        : null,
-                    icon: const Icon(PhosphorIconsBold.arrowDown, size: IconScale.medium),
-                    tooltip: tr('تحريك لأسفل'),
-                    style: IconButton.styleFrom(
-                      backgroundColor: index < cats.length - 1
-                          ? AppColors.primary.withValues(alpha: 0.1)
-                          : null,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          PicPosIconButton(
+            dense: true,
+            icon: PhosphorIconsBold.arrowDown,
+            tooltip: tr('تحريك لأسفل'),
+            onPressed: index < cats.length - 1
+                ? () => _swapCategories(index, index + 1)
+                : null,
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
+  /// B10: القائمةُ ولوحةُ المختار. بلا اختيارٍ يُعرض أوّلُ تصنيف.
+  Widget _buildListAndPanel(List<Category> cats) {
+    final selected = cats.where((c) => c.id == _selectedId).firstOrNull ??
+        cats.firstOrNull;
+    return PicPosSplitLayout(
+      list: PicPosListBox(
+        child: ListView.builder(
+          itemCount: cats.length,
+          itemBuilder: (context, index) => _CategoryRow(
+            category: cats[index],
+            selected: cats[index].id == selected?.id,
+            onTap: () => setState(() => _selectedId = cats[index].id),
+          ),
+        ),
+      ),
+      panel: selected == null
+          ? PicPosDetailPanel(
+              title: '',
+              empty: PicPosEmptyState(
+                icon: PhosphorIconsBold.squaresFour,
+                title: tr('التصنيفات'),
+              ),
+              children: const [],
+            )
+          : _buildPanel(selected),
+    );
+  }
+
+  Widget _buildPanel(Category cat) {
+    final isLocked = cat.isLocked;
+    final isExcluded = cat.isExcluded;
+    OutlinedButton action(
+            Key key, IconData icon, String label, VoidCallback onPressed,
+            {ButtonStyle? style}) =>
+        OutlinedButton.icon(
+          key: key,
+          style: style,
+          onPressed: onPressed,
+          icon: Icon(icon, size: IconScale.small),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        );
+    return PicPosDetailPanel(
+      title: cat.name,
+      tags: _categoryTags(cat),
+      children: [
+        PicPosLedgerLines(lines: [
+          PicPosLedgerLine(
+            tr('لون التصنيف'),
+            cat.color,
+            child: Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: _categoryColor(cat),
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ]),
+      ],
+      actions: [
+        PicPosWideAction(BPanelActions(actions: [
+          PicPosWideAction(action(const Key('category_edit'),
+              PhosphorIconsBold.pencilSimple, tr('تعديل'),
+              () => _showEditCategoryDialog(context, cat))),
+          action(
+              const Key('category_lock'),
+              isLocked ? PhosphorIconsBold.lockOpen : PhosphorIconsBold.lock,
+              isLocked ? tr('فتح التصنيف') : tr('قفل التصنيف'),
+              () => _toggleLock(cat)),
+          action(
+              const Key('category_exclude'),
+              isExcluded
+                  ? PhosphorIconsBold.eye
+                  : PhosphorIconsBold.eyeSlash,
+              isExcluded ? tr('إلغاء الاستثناء') : tr('استثناء من العرض'),
+              () => _toggleExclusion(cat)),
+          PicPosWideAction(action(
+              const Key('category_pos_visibility'),
+              cat.showInPos
+                  ? PhosphorIconsBold.prohibit
+                  : PhosphorIconsBold.storefront,
+              cat.showInPos
+                  ? tr('إخفاء من البيع السريع')
+                  : tr('إظهار في البيع السريع'),
+              () => _togglePosVisibility(cat))),
+          action(const Key('category_scale'), PhosphorIconsBold.upload,
+              tr('ترحيل للميزان'), () => _uploadCategoryToScale(cat)),
+          action(
+              const Key('category_delete'),
+              PhosphorIconsBold.trash,
+              tr('حذف'),
+              () => _showDeleteCategoryDialog(context, cat),
+              style: PicPosButtonStyles.dangerOutlined(context)),
+        ])),
+      ],
+    );
+  }
+
+  Future<void> _toggleLock(Category cat) async {
+    final isLocked = cat.isLocked;
+    await ref
+        .read(categoriesControllerProvider.notifier)
+        .toggleCategoryLock(cat.id, !isLocked, cat.name);
+    if (mounted) {
+      AppToast.show(
+        context,
+        isLocked
+            ? tr('تم فتح التصنيف - يمكن بيع الأصناف الآن')
+            : tr('تم قفل التصنيف وجميع أصنافه - يمكنك فتح أصناف معينة من شاشة الأصناف'),
+        type: ToastType.warning,
+      );
+    }
+  }
+
+  Future<void> _toggleExclusion(Category cat) async {
+    final isExcluded = cat.isExcluded;
+    await ref
+        .read(categoriesControllerProvider.notifier)
+        .toggleCategoryExclusion(cat.id, !isExcluded, cat.name);
+    if (mounted) {
+      if (!isExcluded) {
+        AppToast.show(
+          context,
+          tr('تم استثناء التصنيف - أصنافه مخفية من العرض ولكن يمكن البحث عنها'),
+          type: ToastType.warning,
+        );
+      } else {
+        AppToast.show(
+          context,
+          tr('تم إلغاء استثناء التصنيف - جميع الأصناف ظاهرة الآن'),
+          type: ToastType.success,
+        );
+      }
+    }
+  }
+
+  Future<void> _togglePosVisibility(Category cat) async {
+    await ref
+        .read(categoriesControllerProvider.notifier)
+        .toggleShowInPos(cat.id, !cat.showInPos, cat.name);
+    if (mounted) {
+      AppToast.show(
+        context,
+        cat.showInPos
+            ? tr('تم إخفاء التصنيف من البيع السريع')
+            : tr('تم إظهار التصنيف في البيع السريع'),
+        type: cat.showInPos ? ToastType.warning : ToastType.success,
+      );
+    }
+  }
   void _swapCategories(int from, int to) {
     setState(() {
       final temp = _reorderableCategories![from];

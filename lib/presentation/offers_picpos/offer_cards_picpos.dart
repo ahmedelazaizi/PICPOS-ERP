@@ -41,6 +41,9 @@ class OfferCardActionsMenu extends ConsumerWidget {
   final VoidCallback onToggle;
   final VoidCallback onPrintBarcode;
 
+  /// أزرارٌ ظاهرةٌ (لوحةُ المختار، B1) بدل القائمة — ببوّابة الصلاحية نفسِها.
+  final bool asButtons;
+
   const OfferCardActionsMenu({
     super.key,
     required this.offerIsActive,
@@ -48,6 +51,7 @@ class OfferCardActionsMenu extends ConsumerWidget {
     required this.onDelete,
     required this.onToggle,
     required this.onPrintBarcode,
+    this.asButtons = false,
   });
 
   @override
@@ -59,8 +63,7 @@ class OfferCardActionsMenu extends ConsumerWidget {
     // الحالة "مع الصلاحية" كانت بتفشل رغم إن الـoverride مظبوط.
     final perms = ref.watch(currentUserPermissionsProvider).asData?.value ??
         const <String>[];
-    return PopupMenuButton<String>(
-      onSelected: (value) {
+    void select(String value) {
         try {
           if (value == 'edit') {
             if (!canEditOffer(perms)) {
@@ -94,7 +97,11 @@ class OfferCardActionsMenu extends ConsumerWidget {
           debugPrint('[OfferCards] Action error: $e');
           AppToast.show(context, tr('خطأ: {e}', {'e': e}), type: ToastType.error);
         }
-      },
+    }
+
+    if (asButtons) return _buttons(context, select);
+    return PopupMenuButton<String>(
+      onSelected: select,
       position: PopupMenuPosition.under,
       itemBuilder: (ctx) => [
          PopupMenuItem(
@@ -144,6 +151,29 @@ class OfferCardActionsMenu extends ConsumerWidget {
       ],
     );
   }
+
+  Widget _buttons(BuildContext context, void Function(String) select) {
+    Widget action(String value, IconData icon, String label,
+            {ButtonStyle? style}) =>
+        OutlinedButton.icon(
+          key: Key('offer_action_$value'),
+          style: style,
+          onPressed: () => select(value),
+          icon: Icon(icon, size: IconScale.small),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        );
+    return BPanelActions(actions: [
+      action('edit', PhosphorIconsBold.pencil, tr('تعديل')),
+      action(
+          'toggle',
+          offerIsActive ? PhosphorIconsBold.pause : PhosphorIconsBold.play,
+          offerIsActive ? tr('إيقاف') : tr('تفعيل')),
+      PicPosWideAction(action('print_barcode', PhosphorIconsBold.barcode,
+          tr('طباعة باركود'))),
+      PicPosWideAction(action('delete', PhosphorIconsBold.trash, tr('حذف'),
+          style: PicPosButtonStyles.dangerOutlined(context))),
+    ]);
+  }
 }
 
 mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
@@ -153,161 +183,59 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
   void showEditOfferDialog(BuildContext context, IOffersRepository repo, Offer offer);
   OfferStatus statusOf(Offer offer);
 
-  Widget buildOfferCard(Offer offer, IOffersRepository repo, IProductRepository productRepo) {
-    final (statusText, statusColor) = switch (statusOf(offer)) {
-      OfferStatus.inactive => (tr('غير فعال'), context.picposMuted),
-      OfferStatus.expired => (tr('منتهي'), AppColors.error),
-      OfferStatus.notStarted => (tr('لم يبدأ'), AppColors.info),
-      OfferStatus.exhausted => (tr('بلغ حد الاستخدام'), AppColors.error),
-      OfferStatus.outsideHours => (tr('خارج ساعات العرض'), AppColors.warning),
-      OfferStatus.live => (tr('فعال'), AppColors.success),
-    };
+  (String, PicPosTone) _statusView(Offer offer) => switch (statusOf(offer)) {
+        OfferStatus.inactive => (tr('غير فعال'), PicPosTone.neutral),
+        OfferStatus.expired => (tr('منتهي'), PicPosTone.bad),
+        OfferStatus.notStarted => (tr('لم يبدأ'), PicPosTone.neutral),
+        OfferStatus.exhausted => (tr('بلغ حد الاستخدام'), PicPosTone.bad),
+        OfferStatus.outsideHours => (tr('خارج ساعات العرض'), PicPosTone.warn),
+        OfferStatus.live => (tr('فعال'), PicPosTone.ok),
+      };
 
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: offerTypeColor(offer.offerType).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  // ⚠️ ليست `const`: اللونُ يُشتقّ من نوع العرض. وهذا هو
-                  //    المقصود بالهويّة — لا لونٌ برتقاليٌّ واحدٌ لكلّ نوع.
-                  child: Icon(
-                    PhosphorIconsBold.tag,
-                    color: offerTypeColor(offer.offerType),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              offer.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: FontScale.title,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: offerTypeColor(
-                                offer.offerType,
-                              ).withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              offerTypeLabel(offer.offerType),
-                              style: TextStyle(
-                                fontSize: FontScale.micro,
-                                fontWeight: FontWeight.bold,
-                                color: offerTypeColor(offer.offerType),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          statusText,
-                          style: TextStyle(
-                            fontSize: FontScale.micro,
-                            color: statusColor,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                OfferCardActionsMenu(
-                  offerIsActive: offer.isActive,
-                  onEdit: () {
-                    if (!mounted) return;
-                    showEditOfferDialog(context, repo, offer);
-                  },
-                  onDelete: () {
-                    if (!mounted) return;
-                    _confirmDeleteOffer(repo, offer);
-                  },
-                  onToggle: () {
-                    if (!mounted) return;
-                    _toggleOfferStatus(repo, offer);
-                  },
-                  onPrintBarcode: () => _printOfferBarcode(offer),
-                ),
-              ],
+  String _priceText(Offer offer) =>
+      '${offer.offerPrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}';
+
+  /// سطرُ عرض (B1): الاسمُ ونوعُه، حالتُه، وسعرُه.
+  Widget buildOfferRow(Offer offer,
+      {required bool selected, required VoidCallback onTap}) {
+    final (statusText, tone) = _statusView(offer);
+    return Material(
+      key: Key('offer_row_${offer.id}'),
+      color: selected ? context.picposSel : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+              start: BorderSide(
+                color: selected ? AppColors.primary : Colors.transparent,
+                width: 3,
+              ),
+              bottom: BorderSide(color: context.picposHairline),
             ),
-            const SizedBox(height: 16),
-
-            // Price
-            // ⚠️ `Flexible` مقصودةٌ لا زينة: خليّةُ الشبكة تضيق بعددِ الأعمدة
-            //    (‏٣٠٣ بكسل عند ١٢٨٠ · ٣٦٨ عند ١٩٢٠)، وسطرٌ بلا مرونةٍ يفيض
-            //    بمقدارٍ **يتغيّر بالعرض** — وهو بعينه ما أمسكه اختبارُ
-            //    التركيب بعرضَين.
-            Row(
-              children: [
-                 Text(
-                  tr('سعر العرض: '),
-                  style: TextStyle(color: context.picposMuted),
-                ),
-                Flexible(
-                  child: Text(
-                    '${offer.offerPrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: FontScale.section,
-                      color: AppColors.warning,
+          ),
+          child: Row(
+            children: [
+              Icon(PhosphorIconsBold.tag,
+                  size: IconScale.action,
+                  color: offerTypeColor(offer.offerType)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      offer.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: FontScale.bodySmall,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            // Date range
-            if (offer.startDate != null || offer.endDate != null) ...[
-              Row(
-                children: [
-                  Icon(
-                    PhosphorIconsBold.calendar,
-                    size: IconScale.compact,
-                    color: context.picposMuted,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      formatDateRange(offer.startDate, offer.endDate),
+                    Text(
+                      offerTypeLabel(offer.offerType),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -315,110 +243,122 @@ mixin _OfferCardsMixin on ConsumerState<OffersPicPosScreen> {
                         color: context.picposMuted,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(width: 8),
+              PicPosPill(statusText, tone: tone),
+              const SizedBox(width: 12),
+              Text(
+                _priceText(offer),
+                style: const TextStyle(
+                  fontSize: FontScale.bodySmall,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
-
-            const Divider(),
-
-            // Items count
-            Expanded(
-              child: FutureBuilder<List<OfferItem>>(
-                future: repo.getOfferItems(offer.id),
-                builder: (ctx, snap) {
-                  final items = snap.data ?? [];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            PhosphorIconsBold.package,
-                            size: IconScale.compact,
-                            color: context.picposMuted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            tr('{p0} أصناف في العرض', {'p0': items.length}),
-                            style: TextStyle(
-                              fontSize: FontScale.caption,
-                              color: context.picposMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      if (items.isNotEmpty)
-                        Expanded(
-                          child: ListView.builder(
-                            itemCount: items.take(3).length,
-                            itemBuilder: (ctx, idx) {
-                              final item = items[idx];
-                              return FutureBuilder<ProductEntity?>(
-                                future: productRepo.getProductById(item.productId),
-                                builder: (ctx, prodSnap) {
-                                  final product = prodSnap.data;
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 2,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 6,
-                                          height: 6,
-                                          decoration: const BoxDecoration(
-                                            color: AppColors.warning,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            product?.name ??
-                                                tr('صنف #{p0}', {'p0': item.productId}),
-                                            style: const TextStyle(
-                                              fontSize: FontScale.caption,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        Text(
-                                          '×${item.quantity.toStringAsFixed(0)}',
-                                          style: TextStyle(
-                                            fontSize: FontScale.micro,
-                                            color: context.picposMuted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                        ),
-                      if (items.length > 3)
-                        Text(
-                          tr('+{p0} أصناف أخرى', {'p0': items.length - 3}),
-                          style: TextStyle(
-                            fontSize: FontScale.micro,
-                            color: context.picposMuted,
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
+  /// لوحةُ العرض المختار: السعرُ والمدّةُ والأصناف، وأفعالُه ظاهرة.
+  Widget buildOfferPanel(Offer offer, IOffersRepository repo,
+      IProductRepository productRepo) {
+    final (statusText, tone) = _statusView(offer);
+    return PicPosDetailPanel(
+      title: offer.name,
+      subtitle: offerTypeLabel(offer.offerType),
+      tags: [PicPosPill(statusText, tone: tone)],
+      children: [
+        PicPosFigureGrid(figures: [
+          PicPosFigure(label: tr('سعر العرض: '), value: _priceText(offer)),
+        ]),
+        if (offer.startDate != null || offer.endDate != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(PhosphorIconsBold.calendar,
+                  size: IconScale.compact, color: context.picposMuted),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  formatDateRange(offer.startDate, offer.endDate),
+                  style: TextStyle(
+                    fontSize: FontScale.caption,
+                    color: context.picposMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const Divider(),
+        FutureBuilder<List<OfferItem>>(
+          key: ObjectKey(offer),
+          future: repo.getOfferItems(offer.id),
+          builder: (ctx, snap) {
+            final items = snap.data ?? [];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PicPosPanelSection(
+                    tr('{p0} أصناف في العرض', {'p0': items.length})),
+                for (final item in items)
+                  FutureBuilder<ProductEntity?>(
+                    future: productRepo.getProductById(item.productId),
+                    builder: (ctx, prodSnap) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              prodSnap.data?.name ??
+                                  tr('صنف #{p0}', {'p0': item.productId}),
+                              style: const TextStyle(
+                                  fontSize: FontScale.caption),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            '×${item.quantity.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontSize: FontScale.micro,
+                              color: context.picposMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+      actions: [
+        PicPosWideAction(OfferCardActionsMenu(
+          key: ValueKey('offer_actions_${offer.id}'),
+          asButtons: true,
+          offerIsActive: offer.isActive,
+          onEdit: () {
+            if (!mounted) return;
+            showEditOfferDialog(context, repo, offer);
+          },
+          onDelete: () {
+            if (!mounted) return;
+            _confirmDeleteOffer(repo, offer);
+          },
+          onToggle: () {
+            if (!mounted) return;
+            _toggleOfferStatus(repo, offer);
+          },
+          onPrintBarcode: () => _printOfferBarcode(offer),
+        )),
+      ],
+    );
+  }
   String formatDateRange(DateTime? start, DateTime? end) {
     if (start == null && end == null) return tr('غير محدد');
     if (start != null && end == null) {
