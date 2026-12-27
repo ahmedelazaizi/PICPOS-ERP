@@ -22,6 +22,9 @@ List<KitchenCartLine> _kitchenCartLinesOf(WidgetRef ref) => [
     ];
 
 mixin _TablePosKitchenMixin on ConsumerState<TablePosScreen> {
+  /// صنفٌ وصل المطبخَ ثم حُذف، ولم تصله تذكرةُ إلغائه.
+  bool get _awaitsCorrection;
+
   bool _sendingFromBranch = false;
 
   /// الفرعي لا ينشئ تذاكرَ ولا يطبع: أمرٌ واحدٌ ينفّذه الرئيسي كلَّه.
@@ -85,7 +88,7 @@ mixin _TablePosKitchenMixin on ConsumerState<TablePosScreen> {
 
   Future<void> _sendToKitchen() async {
     final cartState = ref.read(cartControllerProvider);
-    if (cartState.items.isEmpty) return;
+    if (cartState.items.isEmpty && !_awaitsCorrection) return;
     if (BranchTableGateway.isBranch) return _sendFromBranch();
 
     try {

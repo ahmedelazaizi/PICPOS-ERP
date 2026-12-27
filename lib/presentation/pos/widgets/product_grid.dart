@@ -9,6 +9,7 @@ import '../../../core/config/pos_layout_policy.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
+import '../logic/pos_catalog_rules.dart';
 import '../providers/pos_controller.dart';
 import '../../../data/providers/providers.dart';
 import '../../widgets/permission_guard.dart';
@@ -298,9 +299,7 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
           categories.isEmpty
             ? const SizedBox(height: 48)
             : _buildCategoryFilter(
-                categories
-                    .where((c) => !c.isLocked && !c.isExcluded && c.showInPos)
-                    .toList(),
+                posCatalogGroups(categories),
                 selectedCategoryId,
                 posController,
                 ref,
@@ -815,9 +814,6 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
     }
 
     var filtered = products.where((p) {
-      // 1. Must be active (already filtered by provider, but keeping for safety)
-      if (!p.isActive) return false;
-
       // Cluster 027 / Task 3 (refined): any name/code/barcode/secondary-
       // barcode substring match wins over warehouse + category +
       // raw-material/service guards. The operator typed a query — we
@@ -830,22 +826,15 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
       // (not sellable in POS by themselves — they're consumed via BOM).
       // BUT surface them when the operator searched for them by name /
       // code / barcode so they can verify pricing or run a manual sale.
-      if ((p.productType == 'raw_material' || p.productType == 'service') &&
-          !isSearchHit) {
+      // Same for a product assigned to another warehouse, and never an
+      // inactive one: `posCatalogShows`, shared with `PosCatalog`.
+      if (!posCatalogShows(p,
+          warehouseId: activeWarehouseId, searchHit: isSearchHit)) {
         return false;
       }
 
       // Warehouse-based explicit locality
       final isLocalWarehouse = activeWarehouseId != null && p.warehouseId == activeWarehouseId;
-      final isOtherWarehouse = activeWarehouseId != null && p.warehouseId != null && p.warehouseId != activeWarehouseId;
-
-      // Safe-guard: If explicitly assigned to another warehouse, hide it.
-      if (isOtherWarehouse && !isSearchHit) {
-        if (kDebugMode && p.categoryId != null && matchingIds.contains(p.categoryId)) {
-          debugPrint('[Visibility] ✗ Hidden for mismatch: ${p.name} (Warehouse: ${p.warehouseId} vs Active: $activeWarehouseId)');
-        }
-        return false;
-      }
 
       // 3. Issue 9: Category-based visibility (Locked/Excluded/Branch-Restricted)
       // Only apply locks if NOT searching and NOT a direct/child match of the selected category
