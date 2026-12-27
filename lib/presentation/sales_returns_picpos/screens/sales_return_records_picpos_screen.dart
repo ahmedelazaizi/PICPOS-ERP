@@ -29,6 +29,7 @@ import '../../../data/providers/return_reversal_providers.dart';
 import '../../../data/providers/sales_return_details_providers.dart';
 import '../../../domain/models/sales_return_filter.dart';
 import '../../../domain/models/return_draft.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../providers/sales_return_provider.dart';
@@ -176,29 +177,26 @@ class _SalesReturnRecordsPicPosScreenState
                 title: tr('تعذّرت قراءةُ السجلّ'),
                 hint: '${async.error}',
               )
-            : ListView(
-                children: [
-                  ReturnRecordsTable(
-                    title: tr('مرتجعات المبيعات'),
-                    rows: rows,
-                    statusChip: _statusChip,
-                    onStatusChip: (i) => setState(() {
-                      _statusChip = i;
-                      _selectedKey = null;
-                    }),
-                    selectedKey: _selectedKey,
-                    onSelect: (k) => setState(() => _selectedKey = k),
-                    partyLabel: tr('العميل'),
-                    loading: async.isLoading,
-                  ),
-                  if (selected != null) ...[
-                    const SizedBox(height: 10),
-                    ReturnRecordActionBar(
-                      row: selected.row,
-                      actions: _actionsFor(selected),
-                    ),
-                  ],
-                ],
+            : PicPosSplitLayout(
+                list: ReturnRecordsTable(
+                  title: tr('مرتجعات المبيعات'),
+                  rows: rows,
+                  statusChip: _statusChip,
+                  onStatusChip: (i) => setState(() {
+                    _statusChip = i;
+                    _selectedKey = null;
+                  }),
+                  selectedKey: _selectedKey,
+                  onSelect: (k) => setState(() => _selectedKey = k),
+                  partyLabel: tr('العميل'),
+                  loading: async.isLoading,
+                ),
+                panel: ReturnRecordActionBar(
+                  row: selected?.row,
+                  actions: selected == null ? const [] : _actionsFor(selected),
+                  partyLabel: tr('العميل'),
+                  emptyTitle: tr('مرتجع المبيعات'),
+                ),
               ),
       ),
     );

@@ -12,9 +12,12 @@ import '../../core/constants/app_constants.dart';
 import '../../core/design_system/type_scale.dart';
 import '../../core/i18n/tr.dart';
 import '../../domain/models/return_draft.dart';
+import '../picpos_shell/b/picpos_b.dart';
 import '../picpos_shell/picpos_data_table.dart';
+import '../picpos_shell/picpos_empty_state.dart';
 import '../picpos_shell/picpos_filter_strip.dart';
 import '../picpos_shell/picpos_surface.dart';
+import 'b_panel_actions.dart';
 import 'return_draft_support.dart';
 
 final _money = NumberFormat('#,##0.${'0' * AppConstants.decimalPlaces}');
@@ -134,12 +137,18 @@ class ReturnRecordsTable extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, c) => _table(context, c.maxWidth < 700));
+
+  /// [compact] — القائمةُ بجانب اللوحة عند 1100: التاريخُ تحت الرقم، ومجموعُ
+  /// الضريبة تحت عمود الطرف. التسويةُ في اللوحة دائماً.
+  Widget _table(BuildContext context, bool compact) {
     final shown = shownRows(rows, statusChip);
     final tax = shown.fold<double>(0, (s, r) => s + r.tax);
     final total = shown.fold<double>(0, (s, r) => s + r.total);
     const none = '—';
     return PicPosDataTable(
+      minWidth: 440,
       title: title,
       subtitle: loading
           ? tr('جارٍ القراءة…')
@@ -157,27 +166,30 @@ class ReturnRecordsTable extends StatelessWidget {
       selectedChip: statusChip,
       columns: [
         const PicPosTableColumn('', flex: 0.35),
-        PicPosTableColumn(tr('الرقم'), flex: 1.1),
-        PicPosTableColumn(tr('التاريخ'), flex: 0.95),
+        PicPosTableColumn(tr('الرقم'), flex: 1.15),
+        if (!compact) PicPosTableColumn(tr('التاريخ'), flex: 0.95),
         PicPosTableColumn(tr('الفاتورة الأصل'), flex: 1.1),
-        PicPosTableColumn(partyLabel, flex: 1.4),
-        PicPosTableColumn(tr('التسوية'), flex: 1.0),
-        PicPosTableColumn(tr('الضريبة'), flex: 0.9, align: PicPosCellAlign.end),
+        PicPosTableColumn(partyLabel, flex: 1.2),
+        if (!compact)
+          PicPosTableColumn(
+            tr('الضريبة'),
+            flex: 0.8,
+            align: PicPosCellAlign.end,
+          ),
         PicPosTableColumn(
           tr('الإجمالي'),
-          flex: 1.0,
+          flex: 0.95,
           align: PicPosCellAlign.end,
         ),
-        PicPosTableColumn(tr('الحالة'), flex: 0.85),
+        PicPosTableColumn(tr('الحالة'), flex: 0.9),
       ],
       totals: [
         '',
         tr('{p0} مرتجع', {'p0': shown.length}),
+        if (!compact) '',
         '',
-        '',
-        '',
-        '',
-        _money.format(tax),
+        compact ? '${tr('الضريبة')} ${_money.format(tax)}' : '',
+        if (!compact) _money.format(tax),
         _money.format(total),
         '',
       ],
@@ -192,8 +204,12 @@ class ReturnRecordsTable extends StatelessWidget {
                 selected: r.key == selectedKey,
                 onSelect: () => onSelect(r.key == selectedKey ? null : r.key),
               ),
-              PicPosTextCell(r.number, bold: true),
-              PicPosTextCell(_dateFmt.format(r.date)),
+              PicPosTextCell(
+                r.number,
+                bold: true,
+                sub: compact ? _dateFmt.format(r.date) : null,
+              ),
+              if (!compact) PicPosTextCell(_dateFmt.format(r.date)),
               PicPosTextCell(
                 r.originalInvoiceNumber ?? none,
                 sub: [
@@ -203,13 +219,7 @@ class ReturnRecordsTable extends StatelessWidget {
                 ].join(' · '),
               ),
               PicPosTextCell(r.partyName ?? none, sub: r.reason),
-              r.settlement == null
-                  ? const PicPosTextCell(none)
-                  : PicPosPillCell(
-                      returnSettlementLabel(r.settlement),
-                      returnSettlementTint(r.settlement),
-                    ),
-              PicPosTextCell(_money.format(r.tax)),
+              if (!compact) PicPosTextCell(_money.format(r.tax)),
               PicPosTextCell(_money.format(r.total)),
               PicPosPillCell(
                 returnStatusLabel(r.status),
@@ -222,44 +232,70 @@ class ReturnRecordsTable extends StatelessWidget {
   }
 }
 
-/// شريطُ أفعال الصفّ المختار — عنوانُه ثمّ أزرارُه.
+/// لوحةُ المرتجع المختار (B1): رقمُه وحالتُه ← أرقامُه وبياناتُه ← أفعالُه
+/// ثابتةً أسفلَها. بلا مختارٍ تعرض [emptyTitle].
 class ReturnRecordActionBar extends StatelessWidget {
   const ReturnRecordActionBar({
     super.key,
     required this.row,
     required this.actions,
+    required this.partyLabel,
+    required this.emptyTitle,
   });
 
-  final ReturnRecordRow row;
+  final ReturnRecordRow? row;
   final List<Widget> actions;
+  final String partyLabel;
+  final String emptyTitle;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const Key('return_record_actions'),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            '${row.number} · ${returnStatusLabel(row.status)}',
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: FontScale.bodySmall),
+    final r = row;
+    if (r == null) {
+      return PicPosDetailPanel(
+        title: '',
+        empty: Center(
+          child: PicPosEmptyState(
+            icon: PhosphorIconsBold.arrowUUpLeft,
+            title: emptyTitle,
           ),
-          ...actions,
-        ],
-      ),
+        ),
+        children: const [],
+      );
+    }
+    return PicPosDetailPanel(
+      key: const Key('return_record_actions'),
+      title: '${r.number} · ${returnStatusLabel(r.status)}',
+      children: [
+        PicPosFigureGrid(
+          figures: [
+            PicPosFigure(label: tr('الإجمالي'), value: _money.format(r.total)),
+            PicPosFigure(label: tr('الضريبة'), value: _money.format(r.tax)),
+          ],
+        ),
+        PicPosLedgerLines(
+          lines: [
+            PicPosLedgerLine(tr('التاريخ'), _dateFmt.format(r.date)),
+            PicPosLedgerLine(
+              tr('الفاتورةُ الأصل'),
+              r.originalInvoiceNumber ?? '—',
+            ),
+            PicPosLedgerLine(partyLabel, r.partyName ?? '—'),
+            PicPosLedgerLine(
+              tr('التسوية'),
+              returnSettlementLabel(r.settlement),
+            ),
+            if ((r.reason ?? '').isNotEmpty)
+              PicPosLedgerLine(tr('السبب'), r.reason!),
+          ],
+        ),
+      ],
+      actions: [PicPosWideAction(BPanelActions(actions: actions))],
     );
   }
 }
 
-/// زرُّ فعلٍ في شريط الصفّ.
+/// زرُّ فعلٍ في لوحة المختار.
 Widget returnRowActionButton({
   required Key key,
   required IconData icon,

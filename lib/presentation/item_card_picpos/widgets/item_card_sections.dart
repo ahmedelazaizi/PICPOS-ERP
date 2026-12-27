@@ -115,9 +115,14 @@ class _ItemCardSectionsState extends State<ItemCardSections> {
           SizedBox(
             width: compact ? 240 : 300,
             child: PicPosBox(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(14),
-                child: widget.summary,
+              // زرُّ المساعد العائم يقع على أسفل هذا العمود؛ فتنتهي نافذةُ
+              // التمرير فوقه بدل أن يغطّي آخرَ أسطرها.
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 48),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(14),
+                  child: widget.summary,
+                ),
               ),
             ),
           ),

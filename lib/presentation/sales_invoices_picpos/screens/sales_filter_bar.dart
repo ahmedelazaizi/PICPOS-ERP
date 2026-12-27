@@ -57,7 +57,7 @@ class _FilterPill<T> extends StatelessWidget {
               isDense: true,
               borderRadius: BorderRadius.circular(12),
               icon: Icon(PhosphorIconsBold.caretDown, size: 11, color: muted),
-              style: TextStyle(
+              style: theme.textTheme.bodyMedium?.copyWith(
                 fontSize: FontScale.caption,
                 fontWeight: FontWeight.w700,
                 color: theme.textTheme.bodyMedium?.color,
@@ -154,14 +154,7 @@ class _StatusChip extends StatelessWidget {
 }
 
 class SalesFilterBar extends ConsumerWidget {
-  final TextEditingController searchController;
-  final FocusNode searchFocusNode;
-
-  const SalesFilterBar({
-    super.key,
-    required this.searchController,
-    required this.searchFocusNode,
-  });
+  const SalesFilterBar({super.key});
 
   static List<(String, String, Color)> get _statuses => [
     ('paid', tr('مدفوع'), AppColors.success),
@@ -193,54 +186,17 @@ class SalesFilterBar extends ConsumerWidget {
     final theme = Theme.of(context);
     final muted = _mutedOf(context);
 
-    Widget divider() => Container(
-          width: 1,
-          height: 24,
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          color: theme.dividerColor,
-        );
-
+    // البحثُ في الترويسة (`SalesSearchField`)؛ والباقي يلتفّ ولا يفيض، فكلُّ
+    // مرشِّحٍ ظاهرٌ وقابلٌ للنقر عند 1100.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          border: Border.all(color: theme.dividerColor),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            // ── البحث ───────────────────────────────────────────────────
-            SizedBox(
-              width: 260,
-              height: 36,
-              child: TextField(
-                controller: searchController,
-                focusNode: searchFocusNode,
-                style: const TextStyle(fontSize: FontScale.compat125),
-                decoration: InputDecoration(
-                  hintText: tr('بحث برقم الفاتورة أو اسم العميل...'),
-                  hintStyle: TextStyle(fontSize: FontScale.compat125, color: muted),
-                  prefixIcon: Icon(PhosphorIconsBold.magnifyingGlass,
-                      size: 15, color: muted),
-                  prefixIconConstraints:
-                      const BoxConstraints(minWidth: 36, minHeight: 36),
-                  filled: true,
-                  fillColor: theme.inputDecorationTheme.fillColor,
-                  contentPadding: EdgeInsets.zero,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(999),
-                    borderSide: BorderSide.none,
-                  ),
-                  isDense: true,
-                ),
-                onChanged: (val) => controller.updateSearchQuery(val),
-              ),
-            ),
-            const SizedBox(width: 8),
-
-            // ── مدى التاريخ ─────────────────────────────────────────────
             Material(
               color: Colors.transparent,
               child: InkWell(
@@ -312,14 +268,12 @@ class SalesFilterBar extends ConsumerWidget {
                 ),
               ),
             ),
-            divider(),
 
-            // ── الفرع (يظهر عند تعدّد الفروع فقط) ───────────────────────
             branchesAsync.when(
               data: (branches) {
                 if (branches.length <= 1) return const SizedBox.shrink();
                 return Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  padding: EdgeInsetsDirectional.zero,
                   child: _FilterPill<int?>(
                     label: tr('الفرع'),
                     value: selectedBranchId,
@@ -357,7 +311,7 @@ class SalesFilterBar extends ConsumerWidget {
               data: (warehouses) {
                 if (warehouses.length <= 1) return const SizedBox.shrink();
                 return Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  padding: EdgeInsetsDirectional.zero,
                   child: _FilterPill<int?>(
                     label: tr('المخزن'),
                     value: selectedWarehouseId,
@@ -408,10 +362,8 @@ class SalesFilterBar extends ConsumerWidget {
               error: (_, _) => const SizedBox.shrink(),
             ),
 
-            const Spacer(),
-
             // ── شرائحُ الحالة — Issue 8: انتقاءٌ متعدّد، والفراغُ = الكل ──
-            for (final (code, label, color) in _statuses) ...[
+            for (final (code, label, color) in _statuses)
               _StatusChip(
                 label: label,
                 color: color,
@@ -422,10 +374,6 @@ class SalesFilterBar extends ConsumerWidget {
                   !statusFilters.contains(code),
                 ),
               ),
-              const SizedBox(width: 6),
-            ],
-
-            divider(),
 
             // ── الفرز — Cluster 025 / Issue 3 ───────────────────────────
             Container(
@@ -448,7 +396,7 @@ class SalesFilterBar extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(12),
                       icon: Icon(PhosphorIconsBold.caretDown,
                           size: 11, color: muted),
-                      style: TextStyle(
+                      style: theme.textTheme.bodyMedium?.copyWith(
                         fontSize: FontScale.caption,
                         fontWeight: FontWeight.w600,
                         color: theme.textTheme.bodyMedium?.color,
@@ -473,6 +421,51 @@ class SalesFilterBar extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// بحثُ القائمة — في ترويسة الصفحة، ويملك اختصارُ F2 مقبضَ تركيزه.
+class SalesSearchField extends ConsumerWidget {
+  const SalesSearchField({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final muted = _mutedOf(context);
+    return SizedBox(
+      width: MediaQuery.sizeOf(context).width < 1200 ? 210 : 280,
+      height: 36,
+      child: TextField(
+        key: const Key('sales_list_search'),
+        controller: controller,
+        focusNode: focusNode,
+        style: const TextStyle(fontSize: FontScale.compat125),
+        decoration: InputDecoration(
+          hintText: tr('بحث برقم الفاتورة أو اسم العميل...'),
+          hintStyle: TextStyle(fontSize: FontScale.compat125, color: muted),
+          prefixIcon: Icon(
+            PhosphorIconsBold.magnifyingGlass,
+            size: 15,
+            color: muted,
+          ),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 36,
+            minHeight: 36,
+          ),
+          contentPadding: EdgeInsets.zero,
+          isDense: true,
+        ),
+        onChanged: (val) => ref
+            .read(salesInvoicesControllerProvider.notifier)
+            .updateSearchQuery(val),
       ),
     );
   }

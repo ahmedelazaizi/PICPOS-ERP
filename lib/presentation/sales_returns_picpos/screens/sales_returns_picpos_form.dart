@@ -32,11 +32,14 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
   Widget buildReturnForm(SalesReturnState state, SalesReturnNotifier notifier) {
     final invoice = state.selectedInvoice;
     final canApprove = _screen.canApproveReturn;
-    return PicPosReturnFormLayout(
-      header: _buildHeaderCard(state, notifier),
+    return BReturnFormLayout(
+      title: PicPosFormCard(child: _buildTitle()),
+      side: [
+        _buildHeaderCard(state, notifier),
+        _buildSettlement(state, notifier),
+        _buildDetails(state),
+      ],
       lines: _buildLinesCard(state, notifier),
-      settlement: _buildSettlement(state, notifier),
-      details: _buildDetails(state),
       actionBar: PicPosReturnActionBar(
         primaryLabel: tr('مراجعة واعتماد'),
         busy: state.isProcessing || _screen._savingDraft,
@@ -55,6 +58,20 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
     );
   }
 
+  Widget _buildTitle() => PicPosDocPageHeader(
+        icon: PhosphorIconsBold.arrowUUpLeft,
+        title: tr('مرتجع مبيعات'),
+        // رقمُ المرتجع (SRET-) يُولَّد داخلَ معاملة الترحيل — فلا رقمَ
+        // مُخمَّناً هنا؛ والمسوّدةُ تُعرَّف بمعرّفها (J2).
+        number: _screen._draftId != null
+            ? 'D-${_screen._draftId}'
+            : tr('يُولَّد تلقائياً'),
+        // «جديد» قبل الحفظ، و«مسودة» بعده (J2).
+        statusLabel: _screen._draftId != null ? tr('مسودة') : tr('جديد'),
+        statusColor:
+            _screen._draftId != null ? AppColors.warning : AppColors.info,
+      );
+
   Widget _buildHeaderCard(
     SalesReturnState state,
     SalesReturnNotifier notifier,
@@ -72,98 +89,77 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
             tr('مخزن #{p0}', {'p0': invoice.warehouseId}));
 
     return PicPosFormCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: BReturnFields(
         children: [
-          PicPosDocPageHeader(
-            icon: PhosphorIconsBold.arrowUUpLeft,
-            title: tr('مرتجع مبيعات'),
-            // رقمُ المرتجع (SRET-) يُولَّد داخلَ معاملة الترحيل — فلا رقمَ
-            // مُخمَّناً هنا؛ والمسوّدةُ تُعرَّف بمعرّفها (J2).
-            number: _screen._draftId != null
-                ? 'D-${_screen._draftId}'
-                : tr('يُولَّد تلقائياً'),
-            // «جديد» قبل الحفظ، و«مسودة» بعده (J2).
-            statusLabel:
-                _screen._draftId != null ? tr('مسودة') : tr('جديد'),
-            statusColor: _screen._draftId != null
-                ? AppColors.warning
-                : AppColors.info,
+          PicPosFormField(
+            key: const Key('picpos_return_invoice_picker'),
+            icon: PhosphorIconsBold.receipt,
+            label: tr('رقم فاتورة المبيعات الأصلية'),
+            required: true,
+            value: invoice?.invoiceNumber ?? tr('اختر الفاتورة الأصلية'),
+            valueColor: invoice == null ? AppColors.error : null,
+            trailing: PhosphorIconsBold.magnifyingGlass,
+            onTap: state.isProcessing ? null : _openInvoicePicker,
           ),
-          const SizedBox(height: 14),
-          PicPosFormGrid(
-            children: [
-              PicPosFormField(
-                key: const Key('picpos_return_invoice_picker'),
-                icon: PhosphorIconsBold.receipt,
-                label: tr('رقم فاتورة المبيعات الأصلية'),
-                required: true,
-                value: invoice?.invoiceNumber ?? tr('اختر الفاتورة الأصلية'),
-                valueColor: invoice == null ? AppColors.error : null,
-                trailing: PhosphorIconsBold.magnifyingGlass,
-                onTap: state.isProcessing ? null : _openInvoicePicker,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.coins,
-                label: tr('قيمة الفاتورة الأصلية'),
-                value: invoice == null ? none : picposReturnMoney(invoice.total),
-                readOnly: true,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.wallet,
-                label: tr('حالة السداد'),
-                value: invoice == null
-                    ? none
-                    : picposPaymentStatusLabel(
-                        total: invoice.total,
-                        paid: invoice.paid,
-                      ),
-                readOnly: true,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.calendarBlank,
-                label: tr('التاريخ'),
-                required: true,
-                // المرتجعُ يُختَم بلحظة التنفيذ — عرضٌ لا اختيار.
-                value: now.toString().substring(0, 10),
-                readOnly: true,
-                trailing: PhosphorIconsBold.lockSimple,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.user,
-                label: tr('العميل'),
-                value: invoice == null
-                    ? none
-                    : (state.customerNames[invoice.customerId] ??
-                        tr('عميل نقدي')),
-                readOnly: true,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.warehouse,
-                label: tr('المستودع الوارد'),
-                value: warehouseName,
-                readOnly: true,
-              ),
-              // B4: تصنيفُ سبب الإرجاع — نفسُ الحالة ونفسُ ما يُكتَب في
-              // `returnReasonController` (الذي يقرؤه `processReturn`).
-              PicPosFormDropdownField(
-                key: const Key('picpos_return_reason'),
-                icon: PhosphorIconsBold.notepad,
-                label: tr('سبب الإرجاع'),
-                items: reasons,
-                value: selectedReason.isEmpty ? null : selectedReason,
-                onChanged: (val) {
-                  setState(() {
-                    _screen._selectedReasonCategory = val ?? '';
-                    if (val != null && val != other) {
-                      returnReasonController.text = val;
-                    } else if (val == other) {
-                      returnReasonController.text = '';
-                    }
-                  });
-                },
-              ),
-            ],
+          // B4: تصنيفُ سبب الإرجاع — نفسُ الحالة ونفسُ ما يُكتَب في
+          // `returnReasonController` (الذي يقرؤه `processReturn`).
+          PicPosFormDropdownField(
+            key: const Key('picpos_return_reason'),
+            icon: PhosphorIconsBold.notepad,
+            label: tr('سبب الإرجاع'),
+            items: reasons,
+            value: selectedReason.isEmpty ? null : selectedReason,
+            onChanged: (val) {
+              setState(() {
+                _screen._selectedReasonCategory = val ?? '';
+                if (val != null && val != other) {
+                  returnReasonController.text = val;
+                } else if (val == other) {
+                  returnReasonController.text = '';
+                }
+              });
+            },
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.coins,
+            label: tr('قيمة الفاتورة الأصلية'),
+            value: invoice == null ? none : picposReturnMoney(invoice.total),
+            readOnly: true,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.wallet,
+            label: tr('حالة السداد'),
+            value: invoice == null
+                ? none
+                : picposPaymentStatusLabel(
+                    total: invoice.total,
+                    paid: invoice.paid,
+                  ),
+            readOnly: true,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.calendarBlank,
+            label: tr('التاريخ'),
+            required: true,
+            // المرتجعُ يُختَم بلحظة التنفيذ — عرضٌ لا اختيار.
+            value: now.toString().substring(0, 10),
+            readOnly: true,
+            trailing: PhosphorIconsBold.lockSimple,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.user,
+            label: tr('العميل'),
+            value: invoice == null
+                ? none
+                : (state.customerNames[invoice.customerId] ??
+                    tr('عميل نقدي')),
+            readOnly: true,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.warehouse,
+            label: tr('المستودع الوارد'),
+            value: warehouseName,
+            readOnly: true,
           ),
         ],
       ),

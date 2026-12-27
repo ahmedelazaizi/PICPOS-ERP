@@ -474,7 +474,7 @@ class PicPosReturnLinesTable extends StatelessWidget {
 
     Text head(String s) => Text(
           s,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 11.5,

@@ -93,6 +93,11 @@ Future<void> _pump(
   await tester.pump();
 }
 
+Finder _inList(Finder f) => find.descendant(
+      of: find.byKey(const Key('purchases_list')),
+      matching: f,
+    );
+
 void main() {
   final invoice = _inv(1, 'PINV-0201', DateTime(2026, 9, 10));
   final order = _ord(9, 'PO-0044', DateTime(2026, 9, 8));
@@ -103,7 +108,7 @@ void main() {
       docs: [PurchaseInvoiceDoc(invoice), PurchaseOrderDoc(order)],
       invoices: [invoice],
     );
-    expect(find.text('PINV-0201'), findsOneWidget);
+    expect(_inList(find.text('PINV-0201')), findsOneWidget);
     expect(find.text('PO-0044'), findsOneWidget,
         reason: 'أمرُ الشراء لم يُرسَم — كلُّ ما تحته يقيس لا شيء');
   });
@@ -146,9 +151,10 @@ void main() {
       docs: [PurchaseInvoiceDoc(invoice), PurchaseOrderDoc(order)],
       invoices: [invoice],
     );
-    expect(find.text('مُرحَّل'), findsOneWidget,
+    // لوحةُ المختار تعيد حالتَي الفاتورة، فالقياسُ على القائمة وحدَها.
+    expect(_inList(find.text('مُرحَّل')), findsOneWidget,
         reason: 'وجودُ أمرٍ في القائمة أسقط عمودَ الفاتورة');
-    expect(find.text('مدفوع'), findsOneWidget);
+    expect(_inList(find.text('مدفوع')), findsOneWidget);
   });
 
   testWidgets('و«تحديد الكل» لا يكتمل بصفوفٍ لا تُحدَّد', (tester) async {

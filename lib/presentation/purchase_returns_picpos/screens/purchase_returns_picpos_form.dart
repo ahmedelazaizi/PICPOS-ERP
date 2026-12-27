@@ -40,8 +40,13 @@ mixin _PurchaseReturnsPicposForm on ConsumerState<PurchaseReturnsPicposScreen> {
     PurchaseReturnState state,
     PurchaseReturnNotifier notifier,
   ) {
-    return PicPosReturnFormLayout(
-      header: _buildInvoiceHeader(state, notifier),
+    return BReturnFormLayout(
+      title: PicPosFormCard(child: _buildTitle()),
+      side: [
+        _buildInvoiceHeader(state, notifier),
+        _buildSettlementMirror(notifier),
+        _buildDetails(state),
+      ],
       lines: PicPosFormCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,8 +62,6 @@ mixin _PurchaseReturnsPicposForm on ConsumerState<PurchaseReturnsPicposScreen> {
           ],
         ),
       ),
-      settlement: _buildSettlementMirror(notifier),
-      details: _buildDetails(state),
       actionBar: _buildReturnFooter(state, notifier),
     );
   }
@@ -207,7 +210,7 @@ mixin _PurchaseReturnsPicposForm on ConsumerState<PurchaseReturnsPicposScreen> {
     );
   }
 
-  /// ترويسةُ المستند — رأسُ الصفحة وشبكةُ الحقول.
+  /// ترويسةُ المستند — رأسُ الصفحة وحقولُها.
   ///
   /// ⚠️ **شارةُ الحالة «جديد» لا «مسودة»**، و**الرقمُ «يُولَّد تلقائياً»** —
   /// راجع رأسَ الملفّ.
@@ -239,89 +242,82 @@ mixin _PurchaseReturnsPicposForm on ConsumerState<PurchaseReturnsPicposScreen> {
             tr('مخزن #{p0}', {'p0': invoice.warehouseId}));
 
     return PicPosFormCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: BReturnFields(
         children: [
-          PicPosDocPageHeader(
-            icon: PhosphorIconsBold.arrowUUpLeft,
-            title: tr('مردود مشتريات'),
-            number: _screen._draftId != null
-                ? 'D-${_screen._draftId}'
-                : tr('يُولَّد تلقائياً'),
-            statusLabel:
-                _screen._draftId != null ? tr('مسودة') : tr('جديد'),
-            statusColor: _screen._draftId != null
-                ? AppColors.warning
-                : AppColors.info,
+          PicPosFormField(
+            key: const Key('picpos_return_invoice_picker'),
+            icon: PhosphorIconsBold.receipt,
+            label: tr('رقم فاتورة المشتريات الأصلية'),
+            required: true,
+            value: invoice?.invoiceNumber ?? tr('اختر الفاتورة الأصلية'),
+            valueColor: invoice == null ? AppColors.error : null,
+            trailing: PhosphorIconsBold.magnifyingGlass,
+            onTap: state.isProcessing ? null : _openInvoicePicker,
           ),
-          const SizedBox(height: 14),
-          PicPosFormGrid(
-            children: [
-              PicPosFormField(
-                key: const Key('picpos_return_invoice_picker'),
-                icon: PhosphorIconsBold.receipt,
-                label: tr('رقم فاتورة المشتريات الأصلية'),
-                required: true,
-                value: invoice?.invoiceNumber ?? tr('اختر الفاتورة الأصلية'),
-                valueColor: invoice == null ? AppColors.error : null,
-                trailing: PhosphorIconsBold.magnifyingGlass,
-                onTap: state.isProcessing ? null : _openInvoicePicker,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.coins,
-                label: tr('قيمة الفاتورة الأصلية'),
-                value: invoice == null ? none : picposReturnMoney(invoice.total),
-                readOnly: true,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.wallet,
-                label: tr('حالة السداد'),
-                value: invoice == null
-                    ? none
-                    : picposPaymentStatusLabel(
-                        total: invoice.total,
-                        paid: invoice.paid,
-                      ),
-                readOnly: true,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.calendarBlank,
-                label: tr('التاريخ'),
-                required: true,
-                // المردودُ يُختَم بلحظة التنفيذ — عرضٌ لا اختيار.
-                value: DateTime.now().toString().substring(0, 10),
-                readOnly: true,
-                trailing: PhosphorIconsBold.lockSimple,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.truck,
-                label: tr('المورد'),
-                required: true,
-                value: supplierName,
-                readOnly: true,
-              ),
-              PicPosFormField(
-                icon: PhosphorIconsBold.warehouse,
-                label: tr('المستودع الصادر'),
-                required: true,
-                value: warehouseName,
-                readOnly: true,
-              ),
-              PicPosFormDropdownField(
-                key: const Key('picpos_return_reason'),
-                icon: PhosphorIconsBold.notepad,
-                label: tr('سبب المردود'),
-                required: true,
-                items: AppConstants.purchaseReturnReasons,
-                value: state.returnReason,
-                onChanged: notifier.updateReturnReason,
-              ),
-            ],
+          PicPosFormDropdownField(
+            key: const Key('picpos_return_reason'),
+            icon: PhosphorIconsBold.notepad,
+            label: tr('سبب المردود'),
+            required: true,
+            items: AppConstants.purchaseReturnReasons,
+            value: state.returnReason,
+            onChanged: notifier.updateReturnReason,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.coins,
+            label: tr('قيمة الفاتورة الأصلية'),
+            value: invoice == null ? none : picposReturnMoney(invoice.total),
+            readOnly: true,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.wallet,
+            label: tr('حالة السداد'),
+            value: invoice == null
+                ? none
+                : picposPaymentStatusLabel(
+                    total: invoice.total,
+                    paid: invoice.paid,
+                  ),
+            readOnly: true,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.calendarBlank,
+            label: tr('التاريخ'),
+            required: true,
+            // المردودُ يُختَم بلحظة التنفيذ — عرضٌ لا اختيار.
+            value: DateTime.now().toString().substring(0, 10),
+            readOnly: true,
+            trailing: PhosphorIconsBold.lockSimple,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.truck,
+            label: tr('المورد'),
+            required: true,
+            value: supplierName,
+            readOnly: true,
+          ),
+          PicPosFormField(
+            icon: PhosphorIconsBold.warehouse,
+            label: tr('المستودع الصادر'),
+            required: true,
+            value: warehouseName,
+            readOnly: true,
           ),
         ],
       ),
     );
   }
+
+  Widget _buildTitle() => PicPosDocPageHeader(
+        icon: PhosphorIconsBold.arrowUUpLeft,
+        title: tr('مردود مشتريات'),
+        number: _screen._draftId != null
+            ? 'D-${_screen._draftId}'
+            : tr('يُولَّد تلقائياً'),
+        statusLabel: _screen._draftId != null ? tr('مسودة') : tr('جديد'),
+        statusColor:
+            _screen._draftId != null ? AppColors.warning : AppColors.info,
+      );
 
   /// جدولُ الأصناف — «المشتراة» و«المرتجع سابقاً» و«المتاح حالياً» (قرارُ
   /// المالك 2026-09-18: الثلاثةُ تُعرَض).

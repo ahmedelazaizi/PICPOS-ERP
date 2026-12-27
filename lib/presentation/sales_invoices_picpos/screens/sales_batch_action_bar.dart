@@ -3,8 +3,11 @@
 // (حُذف في الموجة 3/B6) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً.
 part of 'sales_invoices_picpos_screen.dart';
 
+/// لوحةُ التحديد الجماعيّ: تحلّ محلَّ لوحة الفاتورة ([child]) حين يُحدَّد شيء.
 class SalesBatchActionBar extends ConsumerStatefulWidget {
-  const SalesBatchActionBar({super.key});
+  const SalesBatchActionBar({super.key, required this.child});
+
+  final Widget child;
 
   @override
   ConsumerState<SalesBatchActionBar> createState() => _SalesBatchActionBarState();
@@ -16,59 +19,38 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
   @override
   Widget build(BuildContext context) {
     final selectedInvoices = ref.watch(salesInvoicesControllerProvider.select((s) => s.selectedInvoices));
-    if (selectedInvoices.isEmpty) return const SizedBox.shrink();
+    if (selectedInvoices.isEmpty) return widget.child;
 
     final allInvoices = ref.watch(salesInvoicesControllerProvider.select((s) => s.allInvoices));
     // و-2: الحذفُ الجماعيّ معطَّلٌ تحت سياسة القفل (والمنعُ الفعليّ في الـDAO والمضيف).
     final policyLocked = ref.watch(invoiceEditLockedProvider).value ?? true;
     final controller = ref.read(salesInvoicesControllerProvider.notifier);
 
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-          24, 12, kAssistantFabClearance, 12),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          )
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            tr('تم تحديد {p0} فاتورة مسجلة', {'p0': selectedInvoices.length}),
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: FontScale.title),
-          ),
-          Row(
-            children: [
+    return PicPosDetailPanel(
+      title: tr('تم تحديد {p0} فاتورة مسجلة', {'p0': selectedInvoices.length}),
+      children: const [],
+      actions: [
+        PicPosWideAction(
+          BPanelActions(
+            actions: [
               TextButton.icon(
                 onPressed: () {
                   controller.clearSelection();
                 },
-                icon: const Icon(PhosphorIconsBold.x, color: Colors.white70),
-                label:  Text(tr('إلغاء التحديد'), style: const TextStyle(color: Colors.white70)),
+                icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
+                label: Text(tr('إلغاء التحديد')),
               ),
-              const SizedBox(width: 16),
-              ElevatedButton.icon(
+              OutlinedButton.icon(
                 onPressed: () {
                   if (context.mounted) {
                     AppToast.show(context, tr('جاري تطوير طباعة الفواتير المجمعة'), type: ToastType.info);
                   }
                 },
-                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.action),
-                label:  Text(tr('طباعة المحددة')),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
-                ),
+                icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
+                label: Text(tr('طباعة المحددة')),
               ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
+              PicPosWideAction(OutlinedButton.icon(
+                style: PicPosButtonStyles.dangerOutlined(context),
                 onPressed: (_saving || policyLocked) ? null : () async {
                   final confirm = await showDialog<bool>(
                     context: context,
@@ -160,19 +142,18 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
                     ? const SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(PhosphorIconsBold.trash, size: IconScale.action),
-                label:  Text(policyLocked ? tr('الحذف مقفل بسياسة الشركة') : tr('حذف المحددة')),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error,
-                  foregroundColor: Colors.white,
+                    : const Icon(PhosphorIconsBold.trash, size: IconScale.small),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(policyLocked ? tr('الحذف مقفل بسياسة الشركة') : tr('حذف المحددة')),
                 ),
-              ),
+              )),
             ],
-          )
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 }
