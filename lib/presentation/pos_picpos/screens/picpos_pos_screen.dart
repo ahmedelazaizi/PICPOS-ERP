@@ -31,9 +31,7 @@ import '../../widgets/permission_guard.dart'
 import '../../pos/widgets/pos_opening_balance_dialog.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/entities/product_entity.dart';
-import '../widgets/picpos_offers_button.dart';
 import '../widgets/picpos_payment_methods.dart';
-import '../widgets/picpos_customer_receipt_button.dart';
 import '../widgets/picpos_one_time_customer.dart'
     show posCashCustomerIdProvider;
 import '../widgets/picpos_shift_conflict_dialog.dart';
@@ -67,19 +65,16 @@ import '../../pos/widgets/pos_dialogs.dart' hide PaymentResult;
 import '../../pos/widgets/pos_edit_invoice_dialog.dart';
 import '../../pos/widgets/pos_previous_expenses_dialog.dart';
 import '../../pos/widgets/pos_previous_invoices_dialog.dart';
-import '../../pos/widgets/pos_product_selection_panel.dart';
 import '../../shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart';
 import '../widgets/picpos_cost_required_dialog.dart';
-import '../widgets/picpos_display_settings.dart';
-import '../widgets/picpos_payment_panel.dart';
-import '../widgets/picpos_invoice_header.dart';
-import '../widgets/picpos_items_table.dart';
+import '../widgets/qs/qs_catalog_panel.dart';
+import '../widgets/qs/qs_center_panel.dart';
+import '../widgets/qs/qs_side_panel.dart';
 import '../widgets/picpos_last_invoice_dialog.dart';
 import '../widgets/picpos_numeric_keypad_dialog.dart';
 import '../widgets/picpos_cart_permissions.dart';
 import '../widgets/picpos_pos_shortcuts.dart';
 import '../widgets/picpos_pos_text.dart';
-import '../widgets/picpos_return_mode_banner.dart';
 import '../widgets/picpos_quick_return_lines_table.dart';
 import '../widgets/picpos_switch_user_dialog.dart';
 import '../widgets/picpos_top_bar.dart';
@@ -91,7 +86,6 @@ import '../../../domain/models/no_invoice_return_policy.dart';
 import '../../../domain/usecases/sales/cart_settlement_plan.dart';
 import '../state/pos_return_mode.dart';
 import '../state/pos_exchange_mode.dart';
-import '../widgets/picpos_exchange_mode_banner.dart';
 import '../../../domain/models/exchange_settlement.dart';
 // `ExchangeResult` — نتيجةُ الاستبدال بأرقامِ الدرج المقيسة. مستودعٌ لا قاعدة:
 // حارسُ `presentation_db_import_guard` يمنع `data/database` وحدَه.
@@ -362,66 +356,6 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     );
   }
 
-  /// شريط تحكم فوري أعلى السلة: عرض منطقة السلة والدفع + كثافة الجدول.
-  ///
-  /// السحب من الفاصل موجود، لكنه تقدير بالعين. النسب الجاهزة بتوصل لعرض
-  /// معروف بضغطة — نفس فكرة أزرار `30% / 40% / 50%` في مقبض شاشة UralCash.
-  ///
-  /// بيختفي كله لما `pos_cart_ratio_locked` يبقى مشغّل: المدير قافل العرض،
-  /// فأزرار بتغيّره تبقى وعد كذّاب.
-  Widget _buildSizeControls() {
-    final locked = ref.watch(posCartRatioLockedProvider).value ?? false;
-
-    return Container(
-      height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            PhosphorIconsBold.arrowsHorizontal,
-            size: 13,
-            color: context.picposMuted,
-          ),
-          const SizedBox(width: 5),
-          if (locked)
-            Expanded(
-              child: Text(
-                tr('عرض المنطقة مقفول من الإعدادات'),
-                style: PicPosText.l(context, 10),
-              ),
-            )
-          else
-            for (final r in const [0.30, 0.40, 0.50, 0.60])
-              _MiniToggle(
-                label: tr('{p0}٪', {'p0': (r * 100).round()}),
-                active: (_invoiceRatio - r).abs() < 0.02,
-                onTap: () => setState(() => _invoiceRatio = r),
-              ),
-          Expanded(
-            child: PicPosCustomerReceiptButton(onClosed: _refocusScanner),
-          ),
-          // شارة «بيع بالسالب»: تظهر فقط لما السماح مفتوح فعلاً، وبتديه مخرج
-          // بضغطة. المسارين الاتنين (الضغط على الكارت ومسح الباركود) بيفتحوا
-          // السماح من نفس السؤال اللحظي — الشارة هي اللي بتخلّي الكاشير عارف
-          // إنه لسه مفتوح، عشان ما ينساهوش شغّال على فاتورة مش محتاجاه.
-          const _OversellBadge(),
-          // مرتجعٌ بلا فاتورة (بند ٤): وضعُ إدخالٍ يحوّل المسحَ إلى سطر مرتجع.
-          PicPosReturnEntryToggle(onToggle: _toggleReturnEntryMode),
-          // الترس: نفس حوار «إعدادات عرض السلة» بتاع UralCash — خمس سلايدرات
-          // بتكتب على نفس مفاتيح الإعدادات، فتحكم دائم مش لحظي.
-          const PicPosDisplaySettingsButton(),
-          const SizedBox(width: 5),
-          PicPosClearCartButton(onClear: _cancelInvoice),
-        ],
-      ),
-    );
-  }
-
   /// Divider between the two halves. Drag it to trade grid space for invoice
   /// space; the ratio persists via `posController.setCartFlexRatio`.
   ///
@@ -468,107 +402,49 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     );
   }
 
-  /// Browsing half — barcode field, category filter and the product grid.
-  ///
-  /// This is `PosProductSelectionPanel`, the exact component the UralCash till
-  /// and the table-service screen use. Reusing it rather than rebuilding a
-  /// grid means the category rules (locked / excluded / `showInPos`), the
-  /// branch-scoped product query, the scale input and the permission guards
-  /// are the same code in every till we ship — one place to fix, one
-  /// behaviour to learn.
+  /// Browsing half — see [QsCatalogPanel].
   Widget _buildBrowsePanel() {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PicPosOffersButton(onClosed: _refocusScanner),
-          Expanded(
-            child: PosProductSelectionPanel(
-              barcodeController: barcodeController,
-              barcodeFocus: barcodeFocus,
-              onSearchBarcode: _searchBarcode,
-              onProductTap: _handleProductTap,
-            ),
-          ),
-        ],
-      ),
+    return QsCatalogPanel(
+      barcodeController: barcodeController,
+      barcodeFocus: barcodeFocus,
+      onSearchBarcode: _searchBarcode,
+      onProductTap: _handleProductTap,
+      onOffersClosed: _refocusScanner,
     );
   }
 
-  /// Invoice half — header, lines, totals and the operation buttons.
+  /// Invoice half — [QsCenterPanel] (header, lines) above [QsSidePanel]
+  /// (totals and the operation buttons).
   Widget _buildInvoiceColumn() {
-    // وضعُ المرتجع (المهمّة ٧): الترويسةُ الحمراءُ تظهر فوق كلِّ شيءٍ في هذا
-    // العمود طالما `posReturnModeProvider` غيرُ `null` — نفسُ الشرط الذي
-    // يحكم مسارَ الحفظ في `_processPaymentAndSave`. `_returnInvoiceNumber`
-    // نصٌّ محليٌّ يُضبط مع الوضع نفسِه في `_showQuickReturn` (`PosReturnMode`
-    // خالصةٌ ولا تحمل رقمَ الفاتورة، رأى مواصفةَ الملفّ).
     final returnMode = ref.watch(posReturnModeProvider);
-
-    // الأرقامُ الثلاثةُ للاستبدال: المرتجعُ من الوضع، والبديلُ من سلّة البيع
-    // نفسِها (هي سلّةُ البديل)، والفرقُ من `settleExchange` عبر
-    // `previewSettlement` — **لا يُشتقّ هنا بطرح**، وإلّا صار حاسبٌ ثانٍ
-    // يفترق عن المنفَّذ عند أوّل تقريب.
-    final exchangeMode = ref.watch(posExchangeModeProvider);
-    final replacementTotal = ref.watch(
-      cartControllerProvider.select((s) => s.total),
-    );
 
     return Column(
       children: [
-        if (returnMode != null)
-          PicPosReturnModeBanner(
-            invoiceNumber: _returnInvoiceNumber ?? '#${returnMode.invoiceId}',
-            onCancel: _cancelInvoice,
-          ),
-        if (exchangeMode != null)
-          Builder(
-            builder: (_) {
-              final preview = exchangeMode.previewSettlement(
-                replacementTotal: replacementTotal,
-              );
-              return PicPosExchangeModeBanner(
-                invoiceNumber:
-                    _exchangeInvoiceNumber ?? '#${exchangeMode.invoiceId}',
-                refundTotal: exchangeMode.refundTotal,
-                replacementTotal: replacementTotal,
-                direction: preview.direction,
-                difference: preview.amount,
-              );
-            },
-          ),
-        PicPosInvoiceHeader(
-          onPickCustomer: _pickCustomer,
-          onShowLastInvoice: _showLastInvoice,
-          onOneTimeNameEdited: _refocusScanner,
-        ),
-        const SizedBox(height: 4),
-        _buildSizeControls(),
-        const SizedBox(height: 4),
-        // وضعُ المرتجع: لوحةُ أسطره بدل سلّة البيع الفارغة (‏quick_return_cart).
         Expanded(
-          child: returnMode != null
-              ? _buildQuickReturnTable(returnMode)
-              : PicPosItemsTable(
-                  selectedIndex: selectedIndex,
-                  onSelect: (i) => setState(() => selectedIndex = i),
-                  onRemove: _removeAt,
-                  // الكيبورد الرقمي ديالوج، وقفله بيسيب الفوكس معلّق. الباركود سكانر
-                  // جهاز كيبورد، فبدون الرجوع ده أول مسحة بعد تعديل كمية كانت تروح
-                  // في العدم.
-                  onEditComplete: _refocusScanner,
-                ),
+          child: QsCenterPanel(
+            returnInvoiceNumber: _returnInvoiceNumber,
+            exchangeInvoiceNumber: _exchangeInvoiceNumber,
+            returnTable: returnMode != null
+                ? _buildQuickReturnTable(returnMode)
+                : null,
+            selectedIndex: selectedIndex,
+            onSelect: (i) => setState(() => selectedIndex = i),
+            onRemove: _removeAt,
+            onRefocusScanner: _refocusScanner,
+            onPickCustomer: _pickCustomer,
+            onShowLastInvoice: _showLastInvoice,
+            onCancelInvoice: _cancelInvoice,
+            sizeRatio: _invoiceRatio,
+            onSizeRatio: (r) => setState(() => _invoiceRatio = r),
+            oversellBadge: const _OversellBadge(),
+            returnEntryToggle: PicPosReturnEntryToggle(
+              onToggle: _toggleReturnEntryMode,
+            ),
+            clearCartButton: PicPosClearCartButton(onClear: _cancelInvoice),
+          ),
         ),
         const SizedBox(height: 6),
-        // المجاميع + طرق الدفع + أزرار الأفعال — نسخة PicPos من لوحة UralCash،
-        // بتحترم إعدادات إظهار الأزرار والمقاسات في «إعدادات البيع السريع».
-        // شريط العمليات المنفصل اتشال: «فواتير» و«الدرج» و«خصم» و«العميل»
-        // كانوا ظاهرين مرتين — مرة في اللوحة ومرة تحتها. التعليق والفواتير
-        // المعلقة انضموا للوحة بدل ما يعيشوا في شريط لوحدهم.
-        PicPosPaymentPanel(
+        QsSidePanel(
           onCheckout: _handleCheckout,
           onSave: _saveOnly,
           onLastInvoice: _showLastInvoice,
@@ -603,47 +479,6 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// زرار صغير جداً لشريط التحكم — بلا حشو زائد عشان الشريط يفضل ٣٠ بكسل.
-class _MiniToggle extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback? onTap;
-
-  const _MiniToggle({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: onTap == null ? 0.35 : 1,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          decoration: BoxDecoration(
-            color: active ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(
-              color: active ? AppColors.primary : context.picposHairline,
-            ),
-          ),
-          child: Text(
-            label,
-            style: active
-                ? PicPosText.v(context, 10, color: Colors.white)
-                : PicPosText.l(context, 10),
           ),
         ),
       ),

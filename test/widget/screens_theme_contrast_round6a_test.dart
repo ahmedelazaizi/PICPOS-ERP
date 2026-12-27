@@ -56,6 +56,7 @@ const _files = <String>[
   'lib/presentation/pos_picpos/widgets/picpos_pos_text.dart',
   'lib/presentation/pos_picpos/widgets/picpos_return_line_style.dart',
   'lib/presentation/pos_picpos/widgets/picpos_switch_user_dialog.dart',
+  'lib/presentation/pos_picpos/widgets/qs/qs_center_panel.dart',
   'lib/presentation/screens/developer_tools_screen.dart',
   'lib/presentation/settings_picpos/screens/admin_home_settings_picpos.dart',
   'lib/presentation/settings_picpos/screens/branches_picpos_screen.dart',

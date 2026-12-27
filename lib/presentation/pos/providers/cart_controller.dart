@@ -24,6 +24,7 @@ export 'cart_invoice_discount.dart';
 export 'cart_note_helpers.dart';
 export 'cart_return_lines.dart';
 part 'cart_offer_appliers.dart';
+part 'cart_undo.dart';
 
 /// نتيجة [CartController.applyOffer].
 ///
@@ -276,7 +277,7 @@ class _RecentWeight {
   _RecentWeight(this.weightKg, this.at);
 }
 
-class CartController extends Notifier<CartState> {
+class CartController extends Notifier<CartState> with _CartUndo {
   final _addToCartUseCase = AddToCartUseCase();
   bool _isApplyingOffers = false; // Guard against recursive offer application
   final _removeFromCartUseCase = RemoveFromCartUseCase();
@@ -309,7 +310,6 @@ class CartController extends Notifier<CartState> {
     _lastWeightByProduct[productId] = _RecentWeight(weightKg, now);
     return isDup;
   }
-  // final _clearCartUseCase = ClearCartUseCase(); // Not currently used — clearCart() uses direct state reset
 
   @override
   CartState build() {
@@ -469,6 +469,7 @@ class CartController extends Notifier<CartState> {
     }
   }
 
+  @override
   void _tryAutoApplyOffers() {
     if (_isApplyingOffers) {
       // كل نداء هنا معناه إن السلة اتغيّرت **جوّه** نافذة الـ await بتاعة الجولة
