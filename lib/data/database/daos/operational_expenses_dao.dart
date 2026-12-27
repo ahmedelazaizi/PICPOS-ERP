@@ -394,7 +394,7 @@ extension OperationalExpensesDao on AppDatabase {
 
       final isCashExpense = paymentMethod != 'bank';
       final targetSafe = isCashExpense && !SyncInterceptor.isClientMode
-          ? await _resolveOperationalExpenseSafe(safeId)
+          ? await _resolveOperationalExpenseSafe(safeId, userId)
           : null;
 
       // EXP-1: throws (never silently returns null) when a required GL

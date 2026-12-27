@@ -375,6 +375,8 @@ class ApiVoucherHandler extends ApiHandlerBase {
     final foreignAmount = parseDoubleNullable(data['foreignAmount']);
     final paperType = data['paperType'] as String?;
     final isCheque = paperType == 'cheque' || paperType == 'check';
+    // SAFE-1: سندٌ بلا خزنةٍ مسمّاة يقع على صندوق صاحبه قبل الافتراضي.
+    final own = isCheque ? null : await db.userCashDrawer(userId);
 
     return db.transaction(() async {
       // الورقةُ تُفحَص قبل أيّ كتابة — عينُ `preValidateVoucherBookLeaf`.
@@ -406,8 +408,8 @@ class ApiVoucherHandler extends ApiHandlerBase {
         );
       } else if (isReceipt) {
         // عينُ `TreasuryRepositoryImpl.createReceiptVoucher`.
-        var targetSafeId = safeId ?? 1;
-        if (!isCheque && safeId == null) {
+        var targetSafeId = safeId ?? own?.id ?? 1;
+        if (!isCheque && safeId == null && own == null) {
           targetSafeId = (await db.getDefaultSafe())?.id ?? targetSafeId;
         }
         txnId = await db.createReceiptVoucher(
@@ -441,7 +443,8 @@ class ApiVoucherHandler extends ApiHandlerBase {
         // عينُ `TreasuryRepositoryImpl.createPaymentVoucher`.
         int? resolvedSafeId;
         if (!isCheque) {
-          resolvedSafeId = safeId ?? (await db.getDefaultSafe())?.id;
+          resolvedSafeId =
+              safeId ?? own?.id ?? (await db.getDefaultSafe())?.id;
         }
         txnId = await db.createPaymentVoucher(
           amount: amount,

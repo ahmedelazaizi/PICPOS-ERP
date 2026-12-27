@@ -63,9 +63,14 @@ extension TreasurySafeQueriesDao on AppDatabase {
         .then((safe) async {
           if (safe != null) return safe;
           // Fallback to any safe of that type if no default is marked
+          // (SAFE-1: a user's own drawer is nobody else's fallback).
+          final owned = (await cashDrawerOwners()).keys.toList();
           return (select(safes)
                 ..where(
-                  (s) => s.safeType.equals(type) & s.isActive.equals(true),
+                  (s) =>
+                      s.safeType.equals(type) &
+                      s.isActive.equals(true) &
+                      s.id.isNotIn(owned),
                 )
                 ..limit(1))
               .getSingleOrNull();

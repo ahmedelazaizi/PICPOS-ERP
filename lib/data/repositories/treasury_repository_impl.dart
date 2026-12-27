@@ -51,7 +51,22 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
   Stream<List<SafeData>> watchSafesForBranches(Set<int>? branchIds) {
     return db
         .watchSafesForBranches(branchIds)
+        .asyncMap(_forCurrentUser)
         .map((list) => list.map(_safeRowToData).toList());
+  }
+
+  /// SAFE-1: صندوقُ المستخدم أوّلاً (فهو افتراضُ السندات)، والملتزمُ به لا تُعرض
+  /// له صناديقُ نقدٍ غيرُه. ومن لا صندوقَ له: القائمةُ كما كانت.
+  Future<List<Safe>> _forCurrentUser(List<Safe> list) async {
+    final userId = SyncInterceptor.currentUserId;
+    final own = await db.userCashDrawer(userId);
+    if (own == null) return list;
+    final bound = await db.boundCashDrawer(userId) != null;
+    return [
+      ...list.where((s) => s.id == own.id),
+      ...list.where(
+          (s) => s.id != own.id && (!bound || s.safeType != 'cash')),
+    ];
   }
 
   @override
@@ -191,8 +206,9 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
       // with a discount would silently drop the discount-side accounting.
       final isCheckPayment = paperType == 'cheque' || paperType == 'check';
 
-      int targetSafeId = safeId ?? 1;
-      if (!isCheckPayment && safeId == null) {
+      final own = isCheckPayment ? null : await db.userCashDrawer(userId);
+      int targetSafeId = safeId ?? own?.id ?? 1;
+      if (!isCheckPayment && safeId == null && own == null) {
         final defaultSafe = await (db.select(db.safes)..where((s) => s.isDefault.equals(true))).getSingleOrNull();
         if (defaultSafe != null) targetSafeId = defaultSafe.id;
       }
@@ -310,7 +326,7 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
       // For non-check payments, resolve the target safe
       int? resolvedSafeId;
       if (!isCheckPayment) {
-        resolvedSafeId = safeId;
+        resolvedSafeId = safeId ?? (await db.userCashDrawer(userId))?.id;
         if (resolvedSafeId == null) {
           final defaultSafe = await (db.select(db.safes)..where((s) => s.isDefault.equals(true))).getSingleOrNull();
           if (defaultSafe != null) resolvedSafeId = defaultSafe.id;
@@ -559,6 +575,8 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
     String? description,
     int? userId,
   }) async {
+    // SAFE-1: إلغاءُ مرتجعٍ مثلاً يعيد النقدَ إلى صندوقه الأصلي.
+    await db.cashMovementSafe(userId: userId, safeId: safeId);
     // Spec 007 / FR-011 / T019.A: mint the safe-transaction globalId here so
     // the local insert and the post-commit submitSafeTransaction call share
     // the same UUID. Without this, the server minted its own globalId, and

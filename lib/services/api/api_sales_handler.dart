@@ -41,6 +41,7 @@ import '../stock_shortage_policy_service.dart';
 import '../tables_net/table_payment_commands.dart';
 import '../tables_net/table_wire.dart';
 import 'api_handler_base.dart';
+import 'host_cash_drawer.dart';
 import 'server_price_discount_guard.dart';
 import 'server_sale_tax_guard.dart';
 import 'server_payment_permission_guard.dart';
@@ -329,7 +330,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           cashAmount: (parseDoubleNullable(data['cashAmount']))?.toDouble(),
           bankAmount: (parseDoubleNullable(data['bankAmount']))?.toDouble(),
           clickAmount: (parseDoubleNullable(data['clickAmount']))?.toDouble(),
-          cashSafeId: parseIntNullable(data['cashSafeId']),
+          cashSafeId: await hostSaleCashSafe(request, db, data['cashSafeId']),
           bankSafeId: parseIntNullable(data['bankSafeId']),
           clickSafeId: parseIntNullable(data['clickSafeId']),
           saleType: data['saleType'] as String? ?? 'default',
@@ -661,6 +662,7 @@ class ApiSalesHandler extends ApiHandlerBase {
               customerId: resolvedReturnCustomerId,
               warehouseId: resolvedWarehouseIdRet,
               userId: resolvedUserIdRet,
+              cashSafeId: await hostSaleCashSafe(request, db),
               branchId: original?.branchId ?? clientBranchIdRet,
               costCenterId: original?.costCenterId,
               subtotal:
@@ -857,6 +859,9 @@ class ApiSalesHandler extends ApiHandlerBase {
             );
             if (deniedExchange != null) return deniedExchange;
 
+            final returnSafeId = await hostSaleCashSafe(request, db);
+            saleData['cashSafeId'] =
+                await hostSaleCashSafe(request, db, saleData['cashSafeId']);
             final serverId = await db.transaction(() async {
               int? firstReturnId;
               for (final rawLeg in rawLegs) {
@@ -865,6 +870,7 @@ class ApiSalesHandler extends ApiHandlerBase {
                   original: original,
                   fallbackOriginalId: fallbackOriginalId,
                   exchangeKey: exchangeKey,
+                  cashSafeId: returnSafeId,
                 );
                 firstReturnId ??= legId;
               }
@@ -984,6 +990,7 @@ class ApiSalesHandler extends ApiHandlerBase {
     required SalesInvoiceData? original,
     required int fallbackOriginalId,
     required String exchangeKey,
+    required int? cashSafeId,
   }) async {
     final rawItems = (leg['items'] as List?) ?? const <dynamic>[];
     final items = await _parseExchangeItems(rawItems, 'exchange return');
@@ -1024,6 +1031,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       paid: (parseDoubleNullable(leg['paid']))?.toDouble() ?? 0,
       paymentMethod: leg['paymentMethod'] as String? ?? 'cash',
       saleType: 'return',
+      cashSafeId: cashSafeId,
       deferAutoPost: true,
       // الوسمان معاً: [localReturnLinkNote] يُبقي
       // `getReturnedAmountsForInvoices` عاملةً كما هي، و[exchangeLinkTag]
@@ -1534,6 +1542,8 @@ class ApiSalesHandler extends ApiHandlerBase {
           await db.addSalesPayment(
             invoiceId: invoice.id,
             amount: amount,
+            safeId: await hostVoucherSafe(request, db,
+                userId: resolvedUserId, safeId: null),
             userId: resolvedUserId,
             globalId: paymentGlobalId,
             paymentRate: paymentRate,

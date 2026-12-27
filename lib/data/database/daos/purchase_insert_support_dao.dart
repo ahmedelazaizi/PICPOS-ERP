@@ -175,8 +175,11 @@ extension PurchaseInsertSupportDao on AppDatabase {
 
     Safe? targetSafe;
 
-    // If a specific safe was requested by the user, use it directly
-    if (safeId != null) {
+    // If a specific safe was requested by the user, use it directly.
+    // SAFE-1: cash goes through the user's own-drawer rule.
+    if (safeType == 'cash') {
+      targetSafe = await cashMovementSafe(userId: userId, safeId: safeId);
+    } else if (safeId != null) {
       targetSafe = await (select(
         safes,
       )..where((s) => s.id.equals(safeId))).getSingleOrNull();

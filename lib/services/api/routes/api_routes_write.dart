@@ -138,6 +138,7 @@ extension ApiHandlerWriteRoutes on ApiHandler {
     // endpoints handle operational moves and remain unchanged.
     router.post('/api/safes', _data.postSafe);
     router.put('/api/safes/<id>', _data.putSafe);
+    router.put('/api/safes/user-drawer/<userId>', _data.putUserCashDrawer);
     router.delete('/api/safes/<id>', _data.deleteSafe);
 
     // Accounts (CoA) CRUD (Feature 006 / MM.C). The mirror admin

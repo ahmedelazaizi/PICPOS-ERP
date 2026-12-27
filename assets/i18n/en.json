@@ -13252,5 +13252,11 @@
   "تعليم صنف واحد متاح على الجهاز الرئيسي فقط. غيّر حالة التذكرة كلها.": "Marking a single item is available on the main device only. Change the status of the whole ticket.",
   "صدرت فاتورة الدفعة السابقة على هذا الطلب ({p0}). راجع الطاولة ولا تحصّل مرة ثانية.": "The invoice of the previous payment on this order was issued ({p0}). Check the table and do not collect again.",
   "صدرت الفاتورة على الجهاز الرئيسي وثُبّتت دفعتها، ولم يكتمل حفظها على هذا الجهاز. لا تحصّل مرة ثانية.": "The invoice was issued on the main device and its payment is settled, but it was not fully saved on this device. Do not collect again.",
-  "نوع الطرف": "Party Type"
+  "نوع الطرف": "Party Type",
+  "صناديق المستخدمين": "User cash drawers",
+  "صندوق المستخدم الجديد يُنشأ في الدليل تحت الصندوق الرئيسي.": "A new user drawer is created in the chart of accounts under the main cash account.",
+  "بلا صندوق مخصّص": "No drawer assigned",
+  "فصل": "Unassign",
+  "إنشاء صندوق": "Create drawer",
+  "اختيار صندوق قائم": "Choose an existing drawer"
 }

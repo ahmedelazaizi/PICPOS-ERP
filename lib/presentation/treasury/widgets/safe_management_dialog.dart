@@ -11,6 +11,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../widgets/searchable_dropdown.dart';
+import 'user_drawers_dialog.dart';
 
 part 'safe_management_dialog_sections.dart';
 
@@ -119,6 +120,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
                     ),
                   ),
                   const Spacer(),
+                  const UserDrawersButton(),
                   // Quick stats
                   safesAsync.when(
                     data: (safes) => Row(

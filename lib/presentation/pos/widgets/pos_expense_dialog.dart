@@ -9,6 +9,7 @@ import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/user_cash_drawer_providers.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/generators/thermal_voucher_generator.dart';
 import '../providers/pos_notification_provider.dart';
@@ -343,10 +344,13 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
         'start category=$_selectedCategory amount=$amount');
 
     try {
-      final defaultSafe = await treasuryRepo.getDefaultSafeByType('cash');
+      // SAFE-1: صندوقُ الكاشير المخصَّص، وإلّا الافتراضي كما كان.
+      final safeId =
+          await ref.read(userCashDrawerIdProvider(authState.user?.id).future) ??
+              (await treasuryRepo.getDefaultSafeByType('cash'))?.id;
       await DiagnosticLogger.log('EXPENSE',
-          'step1 defaultCashSafe=${defaultSafe?.id ?? "NULL"}');
-      if (defaultSafe == null) {
+          'step1 cashSafe=${safeId ?? "NULL"}');
+      if (safeId == null) {
         if (mounted) {
           showPosToast(
             context,
@@ -417,7 +421,7 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
           amount: amount,
           category: _selectedCategory,
           description: description,
-          safeId: defaultSafe.id,
+          safeId: safeId,
           userId: authState.user?.id,
           costCenterId: costCenterId,
           globalId: sharedGlobalId,
@@ -453,7 +457,7 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
             companyPhone: companyPhone,
             companyAddress: companyAddress,
             description: description,
-            safeName: defaultSafe.name,
+            safeName: (await treasuryRepo.getSafeById(safeId))?.name ?? '',
             employeeName: authState.user?.displayName,
           );
           await DiagnosticLogger.log('EXPENSE',

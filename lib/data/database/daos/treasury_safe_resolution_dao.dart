@@ -1,5 +1,119 @@
 part of '../database.dart';
 
+/// SAFE-1 — حركةُ نقدٍ على غير صندوق المستخدم المخصَّص له، أو ربطٌ لا يصحّ.
+/// المضيفُ يردّها 422 بـ[code].
+class CashDrawerException implements Exception {
+  const CashDrawerException(this.message, {this.code = 'cash_drawer_not_yours'});
+
+  final String message;
+  final String code;
+
+  @override
+  String toString() => message;
+}
+
+/// SAFE-1 (قرار الشركة 26-12) — «لكل مستخدم صندوقه».
+///
+/// الربطُ صفٌّ في `account_access_rules`: ‏`scope_kind='user'`، `default_for='sales'`.
+/// فكُّه حذفٌ ناعم، فتبقى الورديةُ المقفلة تُقرأ بصندوقها يومَ فُتحت.
+/// ومستخدمٌ بلا صندوقٍ مخصَّص يبقى على القواعد السابقة كما هي.
+extension UserCashDrawerDao on AppDatabase {
+  /// معرّف الصندوق ← صاحبُه، الآن أو كما كان عند [at].
+  Future<Map<int, int>> cashDrawerOwners([DateTime? at]) async {
+    final rules = await (select(accountAccessRules)
+          ..where((r) =>
+              r.scopeKind.equals('user') &
+              r.defaultFor.equals('sales') &
+              r.safeId.isNotNull())
+          ..orderBy([(r) => OrderingTerm.asc(r.id)]))
+        .get();
+    bool holds(AccountAccessRule r) => at == null
+        ? r.deletedAt == null
+        : !r.createdAt.isAfter(at) &&
+            (r.deletedAt == null || r.deletedAt!.isAfter(at));
+    return {
+      for (final r in rules)
+        if (holds(r)) r.safeId!: r.scopeId,
+    };
+  }
+
+  /// صندوقُ [userId] المخصَّص له، أو `null`.
+  Future<Safe?> userCashDrawer(int? userId) async {
+    if (userId == null) return null;
+    for (final e in (await cashDrawerOwners()).entries) {
+      if (e.value != userId) continue;
+      final safe = await getSafeById(e.key);
+      if (safe != null && safe.isActive && safe.deletedAt == null) return safe;
+    }
+    return null;
+  }
+
+  /// الصندوقُ الذي **يلتزم** به [userId]: له صندوقٌ مخصَّص وليس له
+  /// `treasury_manage`. و`null` = لا التزام.
+  Future<Safe?> boundCashDrawer(int? userId) async {
+    final drawer = await userCashDrawer(userId);
+    if (drawer == null) return null;
+    return await userHasPermission(userId!, PermissionCodes.treasuryManage)
+        ? null
+        : drawer;
+  }
+
+  /// خزنةُ حركةِ نقدٍ ينفّذها [userId]: المسمّاةُ إن جازت له، وإلّا صندوقُه.
+  /// و`null` = لا مسمّاةَ ولا صندوقَ مخصَّص (سقوطُ المنادي السابق).
+  Future<Safe?> cashMovementSafe({required int? userId, int? safeId}) async {
+    if (safeId == null) return userCashDrawer(userId);
+    final named = await getSafeById(safeId);
+    if (named == null || named.safeType != 'cash') return named;
+    final bound = await boundCashDrawer(userId);
+    if (bound != null && bound.id != named.id) throw _notYours(bound, named);
+    return named;
+  }
+
+  /// عكسُ حركةٍ سابقة (إلغاء) يحرّك صناديقَها الأصليّة: لا يعكس الملتزمُ بصندوقه
+  /// نقداً قبضه صندوقٌ غيرُه.
+  Future<void> guardCashReversal(
+      int? userId, Iterable<SafeTransactionData> movements) async {
+    final bound = await boundCashDrawer(userId);
+    if (bound == null) return;
+    for (final id in movements.map((t) => t.safeId).toSet()) {
+      final safe = await getSafeById(id);
+      if (safe != null && safe.safeType == 'cash' && safe.id != bound.id) {
+        throw _notYours(bound, safe);
+      }
+    }
+  }
+
+  CashDrawerException _notYours(Safe bound, Safe named) => CashDrawerException(
+      'هذه الحركة على «${named.name}»، وصندوقك المخصّص هو «${bound.name}». '
+      'استعمل صندوقك، أو اطلبها ممن يملك صلاحية «إدارة الخزائن».');
+
+  /// سندٌ طرفُه **حسابٌ** من الدليل: حسابُ صندوقٍ نقديٍّ غيرِ صندوق المستخدم
+  /// محكومٌ بنفس القاعدة، وإلّا قُيّد على نقدٍ لا يجوز له.
+  Future<void> guardTreasuryAccount(int? userId, int accountId) async {
+    final bound = await boundCashDrawer(userId);
+    if (bound == null || bound.linkedAccountId == accountId) return;
+    final safeId = await safeIdForAccount(accountId);
+    if (safeId != null) {
+      await cashMovementSafe(userId: userId, safeId: safeId);
+      return;
+    }
+    if ((await accountingDao.getLeafAccountByPurpose('cash'))?.id != accountId) {
+      return;
+    }
+    throw CashDrawerException(
+        'هذا حساب النقدية العام، وصندوقك المخصّص هو «${bound.name}».');
+  }
+
+  /// صندوقُ مستخدمٍ لا يُوقَف ولا يُحذف ولا يصير افتراضياً عاماً ما دام مخصَّصاً.
+  Future<void> protectUserDrawer(int safeId) async {
+    if (!(await cashDrawerOwners()).containsKey(safeId)) return;
+    throw const CashDrawerException(
+      'هذا الصندوق مخصّص لمستخدم. افصله عنه من «صناديق المستخدمين» أولاً.',
+      code: 'cash_drawer_assigned',
+    );
+  }
+}
+
 /// Safe resolution for drawer movements, operations and refunds.
 extension TreasurySafeResolutionDao on AppDatabase {
   /// الورديّةُ التي تحكم **درجَ** [userId] الآن، أو `null` إن لم توجد.
@@ -17,6 +131,8 @@ extension TreasurySafeResolutionDao on AppDatabase {
   Future<Shift?> resolveOpenShiftForDrawer(int userId) async {
     final own = await getCurrentOpenShift(userId);
     if (own != null) return own;
+    // SAFE-1: من له صندوقٌ مخصَّص لا يعمل على وردية زميله.
+    if (await userCashDrawer(userId) != null) return null;
     final branchId = await getUserBranchId(userId);
     final onBranch = await getOpenShiftsForBranch(branchId: branchId);
     return onBranch.isEmpty ? null : onBranch.first;
@@ -40,6 +156,9 @@ extension TreasurySafeResolutionDao on AppDatabase {
     if (safe == null || safe.safeType != 'cash') return true;
     final central = await getCentralSafe();
     if (central != null && safe.id == central.id) return true;
+    // SAFE-1: درجُ مستخدمٍ تحكمه ورديتُه هو، لا وردية زميلٍ في الفرع.
+    final owner = (await cashDrawerOwners())[safe.id];
+    if (owner != null) return await getCurrentOpenShift(owner) != null;
     final shifts = await getOpenShiftsForBranch(branchId: safe.branchId);
     return shifts.isNotEmpty;
   }
@@ -152,12 +271,15 @@ extension TreasurySafeResolutionDao on AppDatabase {
   }
 
   /// أنشطُ خزائنِ [branchId] من [safeType]، والمعلَّمةُ افتراضيّةً أوّلاً.
-  Future<Safe?> _safeForBranch(int branchId, String safeType) {
+  /// وصندوقُ مستخدمٍ بعينه ليس خزنةَ الفرع (SAFE-1).
+  Future<Safe?> _safeForBranch(int branchId, String safeType) async {
+    final owned = (await cashDrawerOwners()).keys.toList();
     return (select(safes)
           ..where((s) =>
               s.branchId.equals(branchId) &
               s.safeType.equals(safeType) &
-              s.isActive.equals(true))
+              s.isActive.equals(true) &
+              s.id.isNotIn(owned))
           ..orderBy([
             (s) => OrderingTerm(expression: s.isDefault, mode: OrderingMode.desc)
           ])
@@ -226,6 +348,8 @@ extension TreasurySafeResolutionDao on AppDatabase {
   /// وصف حركة الخزنة: صفُّ `safe_transactions` لا يحمل أيَّ إشارة سقوطٍ،
   /// فالسجلُّ التشخيصيُّ هو الأثرُ القابلُ للتدقيق.
   Future<Safe?> resolveRefundSafe({required int userId}) async {
+    final own = await userCashDrawer(userId);
+    if (own != null) return own;
     final shift = await getCurrentOpenShift(userId);
     if (shift == null) {
       unawaited(DiagnosticLogger.log('REFUND-SAFE-FALLBACK',
@@ -283,9 +407,10 @@ extension TreasurySafeResolutionDao on AppDatabase {
     //
     // والترجيحُ بالأكثرِ حركةً يبقى كما هو **داخل** الفرع: فرعٌ فيه خزنتان
     // يُنتقى بينهما بالحركة الفعلية لا بالاسم ولا برقم الإنشاء.
+    final owned = await cashDrawerOwners();
     final branchCashSafeIds = {
       for (final s in cashSafes)
-        if (s.branchId == branchId) s.id,
+        if (s.branchId == branchId && !owned.containsKey(s.id)) s.id,
     };
     var drawerSafeIds = userTxs
         .map((t) => t.safeId)
@@ -295,10 +420,7 @@ extension TreasurySafeResolutionDao on AppDatabase {
       // مطابقةٌ لفرع `_settleShift` الاحتياطيّ — خزائنُ الفرع كاملةً. الشرطُ
       // هناك `shift.branchId == null || s.branchId == shift.branchId`؛
       // هنا `branchId` مضمونٌ غيرُ null فوق فيبسَّط إلى المساواة فقط.
-      drawerSafeIds = {
-        for (final s in cashSafes)
-          if (s.branchId == branchId) s.id,
-      };
+      drawerSafeIds = branchCashSafeIds;
     }
     if (drawerSafeIds.isEmpty) {
       unawaited(DiagnosticLogger.log('REFUND-SAFE-FALLBACK',
