@@ -26,6 +26,11 @@ const _permissionLabels = <String, (String, String)>{
   Perm.salesReturnCreate: ('إنشاء مرتجع مبيعات', 'Create sales return'),
   Perm.posPriceEdit: ('تعديل السعر', 'Price edit'),
   Perm.voidPaidInvoice: ('إلغاء فاتورة مدفوعة', 'Void paid invoice'),
+  Perm.tablesView: ('عرض الطاولات', 'View tables'),
+  Perm.tablesPosAccess: ('فتح الطاولات', 'Open tables'),
+  Perm.tablesAddItems: ('إضافة أصناف للطاولة', 'Add table items'),
+  Perm.tablesPrintBill: ('طلب فاتورة الطاولة', 'Request the table bill'),
+  Perm.kitchenManage: ('إدارة المطبخ', 'Manage the kitchen'),
 };
 
 /// Error code → existing string key, for codes whose key is not `err_<code>`.
