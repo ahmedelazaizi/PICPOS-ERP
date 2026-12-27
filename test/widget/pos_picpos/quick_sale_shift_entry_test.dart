@@ -8,6 +8,7 @@ import 'package:picpos_erp/presentation/pos_picpos/screens/picpos_pos_screen.dar
 import 'package:picpos_erp/presentation/pos_picpos/widgets/quick_sale_shift_notice.dart';
 import 'package:picpos_erp/services/shift_dialog_session_guard.dart';
 
+import '../../helpers/shift_drawer_fixture.dart';
 import '../../scenarios/scenario_world.dart';
 
 class _CashierAuth extends AuthNotifier {
@@ -46,7 +47,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     late ScenarioWorld world;
-    await tester.runAsync(() async { world = await ScenarioWorld.create(openShift: false); });
+    await tester.runAsync(() async {
+      world = await ScenarioWorld.create(openShift: false);
+      await giveTill(world.db, world.userId);
+    });
     shiftDialogPromptedUserIds.add(world.userId);
     addTearDown(() => shiftDialogPromptedUserIds.remove(world.userId));
     final container = ProviderContainer(overrides: [

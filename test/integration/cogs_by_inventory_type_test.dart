@@ -24,6 +24,7 @@ import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -66,6 +67,7 @@ void main() {
       displayName: 'COGS Type',
       roleId: roleId,
     );
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     warehouseId = (await db.getDefaultWarehouse())!.id;
     supplierId = await db.insertParty(PartiesCompanion.insert(

@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 /// E2E Test: Shift Closing Flow (Sprint 17)
 /// Open Shift → Sales → Expenses → Close → Variance Check → Fiscal Lock
 void main() {
@@ -32,6 +34,7 @@ void main() {
   group('E2E Shift Closing Flow', () {
     test('Open → Transactions → Close with accurate variance', () async {
       // 1. Open shift with opening balance
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 500.0);
       expect(shiftId, isPositive);
 
@@ -80,6 +83,7 @@ void main() {
     });
 
     test('Shift with variance (shortage)', () async {
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 200.0);
 
       await db.createReceiptVoucher(
@@ -103,6 +107,7 @@ void main() {
     });
 
     test('Shift with surplus', () async {
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 100.0);
 
       await db.createReceiptVoucher(
@@ -124,6 +129,7 @@ void main() {
     });
 
     test('Closed shift cannot be closed again', () async {
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 0.0);
 
       await db.closeShiftWithAudit(shiftId, 0.0);

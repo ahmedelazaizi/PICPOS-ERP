@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import '_support/pg_fixture.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late PgTestFixture fixture;
@@ -34,6 +35,7 @@ void main() {
     );
     warehouseId = (await db.getDefaultWarehouse())!.id;
     safeId = (await db.getDefaultSafeByType('cash'))!.id;
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     productId = await db.insertProduct(
       ProductsCompanion.insert(

@@ -217,8 +217,10 @@ class ApiAuthMiddleware {
     final pairing = _pairingService;
     if (pairing != null &&
         await pairing.verifyDeviceToken(token: token, deviceId: deviceId)) {
-      // A warehouse phone has no business on the realtime /ws broadcast.
-      return (await pairing.deviceById(deviceId))?.deviceKind != LanDeviceRoutePolicy.warehouseKind;
+      // A phone (warehouse or cashier) has no business on the /ws broadcast.
+      final device = await pairing.deviceById(deviceId);
+      return device == null ||
+          (device.deviceKind != LanDeviceRoutePolicy.warehouseKind && !device.isPhone);
     }
     if (_tokenMatches(token)) {
       return pairing == null || await pairing.legacyAllowed();
@@ -371,7 +373,7 @@ class ApiAuthMiddleware {
           await pairing.recordSeen(deviceId: deviceId, name: deviceName, ip: ip);
           await _stampClientSchema(pairing, deviceId, request);
           paired = await pairing.deviceById(deviceId);
-          if (!LanDeviceRoutePolicy.allows(paired?.deviceKind, path,
+          if (!LanDeviceRoutePolicy.allows(paired?.routeKind, path,
               method: request.method)) {
             return _json(403, 'device_scope');
           }

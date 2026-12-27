@@ -2,6 +2,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
@@ -27,6 +29,7 @@ void main() {
   tearDown(() => db.close());
 
   Future<int> shiftWithReceipt() async {
+    await giveTill(db, userId, safeId: drawerId);
     final shiftId = await db.openShift(userId, 0);
     final at = DateTime.now().subtract(const Duration(minutes: 1));
     await (db.update(db.shifts)..where((s) => s.id.equals(shiftId)))

@@ -30,6 +30,7 @@ import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
 import 'package:picpos_erp/services/id_namespace_service.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -66,6 +67,7 @@ void main() {
       displayName: 'J2 Tester',
       roleId: roleId,
     );
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     warehouseId = (await db.getDefaultWarehouse())!.id;
     productId = await db.insertProduct(

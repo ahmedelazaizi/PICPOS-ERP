@@ -15,12 +15,19 @@ class _Office implements ApiTransport {
   @override
   Uri get baseUri => Uri.parse('https://office.test');
   final requests = <ApiRequest>[];
+
+  /// The desktop has no drawer assigned to this cashier (LOCK-1).
+  bool noDrawer = false;
   Iterable<ApiRequest> get opens => requests.where((r) => r.path == M1Routes.shiftOpen);
 
   @override
   Future<ApiResponse> send(ApiRequest request) async {
     requests.add(request);
     if (request.path == M1Routes.shiftCurrent) return const ApiResponse(200, '{"shift":null}');
+    if (request.path == M1Routes.shiftOpen && noDrawer) {
+      throw ApiError.fromResponse(422,
+          '{"error":"cash_drawer_required","code":"cash_drawer_required","message":"-"}');
+    }
     if (request.path == M1Routes.shiftOpen) {
       return ApiResponse(201, jsonEncode({
         'shiftGlobalId': 'shift-new',
@@ -99,6 +106,25 @@ void main() {
     expect(office.opens, hasLength(1));
     expect((office.opens.single.body as Map)['openingBalance'], 0);
     expect(find.text(_msgEn), findsNothing);
+  });
+
+  testWidgets('LOCK-1: without an assigned drawer the cashier reads what to '
+      'ask for, and the same request passes once it is assigned', (tester) async {
+    final office = await _show(tester, 'ar');
+    office.noDrawer = true;
+    await tester.enterText(find.byType(TextField).first, '0');
+    await tester.tap(find.text('فتح الوردية'));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('لا يوجد صندوق مخصّص لك: اطلب من المدير تخصيصه من '
+            'إدارة الصناديق ← صناديق المستخدمين'),
+        findsOneWidget);
+    office.noDrawer = false;
+    await tester.tap(find.text('فتح الوردية'));
+    await tester.pumpAndSettle();
+    expect(office.opens.map((r) => r.headers['x-idempotency-key']).toSet(),
+        hasLength(1));
+    expect(find.byKey(const Key('shift-message')), findsNothing);
   });
 
   testWidgets('a valid value is sent', (tester) async {

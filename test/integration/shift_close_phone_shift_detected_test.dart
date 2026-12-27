@@ -13,6 +13,8 @@ import 'package:picpos_erp/data/providers/shift_recovery_provider.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_closing_controller.dart';
 import 'package:picpos_erp/presentation/shift_close_picpos/widgets/shift_recovery_notice.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 class _Auth extends AuthNotifier {
   _Auth(this._state);
   final AuthState _state;
@@ -67,12 +69,14 @@ void main() {
   }
 
   test('a phone-opened shift is detected on load, before any close attempt', () async {
+    await giveTill(db, ownerId);
     final shiftId = await db.openShift(ownerId, 100.0);
     await markOpenedFromPhone(shiftId);
     expect(await detectedOnLoad(shiftId), isTrue);
   });
 
   test('an ordinary shift is not flagged', () async {
+    await giveTill(db, ownerId);
     final shiftId = await db.openShift(ownerId, 100.0);
     expect(await detectedOnLoad(shiftId), isFalse);
   });

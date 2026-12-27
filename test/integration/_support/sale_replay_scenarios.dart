@@ -10,6 +10,8 @@ import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/stock_shortage_policy_service.dart';
 
+import '../../helpers/shift_drawer_fixture.dart';
+
 const _gid = '01900000-0000-7000-8000-00000000d001';
 
 /// [second] — اتصالٌ مستقلٌّ بالقاعدة نفسها (PostgreSQL فقط).
@@ -52,6 +54,7 @@ void saleReplayScenarios({
         roleId: roleId);
     warehouseId = (await db.getDefaultWarehouse())!.id;
     safeId = (await db.getDefaultSafeByType('cash'))!.id;
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     await db.setSetting('enable_negative_sales', 'false');
   });

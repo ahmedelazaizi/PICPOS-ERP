@@ -98,6 +98,7 @@ import '../../../domain/models/exchange_settlement.dart';
 import '../../../data/repositories/exchange_repository_impl.dart';
 import '../../../domain/models/returnable_line.dart';
 import '../../shared_widgets/open_shift_prompt.dart';
+import '../../shared_widgets/shift_drawer_gate.dart';
 
 part 'picpos_pos_operations.dart';
 part 'picpos_pos_decisions.dart';

@@ -24,6 +24,7 @@ import 'package:picpos_erp/services/admin_commands/admin_command_envelope_verifi
 import 'package:picpos_erp/services/admin_commands/admin_command_executor.dart';
 
 import '../integration_devices/support/signed_admin_commands.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -170,6 +171,7 @@ void main() {
 
   test('remote approval: no payment row, balance memo, 1121 credit, shift unchanged',
       () async {
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     final seeded = await seedDraft();
     final cashBefore = await expectedCash();
@@ -226,6 +228,7 @@ void main() {
   });
 
   test('office path (default mode) still pays cash out of the drawer', () async {
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     final seeded = await seedDraft();
     final cashBefore = await expectedCash();

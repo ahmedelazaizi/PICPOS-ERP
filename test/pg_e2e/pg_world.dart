@@ -14,6 +14,8 @@ import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:postgres/postgres.dart' as pg;
 
+import '../helpers/shift_drawer_fixture.dart';
+
 export 'package:picpos_erp/data/database/database.dart';
 export 'package:picpos_erp/data/providers/providers.dart';
 export 'package:picpos_erp/domain/entities/cart_item_entity.dart';
@@ -169,6 +171,7 @@ class PgWorld {
             ),
           ],
         );
+    await giveTill(db, user);
     await db.openShift(user, 0);
     return PgWorld(
       db,

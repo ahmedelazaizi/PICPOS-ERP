@@ -23,6 +23,8 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int userId;
@@ -46,6 +48,7 @@ void main() {
   tearDown(() => db.close());
 
   test('detects existing open shift for user → guard fires', () async {
+    await giveTill(db, userId);
     final firstId = await db.openShift(userId, 0);
 
     // Simulate the handler's guard: query for user's open shift before
@@ -66,6 +69,7 @@ void main() {
 
   test('after the user closes their open shift, the guard does NOT '
       'fire — a fresh open is legitimate', () async {
+    await giveTill(db, userId);
     final firstId = await db.openShift(userId, 0);
     await db.closeShiftWithAudit(firstId, 0);
 
@@ -97,6 +101,7 @@ void main() {
       roleId: roleId,
     );
 
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
 
     final existingOpenForB = await (db.select(db.shifts)
@@ -115,6 +120,7 @@ void main() {
     // Even with this data drift, the guard returns the LATEST so the
     // mirror's close call targets a shift it actually knows about
     // (which matches the most recent open call).
+    await giveTill(db, userId);
     final id1 = await db.openShift(userId, 0);
     // Force a closed shift in the middle (won't be returned).
     final mid = await db.into(db.shifts).insert(

@@ -10,6 +10,7 @@ import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:picpos_erp/data/database/database.dart';
 
 import '../../tool/qa/bulk_support.dart' show pct;
+import '../helpers/shift_drawer_fixture.dart';
 import 'soak_support.dart';
 
 typedef Resp = (ApiResp?, String);
@@ -295,6 +296,7 @@ class SoakRun {
   }
 
   Future<void> deskShiftOpen(SoakDevice d, Random r) async {
+    await giveTill(w.db, d.userId);
     final gid = '${d.name}-shift-${DateTime.now().millisecondsSinceEpoch}-${r.nextInt(1 << 20)}';
     final (res, out) = await call(d, 'shift_open', 'POST', '/api/shifts/open',
         {'userId': d.userId, 'openingBalance': 0, 'branchId': d.branch, 'globalId': gid});
@@ -327,6 +329,7 @@ class SoakRun {
   }
 
   Future<void> phoneShiftOpen(SoakDevice d, Random r) async {
+    await giveTill(w.db, d.userId);
     final gid = '${d.name}-pshift-${DateTime.now().millisecondsSinceEpoch}-${r.nextInt(1 << 20)}';
     final (res, out) = await call(d, 'shift_open_phone', 'POST', '/api/m1/pos/shifts/open',
         {'globalId': gid, 'openingBalance': 0},

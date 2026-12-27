@@ -37,6 +37,7 @@ import 'package:picpos_erp/domain/repositories/settings_repository.dart';
 import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -105,6 +106,7 @@ void main() {
 
     // ح‑١: بيعةٌ نقديّةٌ بلا ورديّةٍ مفتوحةٍ تُرفَض كلُّها. فالورديّةُ جزءٌ من
     // التجهيزة لا من المقيس، ومجموعةُ الإقفال تستعملها بدل أن تفتح ثانيةً.
+    await giveTill(db, userId);
     shiftId = await db.openShift(userId, 0);
   });
 

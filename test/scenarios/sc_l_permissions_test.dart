@@ -8,6 +8,7 @@ import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/usecases/treasury/create_voucher_usecase.dart';
 
 import 'scenario_world.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late ScenarioWorld w;
@@ -58,6 +59,8 @@ void main() {
   test('سند قبض يدوي: مرفوض بلا treasuryReceiptsCreate ولا يمس الخزينة أو العميل',
       () async {
     await w.sell([w.line(product, 3, 100)], customerId: customer, method: 'credit');
+    // LOCK-1: the cashier receives into the own drawer, not the seller's.
+    final till = (await giveTill(w.db, cashierId))!;
     await w.db.openShift(cashierId, 0);
     final uc = CreateVoucherUseCase(w.container.read(treasuryRepositoryProvider));
 
@@ -65,22 +68,23 @@ void main() {
         uc.createReceipt(
             amount: 100,
             category: 'customers',
-            safeId: w.cashSafeId,
+            safeId: till,
             partyId: customer,
             userId: cashierId),
         throwsA(isA<PermissionDeniedException>()));
     expect(await w.partyBalance(customer), closeTo(300, kEps));
-    expect(await w.safeBalance(), closeTo(0, kEps));
+    expect(await w.safeBalance(till), closeTo(0, kEps));
 
     await w.grant(PermissionCodes.treasuryReceiptsCreate, forUser: cashierId);
     await uc.createReceipt(
         amount: 100,
         category: 'customers',
-        safeId: w.cashSafeId,
+        safeId: till,
         partyId: customer,
         userId: cashierId);
     expect(await w.partyBalance(customer), closeTo(200, kEps));
-    expect(await w.safeBalance(), closeTo(100, kEps));
+    expect(await w.safeBalance(till), closeTo(100, kEps));
+    expect(await w.safeBalance(), closeTo(0, kEps));
   });
 
   test('سند صرف يدوي: مرفوض بلا treasuryPaymentsCreate', () async {

@@ -508,6 +508,10 @@ abstract final class S {
       'هذا الجهاز لا يملك صلاحية هذا الإجراء.',
       'This tablet is not allowed to do that.',
     ),
+    'err_cash_drawer_required': (
+      'لا يوجد صندوق مخصّص لك: اطلب من المدير تخصيصه من إدارة الصناديق ← صناديق المستخدمين',
+      'You have no cash drawer assigned: ask the manager to assign one from Cash drawer management → User cash drawers',
+    ),
     'err_edition_not_enabled': (
       'هذه الميزة ليست ضمن باقتك الحالية',
       'This feature is not part of your current plan',

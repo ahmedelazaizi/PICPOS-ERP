@@ -29,6 +29,7 @@ import 'package:picpos_erp/services/line_tax_rate_audit.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
 import '../helpers/rounding_inventory_probe.dart';
 import '../helpers/rounding_inventory_stubs.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _companyRate = 16.0;
 
@@ -80,6 +81,7 @@ void main() {
         name: 'عميل', isCustomer: const Value(true)));
     supplierId = await db.into(db.parties).insert(PartiesCompanion.insert(
         name: 'مورد', isSupplier: const Value(true)));
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     for (final c in ['A', 'B', 'C']) {
       pid[c] = await product('LTR-$c', 16); // كلُّها 16% على الصنف

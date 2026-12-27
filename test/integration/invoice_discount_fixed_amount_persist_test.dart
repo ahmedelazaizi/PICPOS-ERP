@@ -17,6 +17,7 @@ import 'package:picpos_erp/domain/repositories/settings_repository.dart';
 import 'package:picpos_erp/domain/usecases/sales/hold_order_usecase.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -65,6 +66,7 @@ void main() {
       unitCost: 40,
       notes: 'رصيد',
     );
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
   });
 

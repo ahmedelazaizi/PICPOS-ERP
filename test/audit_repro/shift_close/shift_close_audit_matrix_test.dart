@@ -21,6 +21,7 @@ import 'package:picpos_erp/domain/repositories/sales_repository.dart'
     show SaleSuccess;
 
 import '../../scenarios/scenario_world.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 const kSkip = 'audit repro — pending owner approval';
 
@@ -401,6 +402,7 @@ void main() {
       final sale = await w.sell([w.line(q, 2, 100)]);
       await w.db.closeShiftWithAudit(sh1, 200);
       await _nextSecond();
+      await giveTill(w.db, w.userId);
       await w.db.openShift(w.userId, 0);
       expect(await w.returnItems(sale.invoiceId!, q, 1), isTrue);
       final s = await _snap(w, tag: 'S04b');
@@ -479,6 +481,7 @@ void main() {
       final sh = (await w.db.getCurrentOpenShift(w.userId))!;
       await w.db.closeShiftWithAudit(sh.id, 0);
       await _nextSecond();
+      await giveTill(w.db, w.userId);
       await w.db.openShift(w.userId, 50);
       final c = await w.addCustomer('عميل');
       final sup = await w.addSupplier('مورد');
@@ -546,6 +549,7 @@ void main() {
       await w.sell([w.line(q, 1, 100)]);
       await w.db.closeShiftWithAudit(sh1, 100);
       await _nextSecond();
+      await giveTill(w.db, w.userId);
       await w.db.openShift(w.userId, 0);
       await w.sell([w.line(r, 1, 150)]);
       final s = await _snap(w, tag: 'S06b');
@@ -559,6 +563,7 @@ void main() {
       final sh1 = (await w.db.getCurrentOpenShift(w.userId))!.id;
       await w.sell([w.line(q, 1, 100)]);
       await w.db.closeShiftWithAudit(sh1, 100);
+      await giveTill(w.db, w.userId);
       final sh2 = await w.db.openShift(w.userId, 0); // بلا انتظار
       final s = await _snap(w, tag: 'F07');
       final row1 = await _shiftRow(w, sh1);
@@ -595,6 +600,7 @@ void main() {
       final sale = await w.sell([w.line(q, 1, 100)]);
       await w.db.closeShiftWithAudit(sh1, 100);
       await _nextSecond();
+      await giveTill(w.db, w.userId);
       final sh2 = await w.db.openShift(w.userId, 0);
       await w.db.voidSalesInvoice(sale.invoiceId!, reason: 'تدقيق', deletedBy: w.userId);
       final s = await _snap(w, tag: 'F04');

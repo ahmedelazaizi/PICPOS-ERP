@@ -1,5 +1,10 @@
 part of '../database.dart';
 
+/// LOCK-1 — رمزُ الرفض ونصُّه حين لا صندوقَ مخصَّصاً لمن يفتح وردية.
+const String kShiftDrawerMissingCode = 'cash_drawer_required';
+const String kShiftDrawerMissingMessage =
+    'لا يوجد صندوق مخصّص لك: اطلب من المدير تخصيصه من إدارة الصناديق ← صناديق المستخدمين';
+
 /// Shift entry points: open / close with audit, paginated shifts report.
 extension TreasuryShiftDao on AppDatabase {
   // ═══════════════════════════════════════════════════════════════════════
@@ -27,6 +32,17 @@ extension TreasuryShiftDao on AppDatabase {
     return q.get();
   }
 
+  /// LOCK-1 (قرار المالك 27-12): لا تُفتح وردية لمستخدم بلا صندوق مخصَّص، إلا
+  /// من له `treasury_manage` (ومنه مدير النظام). ترمي [CashDrawerException].
+  Future<void> requireShiftDrawer(int userId) async {
+    if (await userCashDrawer(userId) != null ||
+        await userHasPermission(userId, PermissionCodes.treasuryManage)) {
+      return;
+    }
+    throw const CashDrawerException(kShiftDrawerMissingMessage,
+        code: kShiftDrawerMissingCode);
+  }
+
   /// Open a new shift
   /// GAP-VALIDATION: Validates required GL accounts are mapped before opening.
   ///
@@ -45,7 +61,12 @@ extension TreasuryShiftDao on AppDatabase {
     // local→server id mapping. Falls back to a fresh UUID when null
     // (preserves legacy behaviour for direct DAO callers).
     String? globalId,
+
+    /// إعادةُ بناء وردية فُتحت فعلاً على جهاز ووصل إقفالُها قبل فتحها: تستمر
+    /// وتُقفل ولو بلا صندوق مخصَّص. لا يُمرَّر من أي مسار فتح.
+    bool recovering = false,
   }) async {
+    if (!recovering) await requireShiftDrawer(userId);
     await ensureCentralSafe();
     // Validate the three mandatory accounts: cash, cash_shortage, cash_surplus
     const requiredPurposes = ['cash', 'cash_shortage', 'cash_surplus'];

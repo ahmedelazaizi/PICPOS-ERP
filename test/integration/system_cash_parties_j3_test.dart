@@ -44,6 +44,7 @@ import 'package:uuid/uuid.dart';
 
 import '../helpers/arabic_pdf_text.dart';
 import '../helpers/pdf_probe.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _uuid = Uuid();
 
@@ -182,6 +183,7 @@ void main() {
 
     test('one-time name: stored on the invoice and printed instead of «عميل نقدي»',
         () async {
+      await giveTill(f.db, f.userId, safeId: f.safeId);
       await f.db.openShift(f.userId, 0);
       final r = await SalesTransactionOrchestrator(f.db, f.accounting)
           .completeSalesTransaction(SaleRequest(

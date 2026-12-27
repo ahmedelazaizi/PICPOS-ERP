@@ -29,6 +29,7 @@ import 'package:picpos_erp/services/table_checkout_coordinator.dart';
 import 'package:picpos_erp/services/table_kitchen_dispatch.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -209,6 +210,7 @@ void main() {
         sent: {f.shawarma, f.cola});
     final b = await openTable('B', {f.shawarma: 1, f.fries: 1},
         sent: {f.fries}, discountType: 'percent', discount: 10);
+    await giveTill(f.db, f.userId, safeId: f.cashSafeId);
     await f.db.openShift(f.userId, 0);
 
     await f.session.mergeOrders(
@@ -272,6 +274,7 @@ void main() {
   test('دفعٌ جزئيٌّ + باقٍ على عميلٍ آجل: رصيدُ العميل = المتبقّي', () async {
     final a = await openTable('A', {f.shawarma: 2});
     final b = await openTable('B', {f.cola: 2});
+    await giveTill(f.db, f.userId, safeId: f.cashSafeId);
     await f.db.openShift(f.userId, 0);
     await f.session.mergeOrders(
         sourceTableId: a, targetTableId: b, userId: null, userName: 'u');
@@ -307,6 +310,7 @@ void main() {
   test('طريقتا دفع (نقدٌ + بنك) بعد الدمج', () async {
     final a = await openTable('A', {f.shawarma: 1});
     final b = await openTable('B', {f.shawarma: 1, f.fries: 2});
+    await giveTill(f.db, f.userId, safeId: f.cashSafeId);
     await f.db.openShift(f.userId, 0);
     await f.session.mergeOrders(
         sourceTableId: a, targetTableId: b, userId: null, userName: 'u');
@@ -347,6 +351,7 @@ void main() {
       {required double subtotal,
       required double discount,
       required double total}) async {
+    await giveTill(f.db, f.userId, safeId: f.cashSafeId);
     await f.db.openShift(f.userId, 0);
     final orderB = (await f.db.getActiveOrderForTable(b))!;
     expect(await f.session.amountDue(orderB.id), closeTo(total, 0.01));

@@ -24,6 +24,7 @@ import 'package:picpos_erp/services/table_bill_split_service.dart';
 import 'package:picpos_erp/services/table_checkout_coordinator.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 /// منفذٌ يحاكي الشاشة: السلّةُ من صفوف الطلب والكميّات المسنَدة، والدفعُ
 /// بطريقةٍ تُحدَّد لكلّ حصّةٍ (أو `null` = تراجُعُ الكاشير).
@@ -215,6 +216,7 @@ void main() {
   test('ثلاثةُ أشخاصٍ بدفعٍ مختلف ⇒ ثلاثُ فواتير والمخزونُ مرّةً والقيودُ متوازنة',
       () async {
     final o = await open();
+    await giveTill(f.db, f.userId, safeId: f.cashSafeId);
     await f.db.openShift(f.userId, 0);
     final result = await compute(o.orderId, o.rowOf);
     expect(result.isReady, isTrue);
@@ -272,6 +274,7 @@ void main() {
   test('تراجُعُ الشخص الثاني قبل الترحيل: لا يُرحَّل له شيءٌ والطاولةُ لا تُغلَق',
       () async {
     final o = await open();
+    await giveTill(f.db, f.userId, safeId: f.cashSafeId);
     await f.db.openShift(f.userId, 0);
     final result = await compute(o.orderId, o.rowOf);
     final plan = TableBillSplitService.toPlan(result);
@@ -306,6 +309,7 @@ void main() {
   test('بالتساوي على حصّتين ⇒ فاتورةٌ واحدةٌ بحصّتين مثبَّتتين والمخزونُ مرّة',
       () async {
     final o = await open();
+    await giveTill(f.db, f.userId, safeId: f.cashSafeId);
     await f.db.openShift(f.userId, 0);
     final tableTotal = await f.session.effectiveTotal(o.orderId);
     final plan = await f.coordinator

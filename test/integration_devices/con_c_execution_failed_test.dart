@@ -31,6 +31,7 @@ import 'package:picpos_erp/services/admin_commands/admin_command_envelope_verifi
 import 'package:picpos_erp/services/admin_commands/admin_command_executor.dart';
 
 import 'support/signed_admin_commands.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -228,6 +229,7 @@ void main() {
     test(
       'open shift but no active cash safe => approval done, no cash payment row',
       () async {
+        await letManageTreasury(db, userId);
         await db.openShift(userId, 0);
         final draftId = await seedDraft();
         await (db.update(db.safes)..where((s) => s.safeType.equals('cash')))
@@ -253,6 +255,7 @@ void main() {
     test(
       'rejected/execution_failed, one audit row, no partial effect, id not reserved',
       () async {
+        await letManageTreasury(db, userId);
         await db.openShift(userId, 0);
         final draftId = await seedDraft();
         await plantBoom('boom inside posting');
@@ -298,6 +301,7 @@ void main() {
     );
 
     test('the diagnostic line carries the type, no secrets, at most 200 chars', () async {
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0);
       final draftId = await seedDraft();
       final filler = List.filled(80, 'word').join(' ');
@@ -325,6 +329,7 @@ void main() {
 
   group('(ج) the normal and known paths are unchanged', () {
     test('normal approval succeeds', () async {
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0);
       final draftId = await seedDraft();
 
@@ -356,6 +361,7 @@ void main() {
     });
 
     test('stale expected version stays stale', () async {
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0);
       final draftId = await seedDraft();
       final result = await approve(draftId, version: 99);
@@ -363,6 +369,7 @@ void main() {
     });
 
     test('a replay of an executed command returns the stored result', () async {
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0);
       final draftId = await seedDraft();
       final v = await versionOf(draftId);

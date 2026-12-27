@@ -13,6 +13,7 @@ import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import '../../integration_pg/_support/pg_fixture.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late PgTestFixture fx;
@@ -45,6 +46,7 @@ void main() {
     userId = await db.createUser(username: 'pg_void', password: 'pg-void-pw', displayName: 'pg', roleId: roleId);
     warehouseId = (await db.getDefaultWarehouse())!.id;
     safeId = (await db.getDefaultSafeByType('cash'))!.id;
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
   });
   tearDown(() async { container.dispose(); await fx.tearDown(); });

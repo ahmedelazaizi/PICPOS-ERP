@@ -23,6 +23,7 @@ import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/returns/sales_return_reversal_service.dart';
 
 import '_support/pg_fixture.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _codes = ['4211', '2121', '111-00001', '1136', '5211', '4318'];
 
@@ -79,6 +80,7 @@ void main() {
     warehouse = (await db.getDefaultWarehouse())!.id;
     safe = (await db.getDefaultSafeByType('cash'))!.id;
     await db.setSetting('invoice_edit_policy', 'open');
+    await giveTill(db, exec);
     shiftId = await db.openShift(exec, 0);
     p1 = await _product(db, 'PGRV-1', warehouse);
     final p2 = await _product(db, 'PGRV-2', warehouse);

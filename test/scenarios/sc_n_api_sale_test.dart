@@ -19,6 +19,8 @@ import 'package:picpos_erp/services/server_proxy.dart';
 import 'package:picpos_erp/web/web_providers.dart';
 import 'package:picpos_erp/web/web_session.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 Future<void> _hostMain(SendPort reply) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   ApiSessionToken.deriveKey('sale-seed');
@@ -38,6 +40,7 @@ Future<void> _hostMain(SendPort reply) async {
       trackInventory: const Value(true)));
   await db.adjustStock(
       productId: pid, warehouseId: wh, quantity: 50, type: 'in', unitCost: 60);
+  await giveTill(db, 1);
   await db.openShift(1, 0); // مستخدم admin المبذور
 
   final handler = const shelf.Pipeline()

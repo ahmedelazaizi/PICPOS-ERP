@@ -16,6 +16,8 @@ import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/returns/return_refund_payout_service.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -149,6 +151,7 @@ void main() {
 
   test('full payout: one payment row, Dr customer AR / Cr drawer cash, '
       'payable zero, payer shift expected cash drops', () async {
+    await giveTill(db, payerId);
     await db.openShift(payerId, 0);
     final r = await deferredReturn();
     final cashBefore = await expectedCash(payerId);
@@ -185,6 +188,7 @@ void main() {
 
   test('paying the same payable twice: second is rejected, no count changes',
       () async {
+    await giveTill(db, payerId);
     await db.openShift(payerId, 0);
     final r = await deferredReturn();
     await svc().pay(
@@ -204,6 +208,7 @@ void main() {
   });
 
   test('paying more than the unpaid payable is rejected', () async {
+    await giveTill(db, payerId);
     await db.openShift(payerId, 0);
     final first = await deferredReturn();
     await deferredReturn(); // customer credit 200 > first payable 100
@@ -232,6 +237,7 @@ void main() {
   });
 
   test('payer without the strict permission: rejected', () async {
+    await giveTill(db, noPermId);
     await db.openShift(noPermId, 0);
     final r = await deferredReturn();
     final before = await snapshot();
@@ -246,6 +252,7 @@ void main() {
   });
 
   test('atomic: failure after the treasury row leaves zero new rows', () async {
+    await giveTill(db, payerId);
     await db.openShift(payerId, 0);
     final r = await deferredReturn();
     final before = await snapshot();
@@ -268,6 +275,7 @@ void main() {
         safeType: const Value('cash'),
         branchId: Value(branch1),
         balance: const Value(500)));
+    await letManageTreasury(db, other);
     await db.openShift(other, 0, branchId: branch1);
     final branch2 = await db.createBranch(name: 'Branch 2', code: 'B2');
     final safe2 = await db.into(db.safes).insert(SafesCompanion.insert(
@@ -275,6 +283,7 @@ void main() {
         safeType: const Value('cash'),
         branchId: Value(branch2),
         balance: const Value(500)));
+    await letManageTreasury(db, payerId);
     await db.openShift(payerId, 0, branchId: branch2);
     final r = await deferredReturn();
     final otherBefore = await expectedCash(other);

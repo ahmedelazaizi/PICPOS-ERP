@@ -16,6 +16,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // و`sales_returns_picpos`)، ونسخُ المنطقِ بينهما هو «مصيدةُ النسخ §٥.٥» التي
 // أوقعت الفورك مراراً — آخرُها أنّ PicPos POS فقدَ `_ensureShiftOpen` كلَّها.
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,6 +26,7 @@ import '../../data/providers/repository_providers.dart';
 import '../../services/client_write_interceptor.dart';
 import '../../data/providers/auth_providers.dart';
 import '../../data/providers/branch_scope_provider.dart';
+import 'shift_drawer_gate.dart';
 // الويب: بديل بلا وردية POS (م3-9)؛ الديسكتوب يبقى على الحوار الأصلي.
 import '../pos/widgets/pos_opening_balance_dialog.dart'
     if (dart.library.js_interop) 'shift_unavailable_dialog_web.dart';
@@ -66,6 +68,11 @@ Future<ShiftPromptOutcome> runWithOpenShiftPrompt({
     final authState = ref.read(authProvider);
     final userId = authState.user?.id;
     if (userId == null) return ShiftPromptOutcome.shiftOpenFailed;
+    // LOCK-1: بلا صندوق مخصَّص لا وردية، وقد عُرض السبب. (الويب لا يفتح وردية.)
+    if (!kIsWeb && !await ensureShiftDrawer(context, ref, userId)) {
+      return ShiftPromptOutcome.cancelledByUser;
+    }
+    if (!context.mounted) return ShiftPromptOutcome.cancelledByUser;
 
     final opening = await showDialog<double>(
       context: context,

@@ -45,6 +45,7 @@ import 'package:picpos_erp/services/cloud_sync/cloud_sync_service.dart';
 import 'package:picpos_erp/services/invoice_integrity_service.dart';
 import 'package:uuid/uuid.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _uuid = Uuid();
 
@@ -188,6 +189,8 @@ void main() {
 
       // 7. Golden: the same documents entered on the desktop, same order.
       final b = await _Fx.seed();
+      // The desktop twin posts through the general safes, as before the rule.
+      await letManageTreasury(b.db, b.userId);
       await b.db.openShift(b.userId, 0);
       final bInvoice = await b.enterSale(paid: 5);
       await b.enterCollection(3, leaf: 7);
@@ -205,7 +208,10 @@ void main() {
         final fixture = await _Fx.seed();
         addTearDown(fixture.db.close);
         await fixture.db.setSetting('prices_include_tax', 'true');
-        if (paid > 0) await fixture.db.openShift(fixture.userId, 0);
+        if (paid > 0) {
+          await giveTill(fixture.db, fixture.userId, safeId: fixture.safeId);
+          await fixture.db.openShift(fixture.userId, 0);
+        }
         final invoice = await _postTaxSale(fixture, paid: paid, inclusive: true);
         await _expectTaxSale(fixture, invoice, total: 40, tax: 5.52,
             revenue: 34.48, paid: paid);
@@ -360,6 +366,8 @@ void main() {
       expect(c2['balance'], closeTo(12.6 - 5 - 2.9 - 3, 1e-9));
 
       final b = await _Fx.seed();
+      // The desktop twin posts through the general safes, as before the rule.
+      await letManageTreasury(b.db, b.userId);
       await b.db.openShift(b.userId, 0);
       final bInvoice = await b.enterSale(paid: 5);
       await b.enterCollection(3, leaf: 7);

@@ -13,6 +13,8 @@ import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/usecases/treasury/create_voucher_usecase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int restrictedUserId;
@@ -113,6 +115,7 @@ void main() {
       throwsA(isA<PermissionDeniedException>()),
     );
 
+    await giveTill(db, allowedUserId);
     await db.openShift(allowedUserId, 0);
     await useCase.createReceipt(
       amount: 1, category: 'اختبار', safeId: 1, userId: allowedUserId);

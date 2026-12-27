@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
 import '../../integration_pg/_support/pg_fixture.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late PgTestFixture fixture;
@@ -31,6 +32,7 @@ void main() {
     warehouseId = (await db.getDefaultWarehouse())!.id;
     cashSafeId = (await db.getDefaultSafeByType('cash'))!.id;
     await db.adjustSafeBalance(cashSafeId, 1000);
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     productId = await db.insertProduct(
       ProductsCompanion.insert(

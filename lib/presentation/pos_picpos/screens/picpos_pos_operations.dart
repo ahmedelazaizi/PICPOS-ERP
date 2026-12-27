@@ -183,6 +183,7 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
         return;
       }
       shiftDialogPromptedUserIds.add(userId);
+      if (!mounted || !await ensureShiftDrawer(context, ref, userId)) return;
 
       // Feature 006 #2: properly await the setting future so we don't race
       // the FutureProvider's first load. `ref.read(...).value` returned

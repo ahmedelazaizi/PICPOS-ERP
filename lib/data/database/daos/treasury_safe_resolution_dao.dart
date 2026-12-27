@@ -69,6 +69,17 @@ extension UserCashDrawerDao on AppDatabase {
     return named;
   }
 
+  /// خزنةُ نقد الجهاز المضبوطة (`pos_cash_safe_id`) لبيعٍ يجريه [userId].
+  /// `null` (سقوطٌ إلى خزنة الفرع) إن صارت صندوقَ زميلٍ ولـ[userId] ورديتُه:
+  /// نقدُه في يده ويُعدّ فيها. ومن يبيع بلا وردية (مدير النظام) يبيع على وردية
+  /// صاحب الصندوق فيبقى نقدُه فيه.
+  Future<int?> tillCashSafe(int? configuredSafeId, int userId) async {
+    if (configuredSafeId == null) return null;
+    final owner = (await cashDrawerOwners())[configuredSafeId];
+    if (owner == null || owner == userId) return configuredSafeId;
+    return await getCurrentOpenShift(userId) == null ? configuredSafeId : null;
+  }
+
   /// عكسُ حركةٍ سابقة (إلغاء) يحرّك صناديقَها الأصليّة: لا يعكس الملتزمُ بصندوقه
   /// نقداً قبضه صندوقٌ غيرُه.
   Future<void> guardCashReversal(
