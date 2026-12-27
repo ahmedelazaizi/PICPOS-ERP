@@ -23,6 +23,7 @@ import '../widgets/picpos_opening_balance_dialog.dart';
 import '../widgets/picpos_past_shifts_panel.dart';
 import '../widgets/shift_recovery_dialog.dart';
 import '../widgets/shift_recovery_notice.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 // منطق منسوخ أصلاً من shift_close_screen.dart (Task 10A؛ حُذف مع إزالة
@@ -55,8 +56,15 @@ class ShiftClosePicposScreen extends ConsumerStatefulWidget {
 class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
     with SingleTickerProviderStateMixin {
   bool _isOpeningShift = false;
-  late final TabController _tabController =
-      TabController(length: 2, vsync: this);
+  late final TabController _tabController;
+
+  // في `initState` لا كسولاً: العرضُ الواسع لا يقرؤه، فكان يُنشأ أوّلَ مرّةٍ
+  // داخل `dispose` على عنصرٍ معطَّل فيرمي.
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
 
   @override
   void dispose() {
@@ -127,34 +135,70 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
       subtitle: tr('فتح وإغلاق ورديات الكاشير'),
       icon: PhosphorIconsBold.lockKey,
       // الدفعة 5: الحارس على زرّي الفتح والإغلاق أنفسِهما لا عند دخول الشاشة.
-      body: Column(
-        children: [
-          TabBar(
-            controller: _tabController,
-            tabs:  [
-              Tab(text: tr('الوردية الحالية')),
-              Tab(text: tr('ورديات سابقة')),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
+      body: LayoutBuilder(
+        builder: (context, c) {
+          // Reachable without an open shift — reviewing or reprinting
+          // yesterday's close is exactly what you do before opening today's.
+          const past = SingleChildScrollView(child: PicposPastShiftsPanel());
+          // ترتيبُ B: الوردية الحالية عموداً، والسابقةُ بجانبها؛ وعلى عرضٍ
+          // ضيّق تبقيان تبويبين.
+          if (c.maxWidth >= 720) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildBody(closingState),
-                // Reachable without an open shift — reviewing or reprinting
-                // yesterday's close is exactly what you do before opening
-                // today's.
-                const SingleChildScrollView(
-                  child: PicposPastShiftsPanel(),
+                SizedBox(
+                  width: c.maxWidth < 1000 ? 320 : 380,
+                  child: _section(
+                    tr('الوردية الحالية'),
+                    _buildBody(closingState),
+                  ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(child: _section(tr('ورديات سابقة'), past)),
               ],
-            ),
-          ),
-        ],
+            );
+          }
+          return Column(
+            children: [
+              TabBar(
+                controller: _tabController,
+                tabs: [
+                  Tab(text: tr('الوردية الحالية')),
+                  Tab(text: tr('ورديات سابقة')),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [_buildBody(closingState), past],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
+
+  Widget _section(String title, Widget child) => PicPosBox(
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: FontScale.bodyLarge,
+            fontWeight: FontWeight.w800,
+            color: context.picposText,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(child: child),
+      ],
+    ),
+  );
 
   Widget _buildBody(PosClosingState state) {
     if (state.isLoading) {

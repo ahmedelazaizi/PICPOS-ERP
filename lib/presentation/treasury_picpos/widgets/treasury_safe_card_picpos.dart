@@ -97,16 +97,28 @@ class TreasurySafeCardPicpos extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: FontScale.compat125,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    // الشارةُ في سطر النوع: بجانب الاسم كانت تبتره في عمود B.
                     Row(
                       children: [
                         Flexible(
                           child: Text(
-                            name,
+                            subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: FontScale.compat125,
-                              fontWeight: FontWeight.w800,
+                            style: TextStyle(
+                              fontSize: FontScale.micro,
+                              fontWeight: FontWeight.w600,
+                              color: context.picposMuted,
                             ),
                           ),
                         ),
@@ -115,17 +127,6 @@ class TreasurySafeCardPicpos extends StatelessWidget {
                           const _DefaultBadge(),
                         ],
                       ],
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: FontScale.micro,
-                        fontWeight: FontWeight.w600,
-                        color: context.picposMuted,
-                      ),
                     ),
                   ],
                 ),

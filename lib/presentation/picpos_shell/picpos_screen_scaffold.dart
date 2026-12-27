@@ -37,10 +37,14 @@ class PicPosScreenScaffold extends StatelessWidget {
     required this.body,
     this.bodyPadding = const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
     this.documentHeader = false,
+    this.keepTitle = false,
   });
 
   /// ترويسةُ مستندٍ بارتفاع ٤٨ (نمط B4) بدل ٦٤.
   final bool documentHeader;
+
+  /// راجع [PicPosPageHeader.keepTitle].
+  final bool keepTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +69,7 @@ class PicPosScreenScaffold extends StatelessWidget {
               actionsBar: headerActionsBar,
               onBack: onBack ?? scopedBack,
               document: documentHeader,
+              keepTitle: keepTitle,
             ),
             ?subHeader,
             ?toolbar,

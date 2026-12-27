@@ -5,11 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
+import 'package:picpos_erp/domain/repositories/reporting_repository.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/providers/shift_recovery_provider.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_closing_controller.dart';
 import 'package:picpos_erp/presentation/shift_close_picpos/screens/shift_close_picpos_screen.dart';
 import 'package:picpos_erp/presentation/widgets/manager_approval_dialog.dart';
+
+// لوحةُ «ورديات سابقة» صارت بجانب الوردية الحالية فتُبنى فورَ فتح الشاشة.
+class _NoPastShifts implements IReportingRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      Future<List<ShiftReportDto>>.value(const []);
+}
 
 class _Closing extends PosClosingController {
   _Closing(this._state);
@@ -40,6 +48,10 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        reportingRepositoryProvider.overrideWithValue(_NoPastShifts()),
+        branchScopeProvider.overrideWith(
+          (ref) async => const BranchScope.fullAccess(),
+        ),
         authProvider.overrideWith(_Auth.new),
         currentUserPermissionsProvider.overrideWith((ref) async => permissions),
         hasPermissionProvider.overrideWith(

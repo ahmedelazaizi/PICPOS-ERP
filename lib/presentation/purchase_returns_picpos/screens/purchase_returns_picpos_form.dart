@@ -310,7 +310,8 @@ mixin _PurchaseReturnsPicposForm on ConsumerState<PurchaseReturnsPicposScreen> {
 
   Widget _buildTitle() => PicPosDocPageHeader(
         icon: PhosphorIconsBold.arrowUUpLeft,
-        title: tr('مردود مشتريات'),
+        // عنوانُ الصفحة فوقَه يقول ذلك؛ يبقى الرقمُ والحالة.
+        title: null,
         number: _screen._draftId != null
             ? 'D-${_screen._draftId}'
             : tr('يُولَّد تلقائياً'),

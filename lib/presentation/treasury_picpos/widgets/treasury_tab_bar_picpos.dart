@@ -23,7 +23,11 @@ class TreasuryTabBarPicpos extends StatelessWidget {
     required this.onSearchChanged,
     required this.searchQuery,
     this.searchHint,
+    this.showSearch = true,
   });
+
+  /// في ترتيب B يصير البحثُ في صفّ الأفعال لا في الشريط.
+  final bool showSearch;
 
   final TabController controller;
   final List<TreasuryPicposTab> tabs;
@@ -45,63 +49,106 @@ class TreasuryTabBarPicpos extends StatelessWidget {
       // ومن السحب على المحتوى معاً، فيُعاد الرسمُ في الحالتين.
       child: AnimatedBuilder(
         animation: controller,
-        builder: (context, _) => Row(
-          children: [
-            for (var i = 0; i < tabs.length; i++)
-              _Tab(
-                label: tabs[i].label,
-                icon: tabs[i].icon,
-                active: controller.index == i,
-                onTap: () => controller.animateTo(i),
-              ),
-            const Spacer(),
-            SizedBox(
-              width: 280,
-              height: 36,
-              child: TextField(
-                controller: searchController,
-                onChanged: onSearchChanged,
-                style: const TextStyle(fontSize: FontScale.caption),
-                decoration: InputDecoration(
-                  hintText: searchHint ?? tr('بحث في الخزينة (سندات، صناديق)...'),
-                  hintStyle: TextStyle(
-                    fontSize: FontScale.caption,
-                    color: context.picposMuted,
-                  ),
-                  prefixIcon: const Icon(Icons.search, size: IconScale.small),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 34,
-                    minHeight: 34,
-                  ),
-                  suffixIcon: searchQuery.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.clear, size: IconScale.small),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () {
-                            searchController.clear();
-                            onSearchChanged('');
-                          },
-                        ),
-                  filled: true,
-                  fillColor: TreasuryPicposTokens.fieldOf(context),
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
+        builder: (context, _) => LayoutBuilder(
+          builder: (context, c) {
+            // دون ٨٨٠ تسقط الأيقونات ويضيق الحشو، وما زاد يتمرّر.
+            final roomy = c.maxWidth >= 880;
+            return Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < tabs.length; i++)
+                          _Tab(
+                            label: tabs[i].label,
+                            icon: roomy ? tabs[i].icon : null,
+                            active: controller.index == i,
+                            onTap: () => controller.animateTo(i),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 2),
-          ],
+                if (showSearch) ...[
+                  SizedBox(
+                    width: 280,
+                    child: TreasurySearchFieldPicpos(
+                      controller: searchController,
+                      onChanged: onSearchChanged,
+                      query: searchQuery,
+                      hint: searchHint,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
+/// بحثُ الخزينة (سندات، صناديق).
+class TreasurySearchFieldPicpos extends StatelessWidget {
+  const TreasurySearchFieldPicpos({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+    required this.query,
+    this.hint,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final String query;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 36,
+      child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        style: const TextStyle(fontSize: FontScale.caption),
+        decoration: InputDecoration(
+          hintText: hint ?? tr('بحث في الخزينة (سندات، صناديق)...'),
+          hintStyle: TextStyle(
+            fontSize: FontScale.caption,
+            color: context.picposMuted,
+          ),
+          prefixIcon: const Icon(Icons.search, size: IconScale.small),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 34,
+            minHeight: 34,
+          ),
+          suffixIcon: query.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.clear, size: IconScale.small),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    controller.clear();
+                    onChanged('');
+                  },
+                ),
+          filled: true,
+          fillColor: TreasuryPicposTokens.fieldOf(context),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+    );
+  }
+}
 class _Tab extends StatelessWidget {
   const _Tab({
     required this.label,
@@ -111,7 +158,7 @@ class _Tab extends StatelessWidget {
   });
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
   final bool active;
   final VoidCallback onTap;
 
@@ -124,7 +171,7 @@ class _Tab extends StatelessWidget {
       borderRadius: BorderRadius.circular(11),
       child: Container(
         height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: EdgeInsets.symmetric(horizontal: icon == null ? 10 : 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(11),
           border: Border(
@@ -137,8 +184,10 @@ class _Tab extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: IconScale.small, color: fg),
-            const SizedBox(width: 8),
+            if (icon != null) ...[
+              Icon(icon, size: IconScale.small, color: fg),
+              const SizedBox(width: 8),
+            ],
             Text(
               label,
               style: TextStyle(

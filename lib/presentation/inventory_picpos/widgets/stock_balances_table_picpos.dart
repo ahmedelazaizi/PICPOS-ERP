@@ -15,6 +15,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../domain/models/picpos_product_view.dart';
@@ -33,44 +34,35 @@ import 'stock_location_cell_picpos.dart';
 // flex columns (barcode, name, category); the rest are fixed pixel
 // widths. The vertical scrollbar sits flush at the screen's right edge
 // in flex mode (no horizontal scroll engages).
-const double _kCodeColWidth = 70;
-const double _kUnitColWidth = 60;
+/// أعمدةُ B: الصنف (ومعه الكود والباركود والوحدة) · التصنيف · المخزون · الموقع ·
+/// الحالة (ومعها الصلاحية) · الإجراءات. الاسمُ يأخذ الباقي، والتصنيفُ ينطوي تحت
+/// الاسم حين يضيق الجدول، فتبقى الأفعالُ ظاهرةً بلا تمريرٍ أفقي.
+class _Columns {
+  _Columns(double viewport)
+      : category = viewport >= 760 ? 96 : 0,
+        stock = viewport >= 760 ? 170 : 148,
+        location = viewport >= 760 ? 112 : 94,
+        status = viewport >= 760 ? 104 : 92,
+        actions = 148 {
+    final fixed = category + stock + location + status + actions;
+    name = viewport - fixed < _kMinNameWidth
+        ? _kMinNameWidth
+        : viewport - fixed;
+    total = fixed + name;
+  }
 
-// ⚠️ **٧٠ → ١٦٠.** خليّةُ المخزون في هذا الفورك صارت سطرَين (الرصيدُ وبجانبه
-// «حد أدنى …»، وتحتهما شريطُ الامتلاء) بدل رقمٍ واحد. وعمودُ التصميم `1.5fr`
-// أعرضُ من الرقم المفرد بكثير. تُركت ٧٠ فكان الصفُّ يفيض في كلّ سطر.
-// و`_kFixedSum` أدناه يقرأ الثابتَ فيتحرّك معه تلقائيّاً — والعتبةُ كذلك.
-const double _kStockColWidth = 160;
-const double _kStatusColWidth = 80;
-const double _kExpiryColWidth = 110;
-const double _kActionsColWidth = 150;
-const double _kLocationColWidth = 130;
+  final double category;
+  final double stock;
+  final double location;
+  final double status;
+  final double actions;
+  late final double name;
+  late final double total;
+}
 
-const double _kMinBarcodeWidth = 90;
-const double _kMinNameWidth = 160;
-const double _kMinCategoryWidth = 100;
-
-const int _kBarcodeFlex = 2;
-const int _kNameFlex = 4;
-const int _kCategoryFlex = 2;
-const int _kFlexTotal = _kBarcodeFlex + _kNameFlex + _kCategoryFlex;
-
-const double _kFixedSum = _kCodeColWidth +
-    _kUnitColWidth +
-    _kStockColWidth +
-    _kLocationColWidth +
-    _kStatusColWidth +
-    _kExpiryColWidth +
-    _kActionsColWidth;
-
-const double _kMinFlexSum =
-    _kMinBarcodeWidth + _kMinNameWidth + _kMinCategoryWidth;
-
-const double _kFlexModeThreshold = _kFixedSum + _kMinFlexSum;
-
-const double _kRowHeight = 48;
+const double _kMinNameWidth = 170;
+const double _kRowHeight = 56;
 const double _kHeaderHeight = 44;
-
 class StockBalancesTablePicpos extends ConsumerStatefulWidget {
   final AsyncValue<List<ProductEntity>> productsAsync;
   final Map<int, String> categoryMap;
@@ -308,25 +300,7 @@ class _StockBalancesTableState extends ConsumerState<StockBalancesTablePicpos> {
       builder: (context, constraints) {
         _layoutBuilds.tick();
         final viewportWidth = constraints.maxWidth;
-        final useFlex = viewportWidth >= _kFlexModeThreshold;
-
-        late final double barcodeWidth;
-        late final double nameWidth;
-        late final double categoryWidth;
-        if (useFlex) {
-          final flexAvailable = viewportWidth - _kFixedSum;
-          final unit = flexAvailable / _kFlexTotal;
-          barcodeWidth = unit * _kBarcodeFlex;
-          nameWidth = unit * _kNameFlex;
-          categoryWidth = unit * _kCategoryFlex;
-        } else {
-          barcodeWidth = _kMinBarcodeWidth;
-          nameWidth = _kMinNameWidth;
-          categoryWidth = _kMinCategoryWidth;
-        }
-        final totalWidth = useFlex
-            ? viewportWidth
-            : _kFixedSum + barcodeWidth + nameWidth + categoryWidth;
+        final columns = _Columns(viewportWidth);
 
         // Spec 136 ISS-9b — a fixed-height footer spinner row while the next
         // page loads (kept at _kRowHeight so the itemExtent stays uniform).
@@ -358,26 +332,20 @@ class _StockBalancesTableState extends ConsumerState<StockBalancesTablePicpos> {
                   unitLabel: widget.unitMap[p.id] ?? tr('قطعة'),
                   expiryDate: widget.expiryMap[p.id],
                   isStriped: i.isOdd,
-                  barcodeWidth: barcodeWidth,
-                  nameWidth: nameWidth,
-                  categoryWidth: categoryWidth,
+                  columns: columns,
                   onAdjust: () => widget.onAdjustStock(p),
                   onPrint: () => widget.onPrint(p),
                 );
               },
             );
 
-        if (useFlex) {
+        if (columns.total <= viewportWidth) {
           return Scrollbar(
             controller: _vScrollController,
             thumbVisibility: true,
             child: Column(
               children: [
-                _StockBalancesHeader(
-                  barcodeWidth: barcodeWidth,
-                  nameWidth: nameWidth,
-                  categoryWidth: categoryWidth,
-                ),
+                _StockBalancesHeader(columns),
                 Expanded(child: buildRows()),
               ],
             ),
@@ -393,14 +361,10 @@ class _StockBalancesTableState extends ConsumerState<StockBalancesTablePicpos> {
             controller: _hScrollController,
             scrollDirection: Axis.horizontal,
             child: SizedBox(
-              width: totalWidth,
+              width: columns.total,
               child: Column(
                 children: [
-                  _StockBalancesHeader(
-                    barcodeWidth: barcodeWidth,
-                    nameWidth: nameWidth,
-                    categoryWidth: categoryWidth,
-                  ),
+                  _StockBalancesHeader(columns),
                   Expanded(
                     child: Scrollbar(
                       controller: _vScrollController,
@@ -417,62 +381,63 @@ class _StockBalancesTableState extends ConsumerState<StockBalancesTablePicpos> {
     );
   }
 }
-
 class _StockBalancesHeader extends StatelessWidget {
-  final double barcodeWidth;
-  final double nameWidth;
-  final double categoryWidth;
-  const _StockBalancesHeader({
-    required this.barcodeWidth,
-    required this.nameWidth,
-    required this.categoryWidth,
-  });
+  const _StockBalancesHeader(this.columns);
+
+  final _Columns columns;
 
   @override
   Widget build(BuildContext context) {
-    final headerStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.w700,
+    final head = TextStyle(
+      fontSize: FontScale.compat115,
+      fontWeight: FontWeight.w800,
+      color: context.picposMuted,
+    );
+    Widget cell(String text, double width, {String? sub}) => SizedBox(
+          width: width,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(text,
+                    style: head, maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (sub != null)
+                  Text(
+                    sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: head.copyWith(
+                        fontSize: FontScale.compat105,
+                        fontWeight: FontWeight.w600),
+                  ),
+              ],
+            ),
+          ),
         );
     return Container(
       height: _kHeaderHeight,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: context.picposField,
         border: Border(
           bottom: BorderSide(color: context.picposHairline, width: 1),
         ),
       ),
       child: Row(
         children: [
-          _cell(tr('كود'), _kCodeColWidth, headerStyle),
-          _cell(tr('الباركود'), barcodeWidth, headerStyle),
-          _cell(tr('الصنف'), nameWidth, headerStyle),
-          _cell(tr('التصنيف'), categoryWidth, headerStyle),
-          _cell(tr('الوحدة'), _kUnitColWidth, headerStyle),
-          _cell(tr('المخزون'), _kStockColWidth, headerStyle, alignEnd: true),
-          _cell(tr('الموقع'), _kLocationColWidth, headerStyle),
-          _cell(tr('الحالة'), _kStatusColWidth, headerStyle),
-          _cell(tr('الصلاحية'), _kExpiryColWidth, headerStyle),
-          _cell(tr('إجراءات'), _kActionsColWidth, headerStyle),
+          cell(tr('الصنف'), columns.name,
+              sub: '${tr('كود')} · ${tr('الباركود')} · ${tr('الوحدة')}'),
+          if (columns.category > 0) cell(tr('التصنيف'), columns.category),
+          cell(tr('المخزون'), columns.stock),
+          cell(tr('الموقع'), columns.location),
+          cell(tr('الحالة'), columns.status, sub: tr('الصلاحية')),
+          cell(tr('إجراءات'), columns.actions),
         ],
       ),
     );
   }
-
-  Widget _cell(String text, double width, TextStyle? style,
-      {bool alignEnd = false}) {
-    return SizedBox(
-      width: width,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Align(
-          alignment: alignEnd ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-          child: Text(text, style: style, overflow: TextOverflow.ellipsis),
-        ),
-      ),
-    );
-  }
 }
-
 class _StockBalanceRow extends StatelessWidget {
   const _StockBalanceRow({
     super.key,
@@ -482,9 +447,7 @@ class _StockBalanceRow extends StatelessWidget {
     required this.unitLabel,
     required this.expiryDate,
     required this.isStriped,
-    required this.barcodeWidth,
-    required this.nameWidth,
-    required this.categoryWidth,
+    required this.columns,
     required this.onAdjust,
     required this.onPrint,
   });
@@ -495,9 +458,7 @@ class _StockBalanceRow extends StatelessWidget {
   final String unitLabel;
   final DateTime? expiryDate;
   final bool isStriped;
-  final double barcodeWidth;
-  final double nameWidth;
-  final double categoryWidth;
+  final _Columns columns;
   final VoidCallback onAdjust;
   final VoidCallback onPrint;
 
@@ -506,10 +467,16 @@ class _StockBalanceRow extends StatelessWidget {
     final isOut = stock <= 0;
     final isLow = stock <= product.minStock && !isOut;
     final stockColor = isOut
-        ? AppColors.error
+        ? context.picposInk(PicPosTone.bad)
         : isLow
-            ? AppColors.warning
+            ? context.picposInk(PicPosTone.warn)
             : context.picposText;
+    final meta = [
+      product.code,
+      product.barcode ?? '-',
+      unitLabel,
+      if (columns.category == 0) categoryLabel,
+    ].join(' · ');
 
     return Container(
       height: _kRowHeight,
@@ -523,82 +490,96 @@ class _StockBalanceRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _textCell(product.code, _kCodeColWidth),
-          _textCell(product.barcode ?? '-', barcodeWidth),
-          _textCell(product.name, nameWidth, tooltip: product.name),
-          _textCell(categoryLabel, categoryWidth, tooltip: categoryLabel),
-          _textCell(
-            unitLabel,
-            _kUnitColWidth,
-            fontSize: FontScale.caption,
-            color: context.picposSecondary,
+          _cell(
+            columns.name,
+            Tooltip(
+              message: '${product.name}\n$meta',
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: FontScale.bodySmall,
+                        fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: FontScale.micro, color: context.picposMuted),
+                  ),
+                ],
+              ),
+            ),
           ),
-          SizedBox(
-            width: _kStockColWidth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: StockCellWithInTransit(
-                productId: product.id,
-                child: StockCellPicpos(
-                  stock: stock,
-                  minStock: product.minStock,
-                  trackInventory: product.trackInventory,
-                  stockColor: stockColor,
-                ),
+          if (columns.category > 0)
+            _cell(
+              columns.category,
+              Text(
+                categoryLabel,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: FontScale.caption),
+              ),
+            ),
+          _cell(
+            columns.stock,
+            StockCellWithInTransit(
+              productId: product.id,
+              child: StockCellPicpos(
+                stock: stock,
+                minStock: product.minStock,
+                trackInventory: product.trackInventory,
+                stockColor: stockColor,
+              ),
+            ),
+          ),
+          _cell(columns.location, StockLocationCellPicpos(productId: product.id)),
+          _cell(
+            columns.status,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _StockStatusBadge(isOut: isOut, isLow: isLow),
+                  if (product.trackExpiry)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: _ExpiryBadge(expiryDate: expiryDate),
+                    ),
+                ],
               ),
             ),
           ),
           SizedBox(
-            width: _kLocationColWidth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: StockLocationCellPicpos(productId: product.id),
-            ),
-          ),
-          SizedBox(
-            width: _kStatusColWidth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: _StockStatusBadge(isOut: isOut, isLow: isLow),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: _kExpiryColWidth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: _ExpiryBadge(
-                  expiryDate: expiryDate,
-                  trackExpiry: product.trackExpiry,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: _kActionsColWidth,
+            width: columns.actions,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
                   icon: const Icon(PhosphorIconsRegular.plusMinus, size: IconScale.action),
                   tooltip: tr('تسوية الجرد'),
-                  color: AppColors.primary,
+                  color: context.picposBrandInk,
                   padding: const EdgeInsets.all(6),
                   constraints:
-                      const BoxConstraints(minWidth: 40, minHeight: 40),
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
                   onPressed: onAdjust,
                 ),
                 IconButton(
                   icon: const Icon(PhosphorIconsRegular.barcode, size: IconScale.action),
                   tooltip: tr('طباعة باركود'),
-                  color: AppColors.info,
+                  color: context.picposSecondary,
                   padding: const EdgeInsets.all(6),
                   constraints:
-                      const BoxConstraints(minWidth: 40, minHeight: 40),
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
                   onPressed: onPrint,
                 ),
                 StockLocationActionPicpos(
@@ -611,34 +592,17 @@ class _StockBalanceRow extends StatelessWidget {
     );
   }
 
-  Widget _textCell(
-    String text,
-    double width, {
-    double fontSize = 14,
-    Color? color,
-    String? tooltip,
-  }) {
-    final child = Text(
-      text,
-      style: TextStyle(fontSize: fontSize, color: color),
-      overflow: TextOverflow.ellipsis,
-      maxLines: 1,
-    );
-    return SizedBox(
-      width: width,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: tooltip == null
-              ? child
-              : Tooltip(message: tooltip, child: child),
+  Widget _cell(double width, Widget child) => SizedBox(
+        width: width,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: child,
+          ),
         ),
-      ),
-    );
-  }
+      );
 }
-
 /// خليّةُ المخزون على التصميم: الرصيدُ وبجانبه «حد أدنى …»، وتحتهما شريطُ
 /// امتلاء.
 ///
@@ -739,103 +703,32 @@ class _StockStatusBadge extends StatelessWidget {
   final bool isLow;
 
   @override
-  Widget build(BuildContext context) {
-    String text;
-    Color color;
-    if (isOut) {
-      text = tr('نفذ');
-      color = AppColors.error;
-    } else if (isLow) {
-      text = tr('منخفض');
-      color = AppColors.warning;
-    } else {
-      text = tr('متوفر');
-      color = AppColors.success;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: color,
-          fontSize: FontScale.caption,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => isOut
+      ? PicPosPill(tr('نفذ'), tone: PicPosTone.bad)
+      : isLow
+          ? PicPosPill(tr('منخفض'), tone: PicPosTone.warn)
+          : PicPosPill(tr('متوفر'), tone: PicPosTone.ok);
 }
-
 class _ExpiryBadge extends StatelessWidget {
-  const _ExpiryBadge({required this.expiryDate, required this.trackExpiry});
+  const _ExpiryBadge({required this.expiryDate});
 
   final DateTime? expiryDate;
-  final bool trackExpiry;
 
   @override
   Widget build(BuildContext context) {
-    if (!trackExpiry) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: context.picposMuted.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          '-',
-          style: TextStyle(color: context.picposMuted, fontSize: FontScale.caption),
-        ),
-      );
-    }
     if (expiryDate == null) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.success.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child:  Text(
-          tr('سليم'),
-          style: const TextStyle(
-            color: AppColors.success,
-            fontSize: FontScale.caption,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      );
+      return PicPosPill(tr('سليم'), tone: PicPosTone.ok);
     }
-    final now = DateTime.now();
-    final daysUntilExpiry = expiryDate!.difference(now).inDays;
-    String text;
-    Color color;
+    final daysUntilExpiry = expiryDate!.difference(DateTime.now()).inDays;
     if (daysUntilExpiry < 0) {
-      text = tr('منتهي');
-      color = AppColors.error;
-    } else if (daysUntilExpiry <= 30) {
-      text = tr('قرب الإنتهاء ({daysUntilExpiry} يوم)', {'daysUntilExpiry': daysUntilExpiry});
-      color = AppColors.warning;
-    } else {
-      text = tr('سليم');
-      color = AppColors.success;
+      return PicPosPill(tr('منتهي'), tone: PicPosTone.bad);
     }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: color,
-          fontSize: FontScale.caption,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
+    if (daysUntilExpiry <= 30) {
+      return PicPosPill(
+          tr('قرب الإنتهاء ({daysUntilExpiry} يوم)',
+              {'daysUntilExpiry': daysUntilExpiry}),
+          tone: PicPosTone.warn);
+    }
+    return PicPosPill(tr('سليم'), tone: PicPosTone.ok);
   }
 }

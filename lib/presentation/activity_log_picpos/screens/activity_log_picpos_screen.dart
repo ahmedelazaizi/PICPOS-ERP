@@ -46,6 +46,7 @@ import '../../providers/pending_screen_prefill.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_kpi_row.dart' show picposMuted;
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
 // ── Part files (mixin-based extraction, copied & retargeted) ────────────
@@ -668,22 +669,31 @@ class _ActivityLogPicposScreenState
           tooltip: tr('تحديث'),
         ),
       ],
-      body: Column(
-        children: [
-          buildFiltersBar(),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _viewMode == ActivityViewModePicpos.timeline
-                ? ActivityTimeline(
-                    logs: logs,
-                    onTap: showLogDetails,
-                    actionLabels: actionLabels,
-                    entityLabels: entityLabels,
-                  )
-                : _buildLogTable(),
-          ),
-        ],
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final content = _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _viewMode == ActivityViewModePicpos.timeline
+              ? ActivityTimeline(
+                  logs: logs,
+                  onTap: showLogDetails,
+                  actionLabels: actionLabels,
+                  entityLabels: entityLabels,
+                )
+              : _buildLogTable();
+          if (c.maxWidth >= 760) {
+            return PicPosSidebarLayout.filters(
+              sidebar: buildFiltersSidebar(),
+              child: content,
+            );
+          }
+          return Column(
+            children: [
+              buildFiltersBar(),
+              Expanded(child: content),
+            ],
+          );
+        },
       ),
     );
   }

@@ -1,18 +1,16 @@
-// شريطُ مؤشّرات الرئيسية العامّة (PicPos): الذمم المدينة · الذمم الدائنة ·
-// إجمالي النقدية · عدد الفواتير. كلُّها تمرّ بمزوِّدات الحماية: بلا صلاحيّةٍ
-// يُرجِع المزوِّدُ `FinanceLocked` دون استعلام، فتُرسَم البطاقةُ مقفلةً
+// مؤشّرات الرئيسية العامّة (PicPos) أسطراً دفترية (B): الذمم المدينة · الذمم
+// الدائنة · إجمالي النقدية · عدد الفواتير. كلُّها تمرّ بمزوِّدات الحماية: بلا
+// صلاحيّةٍ يُرجِع المزوِّدُ `FinanceLocked` دون استعلام، فيُرسَم السطرُ مقفلاً
 // («غير متاح») بلا فتحٍ بكلمة مدير (قرار المالك Q3). هنا عرضٌ بحت.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/navigation/screen_id.dart';
 import '../../../core/permissions/permission_codes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/readable_colors.dart';
 import '../../../data/providers/auth_providers.dart'
     show hasPermissionProvider, userAllowedScreensProvider;
@@ -27,7 +25,7 @@ import 'home_locked_value.dart';
 
 /// عدّادُ فواتير فترة الرئيسية. يحتاج `dashboard_finance_view` لأنّ مصدرَه
 /// الوحيدَ (`getSalesAnalytics` داخل `summary`) يمرّ بالخدمة المحروسة؛ ولا
-/// مصدرَ عدٍّ غيرِ ماليٍّ محصورٍ بالفروع. بلا صلاحيّةٍ: `FinanceLocked`.
+/// مصدرَ عدٍّ غيرُ ماليٍّ محصورٌ بالفروع. بلا صلاحيّة: `FinanceLocked`.
 final homeInvoiceCountProvider =
     FutureProvider.autoDispose<FinanceResult<int>>((ref) async {
   final f = ref.watch(dashboardFilterProvider);
@@ -61,7 +59,10 @@ final homeInvoiceCountProvider =
     );
 
 class HomeKpiStrip extends ConsumerWidget {
-  const HomeKpiStrip({super.key});
+  const HomeKpiStrip({super.key, this.split});
+
+  /// سطرُ الفترة: يفصل الأرصدةَ (لحظية) عن عدّاد فواتير الفترة.
+  final Widget? split;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,70 +82,48 @@ class HomeKpiStrip extends ConsumerWidget {
             .value
             .overdueReceivables
         : 0.0;
-    final tiles = <Widget>[
-      HomeKpiTile(
-        id: 'receivables',
-        title: tr('الذمم المدينة'),
-        locked: rec.$1,
-        value: rec.$2,
-        suffix: cur,
-        icon: PhosphorIconsBold.arrowDownLeft,
-        color: AppColors.success,
-        caption: overdue > 0
-            ? tr('متأخرة السداد: {p0}', {'p0': fmt.format(overdue)})
-            : null,
-      ),
-      HomeKpiTile(
-        id: 'payables',
-        title: tr('الذمم الدائنة'),
-        locked: pay.$1,
-        value: pay.$2,
-        suffix: cur,
-        icon: PhosphorIconsBold.arrowUpRight,
-        color: AppColors.warning,
-      ),
-      HomeKpiTile(
-        id: 'cash',
-        title: branchId == null ? tr('إجمالي النقدية') : tr('صناديق الفرع'),
-        locked: _show(cash, (c) => '').$1,
-        value: _show(cash, (c) => fmt.format(c.total)).$2,
-        suffix: cur,
-        icon: PhosphorIconsBold.wallet,
-        color: AppColors.info,
-      ),
-      HomeKpiTile(
-        id: 'invoices',
-        title: tr('عدد الفواتير'),
-        locked: _show(count, (c) => '').$1,
-        value: _show(count, (c) => c.toString()).$2,
-        suffix: tr('فاتورة'),
-        icon: PhosphorIconsBold.receipt,
-        color: AppColors.primary,
-      ),
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: LayoutBuilder(builder: (context, c) {
-        final cols = c.maxWidth >= 760 ? 4 : 2;
-        const gap = 10.0;
-        final w = (c.maxWidth - gap * (cols - 1)) / cols;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [for (final t in tiles) SizedBox(width: w, child: t)],
-        );
-      }),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        HomeKpiTile(
+          id: 'receivables',
+          title: tr('الذمم المدينة'),
+          locked: rec.$1,
+          value: rec.$2,
+          suffix: cur,
+          caption: overdue > 0
+              ? tr('متأخرة السداد: {p0}', {'p0': fmt.format(overdue)})
+              : null,
+        ),
+        HomeKpiTile(
+          id: 'payables',
+          title: tr('الذمم الدائنة'),
+          locked: pay.$1,
+          value: pay.$2,
+          suffix: cur,
+        ),
+        HomeKpiTile(
+          id: 'cash',
+          title: branchId == null ? tr('إجمالي النقدية') : tr('صناديق الفرع'),
+          locked: _show(cash, (c) => '').$1,
+          value: _show(cash, (c) => fmt.format(c.total)).$2,
+          suffix: cur,
+        ),
+        ?split,
+        HomeKpiTile(
+          id: 'invoices',
+          title: tr('عدد الفواتير'),
+          locked: _show(count, (c) => '').$1,
+          value: _show(count, (c) => c.toString()).$2,
+          suffix: tr('فاتورة'),
+        ),
+      ],
     );
   }
 }
 
-/// بطاقةُ مؤشّر. [locked] ⇒ قفلٌ بدل القيمة (والمفتاح `home_kpi_<id>_locked`).
+/// سطرُ مؤشّر. [locked] ⇒ قفلٌ بدل القيمة (والمفتاح `home_kpi_<id>_locked`).
 class HomeKpiTile extends StatelessWidget {
   const HomeKpiTile({
     super.key,
@@ -153,8 +132,6 @@ class HomeKpiTile extends StatelessWidget {
     required this.locked,
     required this.value,
     required this.suffix,
-    required this.icon,
-    required this.color,
     this.caption,
   });
 
@@ -163,81 +140,60 @@ class HomeKpiTile extends StatelessWidget {
   final bool locked;
   final String value;
   final String suffix;
-  final IconData icon;
-  final Color color;
   final String? caption;
 
   @override
   Widget build(BuildContext context) {
-    final tileBg =
-        Color.alphaBlend(color.withValues(alpha: 0.06), context.picposCard);
-    final iconBg = Color.alphaBlend(color.withValues(alpha: 0.12), tileBg);
-    final ink = readableOn(context, color, on: iconBg);
-    final muted = readableOn(context, context.picposMuted, on: tileBg);
+    final card = context.picposCard;
+    final muted = readableOn(context, context.picposMuted, on: card);
     return Container(
       key: Key(locked ? 'home_kpi_${id}_locked' : 'home_kpi_$id'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      constraints: const BoxConstraints(minHeight: 58),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        border: Border(top: BorderSide(color: context.picposHairline)),
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, color: ink, size: 17),
-          ),
-          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: FontScale.micro,
-                        color: muted,
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                if (locked)
-                  HomeLockedValue(on: tileBg)
-                else
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Flexible(
-                        child: Text(value,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: FontScale.bodyLarge,
-                                fontWeight: FontWeight.w800,
-                                color: ink)),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(suffix,
-                          style: TextStyle(
-                              fontSize: FontScale.micro,
-                              color: muted,
-                              fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+                        fontSize: FontScale.bodySmall,
+                        color: context.picposText,
+                        fontWeight: FontWeight.w700)),
                 if (caption != null && !locked)
                   Text(caption!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: FontScale.compat105, color: muted)),
+                      style:
+                          TextStyle(fontSize: FontScale.micro, color: muted)),
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          if (locked)
+            HomeLockedValue(on: card)
+          else ...[
+            Text(value,
+                maxLines: 1,
+                style: TextStyle(
+                    fontSize: FontScale.section,
+                    fontWeight: FontWeight.w800,
+                    color: context.picposText,
+                    fontFeatures: const [FontFeature.tabularFigures()])),
+            const SizedBox(width: 4),
+            Text(suffix,
+                style: TextStyle(
+                    fontSize: FontScale.micro,
+                    color: muted,
+                    fontWeight: FontWeight.w600)),
+          ],
         ],
       ),
     );
@@ -270,7 +226,7 @@ class HomeFinanceLink extends ConsumerWidget {
         onPressed: () => onNavigate?.call(target),
         style: TextButton.styleFrom(
             foregroundColor: readableOn(context, context.picposBrandInk,
-                on: Theme.of(context).scaffoldBackgroundColor)),
+                on: context.picposCard)),
         child: Text('${tr('عرض الأداء المالي')} ←',
             style: const TextStyle(fontSize: FontScale.caption)),
       ),

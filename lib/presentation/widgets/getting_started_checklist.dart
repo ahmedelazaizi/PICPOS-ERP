@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
+import 'package:picpos_erp/presentation/picpos_shell/b/picpos_b.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/theme/readable_colors.dart';
 import '../../data/providers/providers.dart';
@@ -136,103 +137,52 @@ class _GettingStartedChecklistState
     // Auto-hide when all done
     if (totalCount > 0 && doneCount == totalCount) return const SizedBox.shrink();
 
-    final progress = totalCount > 0 ? doneCount / totalCount : 0.0;
-
     return Directionality(
       textDirection: ui.TextDirection.rtl,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+      child: PicPosBox(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // ── Header with progress ──
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 12),
-              child: Row(
+            Row(
+              children: [
+                Text(tr('ابدأ مع النظام'),
+                    style: const TextStyle(
+                        fontSize: FontScale.bodyLarge,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                      tr('{doneCount} من {totalCount} مهام مكتملة',
+                          {'doneCount': doneCount, 'totalCount': totalCount}),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: context.picposMuted,
+                          fontWeight: FontWeight.w600,
+                          fontSize: FontScale.caption)),
+                ),
+                TextButton(
+                  onPressed: _dismiss,
+                  child: Text(tr('إخفاء'),
+                      style: const TextStyle(fontSize: FontScale.caption)),
+                ),
+              ],
+            ),
+            LayoutBuilder(builder: (context, c) {
+              final cols = c.maxWidth >= 400 ? 2 : 1;
+              const gap = 16.0;
+              final w =
+                  ((c.maxWidth - gap * (cols - 1)) / cols).floorToDouble();
+              return Wrap(
+                spacing: gap,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(PhosphorIconsBold.rocketLaunch,
-                        color: context.picposIsDark
-                            ? readableBrand(context)
-                            : AppColors.primary,
-                        size: IconScale.medium),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                         Text(tr('ابدأ مع النظام'),
-                            style: const TextStyle(
-                                fontSize: FontScale.bodyLarge, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 2),
-                        Text(tr('{doneCount} من {totalCount} مهام مكتملة', {'doneCount': doneCount, 'totalCount': totalCount}),
-                            style: TextStyle(
-                                color: context.picposMuted, fontSize: FontScale.caption)),
-                      ],
-                    ),
-                  ),
-                  // Circular progress
-                  SizedBox(
-                    width: 42,
-                    height: 42,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          value: progress,
-                          strokeWidth: 4,
-                          backgroundColor: context.picposHairline,
-                          color: AppColors.success,
-                        ),
-                        Text(
-                          '${(progress * 100).toInt()}%',
-                          style: const TextStyle(
-                              fontSize: FontScale.micro, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: _dismiss,
-                    icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
-                    tooltip: tr('إخفاء'),
-                    style: IconButton.styleFrom(
-                      foregroundColor: context.picposMuted,
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(28, 28),
-                    ),
-                  ),
+                  for (final item in _items)
+                    SizedBox(width: w, child: _buildItem(item)),
                 ],
-              ),
-            ),
-            const Divider(height: 1),
-
-            // ── Checklist items ──
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Column(
-                children: _items.map((item) => _buildItem(item)).toList(),
-              ),
-            ),
+              );
+            }),
           ],
         ),
       ),
@@ -241,90 +191,70 @@ class _GettingStartedChecklistState
 
   Widget _buildItem(_ChecklistItem item) {
     final card = context.picposCard;
-    final circleBg = Color.alphaBlend(
-        (item.isDone
-                ? AppColors.success.withValues(alpha: 0.15)
-                : context.picposHairline.withValues(alpha: 0.3)),
-        card);
     final mutedInk = readableOn(context, context.picposMuted, on: card);
-    return InkWell(
-      onTap: item.isDone
-          ? null
-          : () {
-              if (widget.onNavigate != null) {
-                widget.onNavigate!(item.screenIndex);
-              }
-            },
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: Row(
-          children: [
-            // Check icon
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: item.isDone
+            ? null
+            : () {
+                if (widget.onNavigate != null) {
+                  widget.onNavigate!(item.screenIndex);
+                }
+              },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 42),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: context.picposHairline)),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                item.isDone ? PhosphorIconsBold.checkCircle : item.icon,
+                size: IconScale.action,
                 color: item.isDone
-                    ? AppColors.success.withValues(alpha: 0.15)
-                    : context.picposHairline.withValues(alpha: 0.3),
-                border: Border.all(
-                  color: item.isDone ? AppColors.success : context.picposHairline,
-                  width: 1.5,
+                    ? readableOn(context, AppColors.success, on: card)
+                    : mutedInk,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: FontScale.bodySmall,
+                        height: 1.4,
+                        fontWeight: FontWeight.w700,
+                        decoration:
+                            item.isDone ? TextDecoration.lineThrough : null,
+                        color: item.isDone ? mutedInk : null,
+                      ),
+                    ),
+                    Text(
+                      item.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: FontScale.micro,
+                        height: 1.4,
+                        color: mutedInk,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: item.isDone
-                  ? Icon(Icons.check_rounded,
-                      color: readableOn(context, AppColors.success,
-                          on: circleBg),
-                      size: IconScale.small)
-                  : Icon(item.icon,
-                      color: readableOn(
-                          context, context.picposMuted, on: circleBg),
-                      size: IconScale.compact),
-            ),
-            const SizedBox(width: 12),
-            // Title & subtitle
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: TextStyle(
-                      fontSize: FontScale.bodySmall,
-                      fontWeight: FontWeight.w600,
-                      decoration:
-                          item.isDone ? TextDecoration.lineThrough : null,
-                      color: item.isDone ? mutedInk : null,
-                    ),
-                  ),
-                  Text(
-                    item.subtitle,
-                    style: TextStyle(
-                      fontSize: FontScale.micro,
-                      color: mutedInk,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Action arrow
-            if (!item.isDone)
-              Icon(
-                PhosphorIconsBold.arrowLeft,
-                size: IconScale.compact,
-                color: readableOn(context, AppColors.primary)
-                    .withValues(alpha: 0.75),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
-
 class _ChecklistItem {
   final String title;
   final String subtitle;

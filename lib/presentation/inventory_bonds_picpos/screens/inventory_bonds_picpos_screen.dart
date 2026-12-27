@@ -24,10 +24,12 @@ import '../../../core/widgets/shimmer_loading.dart';
 import '../../../domain/entities/product_entity.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../assistant_picpos/assistant_fab.dart' show kAssistantFabClearance;
 import '../../screens/inventory/providers/inventory_bonds_controller.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_content_card.dart';
-import '../../picpos_shell/picpos_toolbar.dart';
+import '../../picpos_shell/b/picpos_b.dart';
+import '../../picpos_shell/picpos_surface.dart';
 import '../widgets/bond_location_dropdown.dart';
 
 /// شاشة سندات المخزون بهوية PicPos. تُختار بالعلامة في app_main_screen
@@ -199,6 +201,69 @@ class _InventoryBondsPicposScreenState
   Widget build(BuildContext context) {
     final warehouses = ref.watch(allWarehousesProvider);
 
+    final bondType = DropdownButtonFormField<String>(
+      isExpanded: true,
+      initialValue: _bondType,
+      decoration: InputDecoration(labelText: tr('نوع السند')),
+      items: [
+        DropdownMenuItem(
+          value: 'opening',
+          child: Text(tr('رصيد افتتاحي (Opening Balance)'),
+              overflow: TextOverflow.ellipsis),
+        ),
+        DropdownMenuItem(
+          value: 'in',
+          child: Text(tr('سند إضافة (Add Stock)')),
+        ),
+      ],
+      onChanged: (val) => setState(() => _bondType = val!),
+    );
+
+    // بيانات المستند عموداً (B4).
+    final fields = <Widget>[
+      if (!widget.isIssue) bondType,
+      warehouses.when(
+        data: (list) => DropdownButtonFormField<int>(
+          isExpanded: true,
+          initialValue: _selectedWarehouseId,
+          decoration: InputDecoration(labelText: tr('المستودع')),
+          items: list
+              .map(
+                (w) => DropdownMenuItem(
+                  value: w.id,
+                  child: Text(trData(w.name)),
+                ),
+              )
+              .toList(),
+          onChanged: (val) => setState(() {
+            _selectedWarehouseId = val;
+            _selectedLocationId = null;
+          }),
+          validator: (val) => val == null ? tr('مطلوب') : null,
+        ),
+        loading: () => const LinearProgressIndicator(),
+        error: (_, _) => Text(tr('خطأ في تحميل المستودعات')),
+      ),
+      if (_selectedWarehouseId != null &&
+          !(!widget.isIssue && _bondType == 'opening'))
+        BondLocationDropdown(
+          warehouseId: _selectedWarehouseId!,
+          value: _selectedLocationId,
+          onChanged: (v) => setState(() => _selectedLocationId = v),
+        ),
+      TextFormField(
+        controller: _bondNumberController,
+        decoration: InputDecoration(labelText: tr('رقم السند')),
+        readOnly: true, // Auto-generated for now
+      ),
+      TextFormField(
+        controller: _notesController,
+        minLines: 1,
+        maxLines: 3,
+        decoration: InputDecoration(labelText: tr('ملاحظات')),
+      ),
+    ];
+
     return PicPosScreenScaffold(
       title: widget.isIssue ? tr('سند إخراج') : tr('سند إدخال'),
       subtitle: widget.isIssue
@@ -207,273 +272,215 @@ class _InventoryBondsPicposScreenState
       icon: widget.isIssue
           ? PhosphorIconsBold.arrowCircleUp
           : PhosphorIconsBold.arrowCircleDown,
-      headerActions: [
-        IconButton(
-          icon: const Icon(PhosphorIconsBold.floppyDisk),
-          tooltip: tr('حفظ السند'),
-          onPressed: _isSaving ? null : _saveBond,
-        ),
-      ],
-      toolbar: PicPosToolbar(
-        children: [
-          ElevatedButton.icon(
-            onPressed: _addItem,
-            icon: const Icon(PhosphorIconsBold.plus),
-            label:  Text(tr('إضافة صنف')),
-          ),
-        ],
-      ),
       body: Form(
         key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header Section
-            PicPosContentCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      if (!widget.isIssue) ...[
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          initialValue: _bondType,
-                          decoration:  InputDecoration(
-                            labelText: tr('نوع السند'),
-                            border: const OutlineInputBorder(),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                          ),
-                          items:  [
-                            DropdownMenuItem(
-                              value: 'opening',
-                              child: Text(tr('رصيد افتتاحي (Opening Balance)')),
-                            ),
-                            DropdownMenuItem(
-                              value: 'in',
-                              child: Text(tr('سند إضافة (Add Stock)')),
-                            ),
-                          ],
-                          onChanged: (val) => setState(() => _bondType = val!),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      ],
-                      Expanded(
-                        child: warehouses.when(
-                          data: (list) => DropdownButtonFormField<int>(
-                            initialValue: _selectedWarehouseId,
-                            decoration:  InputDecoration(
-                              labelText: tr('المستودع'),
-                              border: const OutlineInputBorder(),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                            ),
-                            items: list
-                                .map(
-                                  (w) => DropdownMenuItem(
-                                    value: w.id,
-                                    child: Text(trData(w.name)),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (val) => setState(() {
-                              _selectedWarehouseId = val;
-                              _selectedLocationId = null;
-                            }),
-                            validator: (val) => val == null ? tr('مطلوب') : null,
-                          ),
-                          loading: () => const LinearProgressIndicator(),
-                          error: (_, _) =>
-                               Text(tr('خطأ في تحميل المستودعات')),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      if (_selectedWarehouseId != null &&
-                          !(!widget.isIssue && _bondType == 'opening')) ...[
-                        Expanded(
-                          child: BondLocationDropdown(
-                            warehouseId: _selectedWarehouseId!,
-                            value: _selectedLocationId,
-                            onChanged: (v) =>
-                                setState(() => _selectedLocationId = v),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                      ],
-                      Expanded(
-                        child: TextFormField(
-                          controller: _bondNumberController,
-                          decoration:  InputDecoration(
-                            labelText: tr('رقم السند'),
-                            border: const OutlineInputBorder(),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                          ),
-                          readOnly: true, // Auto-generated for now
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _notesController,
-                    decoration:  InputDecoration(
-                      labelText: tr('ملاحظات'),
-                      border: const OutlineInputBorder(),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                    ),
-                  ),
+        child: PicPosDocumentLayout(
+          side: PicPosBox(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, field) in fields.indexed) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  field,
                 ],
+              ],
+            ),
+          ),
+          lines: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _addItem,
+                  icon: const Icon(PhosphorIconsBold.plus),
+                  label: Text(tr('إضافة صنف')),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(child: _buildItemsCard()),
+            ],
+          ),
+          // شريطُ الحفظ ثابتٌ خارج التمرير.
+          bar: PicPosSaveBar(
+            primary: Padding(
+              // لا يقع الزرُّ تحت زرّ المساعد العائم؛ ٣٠ يحجزها هامشُ الصفحة
+              // (١٦) وحشوُ الشريط (١٤).
+              padding: const EdgeInsetsDirectional.only(
+                end: kAssistantFabClearance - 30,
+              ),
+              child: Tooltip(
+                message: tr('حفظ السند'),
+                child: FilledButton.icon(
+                  onPressed: _isSaving ? null : _saveBond,
+                  icon: const Icon(PhosphorIconsBold.floppyDisk),
+                  label: Text(tr('حفظ السند')),
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-
-            // Items Table
-            Expanded(
-              child: PicPosContentCard(
-                padding: const EdgeInsets.all(8),
-                child: _items.isEmpty
-                    ?  Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32.0),
-                          child: Text(
-                            tr('لم يتم إضافة أصناف بعد. اضغط على زر الإضافة (+)'),
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                        ),
-                      )
-                    // Vertical scroll — a tall opening-balance/stock-take
-                    // bond can have dozens of rows; without this outer
-                    // scroller the card's clipBehavior silently hides rows
-                    // past the visible height (parity with the original's
-                    // outer `ListView` around the table).
-                    : SingleChildScrollView(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: DataTable(
-                            columnSpacing: 20,
-                            columns:  [
-                              DataColumn(label: Text(tr('الصنف'))),
-                              DataColumn(label: Text(tr('التصنيف'))),
-                              DataColumn(label: Text(tr('المورد'))),
-                              DataColumn(label: Text(tr('الرصيد الحالي'))),
-                              DataColumn(
-                                label: Text(widget.isIssue
-                                    ? tr('الكمية المخرجة')
-                                    : tr('الكمية المضافة')),
-                              ),
-                              if (!widget.isIssue) ...[
-                                DataColumn(label: Text(tr('سعر التكلفة'))),
-                                DataColumn(label: Text(tr('سعر البيع'))),
-                              ],
-                              DataColumn(label: Text(tr('حذف'))),
-                            ],
-                            rows: _items.asMap().entries.map((entry) {
-                              final index = entry.key;
-                              final item = entry.value;
-                              return DataRow(
-                                cells: [
-                                  DataCell(
-                                    Text(
-                                      item.product.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                  DataCell(Text(item.categoryName)),
-                                  DataCell(Text(item.supplierName)),
-                                  DataCell(
-                                    Text(
-                                      item.product.currentStock
-                                          .toStringAsFixed(2),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    SizedBox(
-                                      width: 80,
-                                      child: TextFormField(
-                                        initialValue: item.quantity > 0
-                                            ? item.quantity.toString()
-                                            : '',
-                                        keyboardType: TextInputType.number,
-                                        decoration: const InputDecoration(
-                                          hintText: '0',
-                                        ),
-                                        onChanged: (val) {
-                                          item.quantity =
-                                              double.tryParse(val) ?? 0;
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                  if (!widget.isIssue) ...[
-                                  DataCell(
-                                    SizedBox(
-                                      width: 80,
-                                      child: TextFormField(
-                                        initialValue:
-                                            item.costPrice.toString(),
-                                        keyboardType: TextInputType.number,
-                                        onChanged: (val) {
-                                          item.costPrice =
-                                              double.tryParse(val) ?? 0;
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    SizedBox(
-                                      width: 80,
-                                      child: TextFormField(
-                                        initialValue:
-                                            item.salePrice.toString(),
-                                        keyboardType: TextInputType.number,
-                                        onChanged: (val) {
-                                          item.salePrice =
-                                              double.tryParse(val) ?? 0;
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                  ],
-                                  DataCell(
-                                    IconButton(
-                                      icon: const Icon(
-                                        PhosphorIconsBold.trash,
-                                        color: AppColors.error,
-                                        size: IconScale.medium,
-                                      ),
-                                      onPressed: () => _removeItem(index),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
-}
 
+  Widget _buildItemsCard() {
+    return PicPosContentCard(
+      padding: const EdgeInsets.all(8),
+      child: _items.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Text(
+                  tr('لم يتم إضافة أصناف بعد. اضغط على زر الإضافة (+)'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: context.picposMuted),
+                ),
+              ),
+            )
+          // Vertical scroll — a tall opening-balance/stock-take
+          // bond can have dozens of rows; without this outer
+          // scroller the card's clipBehavior silently hides rows
+          // past the visible height (parity with the original's
+          // outer `ListView` around the table).
+          : LayoutBuilder(
+              builder: (context, c) {
+                // دون ٩٠٠ ينطوي التصنيفُ والمورّدُ تحت اسم الصنف.
+                final narrow = c.maxWidth < 900;
+                final fieldWidth = narrow ? 66.0 : 80.0;
+                return SingleChildScrollView(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: DataTable(
+                      columnSpacing: narrow ? 10 : 20,
+                      horizontalMargin: narrow ? 8 : 16,
+                      dataRowMaxHeight: 60,
+                      columns: [
+                        DataColumn(label: Text(tr('الصنف'))),
+                        if (!narrow) ...[
+                          DataColumn(label: Text(tr('التصنيف'))),
+                          DataColumn(label: Text(tr('المورد'))),
+                        ],
+                        DataColumn(label: Text(tr('الرصيد الحالي'))),
+                        DataColumn(
+                          label: Text(widget.isIssue
+                              ? tr('الكمية المخرجة')
+                              : tr('الكمية المضافة')),
+                        ),
+                        if (!widget.isIssue) ...[
+                          DataColumn(label: Text(tr('سعر التكلفة'))),
+                          DataColumn(label: Text(tr('سعر البيع'))),
+                        ],
+                        DataColumn(label: Text(tr('حذف'))),
+                      ],
+                      rows: _items.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final item = entry.value;
+                        const bold = TextStyle(fontWeight: FontWeight.bold);
+                        return DataRow(
+                          cells: [
+                            DataCell(
+                              narrow
+                                  ? ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                          maxWidth: 160),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(item.product.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: bold),
+                                          Text(
+                                            '${item.categoryName} · ${item.supplierName}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: FontScale.micro,
+                                              color: context.picposMuted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : Text(item.product.name, style: bold),
+                            ),
+                            if (!narrow) ...[
+                              DataCell(Text(item.categoryName)),
+                              DataCell(Text(item.supplierName)),
+                            ],
+                            DataCell(
+                              Text(item.product.currentStock.toStringAsFixed(2)),
+                            ),
+                            DataCell(
+                              SizedBox(
+                                width: fieldWidth,
+                                child: TextFormField(
+                                  initialValue: item.quantity > 0
+                                      ? item.quantity.toString()
+                                      : '',
+                                  keyboardType: TextInputType.number,
+                                  decoration:
+                                      const InputDecoration(hintText: '0'),
+                                  onChanged: (val) {
+                                    item.quantity = double.tryParse(val) ?? 0;
+                                  },
+                                ),
+                              ),
+                            ),
+                            if (!widget.isIssue) ...[
+                              DataCell(
+                                SizedBox(
+                                  width: fieldWidth,
+                                  child: TextFormField(
+                                    initialValue: item.costPrice.toString(),
+                                    keyboardType: TextInputType.number,
+                                    onChanged: (val) {
+                                      item.costPrice =
+                                          double.tryParse(val) ?? 0;
+                                    },
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                SizedBox(
+                                  width: fieldWidth,
+                                  child: TextFormField(
+                                    initialValue: item.salePrice.toString(),
+                                    keyboardType: TextInputType.number,
+                                    onChanged: (val) {
+                                      item.salePrice =
+                                          double.tryParse(val) ?? 0;
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                            DataCell(
+                              IconButton(
+                                icon: const Icon(
+                                  PhosphorIconsBold.trash,
+                                  color: AppColors.error,
+                                  size: IconScale.medium,
+                                ),
+                                onPressed: () => _removeItem(index),
+                              ),
+                            ),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
 class _ProductSearchDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {

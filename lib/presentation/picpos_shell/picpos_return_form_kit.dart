@@ -92,7 +92,7 @@ class PicPosDocPageHeader extends StatelessWidget {
   });
 
   final IconData icon;
-  final String title;
+  final String? title;
   final String number;
   final String statusLabel;
   final Color statusColor;
@@ -104,15 +104,17 @@ class PicPosDocPageHeader extends StatelessWidget {
       children: [
         Icon(icon, size: 22, color: AppColors.primary),
         const SizedBox(width: 10),
-        Flexible(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        if (title case final title?) ...[
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
+          const SizedBox(width: 10),
+        ],
         Flexible(
           child: Text(
             number,
