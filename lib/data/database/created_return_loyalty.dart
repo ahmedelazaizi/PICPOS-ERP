@@ -98,7 +98,9 @@ extension CreatedReturnLoyalty on AppDatabase {
     return SalesReturnRefundSplit(
       cashRefund: split ? ret.cashPaid : (bank ? 0 : ret.paid),
       bankRefund: split ? ret.bankPaid : (bank ? ret.paid : 0),
-      arRefund: (ret.total - ret.paid).clamp(0.0, double.infinity),
+      arRefund: FinancialUtils.writerRound(
+              ret.total - ret.paid - ret.roundingAdjustment)
+          .clamp(0.0, double.infinity),
       actualRefundToPay: ret.paid,
     );
   }

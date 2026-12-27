@@ -21,6 +21,7 @@ import 'package:picpos_erp/domain/repositories/settings_repository.dart';
 import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -60,6 +61,7 @@ void main() {
     // شرطٌ لازمٌ منذ مواصفة 2026-08-18 (ح‑١): مرتجعٌ يصرف نقداً يستلزم
     // ورديّةً مفتوحةً على درجه. هذا الملفُّ يقيس ظهورَ المرتجع في السجلّ لا
     // سلوكَ الورديّات، فالورديّةُ تهيئةٌ لا موضوعُ اختبار.
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
 
     warehouseId = (await db.getDefaultWarehouse())!.id;

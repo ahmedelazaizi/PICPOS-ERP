@@ -27,6 +27,7 @@ import 'package:picpos_erp/services/client_write_interceptor.dart';
 import 'package:picpos_erp/services/network_service.dart';
 
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 Future<void> _settle() async {
   for (var i = 0; i < 80; i++) {
@@ -67,6 +68,7 @@ void main() {
       roleId: roleId,
     );
     warehouseId = (await db.getDefaultWarehouse())!.id;
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     container = ProviderContainer(overrides: [
       databaseProvider.overrideWithValue(db),

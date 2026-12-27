@@ -52,6 +52,8 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
     IRestaurantRepository restaurantRepo,
     int tableId,
   );
+  Future<void> Function(BuildContext) _printBillOf(RestaurantTable table);
+
   // ignore: unused_element
   void _confirmOpenTable(
     IRestaurantRepository restaurantRepo,
@@ -284,6 +286,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                 child: TablePosScreen(
                   tableId: table.id,
                   tableName: table.name,
+                  onPrintBill: _printBillOf(table),
                 ),
               ),
             ),
@@ -429,6 +432,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                         child: TablePosScreen(
                           tableId: table.id,
                           tableName: table.name,
+                          onPrintBill: _printBillOf(table),
                         ),
                       ),
                     ),
@@ -455,6 +459,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                         child: TablePosScreen(
                           tableId: table.id,
                           tableName: table.name,
+                          onPrintBill: _printBillOf(table),
                         ),
                       ),
                     ),

@@ -39,6 +39,7 @@ class LanPairingRequest {
     required this.ip,
     this.deviceKind,
     this.branchId,
+    this.isPhone = false,
   });
 
   final String code;
@@ -47,6 +48,9 @@ class LanPairingRequest {
   final String ip;
   final String? deviceKind;
   final int? branchId;
+
+  /// The device said it is a phone app (`deviceForm: 'phone'`).
+  final bool isPhone;
 }
 
 class _TerminalAllocation {
@@ -71,6 +75,7 @@ class _PosDeviceRecord {
     required this.branchId,
     required this.pairedAt,
     required this.terminalCode,
+    required this.isPhone,
   });
 
   final String deviceId;
@@ -79,6 +84,7 @@ class _PosDeviceRecord {
   final int branchId;
   final int pairedAt;
   final String terminalCode;
+  final bool isPhone;
 }
 
 class LanPairingResult {
@@ -198,6 +204,7 @@ class LanPairingDevice {
     this.deviceKind,
     this.branchId,
     this.terminalCode,
+    this.isPhone = false,
   });
 
   final String deviceId;
@@ -210,6 +217,12 @@ class LanPairingDevice {
   final String? deviceKind;
   final int? branchId;
   final String? terminalCode;
+
+  /// A Cashier phone (kind `pos`), as opposed to a desktop cashier.
+  final bool isPhone;
+
+  /// The kind [LanDeviceRoutePolicy] judges this device by.
+  String? get routeKind => _storedKind(deviceKind, isPhone);
 
   bool get isPaired => pairedAt != null;
 }
@@ -243,6 +256,7 @@ class _PairingDevice {
     this.deviceKind,
     this.branchId,
     this.terminalCode,
+    this.isPhone = false,
   });
 
   final String deviceId;
@@ -255,6 +269,7 @@ class _PairingDevice {
   final String? deviceKind;
   final int? branchId;
   final String? terminalCode;
+  final bool isPhone;
 
   LanPairingDevice toPublic() => LanPairingDevice(
     deviceId: deviceId,
@@ -267,5 +282,6 @@ class _PairingDevice {
     deviceKind: deviceKind,
     branchId: branchId,
     terminalCode: terminalCode,
+    isPhone: isPhone,
   );
 }

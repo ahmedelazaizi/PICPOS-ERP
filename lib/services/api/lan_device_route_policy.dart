@@ -9,11 +9,15 @@
 //   surface (reads, sync, admin writes under the signed-in user's identity) but
 //   has NO point-of-sale: terminal registration, held sales and the warehouse
 //   phone API are `403 device_scope`.
-// * `pos` (the PicPos Cashier tablet) is a deny-list too: no warehouse phone
-//   API and no branch-manager console, so a stolen cashier token cannot reach
-//   them (`403 device_scope`). Its sales surface stays open and is gated per
-//   request by the signed-in user (`pos_access` is required at sign-in).
-//   Residual: other desktop routes are not narrowed for `pos` (plan E-9).
+// * `pos` (a DESKTOP cashier paired with a cashier code) is a deny-list too: no
+//   warehouse phone API and no branch-manager console. Its sales surface stays
+//   open and is gated per request by the signed-in user (`pos_access` is
+//   required at sign-in).
+// * [phoneKind] (LOCK-1, owner decision 2026-12-27: the phone does not collect)
+//   is the Cashier PHONE. It is paired with the same `pos` code, so the pairing
+//   registry tells it apart (`LanPairingDevice.routeKind`). Allow-list: its own
+//   `/api/m1/*` routes and the few shared ones the app calls. Desktop sales,
+//   tables and payments are `403 device_scope`.
 // * Other kinds keep today's behaviour.
 class LanDeviceRoutePolicy {
   LanDeviceRoutePolicy._();
@@ -21,6 +25,26 @@ class LanDeviceRoutePolicy {
   static const String warehouseKind = 'warehouse';
   static const String mirrorKind = 'mirror';
   static const String posKind = 'pos';
+
+  /// The kind stored for a Cashier phone. Requests still carry `pos` in
+  /// `lanDeviceKind`: it IS a point of sale, only its routes are narrower.
+  static const String phoneKind = 'pos_phone';
+
+  /// Exact paths or `<prefix>/...` the Cashier phone may call, any method; the
+  /// warehouse API inside `/api/m1` stays closed. `mobile_pos` +
+  /// `picpos_api_client` call nothing else (public routes and
+  /// `/api/devices/self-revoke` never reach this policy).
+  static const List<String> phonePaths = [
+    '/api/m1',
+    '/api/auth/session',
+    '/api/approvals/grant',
+  ];
+  /// Exact paths the phone may only READ: is it still paired, and is this a
+  /// restaurant (`tables_gate.dart`).
+  static const List<String> phoneReadablePaths = [
+    '/api/branches',
+    '/api/settings',
+  ];
 
   /// Exact paths or `<prefix>/...` a Cashier tablet may NOT call.
   static const List<String> posDeniedPaths = ['/api/m1/wh', '/api/mirror'];
@@ -78,6 +102,10 @@ class LanDeviceRoutePolicy {
   /// Whether a device of [kind] may call [path] (`/api/...`, no query).
   /// [method] is the HTTP method; only the mirror's read exception uses it.
   static bool allows(String? kind, String path, {String method = 'POST'}) {
+    if (kind == phoneKind) {
+      return (_matches(path, phonePaths) && !_matches(path, ['/api/m1/wh'])) ||
+          (method.toUpperCase() == 'GET' && phoneReadablePaths.contains(path));
+    }
     if (kind == mirrorKind) {
       if (method.toUpperCase() == 'GET' && mirrorReadablePaths.contains(path)) {
         return true;

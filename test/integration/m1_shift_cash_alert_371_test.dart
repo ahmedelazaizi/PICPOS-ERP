@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +25,7 @@ void main() {
     await host.db.setRolePermissions(fixture.mgrRoleId, permissions
         .where((p) => {'pos_access', 'pos_shift_open', 'pos_shift_close'}.contains(p.code))
         .map((p) => p.id).toList());
+    await giveTill(host.db, fixture.mgrId);
     final base = await host.serve();
     pos = LanDevice(host.overHttp(base), 'alert-371-device', rolesFrom: host.db);
     final offer = await host.issue(kind: 'pos', branchId: fixture.branch1);

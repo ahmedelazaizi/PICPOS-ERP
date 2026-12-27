@@ -428,79 +428,43 @@ extension ApiDataCashRoutes on ApiDataHandler {
         // close logic falls back to getUserBranchId — same as legacy rows.
         final reconstructBranchId =
             parseIntNullable(data['branchId'] ?? data['branch_id']);
-        shiftId = await db.openShift(
-          resolvedUserId,
-          openingBalance,
-          branchId: reconstructBranchId,
-          // R9: thread the client's shiftGlobalId into the reconstructed
-          // server row so future retries dedup by globalId (instead of
-          // reconstructing a fresh phantom shift on every replay).
-          globalId: shiftGlobalId,
-        );
-        // Backdate startTime if the client told us when the shift opened
-        // — keeps shift duration analytics honest. Best-effort: ignore
-        // failures so a malformed timestamp doesn't break the close.
-        if (openedAtRaw != null) {
-          final parsed = DateTime.tryParse(openedAtRaw);
-          if (parsed != null) {
-            try {
-              await (db.update(db.shifts)
-                    ..where((s) => s.id.equals(shiftId)))
-                  .write(ShiftsCompanion(startTime: Value(parsed)));
-            } catch (_) {}
-          }
+        // LOCK-1: the rebuilt shift exists only to be closed. A refused close
+        // takes it back, or its user keeps an open shift nobody allowed.
+        try {
+          return await db.transaction(() async {
+            final rebuiltId = await db.openShift(
+              resolvedUserId,
+              openingBalance,
+              branchId: reconstructBranchId,
+              // R9: thread the client's shiftGlobalId into the reconstructed
+              // server row so future retries dedup by globalId (instead of
+              // reconstructing a fresh phantom shift on every replay).
+              globalId: shiftGlobalId,
+              recovering: true,
+            );
+            // Backdate startTime if the client told us when the shift opened
+            // — keeps shift duration analytics honest. Best-effort: ignore
+            // failures so a malformed timestamp doesn't break the close.
+            if (openedAtRaw != null) {
+              final parsed = DateTime.tryParse(openedAtRaw);
+              if (parsed != null) {
+                try {
+                  await (db.update(db.shifts)
+                        ..where((s) => s.id.equals(rebuiltId)))
+                      .write(ShiftsCompanion(startTime: Value(parsed)));
+                } catch (_) {}
+              }
+            }
+            final answer = await _settleShiftClose(request, data, rebuiltId);
+            if (answer.statusCode >= 400) throw _RefusedRebuiltClose(answer);
+            return answer;
+          });
+        } on _RefusedRebuiltClose catch (refused) {
+          return refused.answer;
         }
       }
 
-      final recoveryDenied = await _requireCountedShiftRecovery(request, shiftId);
-      if (recoveryDenied != null) return recoveryDenied;
-      // CON-U: same critical-variance approval rule as the phone route
-      // (`m1_shift_variance_policy.dart`). Already-closed shifts are a replay.
-      final closing = await (db.select(db.shifts)
-            ..where((s) => s.id.equals(shiftId)))
-          .getSingleOrNull();
-      if (closing != null && closing.status != 'closed') {
-        final expected =
-            (await db.computeShiftDrawerScope(closing, DateTime.now()))
-                .expectedCash;
-        // Defect 376: a negative expected is closed only by the force close.
-        if (ShiftExpectedNegativeException.violates(expected)) {
-          return jsonResponse({
-            'success': false,
-            'code': kShiftExpectedNegativeCode,
-            'error': kShiftExpectedNegativeCode,
-            'message': ShiftExpectedNegativeException.userMessage,
-            'expectedCash': expected,
-          }, statusCode: 409);
-        }
-        final proofRaw = data['approvalProof'];
-        final varianceDenied = await legacyShiftVarianceGate(
-          request,
-          db,
-          closerId: ApiUserCtx.userIdOf(request),
-          variance: parseDouble(data['actualCash']) - expected,
-          proof: proofRaw is String && proofRaw.isNotEmpty
-              ? proofRaw
-              : request.headers['x-approval-proof'],
-        );
-        if (varianceDenied != null) return varianceDenied;
-      }
-      final closeResult = await db.closeShiftWithAudit(
-        shiftId,
-        parseDouble(data['actualCash']),
-        notes: data['notes'] as String?,
-        closingMethod: (data['closingMethod'] as String?) ?? 'normal',
-        // v151 — persist the client's closing figures on the server too;
-        // otherwise a shift closed from a client terminal has no snapshot to
-        // reprint from anywhere but that one machine.
-        closingSnapshot: data['closingSnapshot'] as String?,
-      );
-      return jsonResponse({
-        'success': true,
-        'shiftId': shiftId,
-        'cashNotDeliveredAmount': ?closeResult.cashNotDeliveredAmount,
-        'cashNotDeliveredReason': ?closeResult.cashNotDeliveredReason,
-      });
+      return _settleShiftClose(request, data, shiftId);
         },
       );
     } catch (e) {
@@ -508,4 +472,64 @@ extension ApiDataCashRoutes on ApiDataHandler {
       return ApiErrors.fail(e, 'Failed to close shift');
     }
   }
+
+  /// The checks and the close itself, for a shift the main has.
+  Future<Response> _settleShiftClose(
+      Request request, Map<String, dynamic> data, int shiftId) async {
+    final recoveryDenied = await _requireCountedShiftRecovery(request, shiftId);
+    if (recoveryDenied != null) return recoveryDenied;
+    // CON-U: same critical-variance approval rule as the phone route
+    // (`m1_shift_variance_policy.dart`). Already-closed shifts are a replay.
+    final closing = await (db.select(db.shifts)
+          ..where((s) => s.id.equals(shiftId)))
+        .getSingleOrNull();
+    if (closing != null && closing.status != 'closed') {
+      final expected =
+          (await db.computeShiftDrawerScope(closing, DateTime.now()))
+              .expectedCash;
+      // Defect 376: a negative expected is closed only by the force close.
+      if (ShiftExpectedNegativeException.violates(expected)) {
+        return jsonResponse({
+          'success': false,
+          'code': kShiftExpectedNegativeCode,
+          'error': kShiftExpectedNegativeCode,
+          'message': ShiftExpectedNegativeException.userMessage,
+          'expectedCash': expected,
+        }, statusCode: 409);
+      }
+      final proofRaw = data['approvalProof'];
+      final varianceDenied = await legacyShiftVarianceGate(
+        request,
+        db,
+        closerId: ApiUserCtx.userIdOf(request),
+        variance: parseDouble(data['actualCash']) - expected,
+        proof: proofRaw is String && proofRaw.isNotEmpty
+            ? proofRaw
+            : request.headers['x-approval-proof'],
+      );
+      if (varianceDenied != null) return varianceDenied;
+    }
+    final closeResult = await db.closeShiftWithAudit(
+      shiftId,
+      parseDouble(data['actualCash']),
+      notes: data['notes'] as String?,
+      closingMethod: (data['closingMethod'] as String?) ?? 'normal',
+      // v151 — persist the client's closing figures on the server too;
+      // otherwise a shift closed from a client terminal has no snapshot to
+      // reprint from anywhere but that one machine.
+      closingSnapshot: data['closingSnapshot'] as String?,
+    );
+    return jsonResponse({
+      'success': true,
+      'shiftId': shiftId,
+      'cashNotDeliveredAmount': ?closeResult.cashNotDeliveredAmount,
+      'cashNotDeliveredReason': ?closeResult.cashNotDeliveredReason,
+    });
+  }
+}
+
+/// Rolls the rebuilt shift back and carries the refusal out of the transaction.
+class _RefusedRebuiltClose implements Exception {
+  const _RefusedRebuiltClose(this.answer);
+  final Response answer;
 }

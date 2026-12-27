@@ -584,9 +584,82 @@ void defineUserDrawerCases({
     expect((closed.expectedCash, closed.actualCash), (70, 70));
   });
 
+  Future<Shift> closeCounting(int userId, double counted) async {
+    final id = (await db.getCurrentOpenShift(userId))!.id;
+    await db.closeShiftWithAudit(id, counted);
+    return (db.select(db.shifts)..where((s) => s.id.equals(id))).getSingle();
+  }
+
+  test('a close hands over the cash of its own drawer, not of a shared safe',
+      () async {
+    final drawer = await drawerFor(managerId);
+    final central = (await db.getCentralSafe())!.id;
+    final shared = await balance(sharedId);
+    await db.openShift(managerId, 0, branchId: branchId);
+    await sell(managerId, 10);
+    // Someone else's cash he put in the shared safe: it is not in his count.
+    await db.createReceiptVoucher(
+        amount: 500,
+        category: 'customer_payment',
+        partyId: customerId,
+        safeId: sharedId,
+        userId: managerId);
+
+    final closed = await closeCounting(managerId, 100);
+    expect((closed.expectedCash, closed.variance), (100, 0));
+    expect(
+        (
+          drawer: await balance(drawer),
+          shared: await balance(sharedId) - shared,
+          central: await balance(central),
+        ),
+        (drawer: 0.0, shared: 500.0, central: 100.0),
+        reason: 'he handed over 100, not 600');
+    await expectDrawer(central, 100, 'handed over');
+  });
+
+  test("a voucher on a colleague's drawer brings its cash into one shift only",
+      () async {
+    final a = await drawerFor(aId);
+    final central = (await db.getCentralSafe())!.id;
+    final shared = await balance(sharedId);
+    await db.openShift(aId, 0, branchId: branchId);
+    await db.openShift(managerId, 0, branchId: branchId); // has no drawer
+    await sell(aId, 20);
+    await sell(managerId, 10, cashSafeId: sharedId);
+    await db.createReceiptVoucher(
+        amount: 50,
+        category: 'customer_payment',
+        partyId: customerId,
+        safeId: a,
+        userId: managerId);
+
+    Future<double> expected(int userId) async =>
+        (await db.computeShiftDrawerScope(
+                (await db.getCurrentOpenShift(userId))!, DateTime.now()))
+            .expectedCash;
+    expect((supervisor: await expected(managerId), a: await expected(aId)),
+        (supervisor: 100.0, a: 250.0),
+        reason: 'the 250 in the drawer belong to its owner alone');
+
+    final supervisor = await closeCounting(managerId, 100);
+    expect((supervisor.expectedCash, supervisor.variance), (100, 0));
+    expect(
+        (
+          drawer: await balance(a),
+          shared: await balance(sharedId) - shared,
+          central: await balance(central),
+        ),
+        (drawer: 250.0, shared: 0.0, central: 100.0),
+        reason: "the supervisor's close took nothing from the drawer");
+    final owner = await closeCounting(aId, 250);
+    expect((owner.expectedCash, owner.variance), (250, 0));
+  });
+
   test('a user without a drawer, and an old shift, stay as they were',
       () async {
-    await db.openShift(aId, 0, branchId: branchId);
+    // A shift open since before LOCK-1; a new one needs a drawer.
+    await db.openShift(aId, 0, branchId: branchId, recovering: true);
     final before = await balance(sharedId);
     await sell(aId, 10, cashSafeId: sharedId);
     expect(await balance(sharedId), before + 100);

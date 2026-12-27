@@ -343,5 +343,6 @@ class WebProductRepository implements IProductRepository {
     String? barcode,
     int? categoryId,
     bool allowNegativeSale = false,
+    int? warehouseId,
   }) async => 0; // Web stub
 }

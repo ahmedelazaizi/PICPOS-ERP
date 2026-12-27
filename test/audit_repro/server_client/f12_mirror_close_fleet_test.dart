@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database_barrel.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
 import '../../helpers/fleet_harness.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 const _skip = 'audit repro — pending owner approval';
 
@@ -26,6 +27,8 @@ void main() {
 
     // The mirror has a local shift row; the following CWI call opens its
     // server counterpart over the harness's real loopback HTTP transport.
+    await giveTill(fleet.main.db, userId);
+    await giveTill(fleet.mirror.db, userId);
     final localShiftId = await fleet.mirror.db.openShift(
         userId, 50, branchId: fleet.branch1, globalId: globalId);
     final serverShiftId = await ClientWriteInterceptor.openShift(

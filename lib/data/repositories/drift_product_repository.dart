@@ -513,6 +513,7 @@ class DriftProductRepository implements IProductRepository {
     String? barcode,
     int? categoryId,
     bool allowNegativeSale = false,
+    int? warehouseId,
   }) async {
     // Day 6C: presentation calls this instead of building a Drift Companion.
     final code = await _db.getNextProductCode();
@@ -522,6 +523,7 @@ class DriftProductRepository implements IProductRepository {
       salePrice: Value(salePrice),
       barcode: Value(barcode),
       categoryId: Value(categoryId),
+      warehouseId: Value(warehouseId),
       costPrice: const Value(0),
       // Cluster 024 / Issue 8 — persist the negative-sales flag on the new
       // row so the operator can immediately sell it without trip to the

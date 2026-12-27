@@ -22,6 +22,7 @@ extension _MainScreenLifecycle on _MainScreenState {
       _checkExpiringProducts();
       _initDefaultScreen();
       _enforceShiftForCashier();
+      unawaited(showMissingDrawersNotice(context, ref));
       // Auto-link cost centers to branches/warehouses/regions by name match
       ref.read(databaseProvider).autoLinkCostCenters();
       // Refresh the license activation cache on EVERY build (it used to run

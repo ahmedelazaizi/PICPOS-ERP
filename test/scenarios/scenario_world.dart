@@ -14,6 +14,8 @@ import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
 import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 export 'package:picpos_erp/data/database/database.dart';
 export 'package:picpos_erp/domain/repositories/sales_repository.dart' show SaleRequest;
 
@@ -94,6 +96,7 @@ class ScenarioWorld {
         roleId: roleId);
     final wh = (await db.getDefaultWarehouse())!.id;
     final safe = (await db.getDefaultSafeByType('cash'))!.id;
+    if (openShift) await giveTill(db, userId);
     if (openShift) await db.openShift(userId, 0);
     final w = ScenarioWorld._(db, container, userId, wh, safe,
         SalesTransactionOrchestrator(db, container.read(accountingServiceProvider)));

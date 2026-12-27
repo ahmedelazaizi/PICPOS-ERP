@@ -7,6 +7,8 @@ import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/stock_shortage_policy_service.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late ProviderContainer container;
@@ -52,6 +54,7 @@ void main() {
       displayName: 'Negative Policy Cashier',
       roleId: roleId,
     );
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
 
     productId = await db.insertProduct(

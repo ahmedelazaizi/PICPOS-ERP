@@ -19,6 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/utils/uuid_v7.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   group('UuidV7.deriveShiftClosingGlobalId', () {
     test('returns the same UUID for the same (shift, safe) inputs', () {
@@ -126,6 +128,7 @@ void main() {
     test('the deterministic globalId of the produced shift_closing row '
         'matches UuidV7.deriveShiftClosingGlobalId', () async {
       const shiftGlobalId = 'gid-shift-041-A';
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 0, globalId: shiftGlobalId);
 
       // Drive a small positive cash balance so _closeShiftSafes actually
@@ -168,6 +171,7 @@ void main() {
       // check inside _closeShiftSafes catches the duplicate even with a
       // mismatched referenceId.
       const shiftGlobalId = 'gid-shift-041-B';
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 0, globalId: shiftGlobalId);
 
       await db.createReceiptVoucher(

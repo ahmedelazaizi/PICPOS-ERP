@@ -22,6 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/utils/uuid_v7.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int userId;
@@ -75,6 +77,7 @@ void main() {
     // Repro of the v122 field cycle, condensed: one shift, one sale, one
     // close. Pre-fix saw safes.balance drift to -5 on the server side.
     const shiftGlobalId = 'gid-shift-041-INT-A';
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 0, globalId: shiftGlobalId);
 
     await db.createReceiptVoucher(
@@ -166,6 +169,7 @@ void main() {
         );
 
     const shiftGlobalId = 'gid-shift-s136-linked';
+    await letManageTreasury(db, userId);
     final shiftId = await db.openShift(userId, 0, globalId: shiftGlobalId);
     await db.createReceiptVoucher(
       amount: 9.0,
@@ -204,6 +208,7 @@ void main() {
   test('AC-4: replaying the close 3× still produces ONE safe_txn + ONE JE',
       () async {
     const shiftGlobalId = 'gid-shift-041-INT-B';
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 0, globalId: shiftGlobalId);
     await db.createReceiptVoucher(
       amount: 12.5,
@@ -246,6 +251,7 @@ void main() {
     // LOCAL shift id (different integer). With Route B.1 both sides derive
     // the same globalId, and the new globalId-based skip catches it.
     const shiftGlobalId = 'gid-shift-041-INT-C';
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 0, globalId: shiftGlobalId);
     await db.createReceiptVoucher(
       amount: 5.0,

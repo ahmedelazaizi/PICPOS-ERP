@@ -21,6 +21,8 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int warehouseId;
@@ -330,6 +332,7 @@ void main() {
   group('PIR Test 4: Shift Close with Variance', () {
     test('Shift close with cash variance creates GL entry', () async {
       // Arrange — open a shift
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 500.0);
       expect(shiftId, isPositive);
 

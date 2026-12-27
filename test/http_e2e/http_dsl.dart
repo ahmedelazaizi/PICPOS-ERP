@@ -13,6 +13,7 @@ import 'package:picpos_erp/services/shift_open_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../pg_e2e/pg_world.dart' show PgWorld;
+import '../helpers/shift_drawer_fixture.dart';
 import 'package:picpos_erp/services/api/api_rate_limiter.dart';
 import 'package:picpos_erp/services/api/server_login_throttle.dart';
 import 'pg_fleet.dart';
@@ -203,6 +204,8 @@ class DevicePos {
 
   Future<void> openShift({double opening = 0}) async {
     await on();
+    await giveTill(f.serverDb, userId);
+    await giveTill(d.db, userId);
     await openShiftAndSync(container.read(treasuryRepositoryProvider), userId,
         opening, branchId: f.branch1);
   }

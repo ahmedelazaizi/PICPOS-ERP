@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/constants/payment_methods.dart';
 import '../../../core/utils/accounting_post_failure.dart';
+import '../../../core/utils/financial_utils.dart';
 import '../database.dart';
 import '../created_return_loyalty.dart';
 
@@ -65,7 +66,10 @@ extension SalesReturnLegPosting on AppDatabase {
     // P-0 (v4§8-و): ساق كليك (الفرد: كامل المدفوع؛ المختلط: الشق المخزَّن).
     final clickRefund = pm == 'click' ? ret.paid : (isSplit ? ret.clickPaid : 0.0);
     final shortfall = await createdReturnShortfall(ret);
-    final arRefund = (ret.total - ret.paid - shortfall).clamp(0.0, double.infinity);
+    // ث-1: فرقُ التقريب له سطرُه في القيد، فلا يُعدّ ذمّةً أيضاً.
+    final arRefund = FinancialUtils.writerRound(
+            ret.total - ret.paid - ret.roundingAdjustment - shortfall)
+        .clamp(0.0, double.infinity);
     final ordinaryItems =
         retItems.where((i) => !coveredProductIds.contains(i.productId)).toList();
     final cogsAmount = ordinaryItems.fold<double>(

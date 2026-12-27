@@ -49,6 +49,7 @@ import 'package:picpos_erp/services/e_invoicing/jofotara_service.dart';
 import 'package:picpos_erp/services/sync/strategies/product_sync_strategy.dart';
 import '../helpers/fake_eta_signer.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _companyDefault = 14.0;
 
@@ -119,6 +120,7 @@ void main() {
     defaultId = await product('B3-DEF');
     customId = await product('B3-16', taxRate: 16);
 
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
   });
 

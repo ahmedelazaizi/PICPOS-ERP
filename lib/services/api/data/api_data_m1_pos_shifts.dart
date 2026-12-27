@@ -275,6 +275,11 @@ extension ApiDataM1PosShifts on ApiHandler {
           }
           return;
         }
+        final denial = await hostShiftDrawerDenial(_db, scope.userId);
+        if (denial != null) {
+          response = _json(denial, statusCode: 422);
+          return;
+        }
         await _insertShiftOperation(
           scope,
           key,

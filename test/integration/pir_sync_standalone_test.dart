@@ -15,6 +15,8 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/sync/strategies/category_sync_strategy.dart';
 import 'package:picpos_erp/services/sync/strategies/party_sync_strategy.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int warehouseId;
@@ -539,6 +541,7 @@ void main() {
 
     test('Shift open/close works offline', () async {
       // Open shift
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 0.0);
       expect(shiftId, greaterThan(0));
 

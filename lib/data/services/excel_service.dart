@@ -227,10 +227,13 @@ class ExcelService {
   /// Column 24 «الموقع» of the products sheet (null = column ignored/blank).
   final ProductLocationLinker? locationLinker;
 
+  /// WHDEF: مخزنُ الصنف الجديد حين يكون عمود «المخزن» فارغاً.
+  final Future<int?> Function()? defaultWarehouseId;
+
   /// DEFECT-026: products_import check for the signed-in user (null = system/tests).
   final Future<void> Function()? importGate;
 
-  ExcelService(this.productRepo, this.partyRepo, this.branchRepo, this.purchasesRepo, {this.modifierRepo, this.inventoryRepo, this.locationLinker, this.importGate});
+  ExcelService(this.productRepo, this.partyRepo, this.branchRepo, this.purchasesRepo, {this.modifierRepo, this.inventoryRepo, this.locationLinker, this.importGate, this.defaultWarehouseId});
 
   // ═══════════════════════════════════════════════════════════════════════
   // PRODUCTS EXPORT/IMPORT

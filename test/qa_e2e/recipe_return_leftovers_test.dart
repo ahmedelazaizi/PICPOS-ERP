@@ -40,6 +40,7 @@ import 'package:picpos_erp/services/stock_shortage_policy_service.dart';
 import 'package:shelf/shelf.dart';
 
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _rawCost = 11.02;
 const _mealPrice = 50.0;
@@ -133,6 +134,7 @@ void main() {
     warehouseId = (await db.getDefaultWarehouse())!.id;
     customerId = await db.into(db.parties).insert(
         PartiesCompanion.insert(name: 'RR customer', isCustomer: const Value(true)));
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
 
     rawId = await mkProduct('RR-RAW', 0, _rawCost, 100, type: 'raw_material');

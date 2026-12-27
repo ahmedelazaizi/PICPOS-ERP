@@ -32,6 +32,7 @@ import 'package:picpos_erp/services/e_invoicing/einvoice_master_switch.dart';
 
 import '../helpers/grant_sales_flow_permissions.dart';
 import '../helpers/rounding_inventory_stubs.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -95,6 +96,7 @@ void main() {
         quantity: 100,
         type: 'adjustment',
         unitCost: 6);
+    await giveTill(db, userId);
     shiftId = await db.openShift(userId, 0);
   });
 

@@ -25,6 +25,9 @@ class PosProductSelectionPanel extends ConsumerWidget {
   /// المبنيّة» وهو ما يمرّره التطبيق.
   final PosLayoutPolicy? layout;
 
+  /// قائمةُ أصنافٍ بدل `ProductGrid`: `PosCatalog` المشترك. بلا تمريرها تبقى الشبكة.
+  final Widget? catalog;
+
   const PosProductSelectionPanel({
     super.key,
     required this.barcodeController,
@@ -32,6 +35,7 @@ class PosProductSelectionPanel extends ConsumerWidget {
     required this.onSearchBarcode,
     required this.onProductTap,
     this.layout,
+    this.catalog,
   });
 
   @override
@@ -110,10 +114,11 @@ class PosProductSelectionPanel extends ConsumerWidget {
               allowManagerOverride: true,
               actionName: tr('إضافة صنف للسلة'),
               // ‏`false` هنا تمنع ظهورَ حقلَي بحثٍ يكتبان في نفس الحالة.
-              child: ProductGrid(
-                onProductTap: onProductTap,
-                showInlineSearch: !besideBarcode,
-              ),
+              child: catalog ??
+                  ProductGrid(
+                    onProductTap: onProductTap,
+                    showInlineSearch: !besideBarcode,
+                  ),
             ),
           ),
         ],

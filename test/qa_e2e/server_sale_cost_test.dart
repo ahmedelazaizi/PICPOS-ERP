@@ -13,6 +13,7 @@ import 'package:picpos_erp/services/stock_shortage_policy_service.dart';
 import 'package:shelf/shelf.dart';
 
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -68,6 +69,7 @@ void main() {
             isCustomer: const Value(true),
           ),
         );
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     stockId = await db.insertProduct(
       ProductsCompanion.insert(

@@ -13,6 +13,7 @@ import 'package:picpos_erp/domain/entities/product_entity.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 
 import '../../integration_pg/_support/pg_fixture.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late PgTestFixture fixture;
@@ -48,6 +49,7 @@ void main() {
     warehouseId = (await db.getDefaultWarehouse())!.id;
     safeId = (await db.getDefaultSafeByType('cash'))!.id;
     await db.adjustSafeBalance(safeId, 2000);
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     productId = await db.insertProduct(
       ProductsCompanion.insert(

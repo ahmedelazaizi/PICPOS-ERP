@@ -16,6 +16,7 @@ import 'package:picpos_erp/services/api/api_user_context.dart';
 import 'package:picpos_erp/services/api/approval_proof.dart';
 
 import '../scenarios/scenario_world.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late ScenarioWorld w;
@@ -71,6 +72,7 @@ void main() {
 
   test('variance above the critical limit without approval is refused',
       () async {
+    await giveTill(w.db, w.userId);
     final id = await w.db.openShift(w.userId, 1000);
     final r = await close(id, 700); // variance -300 > 100
     expect(r.statusCode, 422);
@@ -83,6 +85,7 @@ void main() {
 
   test('a proof of the wrong scope is refused with the same code as the phone route',
       () async {
+    await giveTill(w.db, w.userId);
     final id = await w.db.openShift(w.userId, 1000);
     final r = await close(id, 700, proof: mintProof(scope: 'returns'));
     expect(r.statusCode, 422);
@@ -94,6 +97,7 @@ void main() {
 
   test('variance above the limit with a valid manager approval closes',
       () async {
+    await giveTill(w.db, w.userId);
     final id = await w.db.openShift(w.userId, 1000);
     final r = await close(id, 700, proof: mintProof());
     expect(r.statusCode, 200, reason: await r.readAsString());
@@ -101,6 +105,7 @@ void main() {
   });
 
   test('variance under the limit needs no approval', () async {
+    await giveTill(w.db, w.userId);
     final id = await w.db.openShift(w.userId, 1000);
     final r = await close(id, 950); // variance -50 <= 100
     expect(r.statusCode, 200, reason: await r.readAsString());
@@ -109,6 +114,7 @@ void main() {
 
   test('system administrator (role bypass) closes above the limit as before',
       () async {
+    await giveTill(w.db, adminId);
     final id = await w.db.openShift(adminId, 1000);
     final r = await close(id, 700, as: adminId);
     expect(r.statusCode, 200, reason: await r.readAsString());

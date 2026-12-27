@@ -183,14 +183,18 @@ void main() {
       expect(body['error'], 'return_reason_method_required');
     });
 
-    test('مطفأ صراحةً: أصلُ A4 يحمل معرّف النقدي ⇒ السلوك السابق (لا رفض)',
+    // ن-3: المفتاحُ مشغَّلاً أو لا، القاعدةُ ترفض المرتجعَ الآجل على «عميل نقدي»
+    // (`walkInCustomerFor`). كان الرفضُ نفسُه يصل 500 فيمرّ «ليس 422» بلا مرتجع.
+    test('مطفأ صراحةً: أصلُ A4 يحمل معرّف النقدي + آجل ⇒ 422 من القاعدة ولا مستند',
         () async {
       final e = await _env();
       await e.enable(false);
       final id = await e.sale(customerId: e.cashId);
-      final (status, _) = await e.ret(id, 2, method: 'credit');
-      expect(status, isNot(422),
-          reason: 'مطفأً: لا يُرفض بسبب أنّ الطرف «عميل نقدي»');
+      final (status, body) = await e.ret(id, 2, method: 'credit');
+      expect(status, 422, reason: '$body');
+      expect(body['code'], 'customer_required_for_credit');
+      expect(await e.returnsCount(), 0);
+      expect(await e.balance(e.cashId), 0);
     });
 
     test('عميلٌ عاديّ: مرتجع آجل يُقبل مشغَّلاً (لم يتغيّر)', () async {

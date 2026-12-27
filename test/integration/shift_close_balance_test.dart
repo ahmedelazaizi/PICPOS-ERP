@@ -18,6 +18,8 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int userId;
@@ -117,6 +119,7 @@ void main() {
     // captured by the cashier-as-treasurer) — OUTSIDE this shift's window.
     await postReceipt(cashSafeId, 50, at: t0, voucherNo: 'MANUAL-50');
 
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 50);
     await stampShiftStart(shiftId, t1);
 
@@ -151,6 +154,7 @@ void main() {
     final t3 = DateTime(2025, 1, 15, 10, 0, 0);
     final t4 = DateTime(2025, 1, 15, 10, 30, 0);
 
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 0);
     await stampShiftStart(shiftId, t1);
 
@@ -181,6 +185,7 @@ void main() {
 
     await postReceipt(cashSafeId, 30, at: t0, voucherNo: 'LEFTOVER-30');
 
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 30);
     await stampShiftStart(shiftId, t1);
     // No in-shift activity at all → this shift's net is zero.
@@ -208,6 +213,7 @@ void main() {
 
     await postReceipt(cashSafeId, 50, at: t0, voucherNo: 'PRE-50');
 
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 50);
     await stampShiftStart(shiftId, t1);
 
@@ -237,6 +243,7 @@ void main() {
   test('Scenario A5 — zero-balance safe produces NO closing txn', () async {
     final t1 = DateTime(2025, 1, 15, 9, 0, 0);
 
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 0);
     await stampShiftStart(shiftId, t1);
     // No activity, balance stays 0.

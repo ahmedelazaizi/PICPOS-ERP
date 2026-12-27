@@ -17,6 +17,7 @@ import 'package:picpos_erp/services/api/approval_proof.dart';
 import 'package:picpos_erp/services/audit_log.dart';
 
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _perm = PermissionCodes.posExpenseDelete;
 
@@ -71,6 +72,7 @@ void main() {
         .write(SafesCompanion(branchId: Value(fx.branch1)));
     execId = await mkUser('exec', execPw, [fx.branch1]);
     approverId = await mkUser('appr', approverPw, [fx.branch1, fx.branch2]);
+    await giveTill(host.db, execId);
     execShiftId =
         await host.db.openShift(execId, 0, branchId: fx.branch1);
     exec = await deviceFor('exec', execPw, fx.branch1);

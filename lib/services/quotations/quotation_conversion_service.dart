@@ -83,8 +83,7 @@ class QuotationConversionService {
         taxAmount: i.taxAmount,
         note: i.note,
       ));
-      itemDiscounts += FinancialUtils.round(
-          i.unitPrice * i.quantity * (i.discount / 100));
+      itemDiscounts += cart.last.discountAmount; // ح-1: خصمُ سطر السلّة نفسُه.
     }
     // خصمُ الرأس في العرض = إجمالي الخصم (أسطر + فاتورة) ⇒ خصمُ الفاتورة
     // وحدَه هو الباقي بعد خصوم الأسطر.

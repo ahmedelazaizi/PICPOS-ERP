@@ -11,6 +11,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -161,6 +162,7 @@ void main() {
     final cashAcc = (await db.getAccountByCode('1111'))!.id;
     final clickBefore = await ledger(clickAccountId);
     expect(clickBefore, closeTo(175, 0.001));
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
 
     await quickReturn(total: 295, method: 'mixed', cash: 120, click: 175);

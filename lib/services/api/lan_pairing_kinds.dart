@@ -15,6 +15,10 @@ part of 'lan_pairing_service.dart';
 /// | `warehouse` | required (+ TLS)   | PicPos Warehouse phone                  |
 /// | `admin`     | optional           |                                         |
 /// | (none)      | optional           | legacy generic code: `admin` / `pos`    |
+///
+/// LOCK-1: a `pos` code is claimed by a desktop cashier OR by the Cashier phone.
+/// The phone is stored as `pos_phone` in the same column and read back as kind
+/// `pos` with `isPhone`, so every reader of the kind keeps working.
 extension LanPairingKinds on LanPairingService {
   /// Rejects a code whose kind / branch / transport combination is invalid.
   void _validateOfferShape(String? kind, int? branchId, String? fingerprint) {
@@ -54,6 +58,9 @@ extension LanPairingKinds on LanPairingService {
       ip: request.ip,
       deviceKind: kind,
       branchId: kind == 'mirror' ? null : offer.branchId ?? request.branchId,
+      isPhone: kind == 'pos' &&
+          (request.isPhone ||
+              _phoneDeviceId.hasMatch(request.deviceId.trim())),
     );
   }
 
@@ -95,3 +102,21 @@ extension LanPairingKinds on LanPairingService {
     );
   }
 }
+
+const String _posPhoneStored = LanDeviceRoutePolicy.phoneKind;
+
+/// Every PicPos desktop identifies itself with a dashed UUIDv7
+/// (`DeviceIdentityService`); every release of the phone app with 32 bare hex
+/// digits (`PosSession.pair`). The device token is derived from this id, so a
+/// phone paired before LOCK-1 cannot present itself as anything else.
+final RegExp _phoneDeviceId = RegExp(r'^[0-9a-f]{32}$');
+
+bool _isPosPhone(String? storedKind, String deviceId) =>
+    storedKind == _posPhoneStored ||
+    (storedKind == 'pos' && _phoneDeviceId.hasMatch(deviceId));
+
+String? _publicKind(String? storedKind) =>
+    storedKind == _posPhoneStored ? 'pos' : storedKind;
+
+String? _storedKind(String? kind, bool isPhone) =>
+    isPhone && kind == 'pos' ? _posPhoneStored : kind;

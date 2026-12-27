@@ -82,6 +82,9 @@ class DeviceLanClient {
         'deviceId': deviceId,
         'deviceName': deviceName,
         'deviceKind': kind,
+        // The desktop limits a phone to the phone routes; a desktop cashier
+        // claims the same `pos` code without this mark.
+        'deviceForm': 'phone',
       },
     ));
     final m = _object(res);

@@ -27,6 +27,8 @@ import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/repositories/sales_transaction_orchestrator.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late ProviderContainer container;
@@ -79,6 +81,7 @@ void main() {
     // شرطٌ لازمٌ منذ مواصفة 2026-08-18 (ح‑١): بيعةٌ نقديّةٌ تستلزم ورديّةً
     // مفتوحةً على الدرج. هذا الملفُّ يقيس تكلفةَ الخامات في الأستاذ لا
     // سلوكَ الورديّات، فالورديّةُ تهيئةٌ لا موضوعُ اختبار.
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
 
     // الصنفُ المركّب: لا يُتابَع مخزونياً وتكلفتُه صفر — الحالةُ الطبيعية.

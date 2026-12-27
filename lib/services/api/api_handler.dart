@@ -33,6 +33,7 @@ import '../network_service.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isServerSecretSettingKey;
 import 'api_auth_middleware.dart';
+import 'host_cash_drawer.dart' show hostShiftDrawerDenial;
 import 'lan_device_route_policy.dart';
 import 'api_user_context.dart';
 import 'stock_read_guard.dart';

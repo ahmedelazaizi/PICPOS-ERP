@@ -26,6 +26,8 @@ import 'package:picpos_erp/services/api/api_user_context.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
 import 'package:picpos_erp/domain/models/exchange_sync_payload.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 class _ClientInterceptor implements SyncInterceptor {
   @override
   bool get isClientModeImpl => true;
@@ -83,6 +85,7 @@ void main() {
       costPrice: const Value(5),
       trackInventory: const Value(true),
     ));
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     SyncInterceptor.instance = _ClientInterceptor();
   });

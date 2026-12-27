@@ -10,6 +10,7 @@ import 'package:picpos_erp/services/api/api_user_context.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,6 +58,7 @@ void main() {
         isBaseUnit: Value(unit.$2 == 1)));
     }
     expect(await db.userHasPermission(fixture.cashierId, 'pos_price_edit'), isFalse);
+    await giveTill(db, fixture.cashierId);
     await db.openShift(fixture.cashierId, 0);
     phone = LanDevice(host.direct, 'phone076', rolesFrom: db);
     final offer = await host.issue(kind: 'pos', branchId: fixture.branch1);

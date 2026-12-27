@@ -11,6 +11,37 @@ import 'api_sale_rounding.dart';
 
 double _num(Object? v) => v == null ? 0 : (double.tryParse('$v') ?? 0);
 
+/// ث-1 — فرقُ تقريب الأصلية يُعكَس على المرتجع الكامل وحدَه (شرطُ
+/// `SalesReturnRefundSplit.from` و`autoPostSalesReturn` نفسُه). بدونه يُقرأ
+/// الفرقُ آجلاً على «عميل نقدي» فيُرفَض المرتجع. وحمولةٌ ردّت الإجماليَّ كلَّه
+/// (`/api/m1/pos/returns`) لم تعكس التقريب، فلا فرقَ يُقيَّد لها.
+double returnRoundingAdjustment(
+    SalesInvoiceData? original, Map<String, dynamic> data) {
+  final total = _num(data['total']);
+  if (original == null || total < original.total - 0.01) return 0;
+  final due = total - _num(data['paid']);
+  final adjustment = original.roundingAdjustment;
+  return !FinancialUtils.hasMinorUnitDifference(due) ||
+          FinancialUtils.hasShortfall(adjustment - due)
+      ? 0
+      : adjustment;
+}
+
+/// رفضُ القاعدةِ الآجلَ على «عميل نقدي» جوابُه 422 لا 500، فلا يعدّه الجهازُ
+/// انقطاعاً ويعيد المحاولة. `null` لأيّ خطأٍ آخر.
+Response? cashCreditRefusal(Object e) =>
+    '$e'.contains(kCashCreditRejectCode)
+        ? _refused(saleRejectionText('$e'.replaceFirst('Exception: ', '')))
+        : null;
+
+Response _refused(String message) => Response(422,
+    body: jsonEncode({
+      'error': kCustomerRequiredForCreditCode,
+      'code': kCustomerRequiredForCreditCode,
+      'message': message,
+    }),
+    headers: {'content-type': 'application/json'});
+
 /// المتبقّي غيرُ المسدَّد من حمولة بيع: الإجمالي − المدفوع − فرق التقريب، ولا
 /// يُطرح التقريبُ إلا إن أسندته السياسة ([isPolicyCashRounding]).
 Future<double> saleUnpaidOf(
@@ -46,11 +77,5 @@ Future<Response?> creditPartyDenial(
   final msg = await SaleCreditPartyGuard(db)
       .checkParty(partyId, outstanding: outstanding);
   if (msg == null) return null;
-  return Response(422,
-      body: jsonEncode({
-        'error': kCustomerRequiredForCreditCode,
-        'code': kCustomerRequiredForCreditCode,
-        'message': saleRejectionText(msg),
-      }),
-      headers: {'content-type': 'application/json'});
+  return _refused(saleRejectionText(msg));
 }

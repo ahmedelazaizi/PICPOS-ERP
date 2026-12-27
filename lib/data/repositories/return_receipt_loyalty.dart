@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/financial_utils.dart';
 import '../../domain/models/loyalty_points_rules.dart';
 import '../../domain/models/return_original_link.dart';
 import '../../domain/models/sales_return_refund_split.dart';
@@ -173,7 +174,9 @@ SalesReturnRefundSplit _documentRefund(SalesInvoiceData ret, double shortfall) {
   return SalesReturnRefundSplit(
     cashRefund: split ? ret.cashPaid : (bank ? 0.0 : ret.paid),
     bankRefund: split ? ret.bankPaid : (bank ? ret.paid : 0.0),
-    arRefund: (ret.total - ret.paid - shortfall).clamp(0.0, double.infinity),
+    arRefund: FinancialUtils.writerRound(
+            ret.total - ret.paid - ret.roundingAdjustment - shortfall)
+        .clamp(0.0, double.infinity),
     actualRefundToPay: ret.paid,
   );
 }

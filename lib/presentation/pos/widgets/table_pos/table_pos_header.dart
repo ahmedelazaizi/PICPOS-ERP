@@ -1,170 +1,189 @@
-import 'package:picpos_erp/core/i18n/tr.dart';
+// 08 — رأسُ الطلب: الطاولةُ والمنطقةُ والضيوفُ والعميلُ والمرجع، والرجوعُ إلى
+// الطاولات مع الاحتفاظ بالطلب.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/i18n/tr.dart';
+
+import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/type_scale.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/permissions/permission_codes.dart';
+import '../../../picpos_shell/picpos_surface.dart';
+import '../../../pos_picpos/widgets/picpos_one_time_customer.dart';
+import '../../../tables_picpos/widgets/restaurant_style.dart';
+import '../../../widgets/permission_guard.dart';
 import '../../providers/cart_controller.dart';
+import '../pos_customer_selection_dialog.dart';
 
 class TablePosHeader extends ConsumerWidget {
-  final String tableName;
-  final VoidCallback onBack;
-
   const TablePosHeader({
     super.key,
     required this.tableName,
     required this.onBack,
+    required this.arranging,
+    required this.onToggleArrange,
+    this.sectionName,
+    this.guestCount,
+    this.capacity,
+    this.reference,
   });
+
+  final String tableName;
+  final VoidCallback onBack;
+  final String? sectionName;
+  final int? guestCount;
+  final int? capacity;
+
+  /// `T<طاولة>-<طلب>`: الرقمُ المطبوعُ على حساب الضيف.
+  final String? reference;
+
+  /// شبكةُ الأصناف القديمة معروضةٌ لترتيبها.
+  final bool arranging;
+  final VoidCallback onToggleArrange;
+
+  static String customerLabel(CartState cart) =>
+      cart.selectedCustomerName ??
+      (cart.adhocCustomerName?.trim().isNotEmpty ?? false
+          ? cart.adhocCustomerName!.trim()
+          : tr('عميل نقدي'));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF0F172A)],
-          begin: AlignmentDirectional.centerEnd,
-          end: AlignmentDirectional.centerStart,
-        ),
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.primary.withValues(alpha: 0.15),
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    final customer = ref.watch(cartControllerProvider.select(customerLabel));
+    final guests = guestCount;
+    final overCapacity =
+        guests != null && capacity != null && guests > capacity!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       child: Row(
         children: [
-          // Back button
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onBack,
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.08)),
-                ),
-                child: Icon(PhosphorIconsBold.arrowRight,
-                    color: Colors.white.withValues(alpha: 0.7), size: IconScale.medium),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Table icon with glow
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.primary.withValues(alpha: 0.2),
-                  AppColors.primary.withValues(alpha: 0.05),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.2)),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  blurRadius: 12,
-                ),
-              ],
-            ),
-            child: const Icon(PhosphorIconsBold.forkKnife,
-                color: AppColors.primary, size: 22),
-          ),
-          const SizedBox(width: 12),
-
-          // Table name + mode label
-          Flexible(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tableName,
+                  tr('طلب {p0}', {'p0': tableName}),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.cairo(
-                    fontSize: FontScale.section,
+                  style: TextStyle(
+                    fontSize: FontScale.title,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: context.picposText,
+                    height: 1.3,
                   ),
                 ),
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF10B981)
-                                .withValues(alpha: 0.5),
-                            blurRadius: 6,
-                          ),
-                        ],
+                Text.rich(
+                  TextSpan(children: [
+                    if (sectionName?.isNotEmpty ?? false)
+                      TextSpan(text: '$sectionName · '),
+                    if (guests != null)
+                      TextSpan(
+                        text: overCapacity
+                            ? tr('{p0} ضيوف (السعة {p1}) · ',
+                                {'p0': guests, 'p1': capacity})
+                            : tr('{p0} ضيوف · ', {'p0': guests}),
+                        style: overCapacity
+                            ? TextStyle(
+                                color: context.restaurantAmberInk,
+                                fontWeight: FontWeight.w700)
+                            : null,
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      tr('تسجيل طلبات'),
-                      style: GoogleFonts.cairo(
-                        fontSize: FontScale.micro,
-                        color: const Color(0xFF10B981),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                    TextSpan(text: customer),
+                    if (reference != null)
+                      TextSpan(
+                          text: tr(' · مرجع {p0}', {'p0': reference})),
+                  ]),
+                  key: const Key('table_order_subtitle'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: FontScale.caption, color: context.picposMuted),
                 ),
               ],
             ),
           ),
-          const Spacer(),
-
-          // Cart count badge
-          Consumer(builder: (context, ref, _) {
-            final itemCount = ref.watch(
-                cartControllerProvider.select((s) => s.items.length));
-            return Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.2)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(PhosphorIconsBold.shoppingCart,
-                      size: IconScale.compact, color: AppColors.primary),
-                  const SizedBox(width: 6),
-                  Text(tr('{itemCount} أصناف', {'itemCount': itemCount}),
-                      style: GoogleFonts.cairo(
-                          fontSize: FontScale.caption,
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700)),
-                ],
-              ),
-            );
-          }),
+          const SizedBox(width: Spacing.sm),
+          _customerMenu(context, ref),
+          const SizedBox(width: Spacing.sm),
+          OutlinedButton(
+            key: const Key('table_order_back'),
+            onPressed: onBack,
+            style: RestaurantButtons.outlined(context, height: 34),
+            child: Text(tr('رجوع للطاولات')),
+          ),
+          IconButton(
+            key: const Key('table_order_arrange'),
+            tooltip: arranging
+                ? tr('العودة إلى المجموعات')
+                : tr('ترتيب الأصناف'),
+            color: arranging ? context.restaurantBlueInk : context.picposText,
+            icon: Icon(
+              arranging
+                  ? PhosphorIconsBold.squaresFour
+                  : PhosphorIconsBold.arrowsOutCardinal,
+              size: IconScale.action,
+            ),
+            onPressed: onToggleArrange,
+          ),
         ],
+      ),
+    );
+  }
+
+  /// العميلُ يُحمَل إلى الفاتورة عند التحصيل. لا عمودَ له على طلب الطاولة،
+  /// فلا يبقى بعد الخروج من الشاشة.
+  Widget _customerMenu(BuildContext context, WidgetRef ref) {
+    Future<bool> allowed() => ensurePermission(
+        ref, context, PermissionCodes.posCustomerSelect,
+        actionName: tr('اختيار عميل للفاتورة'));
+    final cart = ref.read(cartControllerProvider.notifier);
+    return PopupMenuButton<Future<void> Function()>(
+      key: const Key('table_order_customer'),
+      tooltip: tr('العميل'),
+      onSelected: (run) => run(),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: () async {
+            cart
+              ..setCustomer(null, null)
+              ..setAdhocCustomer();
+          },
+          child: Text(tr('عميل نقدي')),
+        ),
+        PopupMenuItem(
+          value: () async {
+            if (await allowed() && context.mounted) {
+              await PosCustomerSelectionDialog.show(context);
+            }
+          },
+          child: Text(tr('عميل مسجّل أو جديد')),
+        ),
+        PopupMenuItem(
+          value: () async {
+            if (!await allowed() || !context.mounted) return;
+            // الاسمُ النصيُّ لعميلٍ نقديّ: يُطبع ولا ذمةَ له.
+            cart.setCustomer(null, null);
+            await editPicPosOneTimeCustomer(context, ref);
+          },
+          child: Text(tr('اسم نصي يُطبع على الفاتورة فقط')),
+        ),
+      ],
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: context.picposHairline),
+        ),
+        child: Text(
+          tr('العميل'),
+          style: TextStyle(
+            fontSize: FontScale.bodySmall,
+            fontWeight: FontWeight.w700,
+            color: context.picposText,
+          ),
+        ),
       ),
     );
   }

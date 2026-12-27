@@ -3,6 +3,11 @@
 // يلتقط جمل SELECT الفعلية التي تنفّذها دوال المسار الساخن (تخصيص رقم القيد، رقم الفاتورة، رقم الطلب اليومي)
 // على قاعدة فيها آلاف الصفوف، ثم يشغّل EXPLAIN QUERY PLAN لكل جملة ويفشل عند أي `SCAN` على
 // journal_entries أو sales_invoices. بلا الفهارس الخام (database/migrations/hot_indexes.dart) يفشل.
+//
+// المرحلةُ المؤجَّلة من الإقلاع (`_scheduleDeferredTasks`، المنطقة الجذرية) تعمل بالتوازي مع الاختبار،
+// وفحوصُها تمسح الفواتير عمداً مرّةً لكل إقلاع. فالمسجِّل يميّز منشأ الاستعلام بالمنطقة لا بالوقت.
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,12 +16,32 @@ import 'package:picpos_erp/data/database/document_sequence_allocator.dart';
 import 'package:picpos_erp/data/database/migrations/hot_indexes.dart';
 
 class _Recorder extends QueryInterceptor {
+  /// ما أصدرته دوال المسار الساخن نفسها داخل [record].
   final selects = <(String, List<Object?>)>[];
-  bool on = false;
+
+  /// ما صدر عن غيرها أثناء التسجيل.
+  final background = <String>[];
+  bool _on = false;
+
+  Future<void> record(Future<void> Function() hotPath) async {
+    selects.clear();
+    background.clear();
+    _on = true;
+    try {
+      await runZoned(hotPath, zoneValues: {this: true});
+    } finally {
+      _on = false;
+    }
+  }
+
   @override
   Future<List<Map<String, Object?>>> runSelect(
       QueryExecutor e, String statement, List<Object?> args) {
-    if (on) selects.add((statement, List<Object?>.of(args)));
+    if (Zone.current[this] == true) {
+      selects.add((statement, List<Object?>.of(args)));
+    } else if (_on) {
+      background.add(statement);
+    }
     return e.runSelect(statement, args);
   }
 }
@@ -67,15 +92,19 @@ void main() {
     await allocateDocumentNumber(db,
         prefix: 'JE-2026-', sequenceKey: 'JE-2026', table: 'journal_entries', column: 'entry_number', width: 5);
 
-    rec
-      ..selects.clear()
-      ..on = true;
-    // مطابقة لما تفعله بيعة واحدة:
-    await db.transaction(() => db.generateInvoiceNumber('INV')); // C (invoiceNumberInUse)
-    await allocateDocumentNumber(db,
-        prefix: 'JE-2026-', sequenceKey: 'JE-2026', table: 'journal_entries', column: 'entry_number', width: 5); // B
-    await db.getNextDailyOrderNumber(); // D
-    rec.on = false;
+    late Future<Object?> startupCheck;
+    await rec.record(() async {
+      // فحصُ إقلاعٍ متزامن (CASH-1) كما يقع فعلاً: من المنطقة الجذرية.
+      startupCheck = Zone.root.run(() => db.getCashCustomerShortfalls());
+      // مطابقة لما تفعله بيعة واحدة:
+      await db.transaction(() => db.generateInvoiceNumber('INV')); // C (invoiceNumberInUse)
+      await allocateDocumentNumber(db,
+          prefix: 'JE-2026-', sequenceKey: 'JE-2026', table: 'journal_entries', column: 'entry_number', width: 5); // B
+      await db.getNextDailyOrderNumber(); // D
+    });
+    await startupCheck;
+    expect(rec.background.join('\n'), contains('open_remaining'),
+        reason: 'الفحص المتزامن لم يقع أثناء التسجيل');
 
     final joined = rec.selects.map((e) => e.$1).join('\n');
     // مراسي: الاستعلامات الثلاثة التُقطت فعلاً (وإلا مرّ الاختبار أعمى).
@@ -92,14 +121,12 @@ void main() {
       if (name == 'idx_stock_movements_returns_lookup') continue;
       await db.customStatement('DROP INDEX IF EXISTS $name');
     }
-    rec
-      ..selects.clear()
-      ..on = true;
-    await allocateDocumentNumber(db,
-        prefix: 'JE-2026-', sequenceKey: 'JE-2026', table: 'journal_entries', column: 'entry_number', width: 5);
-    await db.transaction(() => db.generateInvoiceNumber('INV'));
-    await db.getNextDailyOrderNumber();
-    rec.on = false;
+    await rec.record(() async {
+      await allocateDocumentNumber(db,
+          prefix: 'JE-2026-', sequenceKey: 'JE-2026', table: 'journal_entries', column: 'entry_number', width: 5);
+      await db.transaction(() => db.generateInvoiceNumber('INV'));
+      await db.getNextDailyOrderNumber();
+    });
     final bad = await _offenders(db, rec.selects);
     expect(bad.any((l) => l.contains('journal_entries')), isTrue, reason: bad.join('\n'));
     expect(bad.any((l) => l.contains('sales_invoices')), isTrue, reason: bad.join('\n'));

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' show Value, Variable;
 import 'package:picpos_erp/data/database/database.dart';
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late LanHost host;
@@ -24,6 +25,7 @@ void main() {
           .map((p) => p.id)
           .toList(),
     );
+    await giveTill(host.db, fixture.mgrId);
     final base = await host.serve();
     pos = LanDevice(
       host.overHttp(base),
