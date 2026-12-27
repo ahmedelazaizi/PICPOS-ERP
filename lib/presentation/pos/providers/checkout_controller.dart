@@ -252,9 +252,20 @@ class CheckoutController extends Notifier<CheckoutState> {
             : adhocNote;
       }
 
-      final pricesIncludeTax =
-          await ref.read(databaseProvider).getSettingValue('prices_include_tax') ==
-              'true';
+      final shown = cartState.total;
+      final pricesIncludeTax = await ref
+          .read(cartControllerProvider.notifier)
+          .refreshPricesIncludeTax();
+      // تغيّر الإعدادُ والسلّةُ مفتوحة: ما رآه الكاشيرُ ليس ما ستحمله الفاتورة.
+      if (cartState.copyWith(pricesIncludeTax: pricesIncludeTax).total !=
+          shown) {
+        state = state.copyWith(
+          isProcessing: false,
+          error: tr(
+              'تغيّر إعداد «الأسعار شاملة الضريبة» والفاتورة مفتوحة. راجع الإجمالي ثم أعد الدفع.'),
+        );
+        return false;
+      }
       // مستندُ مرتجعٍ: إمّا شقٌّ صريح، أو السلّةُ القديمةُ كلُّها `returned`.
       final isReturnDoc = asReturn ||
           (onlyItems == null &&

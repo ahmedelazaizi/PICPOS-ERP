@@ -13263,5 +13263,6 @@
   "آخر تحديث {p0}": "Last updated {p0}",
   "لم تُطبع تذاكر المطبخ": "Kitchen tickets were not printed",
   "وصل الطلب إلى شاشة المطبخ ولم تُطبع هذه التذاكر: {p0}. أعد الطباعة أو سلّم الطلب يدوياً.": "The order reached the kitchen screen but these tickets were not printed: {p0}. Reprint them or hand the order over manually.",
-  "أعد الطباعة": "Reprint"
+  "أعد الطباعة": "Reprint",
+  "تغيّر إعداد «الأسعار شاملة الضريبة» والفاتورة مفتوحة. راجع الإجمالي ثم أعد الدفع.": "The «prices include tax» setting changed while the invoice was open. Check the total, then pay again."
 }

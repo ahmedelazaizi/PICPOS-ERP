@@ -3,6 +3,9 @@ import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/models/table_order_totals.dart';
 import 'package:picpos_erp/domain/models/tax_rate_bounds.dart';
 import 'package:picpos_erp/domain/usecases/sales/calculate_invoice_totals_usecase.dart';
+import 'package:picpos_erp/services/table_bill_split_service.dart';
+
+import '../support/tax_baskets.dart';
 
 /// ضريبةُ المبيعات على طلبات الطاولات — الطورُ أ.
 ///
@@ -15,6 +18,75 @@ import 'package:picpos_erp/domain/usecases/sales/calculate_invoice_totals_usecas
 /// بالمدخلات نفسِها. الافتراقُ بين المحرّكين هو العطلُ الذي يُصلحه هذا
 /// الفرع، فلا يُترك بلا حارسٍ يقيسه.
 void main() {
+  group('TableOrderTotals — «الأسعار شاملة الضريبة» (أرقامٌ باليد)', () {
+    for (final inclusive in [true, false]) {
+      for (final basket in taxBaskets) {
+        test('${inclusive ? 'شاملة' : 'غير شاملة'}: ${basket.name}', () {
+          final t = TableOrderTotals.compute(
+            lines: [
+              for (final e in basket.lines.entries)
+                TableOrderLine(
+                    quantity: e.value,
+                    unitPrice: e.key.price,
+                    taxRate: e.key.rate,
+                    taxExempt: e.key.exempt),
+            ],
+            discountType: basket.discountType,
+            discountValue: basket.discount,
+            taxEnabled: true,
+            taxPercent: 16,
+            pricesIncludeTax: inclusive,
+          );
+          final due = basket.due(inclusive: inclusive);
+          expect((t.total, t.taxAmount), (due.total, due.tax));
+          // ورقةُ الحساب تُجمَع: المجموعُ − الخصم + الضريبة = الإجمالي.
+          expect(fils(t.subtotal - t.discount + t.taxAmount), t.total);
+          expect(fils(t.subtotal - t.discount), t.netAfterDiscount);
+          expect(fils(t.lineTotals.fold(0, (a, b) => a + b)), t.total);
+
+          // وتقسيمُ الأشخاص يعرض ضريبةَ الفاتورة نفسَها لا صفراً.
+          final items = basket.lines.entries.toList();
+          final split = TableBillSplitService.compute(
+            lines: TableBillSplitService.buildLines(
+              items: [
+                for (final (i, e) in items.indexed)
+                  (
+                    itemId: i,
+                    name: e.key.code,
+                    quantity: e.value,
+                    unitPrice: e.key.price
+                  ),
+              ],
+              lineTotals: {for (final (i, v) in t.lineTotals.indexed) i: v},
+              includedTaxes: {
+                for (final (i, v) in t.includedLineTaxes.indexed) i: v,
+              },
+              discountTotal: t.discount,
+            ),
+            personCount: 2,
+            assignments: {
+              for (final (i, e) in items.indexed) i: {i % 2: e.value},
+            },
+          );
+          expect(split.reconciles, isTrue);
+          expect(fils(split.persons.fold<double>(0, (s, p) => s + p.total)),
+              due.total);
+          expect(fils(split.persons.fold<double>(0, (s, p) => s + p.tax)),
+              due.tax);
+        });
+      }
+    }
+
+    test('الضريبةُ مطفأةٌ: الإعدادُ لا يغيّر شيئاً', () {
+      final t = TableOrderTotals.compute(
+        lines: const [TableOrderLine(quantity: 1, unitPrice: 100, taxRate: 16)],
+        taxPercent: 16,
+        pricesIncludeTax: true,
+      );
+      expect((t.subtotal, t.taxAmount, t.total), (100, 0, 100));
+    });
+  });
+
   group('TableOrderTotals — الضريبةُ مطفأة', () {
     test('بلا خصمٍ ولا ضريبةٍ: الإجماليُّ هو مجموعُ البنود بحرفه', () {
       final t = TableOrderTotals.compute(

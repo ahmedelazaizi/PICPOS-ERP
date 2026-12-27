@@ -509,6 +509,7 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
       ref.invalidate(showTopBarProvider);
       ref.invalidate(posStockAlertModeProvider);
       ref.invalidate(posDefaultTaxRateProvider);
+      ref.invalidate(pricesIncludeTaxProvider);
       // Category display
       ref.invalidate(posCategoryIconSizeProvider);
       ref.invalidate(posCategoryFontSizeProvider);

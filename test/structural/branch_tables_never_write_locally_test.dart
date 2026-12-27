@@ -15,7 +15,8 @@ const _pairs = <String, (String, Set<String>)>{
     '$_net/remote_table_session_service.dart',
     {
       'previewMergeDiscount', 'totalsFor', 'effectiveTotal',
-      'effectiveLineTotals', 'amountDue', 'pendingReservations', 'paymentsFor',
+      'effectiveLineTotals', 'lineShares', 'amountDue', 'pendingReservations',
+      'paymentsFor',
       // Writes only through [reservePayments], which the branch overrides.
       'reservePayment',
     },

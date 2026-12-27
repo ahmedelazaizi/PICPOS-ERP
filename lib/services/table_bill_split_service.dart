@@ -17,6 +17,7 @@ class BillSplitLine {
     this.discount = 0,
     this.tax = 0,
     this.service = 0,
+    this.includedTax = 0,
   });
 
   final int itemId;
@@ -26,6 +27,10 @@ class BillSplitLine {
   final double discount;
   final double tax;
   final double service;
+
+  /// الضريبةُ الداخلةُ في [gross] حين تكون الأسعارُ شاملةً. للعرض وحدَه: تُنقل
+  /// من إجماليّ الشخص إلى ضريبته، ولا تدخل ما يدفعه.
+  final double includedTax;
 }
 
 /// حصّةُ شخصٍ من بندٍ واحد، بالوحدات الصحيحة المقيسة.
@@ -149,11 +154,14 @@ class TableBillSplitService {
   /// `TableSessionService.effectiveLineTotals`)، و[discountTotal] خصمُ الطلب.
   /// نصيبُ البند من الخصم بنسبة إجماليّه والفرقُ على آخر بند، والضريبةُ هي
   /// الباقي كي يصحّ `gross − discount + tax = lineTotal` لكلّ بندٍ بالضبط.
+  ///
+  /// [includedTaxes] ← [BillSplitLine.includedTax].
   static List<BillSplitLine> buildLines({
     required List<({int itemId, String name, double quantity, double unitPrice})>
         items,
     required Map<int, double> lineTotals,
     required double discountTotal,
+    Map<int, double> includedTaxes = const {},
   }) {
     final gross = [for (final i in items) toUnits(i.quantity * i.unitPrice)];
     final grossSum = gross.fold<int>(0, (a, b) => a + b);
@@ -175,6 +183,7 @@ class TableBillSplitService {
         gross: fromUnits(gross[k]),
         discount: fromUnits(disc),
         tax: fromUnits(tax),
+        includedTax: includedTaxes[items[k].itemId] ?? 0,
       ));
     }
     return out;
@@ -224,12 +233,13 @@ class TableBillSplitService {
         toUnits(line.discount),
         toUnits(line.tax),
         toUnits(line.service),
+        toUnits(line.includedTax),
       ];
-      final given = List<int>.filled(4, 0);
+      final given = List<int>.filled(comps.length, 0);
       for (var k = 0; k < order.length; k++) {
         final p = order[k];
         final isLast = full && k == order.length - 1;
-        final share = List<int>.generate(4, (c) {
+        final share = List<int>.generate(comps.length, (c) {
           final v = isLast ? comps[c] - given[c] : _prorate(comps[c], assigned[p]!, qLine);
           given[c] += v;
           return v;
@@ -238,9 +248,9 @@ class TableBillSplitService {
           itemId: line.itemId,
           name: line.name,
           quantity: assigned[p]! / _qtyFactor,
-          grossUnits: share[0],
+          grossUnits: share[0] - share[4],
           discountUnits: share[1],
-          taxUnits: share[2],
+          taxUnits: share[2] + share[4],
           serviceUnits: share[3],
         ));
       }

@@ -473,7 +473,7 @@ class _TotalsBlock extends ConsumerWidget {
               if (returnMode == null && showSubtotal)
                 _Line(
                   label: tr('المجموع الفرعي'),
-                  value: totals.subtotal,
+                  value: cart.netSubtotal,
                   scale: scale,
                 ),
               if (returnMode == null && totals.totalDiscount > 0)

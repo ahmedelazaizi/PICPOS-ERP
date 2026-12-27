@@ -51,6 +51,7 @@ class CalculateInvoiceTotalsUseCase {
         items: returnedLines,
         taxPercent: taxPercent,
         taxEnabled: taxEnabled,
+        pricesIncludeTax: pricesIncludeTax,
       );
       double net(double a, double b) => NumberUtils.roundCurrency(a - b);
       var saleLine = 0;

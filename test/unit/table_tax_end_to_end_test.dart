@@ -266,6 +266,35 @@ void main() {
   });
 
   group('setOrderTax', () {
+    test('طلبٌ محفوظٌ لا يتغيّر حين تُفعَّل ضريبةُ المتجر، والجديدُ بعدَه يولد بها',
+        () async {
+      Future<TableOrder> order(int id) => (db.select(db.tableOrders)
+            ..where((o) => o.id.equals(id)))
+          .getSingle();
+      Future<int> open(String name) async => service.openTable(
+          tableId: await db.createTable(name: name),
+          guestCount: 1,
+          userId: null,
+          userName: 'أحمد',
+          taxRate: 0.16);
+
+      final old = await open('قديم');
+      await addItem(old, quantity: 1, unitPrice: 100, taxRate: 16);
+      await db.setSetting('tax_enabled', 'true');
+      expect((await order(old)).taxEnabled, isFalse);
+      expect(await service.amountDue(old), 100);
+
+      expect((await order(await open('جديد'))).taxEnabled, isTrue);
+      // وبابُ شاشة الطلب (`createTableOrder`) كذلك؛ وبلا نسبةٍ لا ضريبة.
+      final direct = await db.createTableOrder(
+          await db.createTable(name: 'مباشر'),
+          taxRate: 0.16);
+      expect((await order(direct)).taxEnabled, isTrue);
+      final noRate =
+          await db.createTableOrder(await db.createTable(name: 'بلا نسبة'));
+      expect((await order(noRate)).taxEnabled, isFalse);
+    });
+
     test('يكتب سطرَه في السجل بالقيمة القديمة والجديدة', () async {
       final tableId = await db.createTable(name: 'ط٧');
       final orderId = await service.openTable(

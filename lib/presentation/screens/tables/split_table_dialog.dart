@@ -71,6 +71,9 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
   final Map<int, ProductEntity?> _productCache = {};
   double _total = 0;
 
+  /// `itemId → حصّتُه من المستحقّ` (بخصمه وضريبته)، كما تبنيها الخطّةُ الرسميّة.
+  Map<int, double> _lineTotals = const {};
+
   /// عددُ الحصص — مشتركٌ بين الألسنة الثلاثة، مبدئيّاً عددُ ضيوف الطلب.
   int _ways = 2;
   final List<TextEditingController> _amountControllers = [];
@@ -128,11 +131,15 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
     // ولولا ذلك لَقسمنا حساباً بلا ضريبةٍ ثم رفضنا كلَّ حصّةٍ منه.
     final effective =
         await ref.read(tableSessionServiceProvider).effectiveTotal(order.id);
+    final lineTotals = await ref
+        .read(tableSessionServiceProvider)
+        .effectiveLineTotals(order.id);
     if (!mounted) return;
     setState(() {
       _order = order;
       _orderItems = items;
       _total = effective;
+      _lineTotals = lineTotals;
       _paidSoFar = order.paidAmount;
       _settledShares = settled;
       // التقسيمُ يحتاج دافعَين على الأقل، وطلبُ ضيفٍ واحدٍ شرعيٌّ تماماً —
@@ -212,7 +219,10 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
         case SplitMode.byItems:
           final items = [
             for (final i in _orderItems)
-              SplitItem(itemId: i.id, quantity: i.quantity, lineTotal: i.total),
+              SplitItem(
+                  itemId: i.id,
+                  quantity: i.quantity,
+                  lineTotal: _lineTotals[i.id] ?? i.total),
           ];
           return (
             plan: SplitPlan.byItems(
@@ -334,13 +344,15 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
   ) async {
     final cartNotifier = ref.read(cartControllerProvider.notifier);
     cartNotifier.clearCart();
+    await cartNotifier.refreshPricesIncludeTax();
     // السلّةُ على صورة الطلب — ضريبتُه ونسبتُه ونِسَبُ بنوده — تماماً كما
     // تفعل `_checkoutTable`. وإلّا شحنت الحصّةَ بلا ضريبةٍ بينما الخطّةُ
     // تحسبها بها، فيرفض الحارسُ كلَّ حصّةٍ من طاولةٍ مضرَّبة.
     final order =
         await widget.restaurantRepo.getActiveOrderForTable(widget.sourceTable.id);
-    cartNotifier.toggleTax(order?.taxEnabled ?? false);
-    if (order != null) cartNotifier.setTaxRate(order.taxRate);
+    cartNotifier.useOrderTax(
+        enabled: order?.taxEnabled ?? false,
+        rate: order?.taxRate ?? ref.read(cartControllerProvider).taxRate);
     final freshItems = await widget.restaurantRepo.getTableOrderItems(orderId);
     for (final item in freshItems) {
       if (itemQuantities != null && !itemQuantities.containsKey(item.id)) {
@@ -356,6 +368,7 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
         quantity: qty,
         customPrice: item.unitPrice,
         taxRate: item.taxRate,
+        forceNewEntry: true,
       );
     }
     // خصمُ الطلب كذلك — الحصّةُ محسوبةٌ على الصافي بعده.
@@ -384,7 +397,7 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
         textDirection: TextDirection.rtl,
         child: PaymentSheet(
           total: chargeTotal,
-          subtotal: cartState.subtotal,
+          subtotal: cartState.netSubtotal,
           discount: cartState.totals.totalDiscount,
           tax: cartState.totals.taxAmount,
           onConfirm: (paymentResult) => Navigator.pop(ctx, paymentResult),

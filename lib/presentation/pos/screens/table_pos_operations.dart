@@ -81,6 +81,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       }
     } else {
       final repo = ref.read(restaurantRepositoryProvider);
+      // السلّةُ نفسُها للبيع السريع: لا تبقى على ضريبة هذه الطاولة.
+      ref.read(cartControllerProvider.notifier).clearCart();
       try {
         await repo.updateTableStatus(widget.tableId, 'available');
       } on TableTransitionException catch (e) {
@@ -333,8 +335,10 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
 
     final cartNotifier = ref.read(cartControllerProvider.notifier);
     cartNotifier.clearCart();
-    cartNotifier.toggleTax(order?.taxEnabled ?? false);
-    if (order != null) cartNotifier.setTaxRate(order.taxRate);
+    await cartNotifier.refreshPricesIncludeTax();
+    cartNotifier.useOrderTax(
+        enabled: order?.taxEnabled ?? false,
+        rate: order?.taxRate ?? ref.read(cartControllerProvider).taxRate);
     final productRepo = ref.read(productRepositoryProvider);
     for (final item in tableItems) {
       final product = await productRepo.getProductById(item.productId);
@@ -346,6 +350,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
           // صفرٌ ليس «معفىً» بل «يقع على نسبة الطلب» — وهي دلالةُ
           // `item.taxRate > 0 ? item.taxRate : taxPercent` في المحرّكين معاً.
           taxRate: item.taxRate,
+          // سطرٌ لكلّ بند: ضمُّ بندَين يغيّر تقريبَ الضريبة عمّا على الطلب.
+          forceNewEntry: true,
         );
       }
     }
@@ -404,7 +410,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
         textDirection: TextDirection.rtl,
         child: PaymentSheet(
           total: total,
-          subtotal: cartState.subtotal,
+          subtotal: cartState.netSubtotal,
           discount: cartState.totals.totalDiscount,
           tax: cartState.totals.taxAmount,
           onConfirm: (paymentResult) => Navigator.pop(ctx, paymentResult),
@@ -561,8 +567,11 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       }
     }
 
-    ref.read(cartControllerProvider.notifier).clearCart();
-    
+    // الشاشةُ باقيةٌ على الطلب نفسِه، فتبقى ضريبتُه.
+    ref.read(cartControllerProvider.notifier)
+      ..clearCart()
+      ..useOrderTax(enabled: cart.taxEnabled, rate: cart.taxRate);
+
     try {
         final authState = ref.read(authProvider);
         final actRepo = ref.read(activityLogRepositoryProvider);
