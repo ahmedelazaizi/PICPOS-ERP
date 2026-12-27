@@ -150,6 +150,10 @@ class ExchangeRepositoryImpl {
         'لا يمكن حفظ استبدالٍ بلا صنفٍ بديل — اختر البديلَ أولاً.',
       );
     }
+    // ح-4: الإعدادُ يُقرأ مرّةً واحدةً هنا ويمرّ إلى الشقَّين، فلا تُضاف الضريبةُ
+    // فوق سعرٍ يشملها.
+    final pricesIncludeTax =
+        await _db.getSettingValue('prices_include_tax') == 'true';
     if (originalInvoice == null) {
       // بلا فاتورة: نفسُ فحص توفّر البديل (المرتجَعُ يُحتسب ضمن المتاح) ثم
       // الشقّان في معاملةٍ واحدة — انظر `ExchangeNoInvoiceLeg`.
@@ -172,6 +176,7 @@ class ExchangeRepositoryImpl {
         bankSafeId: bankSafeId,
         taxPercent: taxPercent,
         taxEnabled: taxEnabled,
+        pricesIncludeTax: pricesIncludeTax,
         discountPercent: discountPercent,
         costCenterId: costCenterId,
         branchId: branchId,
@@ -258,6 +263,7 @@ class ExchangeRepositoryImpl {
           invoiceDiscountPercent: discountPercent,
           taxPercent: taxPercent,
           taxEnabled: taxEnabled,
+          pricesIncludeTax: pricesIncludeTax,
         )
         .total;
 
@@ -348,6 +354,7 @@ class ExchangeRepositoryImpl {
         userId: userId,
         taxPercent: taxPercent,
         taxEnabled: taxEnabled,
+        pricesIncludeTax: pricesIncludeTax,
         discountPercent: discountPercent,
         customerId: customerId,
         bankSafeId: bankSafeId,

@@ -83,11 +83,15 @@ class ExchangeDraft extends ChangeNotifier {
   ExchangeDraft({
     this.taxEnabled = true,
     this.taxPercent = 14,
+    this.pricesIncludeTax = false,
     this.noInvoiceCap = 500,
   });
 
   final bool taxEnabled;
   final double taxPercent;
+
+  /// الإعدادُ `prices_include_tax`: السعرُ المُدخَل يشمل الضريبة.
+  final bool pricesIncludeTax;
 
   /// سقفُ قيمة المرتجع بلا فاتورة؛ فوقه تلزم موافقةُ مسؤول.
   final double noInvoiceCap;
@@ -224,6 +228,7 @@ class ExchangeDraft extends ChangeNotifier {
       invoiceDiscountPercent: 0,
       taxPercent: taxPercent,
       taxEnabled: taxEnabled,
+      pricesIncludeTax: pricesIncludeTax,
     );
     double returned;
     double returnedTax = 0;
@@ -233,6 +238,7 @@ class ExchangeDraft extends ChangeNotifier {
         invoiceDiscountPercent: 0,
         taxPercent: taxPercent,
         taxEnabled: taxEnabled,
+        pricesIncludeTax: pricesIncludeTax,
       );
       returned = t.total;
       returnedTax = t.taxAmount;

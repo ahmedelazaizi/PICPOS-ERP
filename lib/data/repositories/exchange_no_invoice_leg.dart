@@ -51,6 +51,7 @@ class ExchangeNoInvoiceLeg {
     int? bankSafeId,
     double taxPercent = SaleRequest.kDefaultTaxPercent,
     bool taxEnabled = true,
+    bool pricesIncludeTax = false,
     double discountPercent = 0,
     int? costCenterId,
     int? branchId,
@@ -89,6 +90,7 @@ class ExchangeNoInvoiceLeg {
           invoiceDiscountPercent: 0,
           taxPercent: taxPercent,
           taxEnabled: taxEnabled,
+          pricesIncludeTax: pricesIncludeTax,
         )
         .total;
     final expectedSaleTotal = _totals
@@ -97,6 +99,7 @@ class ExchangeNoInvoiceLeg {
           invoiceDiscountPercent: discountPercent,
           taxPercent: taxPercent,
           taxEnabled: taxEnabled,
+          pricesIncludeTax: pricesIncludeTax,
         )
         .total;
 
@@ -133,6 +136,7 @@ class ExchangeNoInvoiceLeg {
           cashSafeId: drawer.id,
           taxPercent: taxPercent,
           taxEnabled: taxEnabled,
+          pricesIncludeTax: pricesIncludeTax,
           costCenterId: costCenterId,
           branchId: branchId,
           isReturn: true,
@@ -164,6 +168,7 @@ class ExchangeNoInvoiceLeg {
           userId: userId,
           taxPercent: taxPercent,
           taxEnabled: taxEnabled,
+          pricesIncludeTax: pricesIncludeTax,
           discountPercent: discountPercent,
           customerId: customerId,
           bankSafeId: bankSafeId,

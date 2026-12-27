@@ -671,16 +671,12 @@ class SalesTransactionOrchestrator {
             companyDefault: request.taxPercent,
           )
         : 0.0;
-    final lineDiscounts = request.items
-        .map((item) => FinancialUtils.round(
-            (item.customPrice ?? item.unitPrice) * item.quantity *
-                (item.discountPercent / 100)))
-        .toList();
-    final itemDiscountTotal = lineDiscounts.fold<double>(0, (sum, value) => sum + value);
-    final subtotalBeforeDiscount = request.items.fold<double>(
-      0,
-      (sum, item) => sum + (item.customPrice ?? item.unitPrice) * item.quantity,
-    );
+    // ح-1: أرقامُ سطر السلّة نفسُها (يُقرَّب السطرُ ثمّ يُخصَم)، فالمعروضُ =
+    // المحفوظُ = المقبوضُ بالفلس.
+    final lineDiscounts =
+        request.items.map((item) => item.discountAmount).toList();
+    final discountBase = FinancialUtils.round(request.items.fold<double>(
+        0, (sum, item) => sum + item.subtotal - item.discountAmount));
     final totals = FinancialUtils.calculateInvoiceTotals(
       items: request.items
           .map((item) => (
@@ -689,8 +685,7 @@ class SalesTransactionOrchestrator {
                 taxRatePercent: lineRate(item),
               ))
           .toList(),
-      globalDiscountAmount:
-          request.invoiceDiscountOn(subtotalBeforeDiscount - itemDiscountTotal),
+      globalDiscountAmount: request.invoiceDiscountOn(discountBase),
       lineDiscountAmounts: lineDiscounts,
       deliveryFee: request.deliveryFee,
       pricesIncludeTax: request.pricesIncludeTax,
@@ -743,9 +738,7 @@ class SalesTransactionOrchestrator {
     final loyDenied = await _db.loyaltyRedeemDenial(
         customerId: request.customerId,
         value: request.loyaltyRedeemValue,
-        net: FinancialUtils.round(subtotalBeforeDiscount - itemDiscountTotal) -
-            request.manualInvoiceDiscountOn(
-                subtotalBeforeDiscount - itemDiscountTotal));
+        net: discountBase - request.manualInvoiceDiscountOn(discountBase));
     if (loyDenied != null) {
       return await replay() ?? SaleResult.failure(loyDenied);
     }
@@ -891,7 +884,10 @@ class SalesTransactionOrchestrator {
           request.deliveryStatus!.isEmpty ||
           request.deliveryStatus == 'delivered';
       if (roundingStep > 0 && isPureCash && isImmediateRevenue) {
-        if ((effectivePaid - policyRoundedTotal).abs() <= 0.01 &&
+        // م-6: تقريبٌ فقط إن ساوى المقبوضُ المقرَّبَ بالفلس؛ الدفعُ المضبوطُ
+        // للإجماليّ (طاولة/A4/استبدال) ليس تقريباً.
+        if (!FinancialUtils.hasMinorUnitDifference(
+                effectivePaid - policyRoundedTotal) &&
             policyRoundedTotal != finalTotal) {
           roundingAdjustment =
               FinancialUtils.round(finalTotal - policyRoundedTotal);

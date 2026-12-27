@@ -47,6 +47,8 @@ Future<bool> openExchangeScreen(BuildContext context, WidgetRef ref) async {
   final productRepo = ref.read(productRepositoryProvider);
   final cart = ref.read(cartControllerProvider);
   final policy = await ref.read(quickSalePolicyProvider.future);
+  final pricesIncludeTax =
+      await db.getSettingValue('prices_include_tax') == 'true';
   final products = await productRepo.getProducts(limit: 100000);
   final parties = await db.select(db.parties).get();
   final customers = [
@@ -59,6 +61,7 @@ Future<bool> openExchangeScreen(BuildContext context, WidgetRef ref) async {
   final draft = ExchangeDraft(
     taxEnabled: cart.taxEnabled,
     taxPercent: cart.taxRate * 100,
+    pricesIncludeTax: pricesIncludeTax,
     noInvoiceCap: noInvoiceReturnCap(policy),
   );
 
