@@ -46,7 +46,8 @@ class _SettingsSectionPaneState extends State<SettingsSectionPane> {
   Widget build(BuildContext context) {
     return ListView(
       key: PageStorageKey('settings-${widget.sectionId}'),
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 24),
+      // الحشوُ السفليّ يصعد بآخر إعدادٍ فوق زرّ المساعد العائم.
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 72),
       children: [
         for (final child in widget.children)
           PageStorage(bucket: _childStorage, child: child),

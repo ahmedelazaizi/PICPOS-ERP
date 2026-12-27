@@ -48,7 +48,9 @@ import '../../screens/settings/widgets/set_pin_dialog.dart';
 import '../../screens/settings/widgets/branch_access_dialog.dart';
 import '../../screens/settings/widgets/warehouse_access_dialog.dart';
 import '../../picpos_shell/picpos_danger_confirm.dart';
+import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
+import '../../shared_widgets/b_panel_actions.dart';
 import '../../user_branch_permissions/user_branch_permissions_entry.dart';
 
 /// شاشة إدارة المستخدمين بهوية PicPos. تُختار في مواقع الـ
@@ -121,10 +123,14 @@ class _UsersManagementPicposScreenState
       subtitle: tr('إدارة حسابات المستخدمين والصلاحيات'),
       icon: PhosphorIconsBold.users,
       headerActions: [
-        IconButton(
-          icon: const Icon(PhosphorIconsBold.userPlus),
-          onPressed: () => _showAddUserDialog(),
-          tooltip: tr('إضافة مستخدم'),
+        Tooltip(
+          message: tr('إضافة مستخدم'),
+          child: FilledButton.icon(
+            key: const Key('user-add'),
+            onPressed: () => _showAddUserDialog(),
+            icon: const Icon(PhosphorIconsBold.userPlus, size: IconScale.small),
+            label: Text(tr('إضافة مستخدم')),
+          ),
         ),
       ],
       body: usersAsync.when(
@@ -161,19 +167,14 @@ class _UsersManagementPicposScreenState
   }
 
   // ═══════════════════════════════════════════════════════════════════════
-  // شبكةُ بطاقاتِ المستخدمين — تصميم `isUsers`
+  // B9: قائمةُ المستخدمين ولوحةُ المختار.
   //
-  // ⚠️ **حلّت محلَّ `ListView` من `ExpansionTile`، ولم تُسقط قدرةً واحدة.**
-  // البطاقةُ في التصميم تحمل زرَّين ونقاطاً؛ والشاشةُ كانت تحمل **ثمانيةَ
-  // إجراءاتٍ** (تعديل · تفعيل/تعطيل · قفل/فتح · كلمة مرور · PIN · الفروع ·
-  // المخازن · حذف) **وثلاثةَ محرّراتٍ داخل الطيّ** (الدور · الشاشة
-  // الافتراضية · حدّ الخصم).
-  //
-  // فالزرّان الظاهران هما الأكثرُ استعمالاً، والستّةُ الباقيةُ تحت النقاط،
-  // والمحرّراتُ الثلاثةُ انتقلت **بجسمها الحرفيّ** إلى حوارٍ يفتحه بندُ
-  // «الدور والإعدادات» — لا نسخةٍ مُعاد كتابتها. حذفُ إجراءٍ إداريٍّ لأن
-  // مخطّطاً لا يرسمه ليس إعادةَ تصميم.
+  // اللوحةُ تحمل الإجراءاتِ كلَّها ظاهرةً، والمحرّراتِ الثلاثةَ (الدور · حدّ
+  // الخصم) **بجسمها الحرفيّ**. والإجراءاتُ الحسّاسةُ تمرّ بـ`_onUserMenu`
+  // كما كانت (فالقفلُ يؤكَّد قبل تنفيذه).
   // ═══════════════════════════════════════════════════════════════════════
+
+  int? _selectedUserId;
 
   Widget _buildUsersList(
     List<UserWithRole> users,
@@ -189,88 +190,83 @@ class _UsersManagementPicposScreenState
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = switch (constraints.maxWidth) {
-          < 720 => 1,
-          < 1100 => 2,
-          _ => 3,
-        };
-        return GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 11,
-            mainAxisSpacing: 11,
-            // ارتفاعٌ صريحٌ: البطاقةُ ثابتةُ المحتوى (رأسٌ + ثلاثةُ سطورٍ +
-            // صفُّ أزرار)، والنسبةُ المحسوبةُ من العرض كانت تقصّها في العمود
-            // الضيّق — نفسُ عطبِ بطاقاتِ العدّادات المقيس.
-            mainAxisExtent: 196,
-          ),
+    final selected =
+        users.where((u) => u.user.id == _selectedUserId).firstOrNull ??
+            users.first;
+    return PicPosSplitLayout(
+      list: PicPosListBox(
+        child: ListView.builder(
           itemCount: users.length,
-          itemBuilder: (context, index) => _buildUserCard(
+          itemBuilder: (context, index) => _buildUserRow(
             users[index],
-            roles,
-            theme,
             userBranchNames,
+            selected: users[index].user.id == selected.user.id,
           ),
-        );
-      },
+        ),
+      ),
+      panel: _buildUserPanel(selected, roles, userBranchNames),
     );
   }
 
-  Widget _buildUserCard(
+  /// المقفولُ أخصُّ من المعطَّل، والمعطَّلُ أخصُّ من النشط — فمستخدمٌ معطَّلٌ
+  /// ومقفولٌ يُعرَض «مقفول» لأنه العائقُ الأقربُ للحلّ.
+  Widget _statusPill(User user) => user.isLocked
+      ? PicPosPill(tr('مقفول'), tone: PicPosTone.warn)
+      : (!user.isActive
+          ? PicPosPill(tr('معطل'), tone: PicPosTone.bad)
+          : PicPosPill(tr('نشط'), tone: PicPosTone.ok));
+
+  String _branchLabel(int userId, Map<int, List<String>> userBranchNames) {
+    final branches = userBranchNames[userId] ?? const <String>[];
+    return branches.isEmpty ? tr('كل الفروع') : branches.join(tr('، '));
+  }
+
+  Widget _buildUserRow(
     UserWithRole userWithRole,
-    List<Role> roles,
-    ThemeData theme,
-    Map<int, List<String>> userBranchNames,
-  ) {
+    Map<int, List<String>> userBranchNames, {
+    required bool selected,
+  }) {
     final user = userWithRole.user;
     final role = userWithRole.role;
     final tint = user.isActive ? _getRoleColor(role?.name) : Colors.grey;
-    final tintBg = tint.withValues(alpha: 31 / 255);
-
-    // شارةُ الحالة: المقفولُ أخصُّ من المعطَّل، والمعطَّلُ أخصُّ من النشط —
-    // فمستخدمٌ معطَّلٌ ومقفولٌ يُعرَض «مقفول» لأنه العائقُ الأقربُ للحلّ.
-    final (String stLabel, Color stColor) = user.isLocked
-        ? (tr('مقفول'), Colors.orange)
-        : (!user.isActive ? (tr('معطل'), AppColors.error) : (tr('نشط'), AppColors.success));
-
-    final branches = userBranchNames[user.id] ?? const <String>[];
-    final branchLabel = branches.isEmpty ? tr('كل الفروع') : branches.join(tr('، '));
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(color: theme.dividerColor),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Material(
+      key: Key('user-row-${user.id}'),
+      color: selected ? context.picposSel : Colors.transparent,
+      child: InkWell(
+        onTap: () => setState(() => _selectedUserId = user.id),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+              start: BorderSide(
+                color: selected ? AppColors.primary : Colors.transparent,
+                width: 3,
+              ),
+              bottom: BorderSide(color: context.picposHairline),
+            ),
+          ),
+          child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 32,
+                height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: tintBg,
-                  borderRadius: BorderRadius.circular(12),
+                  color: tint.withValues(alpha: 31 / 255),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: Text(
                   _initialsOf(user.displayName),
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: FontScale.bodySmall,
                     fontWeight: FontWeight.w800,
-                    color: tint,
+                    color: context.picposText,
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
+                flex: 3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -280,9 +276,9 @@ class _UsersManagementPicposScreenState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: FontScale.compat135,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w800,
-                        color: theme.textTheme.bodyLarge?.color,
+                        color: context.picposText,
                       ),
                     ),
                     Text(
@@ -291,194 +287,106 @@ class _UsersManagementPicposScreenState
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: FontScale.micro,
-                        fontWeight: FontWeight.w600,
                         color: context.picposMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: stColor.withValues(alpha: 31 / 255),
-                  borderRadius: BorderRadius.circular(999),
-                ),
+              Expanded(
+                flex: 2,
                 child: Text(
-                  stLabel,
+                  trData(role?.name ?? tr('بلا دور')),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: FontScale.micro,
-                    fontWeight: FontWeight.w800,
-                    color: stColor,
+                    fontSize: FontScale.caption,
+                    fontWeight: FontWeight.w700,
+                    color: context.picposSecondary,
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+              _statusPill(user),
             ],
           ),
-          const SizedBox(height: 11),
-          _userMetaLine(
-            PhosphorIconsBold.shieldCheck,
-            role?.name ?? tr('بلا دور'),
-            tint,
-            bold: true,
-          ),
-          const SizedBox(height: 6),
-          _userMetaLine(
-            PhosphorIconsBold.buildings,
-            branchLabel,
-            context.picposMuted,
-          ),
-          const Spacer(),
-          Row(
-            children: [
-              Expanded(
-                child: _userCardButton(
-                  theme,
-                  key: Key('user-edit-${user.id}'),
-                  icon: PhosphorIconsBold.pencilSimple,
-                  iconColor: AppColors.warning,
-                  label: tr('تعديل البيانات'),
-                  onPressed: () => _showEditUserDialog(user),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _userCardButton(
-                  theme,
-                  key: Key('user-password-${user.id}'),
-                  icon: PhosphorIconsBold.key,
-                  iconColor: AppColors.primary,
-                  label: tr('كلمة المرور'),
-                  onPressed: () => _showResetPasswordDialog(user),
-                ),
-              ),
-              const SizedBox(width: 6),
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: PopupMenuButton<String>(
-                  key: Key('user-more-${user.id}'),
-                  tooltip: tr('المزيد'),
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  icon: Icon(
-                    PhosphorIconsBold.dotsThreeVertical,
-                    size: 13,
-                    color: context.picposMuted,
-                  ),
-                  onSelected: (v) => _onUserMenu(v, userWithRole, roles),
-                  itemBuilder: (_) => [
-                     PopupMenuItem(
-                      value: 'settings',
-                      child: Text(tr('الدور والإعدادات'),
-                          style: const TextStyle(fontSize: FontScale.caption)),
-                    ),
-                    PopupMenuItem(
-                      value: 'toggle',
-                      child: Text(user.isActive ? tr('تعطيل') : tr('تفعيل'),
-                          style: const TextStyle(fontSize: FontScale.caption)),
-                    ),
-                    PopupMenuItem(
-                      value: 'lock',
-                      child: Text(user.isLocked ? tr('فتح القفل') : tr('قفل'),
-                          style: const TextStyle(fontSize: FontScale.caption)),
-                    ),
-                     PopupMenuItem(
-                      value: 'pin',
-                      child: Text(tr('تعيين PIN'),
-                          style: const TextStyle(fontSize: FontScale.caption)),
-                    ),
-                     PopupMenuItem(
-                      value: 'branches',
-                      child:
-                          Text(tr('إدارة الفروع'), style: const TextStyle(fontSize: FontScale.caption)),
-                    ),
-                    ?userBranchPermissionsMenuItem(ref),
-                     PopupMenuItem(
-                      value: 'warehouses',
-                      child: Text(tr('إدارة المخازن'),
-                          style: const TextStyle(fontSize: FontScale.caption)),
-                    ),
-                     PopupMenuItem(
-                      value: 'delete',
-                      child: Text(tr('حذف'),
-                          style: const TextStyle(fontSize: FontScale.caption, color: AppColors.error)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _userMetaLine(
-    IconData icon,
-    String text,
-    Color color, {
-    bool bold = false,
-  }) {
-    return Row(
+  Widget _buildUserPanel(
+    UserWithRole userWithRole,
+    List<Role> roles,
+    Map<int, List<String>> userBranchNames,
+  ) {
+    final user = userWithRole.user;
+    final canBranchPermissions = userBranchPermissionsMenuItem(ref) != null;
+    OutlinedButton action(
+            String key, IconData icon, String label, VoidCallback onPressed,
+            {ButtonStyle? style}) =>
+        OutlinedButton.icon(
+          key: Key(key),
+          style: style,
+          onPressed: onPressed,
+          icon: Icon(icon, size: IconScale.small),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        );
+    OutlinedButton menu(String value, IconData icon, String label,
+            {ButtonStyle? style}) =>
+        action('user-$value-${user.id}', icon, label,
+            () => _onUserMenu(value, userWithRole, roles),
+            style: style);
+    return PicPosDetailPanel(
+      title: user.displayName,
+      subtitle: '@${user.username}',
+      tags: [_statusPill(user)],
       children: [
-        Icon(icon, size: 13, color: color),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: FontScale.compat115,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
-              color: bold ? null : context.picposMuted,
-            ),
-          ),
+        PicPosLedgerLines(lines: [
+          PicPosLedgerLine(
+              tr('الدور'), trData(userWithRole.role?.name ?? tr('بلا دور'))),
+          PicPosLedgerLine(
+              tr('الفروع'), _branchLabel(user.id, userBranchNames)),
+        ]),
+        const SizedBox(height: 12),
+        // مفتاحٌ بقيم المستخدم: الحقلان يُعاد بناؤهما عند تبديل المختار
+        // وبعد كلّ حفظ.
+        KeyedSubtree(
+          key: ValueKey(
+              'user-settings-${user.id}-${user.roleId}-${user.maxDiscountPercent}'),
+          child: _buildUserSettingsBody(user, roles),
         ),
+      ],
+      actions: [
+        PicPosWideAction(BPanelActions(actions: [
+          action('user-edit-${user.id}', PhosphorIconsBold.pencilSimple,
+              tr('تعديل البيانات'), () => _showEditUserDialog(user)),
+          action('user-password-${user.id}', PhosphorIconsBold.key,
+              tr('كلمة المرور'), () => _showResetPasswordDialog(user)),
+          menu('pin', PhosphorIconsBold.password, tr('تعيين PIN')),
+          menu(
+              'toggle',
+              user.isActive
+                  ? PhosphorIconsBold.prohibit
+                  : PhosphorIconsBold.checkCircle,
+              user.isActive ? tr('تعطيل') : tr('تفعيل')),
+          menu(
+              'lock',
+              user.isLocked
+                  ? PhosphorIconsBold.lockOpen
+                  : PhosphorIconsBold.lock,
+              user.isLocked ? tr('فتح القفل') : tr('قفل')),
+          menu('branches', PhosphorIconsBold.buildings, tr('إدارة الفروع')),
+          if (canBranchPermissions)
+            menu(kUserBranchPermissionsMenuValue,
+                PhosphorIconsBold.shieldCheck, tr('الفروع والصلاحيات')),
+          menu('warehouses', PhosphorIconsBold.warehouse, tr('إدارة المخازن')),
+          PicPosWideAction(menu('delete', PhosphorIconsBold.trash, tr('حذف'),
+              style: PicPosButtonStyles.dangerOutlined(context))),
+        ])),
       ],
     );
   }
-
-  Widget _userCardButton(
-    ThemeData theme, {
-    required Key key,
-    required IconData icon,
-    required Color iconColor,
-    required String label,
-    required VoidCallback onPressed,
-  }) {
-    return SizedBox(
-      height: 32,
-      child: OutlinedButton.icon(
-        key: key,
-        onPressed: onPressed,
-        icon: Icon(icon, size: 13, color: iconColor),
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: FontScale.compat115,
-            fontWeight: FontWeight.w700,
-            color: theme.textTheme.bodyMedium?.color,
-          ),
-        ),
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          side: BorderSide(color: theme.dividerColor),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(9),
-          ),
-        ),
-      ),
-    );
-  }
-
   /// أوّلُ حرفٍ من أوّل كلمتَين — القطعُ بـ`runes` لا بـ`[0]` كي لا يُشطر
   /// زوجٌ بديلٌ نصفَ محرف.
   String _initialsOf(String name) {
@@ -515,8 +423,6 @@ class _UsersManagementPicposScreenState
   void _onUserMenu(String action, UserWithRole uwr, List<Role> roles) {
     final user = uwr.user;
     switch (action) {
-      case 'settings':
-        _showUserSettingsDialog(uwr, roles);
       case 'toggle':
         _toggleUserActive(user);
       case 'lock':
@@ -533,32 +439,6 @@ class _UsersManagementPicposScreenState
       case 'delete':
         _deleteUser(user);
     }
-  }
-
-  /// حوارُ «الدور والإعدادات» — يحمل **جسمَ الطيّ السابق حرفيّاً**.
-  ///
-  /// لم يُعد بناؤه: محرّرُ الدور فيه حارسُ المسؤول الجذر (Spec 061) وحدُّ
-  /// الخصم، وإعادةُ كتابتها كانت ستُسقط حارساً بصمت.
-  void _showUserSettingsDialog(UserWithRole userWithRole, List<Role> roles) {
-    final user = userWithRole.user;
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('الدور والإعدادات — {p0}', {'p0': user.displayName})),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: _buildUserSettingsBody(user, roles),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child:  Text(tr('إغلاق')),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildUserSettingsBody(User user, List<Role> roles) {

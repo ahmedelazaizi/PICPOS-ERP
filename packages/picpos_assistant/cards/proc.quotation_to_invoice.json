@@ -29,7 +29,7 @@
   "screenRef": "quotations",
   "anchors": [
     {
-      "file": "lib/presentation/screens/quotations/quotations_tab.dart",
+      "file": "lib/presentation/sales_invoices_picpos/quotation_panel.dart",
       "value": "tr('تحويل إلى فاتورة')"
     },
     {

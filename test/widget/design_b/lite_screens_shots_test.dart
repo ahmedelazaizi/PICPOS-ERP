@@ -23,7 +23,6 @@ const _knownBeforeB = {
   'lib/presentation/pos_picpos/widgets/picpos_return_line_style.dart',
   'lib/presentation/sales_invoices_picpos/screens/sales_filter_bar.dart',
   'lib/presentation/scale_plu_picpos/screens/scale_panels_picpos.dart',
-  'lib/presentation/warehouses_picpos/widgets/locations_tree_view.dart',
 };
 
 void main() {

@@ -35,28 +35,44 @@ class TransferGoodsTable extends StatelessWidget {
   final void Function(int index, double qty)? onQty;
   final void Function(int index)? onRemove;
 
+  /// دون هذا العرض (بجانب عمود المستند عند 1100) تُلفّ العناوينُ سطرين
+  /// وتضيق الأعمدةُ كي يبقى «حذف» داخل الإطار.
+  static const double _compactWidth = 780;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) =>
+            _table(context, constraints.maxWidth < _compactWidth),
+      );
+
+  Widget _table(BuildContext context, bool compact) {
+    Widget fit(Widget child, double width) => compact
+        ? ConstrainedBox(constraints: BoxConstraints(maxWidth: width), child: child)
+        : child;
+    Widget head(String label, [double width = 64]) =>
+        fit(Text(label, maxLines: 2), width);
     return SingleChildScrollView(
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
+          columnSpacing: compact ? 10 : null,
+          horizontalMargin: compact ? 8 : null,
           columns: [
-            DataColumn(label: Text(tr('الصنف'))),
-            DataColumn(label: Text(tr('الدفعة / التشغيلة'))),
-            DataColumn(label: Text(tr('المتاح بالمصدر')), numeric: true),
-            DataColumn(label: Text(tr('الكمية المحولة'))),
-            DataColumn(label: Text(tr('قيد الطريق')), numeric: true),
-            DataColumn(label: Text(tr('المستلم')), numeric: true),
-            if (editable) DataColumn(label: Text(tr('حذف'))),
+            DataColumn(label: head(tr('الصنف'), 120)),
+            DataColumn(label: head(tr('الدفعة / التشغيلة'), 84)),
+            DataColumn(label: head(tr('المتاح بالمصدر')), numeric: true),
+            DataColumn(label: head(tr('الكمية المحولة'), 92)),
+            DataColumn(label: head(tr('قيد الطريق')), numeric: true),
+            DataColumn(label: head(tr('المستلم')), numeric: true),
+            if (editable) DataColumn(label: head(tr('حذف'))),
           ],
           rows: [
             for (var i = 0; i < rows.length; i++)
               DataRow(cells: [
-                DataCell(Text(rows[i].name, style: const TextStyle(fontWeight: FontWeight.bold))),
-                DataCell(Text(rows[i].lot.isEmpty ? '—' : rows[i].lot)),
+                DataCell(fit(Text(rows[i].name, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.bold)), 120)),
+                DataCell(fit(Text(rows[i].lot.isEmpty ? '—' : rows[i].lot, maxLines: 2), 84)),
                 DataCell(Text(rows[i].available == null ? '—' : _n(rows[i].available!))),
-                DataCell(editable ? _qtyField(i) : Text(_n(rows[i].quantity))),
+                DataCell(editable ? _qtyField(i, compact ? 92 : 130) : Text(_n(rows[i].quantity))),
                 DataCell(Text(_n(rows[i].inTransit))),
                 DataCell(Text(_n(rows[i].received))),
                 if (editable)
@@ -71,12 +87,11 @@ class TransferGoodsTable extends StatelessWidget {
       ),
     );
   }
-
-  Widget _qtyField(int i) {
+  Widget _qtyField(int i, double width) {
     final r = rows[i];
     final over = r.available != null && r.quantity > r.available! + 1e-9;
     return SizedBox(
-      width: 130,
+      width: width,
       child: TextFormField(
         key: ValueKey('qty-${r.productId}'),
         initialValue: _n(r.quantity),

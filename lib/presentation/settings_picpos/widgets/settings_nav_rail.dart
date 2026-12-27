@@ -83,8 +83,10 @@ class SettingsNavRail extends StatelessWidget {
       ...items.map((s) => s.group).where((g) => !kSettingsGroupOrder.contains(g)),
     }.toList();
 
+    // B8: دون ١٦٠٠ يضيق العمودُ كي يأخذ المحتوى عرضَه (١١٠٠×٧٠٠ و١٣٦٦×٧٦٨).
+    final screen = MediaQuery.sizeOf(context).width;
     return Container(
-      width: 326,
+      width: screen >= 1600 ? 326 : (screen >= 1280 ? 272 : 232),
       decoration: BoxDecoration(
         color: context.picposCard,
         border: BorderDirectional(start: BorderSide(color: context.picposHairline)),
@@ -149,7 +151,7 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(13),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: selected
                 ? AppColors.primary.withValues(alpha: 0.08)

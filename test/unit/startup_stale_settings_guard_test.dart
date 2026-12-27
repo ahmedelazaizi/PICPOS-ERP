@@ -143,7 +143,7 @@ void main() {
     expect(guard, greaterThan(0));
     for (final marker in [
       'PostgresConfig.loadMode()',
-      'testPostgresConnection(pgConfig)',
+      'probe: testPostgresConnection',
       'openPostgresConnection(pgConfig)',
       'AppDatabase()',
     ]) {
