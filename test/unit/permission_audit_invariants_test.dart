@@ -37,9 +37,10 @@ import '../../tool/permission_audit.dart';
 /// bookings_resources_manage, tables_cancel.
 /// SEC-1 (ن-14) — settings_pos_edit is now enforced per key group in
 /// POST /api/settings (`sensitive_settings_guard.dart`) and REMOVED from this list.
-/// Still UI-only (13): class B cart ops (pos_restore_held, pos_deleted_items,
-/// pos_quantity_edit, pos_remove_item, pos_clear_cart, tables_add_items, tables_transfer,
-/// kitchen_manage), and class C (pos_payment_cash, pos_note_add, pos_customer_add, pos_quick_pay,
+/// 2026-12-27 — tables_add_items, tables_transfer and kitchen_manage are now enforced
+/// by the host table routes (`routes/api_routes_tables.dart`) and REMOVED (3).
+/// Still UI-only (10): class B cart ops (pos_restore_held, pos_deleted_items,
+/// pos_quantity_edit, pos_remove_item, pos_clear_cart), and class C (pos_payment_cash, pos_note_add, pos_customer_add, pos_quick_pay,
 /// pos_add_product — no independent money effect).
 const _uiOnlyBaseline = <String>{
   'pos_restore_held',
@@ -52,9 +53,6 @@ const _uiOnlyBaseline = <String>{
   'pos_quick_pay',
   'pos_payment_cash',
   'pos_add_product',
-  'tables_add_items',
-  'tables_transfer',
-  'kitchen_manage',
 };
 
 void main() {
