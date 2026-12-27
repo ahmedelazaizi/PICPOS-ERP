@@ -100,16 +100,7 @@ class PermissionEnforcementRegistry {
     // (PermissionGuard بـallowManagerOverride على أفعال الإضافة/الطباعة،
     // أو fallback: SizedBox.shrink() على أكواد العرض الصرف، أو فحص صريح
     // جوه الـhandlers اللي مالهاش زرار واحد للفّه).
-    // ── الطاولات — الخصم وطباعة الفاتورة (Task 8، 2026-08-16) ──
-    // 'tables_discount' كودٌ جديدٌ في masterList: يحمي خصمَ الطلب في
-    // `TableSessionService.setOrderDiscount` (موثَّقٌ في تعليق الدالة) لكن
-    // زرَّ الخصم في واجهة الطاولات لسه ما بُنيش — تبنيه المهامّ ٩-١٢.
-    // ✅ 'tables_print_bill' اتشال (مراجعةُ ما قبل الدمج، 2026-08-17): بقى
-    // منفَّذاً فعلياً — كبسةُ «طباعة الفاتورة» في قائمة الطاولة بتعدّي على
-    // فحصٍ صريح (`_handlePrintBill` في `tables/table_operations.dart`)
-    // قبل ما تنادي `TableSessionService.requestBill` والطباعةَ. كان
-    // مسجَّلاً هنا لأن الكبسة كانت توستَ «قيدُ الإنجاز» لا غير.
-    PermissionCodes.tablesDiscount,
+    // 2026-12-27: tables_discount اتشال — مفروضٌ في مسار الطاولات على الرئيسي.
     // ع-3/B3 (DEFECT-202): إنفاذُه الوحيدُ كان في `dashboard_screen.dart` (حُذف).
     PermissionCodes.dashboardSalesToday,
     // ع-3/B2: كانت الستةُ تُحرَس في `pos_header.dart` وحدَه (حُذف) ولا زرَّ
