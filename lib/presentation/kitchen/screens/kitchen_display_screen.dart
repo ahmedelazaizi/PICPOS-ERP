@@ -13,7 +13,11 @@ import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/kitchen_repository.dart';
+import '../../../services/table_session_service.dart'
+    show TableTransitionException;
+import '../../../services/tables_net/branch_table_gateway.dart';
 import '../../widgets/permission_guard.dart';
+import '../../widgets/table_host_status.dart';
 import 'kds_stats_screen.dart';
 
 // ── دالة بناء مستخرجة (Task 6b) ─────────────────────────────────────────
@@ -143,7 +147,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
       child: Scaffold(
         backgroundColor: AppColors.primaryDark,
         appBar: _buildAppBar(),
-        body: StreamBuilder<List<WorkOrder>>(
+        body: TableHostWatch(child: StreamBuilder<List<WorkOrder>>(
           stream: _ordersFor(kitchenRepo),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -174,7 +178,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
               ],
             );
           },
-        ),
+        )),
       ),
     );
   }
@@ -637,9 +641,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
 
   Widget _buildOrderItem(WorkOrderItem item, KitchenRepository kitchenRepo) {
     final isReady = item.status == 'ready';
-    return buildKitchenManageItemReadyTile(
-      onTap: () => kitchenRepo.markItemReady(item.id),
-      child: Container(
+    final tile = Container(
         margin: const EdgeInsets.only(bottom: 4),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
@@ -689,30 +691,50 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
               ),
           ],
         ),
-      ),
+      );
+    // لا أمرَ في العقد لصنفٍ واحد: على الفرعي الصفُّ للقراءة.
+    if (BranchTableGateway.isBranch) return tile;
+    return buildKitchenManageItemReadyTile(
+      onTap: () => kitchenRepo.markItemReady(item.id),
+      child: tile,
     );
+  }
+
+  /// `false` حين يرفض الرئيسي أو لا يُجيب، ورسالتُه معروضة.
+  Future<bool> _setStatus(
+    KitchenRepository kitchenRepo,
+    int orderId,
+    String status,
+  ) async {
+    try {
+      await kitchenRepo.updateWorkOrderStatus(orderId, status);
+      return true;
+    } on TableTransitionException catch (e) {
+      if (mounted) AppToast.show(context, e.message, type: ToastType.error);
+      return false;
+    }
   }
 
   Future<void> _startPreparing(
     int orderId,
     KitchenRepository kitchenRepo,
   ) async {
-    await kitchenRepo.updateWorkOrderStatus(orderId, 'preparing');
+    await _setStatus(kitchenRepo, orderId, 'preparing');
   }
 
   Future<void> _markReady(int orderId, KitchenRepository kitchenRepo) async {
-    await kitchenRepo.updateWorkOrderStatus(orderId, 'ready');
+    if (!await _setStatus(kitchenRepo, orderId, 'ready')) return;
     if (mounted) {
       AppToast.show(context, tr('تم تجهيز الطلب!'), type: ToastType.success);
     }
   }
 
   Future<void> _serveOrder(int orderId, KitchenRepository kitchenRepo) async {
-    await kitchenRepo.updateWorkOrderStatus(orderId, 'served');
+    await _setStatus(kitchenRepo, orderId, 'served');
   }
 
   Future<void> _cancelOrder(int orderId, KitchenRepository kitchenRepo) async {
-    await kitchenRepo.updateWorkOrderStatus(orderId, 'cancelled');
+    if (!await _setStatus(kitchenRepo, orderId, 'cancelled')) return;
     if (mounted) {
       AppToast.show(
         context,

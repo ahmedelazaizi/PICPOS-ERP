@@ -13259,5 +13259,9 @@
   "فصل": "Unassign",
   "إنشاء صندوق": "Create drawer",
   "اختيار صندوق قائم": "Choose an existing drawer",
-  "موظف البيع": "Salesperson"
+  "موظف البيع": "Salesperson",
+  "آخر تحديث {p0}": "Last updated {p0}",
+  "لم تُطبع تذاكر المطبخ": "Kitchen tickets were not printed",
+  "وصل الطلب إلى شاشة المطبخ ولم تُطبع هذه التذاكر: {p0}. أعد الطباعة أو سلّم الطلب يدوياً.": "The order reached the kitchen screen but these tickets were not printed: {p0}. Reprint them or hand the order over manually.",
+  "أعد الطباعة": "Reprint"
 }

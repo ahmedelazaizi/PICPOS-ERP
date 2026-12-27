@@ -246,6 +246,10 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
         final user = ref.read(authProvider).user;
         final session = ref.read(tableSessionServiceProvider);
         final userName = user?.displayName ?? tr('مجهول');
+        // `table_orders.user_id` يشير إلى المستخدمين. ومعرّفُ موظفٍ فيه يرفضه
+        // الرئيسي، أو يقع على مستخدمٍ آخرَ يحمل الرقمَ نفسَه؛ فالطلبُ للفاعل.
+        final waiterUserId =
+            hrRepo is UserBackedEmployees ? selectedEmployeeId : null;
         // نسبةُ الضريبة تُلقَط **هنا** لحظةَ الفتح وتُثبَّت على الطلب. الخدمةُ
         // لا تملك `ref` فتقرأ الإعداد بنفسها، والقارئُ هو من يمرّره. وتغييرُ
         // الإعداد بعد الفتح لا يمسّ هذا الطلب — الوجبةُ تمتدّ ساعةً وقد
@@ -258,7 +262,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
             guestCount: guestCount,
             userId: user?.id,
             userName: userName,
-            waiterId: selectedEmployeeId,
+            waiterId: waiterUserId,
             taxRate: taxRate,
           );
         } else {
@@ -267,7 +271,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
             guestCount: guestCount,
             userId: user?.id,
             userName: userName,
-            waiterId: selectedEmployeeId,
+            waiterId: waiterUserId,
             taxRate: taxRate,
           );
         }

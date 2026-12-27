@@ -16,11 +16,15 @@ import '../../domain/entities/product_entity.dart';
 import '../../domain/models/table_actions.dart';
 import '../../domain/models/table_status.dart';
 import '../../domain/models/table_name_rules.dart';
+import '../../domain/repositories/hr_repository_interface.dart'
+    show UserBackedEmployees;
 import '../../domain/repositories/restaurant_repository.dart';
 import '../../services/invoice_generator.dart';
+import '../../services/tables_net/branch_table_gateway.dart';
 import '../picpos_shell/quick_sale_classic_scope.dart';
 import '../pos/screens/pos_table_service_screen.dart';
 import '../widgets/permission_guard.dart';
+import '../widgets/table_host_status.dart';
 import 'tables/tables.dart';
 import 'tables/table_action_gate.dart';
 import 'tables/merge_table_dialog.dart';
@@ -78,7 +82,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen>
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: const Color(0xFF080E1E),
-        body: Column(
+        body: TableHostWatch(child: Column(
           children: [
             TablesTopBar(
               onAddTable: () => _showAddTableDialog(context, restaurantRepo),
@@ -109,7 +113,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen>
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
