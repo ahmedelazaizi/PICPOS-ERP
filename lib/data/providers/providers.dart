@@ -1,4 +1,3 @@
-import '../../services/guarded_service_overrides.dart';
 import '../../services/admin_commands/remote_command_changes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -20,7 +19,9 @@ import '../../services/api/api_handler_base.dart';
 import '../../services/coa_management_service.dart';
 import '../../services/table_session_service.dart';
 import '../../services/table_checkout_coordinator.dart';
-import '../../services/table_kitchen_dispatch.dart';
+import '../../services/tables_net/remote_table_kitchen_dispatch.dart';
+import '../../services/tables_net/remote_table_session_service.dart';
+import '../../services/tables_net/table_host_broadcast.dart';
 import '../../presentation/widgets/notifications/providers/notification_provider.dart';
 import 'repository_providers.dart';
 
@@ -181,9 +182,20 @@ final kdsReadyOrdersProvider = StreamProvider<List<WorkOrder>>((ref) {
   return db.watchReadyOrders();
 });
 
+/// يبثّ ما تكتبه واجهةُ الرئيسي في جداول الطاولات إلى الأجهزة. يراقبه كلُّ مزوّدٍ
+/// يكتب فيها.
+final tableHostBroadcastProvider = Provider<void>((ref) {
+  final writes = broadcastHostTableWrites(ref.watch(databaseProvider));
+  ref.onDispose(writes.cancel);
+});
+
 /// Table session service — آلةُ حالات الطاولة (فتح/إغلاق/دمج/نقل/دفع).
+///
+/// على الجهاز الفرعي أوامرُ إلى الرئيسي، وعلى الرئيسي والمستقلّ قاعدتُه. القرارُ
+/// داخل الخدمة عند كلِّ نداء (`BranchTableGateway.isBranch`).
 final tableSessionServiceProvider = Provider<TableSessionService>((ref) {
-  return GuardedTableSessionService(ref.watch(databaseProvider));
+  ref.watch(tableHostBroadcastProvider);
+  return RemoteTableSessionService(ref.watch(databaseProvider));
 });
 
 /// منسّقُ تحصيل الطاولة — يبني خطط التقسيم ويسوّي حصصها. المصدرُ الوحيدُ
@@ -199,8 +211,11 @@ final tableCheckoutCoordinatorProvider = Provider<TableCheckoutCoordinator>((
 });
 
 /// ما لم يُرسَل إلى المطبخ بعدُ لطلب طاولة — يمنع إعادةَ طباعة الطلب كاملاً.
-final tableKitchenDispatchProvider = Provider<TableKitchenDispatch>((ref) {
-  return TableKitchenDispatch(ref.watch(databaseProvider));
+/// ومنه `submitCart`: السلّةُ والتذاكرُ وطباعتُها بأمرٍ واحدٍ على كلّ جهاز.
+final tableKitchenDispatchProvider =
+    Provider<RemoteTableKitchenDispatch>((ref) {
+  ref.watch(tableHostBroadcastProvider);
+  return RemoteTableKitchenDispatch(ref.watch(databaseProvider));
 });
 
 /// ── System Currency ──────────────────────────────────────────────────

@@ -68,15 +68,7 @@ class _CwiTradingSales {
     if (!SyncInterceptor.isClientMode) return null;
     // المرآة لا طابورَ لها أصلاً (ترمي MirrorOfflineException عند الانقطاع).
     if (WriteRouter.isMirrorActive) return submitSale(saleData);
-    final cid = saleData['customerId'];
-    final customerGlobalId = await ClientWriteInterceptor._lookupPartyGlobalId(
-      cid is int ? cid : (cid is num ? cid.toInt() : null),
-    );
-    if (customerGlobalId != null) saleData['customerGlobalId'] = customerGlobalId;
-    await ClientWriteInterceptor._enrichItemsWithProductGlobalId(saleData);
-    await _CwiCoreSupport.enrichPayloadWithUsername(saleData);
-    final key = const Uuid().v7();
-    saleData['idempotency_key'] = key;
+    final key = await _prepareOnlineSale(saleData);
     try {
       final id = await ClientWriteInterceptor._proxy
           .submitSale(saleData, idempotencyKey: key);
@@ -90,6 +82,62 @@ class _CwiTradingSales {
         code: 'loyalty_requires_online',
         message: loyaltyOnlineOnlyMessage(),
       );
+    }
+  }
+
+  /// هويّاتُ العميل والأصناف والكاشير، ومفتاحُ التكرار (يعود).
+  static Future<String> _prepareOnlineSale(
+      Map<String, dynamic> saleData) async {
+    final cid = saleData['customerId'];
+    final customerGlobalId = await ClientWriteInterceptor._lookupPartyGlobalId(
+      cid is int ? cid : (cid is num ? cid.toInt() : null),
+    );
+    if (customerGlobalId != null) saleData['customerGlobalId'] = customerGlobalId;
+    await ClientWriteInterceptor._enrichItemsWithProductGlobalId(saleData);
+    await _CwiCoreSupport.enrichPayloadWithUsername(saleData);
+    final key = const Uuid().v7();
+    saleData['idempotency_key'] = key;
+    return key;
+  }
+
+  /// بيعُ طاولة: متّصلاً فقط، ولا يُصفّ أبداً. إن ضاع الردُّ بعد إعاداته بالمفتاح
+  /// نفسِه يُستعلَم عن الدفعة: إمّا صدرت الفاتورةُ فالبيعُ ناجح، وإمّا يُحرَّر الحجزُ
+  /// فلا تصدر أبداً، وإمّا تعذّر السؤالُ فتقول الرسالةُ ذلك.
+  static Future<int?> submitTableSale(Map<String, dynamic> saleData) async {
+    if (!SyncInterceptor.isClientMode) return null;
+    final key = await _prepareOnlineSale(saleData);
+    int? id;
+    try {
+      id = await ClientWriteInterceptor._proxy
+          .submitSale(saleData, idempotencyKey: key);
+    } catch (error) {
+      _CwiCoreSupport._throwIfRejected('sales', 'insert', error);
+      id = await _outcomeOfTableSale(saleData, error);
+    }
+    _CwiCoreSupport._refreshAfterWrite();
+    return id;
+  }
+
+  static Future<int> _outcomeOfTableSale(
+      Map<String, dynamic> saleData, Object error) async {
+    try {
+      return await settleUnansweredTableSale(
+        paymentGids: [
+          ...?saleData[kSaleTablePaymentGidsField] as List<String>?,
+        ],
+        invoiceGlobalId: saleData['globalId'] as String,
+      );
+    } on TableApiException catch (e) {
+      var message = e.message;
+      if (e.code == TableErrorCode.hostUnreachable &&
+          !_CwiCoreSupport._isNetworkException(error)) {
+        // أجاب الرئيسي بخطأ (5xx) ولم تصدر فاتورة: يُقال سببُه إن كان مقروءاً.
+        final raw = '$error';
+        final reason = outboxReasonText(raw);
+        message = reason == raw ? TableErrorCode.internal.message : reason;
+      }
+      throw ServerRejectedException(
+          statusCode: 503, body: '', code: e.code.wire, message: message);
     }
   }
 

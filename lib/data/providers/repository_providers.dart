@@ -1,4 +1,6 @@
 import '../../services/guarded_service_overrides.dart';
+import '../../services/tables_net/remote_kitchen_repository.dart';
+import '../../services/tables_net/remote_restaurant_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/audit_repository_interface.dart';
@@ -25,7 +27,6 @@ import '../repositories/activity_log_repository_impl.dart';
 import '../repositories/parties_repository_impl.dart';
 import '../repositories/treasury_repository_impl.dart';
 import '../repositories/reporting_repository_impl.dart';
-import '../repositories/restaurant_repository_impl.dart';
 import '../repositories/branch_repository_impl.dart';
 import '../repositories/settings_repository_impl.dart';
 import '../../domain/repositories/reporting_repository.dart';
@@ -49,7 +50,6 @@ import '../repositories/drift_scale_repository.dart';
 import '../../domain/repositories/purchase_orders_repository.dart';
 import '../repositories/purchase_orders_repository_impl.dart';
 import '../../domain/repositories/kitchen_repository.dart';
-import '../repositories/kitchen_repository_impl.dart';
 import '../../domain/repositories/manufacturing_repository.dart';
 import '../repositories/manufacturing_permission_gate.dart';
 import '../../domain/repositories/budget_repository.dart';
@@ -166,10 +166,11 @@ final reportingRepositoryProvider = Provider<IReportingRepository>((ref) {
   return ReportingRepositoryImpl(db);
 });
 
-/// Restaurant Repository provider
+/// Restaurant Repository provider (على الفرعي تُرسَل الكتابةُ إلى الرئيسي)
 final restaurantRepositoryProvider = Provider<IRestaurantRepository>((ref) {
   final db = ref.watch(databaseProvider);
-  return RestaurantRepositoryImpl(db);
+  ref.watch(tableHostBroadcastProvider);
+  return RemoteRestaurantRepository(db);
 });
 
 /// Branch Repository provider
@@ -254,10 +255,11 @@ final purchaseOrdersRepositoryProvider = Provider<PurchaseOrdersRepository>((ref
   return PurchaseOrdersRepositoryImpl(db);
 });
 
-/// Kitchen Repository provider
+/// Kitchen Repository provider (على الفرعي تُرسَل حالةُ التذكرة إلى الرئيسي)
 final kitchenRepositoryProvider = Provider<KitchenRepository>((ref) {
   final db = ref.watch(databaseProvider);
-  return KitchenRepositoryImpl(db);
+  ref.watch(tableHostBroadcastProvider);
+  return RemoteKitchenRepository(db);
 });
 
 final manufacturingRepositoryProvider = Provider<ManufacturingRepository>((ref) {

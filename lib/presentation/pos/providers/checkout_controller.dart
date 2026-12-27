@@ -310,6 +310,9 @@ class CheckoutController extends Notifier<CheckoutState> {
         platformOrderNumber: cartState.platformOrderNumber,
         provisionalCosts: provisionalCosts,
         globalId: attemptGlobalId,
+        tablePaymentGids: isReturnDoc
+            ? const []
+            : ref.read(tableSessionServiceProvider).takeHeldPaymentGids(saleType),
       );
 
       final result = await useCase.execute(request);

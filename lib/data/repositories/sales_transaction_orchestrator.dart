@@ -1044,13 +1044,7 @@ class SalesTransactionOrchestrator {
       // invoice at all. Client mode keeps fire-and-forget — the cashier must
       // be able to sell while the server is down.
       // DEFECT-030: an HQ rejection aborts here — nothing saved or queued.
-      final rejected = await submitSaleAwaitingVerdict(
-        () => request.loyaltyRedeemValue > 0
-            ? ClientWriteInterceptor.submitSaleOnlineOnly(syncRequest)
-            : ClientWriteInterceptor.submitSale(syncRequest),
-        invoice: localInvoiceNumber,
-        onlineOnly: request.loyaltyRedeemValue > 0,
-      );
+      final rejected = await submitClientSale(request, syncRequest);
       if (rejected != null) return SaleResult.failure(rejected);
     } else {
       // Not in client mode — make this visible too. If the operator

@@ -30,6 +30,7 @@ part 'server_proxy/server_proxy_admin.dart';
 part 'server_proxy/server_proxy_auth.dart';
 part 'server_proxy/server_proxy_reads.dart';
 part 'server_proxy/server_proxy_locations.dart';
+part 'server_proxy/server_proxy_tables.dart';
 
 /// A non-2xx answer as an exception: a definitive 4xx becomes the typed
 /// [ServerRejectedException] (never queued offline), everything else keeps the

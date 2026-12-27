@@ -13246,5 +13246,11 @@
   "اختر مجلداً على قرص آخر للنسخ الاحتياطية": "Choose a folder on another drive for backups",
   "ستُحفظ كل نسخة احتياطية هنا أيضاً: {p0}": "Every backup will also be saved here: {p0}",
   "تعذّرت الكتابة في المجلد المختار: {p0}": "Could not write to the chosen folder: {p0}",
+  "نُفّذت العملية على الجهاز الرئيسي ولم تصل نسختها إلى هذا الجهاز بعد. انتظر لحظة ثم أعد فتح الطاولة.": "The main device carried out the operation, but its copy has not reached this device yet. Wait a moment, then open the table again.",
+  "إضافة الطاولات وتعديلها من الجهاز الرئيسي فقط.": "Tables are added and edited on the main device only.",
+  "تذاكر المطبخ ينشئها الجهاز الرئيسي. أرسل الطلب من شاشة الطاولة.": "The main device creates kitchen tickets. Send the order from the table screen.",
+  "تعليم صنف واحد متاح على الجهاز الرئيسي فقط. غيّر حالة التذكرة كلها.": "Marking a single item is available on the main device only. Change the status of the whole ticket.",
+  "صدرت فاتورة الدفعة السابقة على هذا الطلب ({p0}). راجع الطاولة ولا تحصّل مرة ثانية.": "The invoice of the previous payment on this order was issued ({p0}). Check the table and do not collect again.",
+  "صدرت الفاتورة على الجهاز الرئيسي وثُبّتت دفعتها، ولم يكتمل حفظها على هذا الجهاز. لا تحصّل مرة ثانية.": "The invoice was issued on the main device and its payment is settled, but it was not fully saved on this device. Do not collect again.",
   "نوع الطرف": "Party Type"
 }

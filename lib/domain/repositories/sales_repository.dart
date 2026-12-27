@@ -431,6 +431,10 @@ class SaleRequest {
   /// يضعه المسارُ الخادميُّ الموثوق لا حمولةُ العميل.
   final String? source;
 
+  /// حجوزُ دفعة الطاولة على الرئيسي التي تثبّتها هذه الفاتورة (بيعُ طاولةٍ من جهازٍ
+  /// فرعي). فارغةٌ لكلّ ما سواه.
+  final List<String> tablePaymentGids;
+
   const SaleRequest({
     required this.items,
     this.customerId,
@@ -476,6 +480,7 @@ class SaleRequest {
     this.permissionsPreVerified = false,
     this.loyaltyRedeemValue = 0,
     this.source,
+    this.tablePaymentGids = const [],
   });
 }
 

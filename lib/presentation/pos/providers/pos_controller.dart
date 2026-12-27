@@ -153,6 +153,7 @@ class PosController extends Notifier<PosState> {
       final order = await restaurantRepo.getActiveOrderForTable(tableId);
       if (order != null) {
         final items = await restaurantRepo.getTableOrderItems(order.id);
+        ref.read(tableKitchenDispatchProvider).cartLoaded(order.id, items);
 
         final List<CartItemEntity> cartItems = [];
         for (final item in items) {
@@ -201,6 +202,7 @@ class PosController extends Notifier<PosState> {
           tableId,
           taxRate: snapshotRate,
         );
+        ref.read(tableKitchenDispatchProvider).cartLoaded(orderId, const []);
         // `clearCart` تحتفظ بالضريبة عمداً (سلوكُ سلّة الكاشير)، وهو هنا
         // خطأ: الطلبُ المولودُ لتوّه ضريبتُه مطفأةٌ، فلو ورثت السلّةُ ضريبةَ
         // **طاولةٍ سابقةٍ** لَعرض الزرُّ «مفعلة» على طلبٍ لا ضريبةَ فيه —

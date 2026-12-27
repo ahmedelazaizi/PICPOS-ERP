@@ -43,6 +43,21 @@ class DeltaPullReconcile {
       'safe_transaction_id': 'safe_transactions',
     },
     'payment_allocations': {'payment_id': 'payments'},
+    // الطاولات: فاتورةُ الدفعة محفوظةٌ هنا برقمٍ محلّيٍّ إن أصدرها هذا الجهاز.
+    'table_orders': {'user_id': 'users'},
+    'table_order_items': {'product_id': 'products'},
+    'table_order_payments': {'invoice_id': 'sales_invoices'},
+    'work_orders': {'created_by': 'users'},
+    'work_order_items': {'product_id': 'products', 'assigned_to': 'users'},
+  };
+
+  /// عمودٌ اختياريٌّ يشير إلى مستخدمٍ قد لا يصل هذا الجهاز (عميلُ الفرع لا يصله
+  /// كلُّ المستخدمين). بلا تفريغه يسقط الصفُّ بالمفتاح الخارجيّ، فتختفي طاولةٌ
+  /// فتحها نادلُ فرعٍ آخر.
+  static const _unknownUserIsNull = {
+    'table_orders': 'user_id',
+    'work_orders': 'created_by',
+    'work_order_items': 'assigned_to',
   };
 
   /// `invoice_type` ← جدولُ الفاتورة التي يشير إليها `payment_allocations`.
@@ -188,8 +203,19 @@ class DeltaPullReconcile {
         out[e.key] = local;
       }
     }
+    final userFk = _unknownUserIsNull[table];
+    final user = (out ?? row)[userFk];
+    if (user is int && !await _exists(db, 'users', user)) {
+      out ??= Map.of(row);
+      out[userFk!] = null;
+    }
     return out ?? row;
   }
+
+  static Future<bool> _exists(AppDatabase db, String table, int id) async =>
+      await db.customSelect('SELECT 1 FROM $table WHERE id = ?',
+          variables: [Variable.withInt(id)]).getSingleOrNull() !=
+      null;
 
   static Future<int?> _localId(AppDatabase db, String table, int remoteId) async {
     final hit = await db.customSelect(
