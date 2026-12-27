@@ -131,7 +131,10 @@ void main() {
       (tester) async {
     final overflows = await open(tester);
     expect(
-        overflows.where((o) => o.contains('picpos_pos_screen.dart')), isEmpty,
+        overflows.where((o) =>
+            o.contains('picpos_pos_screen.dart') ||
+            o.contains('qs_center_panel.dart')),
+        isEmpty,
         reason: overflows.join('\n---\n'));
     expect(find.byKey(_button), findsOneWidget);
 
