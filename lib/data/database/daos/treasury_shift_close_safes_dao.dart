@@ -20,8 +20,9 @@ extension TreasuryShiftCloseSafesDao on AppDatabase {
     // shift's money in the till.
     //
     // `transactions` is already scoped to (userId == shift.userId, createdAt
-    // in [shift.startTime, endTime]) by _settleShift, so the NET movement this
-    // shift made into each safe is exactly:
+    // in [shift.startTime, endTime], cash only in the shift's own drawer) by
+    // computeShiftDrawerScope, so the NET movement this shift made into each
+    // safe is exactly:
     //     sum(receipts) - sum(payments | withdrawals)   per safeId.
     // We transfer only that net to HQ and leave the remaining balance (the
     // opening float — openShift never posts it as a safe txn — plus any other

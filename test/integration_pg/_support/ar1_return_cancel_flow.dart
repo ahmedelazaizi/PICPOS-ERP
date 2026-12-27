@@ -15,6 +15,7 @@ import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 
 import 'ar1_open_balance_scenarios.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 /// A 1000 invoice (10 × 100) and the services the screens call on it.
 class ReturnCancelFlow {
@@ -59,6 +60,7 @@ class ReturnCancelFlow {
         roleId: roleId);
     final warehouseId = (await db.getDefaultWarehouse())!.id;
     final safeId = (await db.getDefaultSafeByType('cash'))!.id;
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     final productId = await db.insertProduct(ProductsCompanion.insert(
         code: 'AR1-FLOW',

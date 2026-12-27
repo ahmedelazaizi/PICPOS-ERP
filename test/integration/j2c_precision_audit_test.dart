@@ -21,6 +21,8 @@ import 'package:picpos_erp/domain/models/return_approval_threshold.dart';
 import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/domain/usecases/treasury/close_safe_usecase.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 class _SafeOnlyRepo implements ITreasuryRepository {
   _SafeOnlyRepo(this.safe);
   final SafeData safe;
@@ -146,9 +148,11 @@ void main() {
                       j.referenceType.equals('shift_close') &
                       j.referenceId.equals(shiftId)))
                 .get();
+        await giveTill(db, cashier);
         final s1 = await db.openShift(cashier, 1000.0);
         await db.closeShiftWithAudit(s1, 1000.0 - five);
         expect(await je(s1), isNotEmpty, reason: 'فرق $five يُرحَّل');
+        await giveTill(db, cashier);
         final s2 = await db.openShift(cashier, 1000.0);
         await db.closeShiftWithAudit(s2, 1000.0);
         expect(await je(s2), isEmpty, reason: 'فرق صفر لا قيد');

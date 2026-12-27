@@ -403,6 +403,7 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
           child: TablePosScreen(
             tableId: table.id,
             tableName: table.name,
+            onPrintBill: _printBillOf(table),
           ),
         ),
       ),
@@ -661,6 +662,11 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
     }
   }
 
+  @override
+  Future<void> Function(BuildContext) _printBillOf(RestaurantTable table) =>
+      (context) => _handlePrintBill(
+          context, ref.read(restaurantRepositoryProvider), table);
+
   /// سجلُّ الطاولة — استعلامٌ على `ActivityLogs` المسلسَل بالهاش (ICR-03)
   /// مصفًّى على هذه الطاولة (T11)، لا جدولٌ جديد.
   void _showTableLog(BuildContext context, RestaurantTable table) {
@@ -710,6 +716,14 @@ abstract interface class TableActionsRunner {
   /// حوارُ إدارة الأقسام (تسميةٌ وحذف). الحراسةُ (`tables_manage`) على
   /// المستدعي — ولا يفعل الحوارُ شيئاً خارجَها.
   void manageSections();
+
+  /// تعديلُ الطاولة وحذفُها. الصلاحيةُ (`tables_manage`) تُفحَص هنا، فالمستدعي
+  /// قائمةٌ منبثقة.
+  Future<void> editTable(RestaurantTable table);
+  Future<void> deleteTable(RestaurantTable table);
+
+  /// طباعةُ الطلب كلِّه للمطبخ من جديد.
+  Future<void> printWholeKitchenOrder(RestaurantTable table);
 }
 
 /// يستضيف مخاليطَ أفعال الطاولة ويسلّم [TableActionsRunner] إلى [builder].
@@ -826,6 +840,42 @@ class _TableActionsHostState extends ConsumerState<TableActionsHost>
   @override
   void manageSections() =>
       _showManageSectionsDialog(ref.read(restaurantRepositoryProvider));
+
+  @override
+  Future<void> editTable(RestaurantTable table) async {
+    if (!await ensurePermission(ref, context, PermissionCodes.tablesManage,
+            actionName: tr('تعديل طاولة')) ||
+        !mounted) {
+      return;
+    }
+    _showEditTableDialog(
+        context, ref.read(restaurantRepositoryProvider), table);
+  }
+
+  @override
+  Future<void> deleteTable(RestaurantTable table) async {
+    if (!await ensurePermission(ref, context, PermissionCodes.tablesManage,
+            actionName: tr('حذف طاولة')) ||
+        !mounted) {
+      return;
+    }
+    try {
+      await _confirmDeleteTable(ref.read(restaurantRepositoryProvider), table);
+    } catch (e) {
+      // طاولةٌ لها سجلُّ طلباتٍ لا تُحذف: تُخرَج من الخدمة.
+      if (mounted) {
+        AppToast.show(context, tr('خطأ: {e}', {'e': e}),
+            type: ToastType.error);
+      }
+    }
+  }
+
+  @override
+  Future<void> printWholeKitchenOrder(RestaurantTable table) async {
+    final repo = ref.read(restaurantRepositoryProvider);
+    final order = await repo.getActiveOrderForTable(table.id);
+    if (order != null && mounted) await _printKitchenOrder(repo, table, order);
+  }
 
   @override
   Future<TableOrder?> _getOpenOrder(

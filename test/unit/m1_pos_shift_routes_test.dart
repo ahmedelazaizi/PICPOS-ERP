@@ -5,6 +5,7 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:drift/drift.dart' show Value;
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late LanHost host;
@@ -37,6 +38,7 @@ void main() {
           .map((p) => p.id)
           .toList(),
     );
+    await giveTill(host.db, fixture.mgrId);
     pos = LanDevice(
       host.overHttp(await host.serve()),
       'shift-route-pos-${DateTime.now().microsecondsSinceEpoch}',
@@ -100,6 +102,37 @@ void main() {
       );
     },
   );
+
+  test('LOCK-1 no drawer: refused by code, and the same request passes once '
+      'the manager assigns one', () async {
+    final till = (await host.db.userCashDrawer(fixture.mgrId))!.id;
+    await host.db.mirrorCashDrawerOwner(till, null);
+    Future<ApiResp> open() => host.direct(
+          'POST',
+          '/api/m1/pos/shifts/open',
+          {...pos.headers(), 'x-idempotency-key': 'lock1-open'},
+          jsonEncode({'globalId': 'lock1-shift', 'openingBalance': 0}),
+        );
+    final refused = await open();
+    expect(refused.status, 422, reason: '$refused');
+    expect(refused.json['error'], 'cash_drawer_required');
+    expect(refused.json['message'], kShiftDrawerMissingMessage);
+    expect(await host.db.select(host.db.shifts).get(), isEmpty);
+
+    await host.db.createUserCashDrawer(userId: fixture.mgrId, actorUserId: 1);
+    final opened = await open();
+    expect(opened.status, 201, reason: '$opened');
+    // An open shift outlives its drawer: the phone hears about the shift.
+    final own = (await host.db.userCashDrawer(fixture.mgrId))!.id;
+    await host.db.mirrorCashDrawerOwner(own, null);
+    final second = await host.direct(
+      'POST',
+      '/api/m1/pos/shifts/open',
+      {...pos.headers(), 'x-idempotency-key': 'lock1-again'},
+      jsonEncode({'globalId': 'lock1-shift-2', 'openingBalance': 0}),
+    );
+    expect(second.json['error'], 'shift_already_open');
+  });
 
   test('current and unknown lookup are scoped M1 responses', () async {
     final current = await pos.get('/api/m1/pos/shifts/current');

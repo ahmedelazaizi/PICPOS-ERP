@@ -15,6 +15,7 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/database/permission_grant_mode.dart';
 
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 import 'synthetic_company.dart';
 
 typedef _Op = (String name, String? code, Future<ApiResp> Function(LanDevice d, SynthUser u));
@@ -32,12 +33,15 @@ void main() {
       ];
 
   _Op shiftOpen() => ('فتح وردية', PermissionCodes.posShiftOpen,
-      (d, u) => d.post('/api/shifts/open', {
-            'userId': u.id,
-            'openingBalance': 100,
-            'branchId': co.branch1,
-            'globalId': 'asm4-shift-${u.username}',
-          }));
+      (d, u) async {
+        await giveTill(co.db, u.id);
+        return d.post('/api/shifts/open', {
+          'userId': u.id,
+          'openingBalance': 100,
+          'branchId': co.branch1,
+          'globalId': 'asm4-shift-${u.username}',
+        });
+      });
 
   _Op sale() => ('فاتورة بيع نقدية', 'sales_create',
       (d, u) => d.post('/api/sales', {

@@ -19,6 +19,7 @@ import '../../pos/providers/pos_closing_controller.dart';
 import '../../screens/reports/shifts_report_screen.dart';
 import '../../widgets/permission_guard.dart';
 import '../widgets/picpos_cashier_closing_dialog.dart';
+import '../../shared_widgets/shift_drawer_gate.dart';
 import '../widgets/picpos_opening_balance_dialog.dart';
 import '../widgets/picpos_past_shifts_panel.dart';
 import '../widgets/shift_recovery_dialog.dart';
@@ -76,6 +77,7 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
     final authState = ref.read(authProvider);
     final userId = authState.user?.id;
     if (userId == null) return;
+    if (!await ensureShiftDrawer(context, ref, userId) || !mounted) return;
 
     final userName =
         authState.user?.displayName ?? authState.user?.username ?? tr('كاشير');

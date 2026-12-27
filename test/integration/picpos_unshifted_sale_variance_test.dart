@@ -36,6 +36,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
@@ -136,6 +138,7 @@ void main() {
 
   test('ضابط: وردية كاشير لوحدها بتقفل بفرق صفر', () async {
     final cashSafe = (await db.getDefaultSafeByType('cash'))!;
+    await giveTill(db, cashierId);
     final shiftId = await db.openShift(cashierId, 0);
     await cashSale(userId: cashierId, amount: 50, cashSafeId: cashSafe.id);
 
@@ -155,6 +158,7 @@ void main() {
   test('بيعة مدير على نفس التِل ما تتحوّلش فائض عند إقفال وردية الكاشير',
       () async {
     final cashSafe = (await db.getDefaultSafeByType('cash'))!;
+    await giveTill(db, cashierId);
     final shiftId = await db.openShift(cashierId, 0);
 
     // المدير بيبيع من نفس الشاشة — بلا وردية، لأن الفورك بيتخطّاها له.

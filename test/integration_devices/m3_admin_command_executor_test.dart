@@ -32,6 +32,8 @@ import 'package:picpos_erp/domain/repositories/settings_repository.dart';
 import 'package:picpos_erp/domain/repositories/audit_repository_interface.dart';
 import 'package:picpos_erp/data/repositories/return_drafts_repository.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   // LITE-3d: أوامر leave/payroll/journal ترفضها «لايت»؛ هذا الملف يختبر سلوك «الكاملة».
@@ -208,6 +210,7 @@ void main() {
               permissionId: salesPermission.id,
             ),
           );
+      await letManageTreasury(db, userId);
       await db.openShift(userId, 0);
       final warehouseId = (await db.getDefaultWarehouse())!.id;
       final productId = await db.insertProduct(

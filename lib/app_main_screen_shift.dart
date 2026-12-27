@@ -73,6 +73,8 @@ Future<void> enforceShiftForUser(
   shiftDialogPromptedUserIds.add(userId);
 
   if (!context.mounted) return;
+  if (!await ensureShiftDrawer(context, ref, userId, automatic: true)) return;
+  if (!context.mounted) return;
   final userName =
       authState.user?.displayName ?? authState.user?.username ?? tr('كاشير');
 

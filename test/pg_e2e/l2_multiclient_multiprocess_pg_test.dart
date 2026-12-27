@@ -27,6 +27,7 @@ import 'package:shelf/shelf.dart' as shelf;
 
 import '../../tool/qa/bulk_support.dart' show pct, bump;
 import 'pg_world.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 String? get _role => Platform.environment['PG_L2_ROLE'];
 String get _out => Platform.environment['PG_L2_OUT'] ?? '';
@@ -74,6 +75,7 @@ void main() {
           password: 'qa-only-password-$n',
           displayName: 'L2 $n',
           roleId: role);
+      await giveTill(db, u);
       await db.openShift(u, 0);
       users[n] = u;
     }

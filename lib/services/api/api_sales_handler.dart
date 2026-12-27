@@ -675,6 +675,7 @@ class ApiSalesHandler extends ApiHandlerBase {
               tax: (parseDoubleNullable(data['tax']))?.toDouble() ?? 0,
               total: (parseDoubleNullable(data['total']))?.toDouble() ?? 0,
               paid: (parseDoubleNullable(data['paid']))?.toDouble() ?? 0,
+              roundingAdjustment: returnRoundingAdjustment(original, data),
               currencyId: parseIntNullable(
                 data['currencyId'] ?? data['currency_id'],
               ),
@@ -732,7 +733,8 @@ class ApiSalesHandler extends ApiHandlerBase {
       );
     } catch (e) {
       debugPrint('[API] postSalesReturn error: $e');
-      return ApiErrors.fail(e, 'Failed to process return');
+      return cashCreditRefusal(e) ??
+          ApiErrors.fail(e, 'Failed to process return');
     }
   }
 
@@ -943,7 +945,8 @@ class ApiSalesHandler extends ApiHandlerBase {
     } catch (e, st) {
       if (e is TableApiException) return _tableRefusal(e);
       debugPrint('[API] postSalesExchange error: $e\n$st');
-      return ApiErrors.fail(e, 'Failed to process exchange');
+      return cashCreditRefusal(e) ??
+          ApiErrors.fail(e, 'Failed to process exchange');
     }
   }
 
@@ -1032,6 +1035,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       tax: (parseDoubleNullable(leg['tax']))?.toDouble() ?? 0,
       total: (parseDoubleNullable(leg['total']))?.toDouble() ?? 0,
       paid: (parseDoubleNullable(leg['paid']))?.toDouble() ?? 0,
+      roundingAdjustment: returnRoundingAdjustment(original, leg),
       paymentMethod: leg['paymentMethod'] as String? ?? 'cash',
       saleType: 'return',
       cashSafeId: cashSafeId,

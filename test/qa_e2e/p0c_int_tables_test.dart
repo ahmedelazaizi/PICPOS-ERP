@@ -27,6 +27,7 @@ import 'package:picpos_erp/services/table_checkout_coordinator.dart';
 import 'package:picpos_erp/services/table_kitchen_dispatch.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 /// منفذٌ يحاكي الشاشة: السلّةُ من صفوف الطلب والكميّات المسنَدة، والدفعُ
 /// بطريقةٍ تُحدَّد لكلّ حصّةٍ (أو `null` = تراجُعُ الكاشير).
@@ -188,6 +189,7 @@ void main() {
           sent: {f.shawarma, f.cola}, discountType: 'percent', discount: 20);
       final b = await openTable('B', {f.shawarma: 1, f.fries: 1},
           sent: {f.fries}, discountType: 'percent', discount: 10);
+      await giveTill(f.db, f.userId, safeId: f.cashSafeId);
       await f.db.openShift(f.userId, 0);
 
       await f.session.mergeOrders(

@@ -34,6 +34,8 @@ void main() {
       'deviceId': 'd1',
       'deviceName': 'Tab',
       'deviceKind': 'pos',
+      // LOCK-1: how the desktop tells a phone from a desktop cashier.
+      'deviceForm': 'phone',
     });
     expect(transport.requests.single.headers.containsKey('authorization'), isFalse);
     expect(client.credentials.deviceToken, 'TKN');

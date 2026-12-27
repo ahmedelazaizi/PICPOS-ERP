@@ -67,6 +67,7 @@ Future<void> _idle(WidgetTester tester) async {
   var quiet = 0;
   while (quiet < 6) {
     await tester.pump(const Duration(milliseconds: 60));
+    _listen(tester);
     final busy = t.faults.log
         .any((r) => r.status == null && r.fault != FleetFault.dropRequest);
     quiet = busy ? 0 : quiet + 1;
@@ -89,6 +90,7 @@ Future<bool> _goes(WidgetTester tester, Finder finder,
   for (var i = 0; i < seconds * 20; i++) {
     if (finder.evaluate().isEmpty) return true;
     await tester.pump(const Duration(milliseconds: 50));
+    _listen(tester);
   }
   return finder.evaluate().isEmpty;
 }
@@ -235,7 +237,8 @@ Future<void> _clearTable() async {
   await TableReplicaSync(t.fleet.cashier.db).refresh();
 }
 
-/// The messages the screen showed while [_payEverySheet] waited.
+/// The messages the screen showed since [_payEverySheet] started: a toast may
+/// come and go while the requests of the sheet before it are still running.
 final _said = <String>{};
 
 void _listen(WidgetTester tester) {
@@ -428,7 +431,9 @@ void main() {
                 // process is the main and the branch reads as signed out. The
                 // dialog stays open; the cashier confirms again.
                 for (var again = 0;
-                    again < 3 && _said.any((s) => s.contains('انتهت الجلسة'));
+                    again < 3 &&
+                        find.byType(AlertDialog).evaluate().isNotEmpty &&
+                        _said.any((s) => s.contains('انتهت الجلسة'));
                     again++) {
                   await _idle(tester);
                   await _be(where);

@@ -54,6 +54,8 @@ class LanPairingApiHandler {
         ip: _clientIp(request),
         deviceKind: options.kind,
         branchId: options.branchId,
+        // LOCK-1: the phone apps say so; a desktop never does.
+        isPhone: body['deviceForm'] == 'phone',
       ),
       error: null,
     );

@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _message =
     'المتوقع في هذه الوردية سالب (مرتجعات نقدية فاقت المقبوض). '
@@ -35,6 +36,7 @@ void main() {
           .map((p) => p.id)
           .toList(),
     );
+    await giveTill(host.db, fixture.mgrId);
     pos = LanDevice(host.direct, 'neg-expected-pos', rolesFrom: host.db);
     final offer = await host.issue(kind: 'pos', branchId: fixture.branch1);
     expect(

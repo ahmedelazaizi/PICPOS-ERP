@@ -19,6 +19,7 @@ import 'package:picpos_erp/services/manager_approval_ledger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../scenarios/scenario_world.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 class _SignedIn extends AuthNotifier {
   _SignedIn(this.user);
@@ -162,6 +163,7 @@ void main() {
       final desk = await _Desk.create();
       final db = desk.w.db;
       final cashier = desk.screen.read(authProvider).user!.id;
+      await giveTill(db, cashier);
       await db.openShift(cashier, 100);
       desk.screen.listen(posClosingControllerProvider, (_, _) {});
       for (var i = 0; i < 200; i++) {

@@ -21,6 +21,8 @@ import 'package:picpos_erp/services/role_grant_preflight_service.dart';
 import 'http_dsl.dart';
 import 'pg_fleet.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   PgFleet.bindEnvironment();
   late PgFleet fleet;
@@ -75,6 +77,7 @@ void main() {
   var shiftOpened = false;
   Future<void> ensureShift() async {
     if (shiftOpened) return;
+    await giveTill(fleet.serverDb, fleet.userIds['cashier']!);
     final opened = await pos.transport('POST', '/api/m1/pos/shifts/open', {
       ...pos.headers(), 'x-idempotency-key': 'zc-http-open',
     }, jsonEncode({'globalId': 'zc-http-shift', 'openingBalance': 0}));

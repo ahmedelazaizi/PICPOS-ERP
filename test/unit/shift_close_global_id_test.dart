@@ -22,6 +22,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int userId;
@@ -46,6 +48,7 @@ void main() {
 
   test('treasury_dao.openShift honours caller-provided globalId', () async {
     const callerGlobalId = 'shift-global-from-client-001';
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 100.0, globalId: callerGlobalId);
     final row = await (db.select(db.shifts)..where((s) => s.id.equals(shiftId)))
         .getSingle();
@@ -56,6 +59,7 @@ void main() {
 
   test('treasury_dao.openShift mints a fresh globalId when none is provided',
       () async {
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 100.0);
     final row = await (db.select(db.shifts)..where((s) => s.id.equals(shiftId)))
         .getSingle();
@@ -99,6 +103,7 @@ void main() {
     // Simulating retry: server postOpenShift dedups by globalId so a
     // replayed outbox open doesn't create a phantom shift.
     const sharedGlobalId = 'shift-idempotent-uuid';
+    await giveTill(db, userId);
     final firstId = await db.openShift(userId, 100.0, globalId: sharedGlobalId);
 
     final byGid = await (db.select(db.shifts)
@@ -115,6 +120,7 @@ void main() {
     // globalId is already status=closed, return success without re-running
     // the close pipeline (no duplicate variance JEs, no double safe zero-out).
     const sharedGlobalId = 'shift-already-closed-uuid';
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 200.0, globalId: sharedGlobalId);
     await db.closeShiftWithAudit(shiftId, 200.0); // perfect close
 

@@ -22,6 +22,7 @@ import 'package:picpos_erp/domain/entities/product_entity.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
 import '../helpers/rounding_inventory_probe.dart';
 import '../helpers/rounding_inventory_stubs.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 /// سطر فاتورة عدائي: (كمية، سعر، ضريبة %، تكلفة وحدة).
 typedef L = ({double qty, double price, double tax, double cost});
@@ -49,6 +50,7 @@ void main() {
     userId = await db.createUser(
         username: 'rnd_inv', password: 'test123', displayName: 'R', roleId: roleId);
     await grantSalesFlowPermissions(db, roleId);
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     warehouseId = (await db.getDefaultWarehouse())!.id;
     productIds.clear();

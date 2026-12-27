@@ -19,6 +19,7 @@ import 'package:picpos_erp/services/server_proxy.dart';
 import 'package:shelf/shelf.dart' show Response;
 
 import '../helpers/fleet_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 const _tables = [
   'accounts',
@@ -205,6 +206,8 @@ void main() {
   Future<int> openShift(double opening) async {
     final gid = 'lan3-shift-${++seq}';
     final user = SyncInterceptor.currentUserId!;
+    await giveTill(main(), user);
+    await giveTill(d.db, user);
     final local = await d.db.openShift(user, opening,
         branchId: fleet.branch1, globalId: gid);
     await ClientWriteInterceptor.openShift(user, opening,

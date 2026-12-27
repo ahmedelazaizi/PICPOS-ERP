@@ -7,6 +7,7 @@ import '../../../core/utils/app_error_handler.dart';
 import '../../../data/providers/cashier_open_shift_provider.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/shift_open_sync.dart';
+import '../../shared_widgets/shift_drawer_gate.dart';
 import '../../shift_close_picpos/widgets/picpos_opening_balance_dialog.dart';
 
 class QuickSaleShiftNotice extends ConsumerStatefulWidget {
@@ -24,6 +25,7 @@ class _QuickSaleShiftNoticeState extends ConsumerState<QuickSaleShiftNotice> {
     if (user == null) return;
     setState(() => _opening = true);
     try {
+      if (!await ensureShiftDrawer(context, ref, user.id) || !mounted) return;
       final opening = await showDialog<double>(context: context,
         barrierDismissible: false,
         builder: (_) => PicposOpeningBalanceDialog(userName: user.displayName));

@@ -13,6 +13,7 @@ import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 
 import '../../integration_pg/_support/pg_fixture.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 void main() {
   test('PostgreSQL live sale and settlement discounts use mapped accounts',
@@ -45,6 +46,7 @@ void main() {
         username: 'phase6a_pg', password: 'test-only', displayName: 'phase6a', roleId: roleId);
     final warehouseId = (await db.getDefaultWarehouse())!.id;
     final safeId = (await db.getDefaultSafeByType('cash'))!.id;
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
     final productId = await db.insertProduct(ProductsCompanion.insert(
       code: 'PHASE6A-PG',

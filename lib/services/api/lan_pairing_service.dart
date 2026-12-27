@@ -14,6 +14,7 @@ import '../security_service.dart';
 import '../permission_enforcer.dart';
 import '../storage_key_migration.dart';
 import '../printing/terminal_printer_assignment.dart';
+import 'lan_device_route_policy.dart';
 import 'lan_pairing_authz.dart';
 
 part 'lan_pairing_client_schema.dart';
@@ -388,6 +389,7 @@ class LanPairingService {
     branchId: branchId,
     pairedAt: work.pairedAt,
     terminalCode: terminalCode,
+    isPhone: work.request.isPhone,
   );
 
   Future<String> _terminalCodeForDevice(
@@ -412,7 +414,7 @@ class LanPairingService {
       'INSERT INTO lan_paired_devices '
       '(device_id, name, paired_at, last_seen_at, last_seen_ip, revoked, '
       'legacy_seen, device_kind, branch_id, terminal_code) '
-      "VALUES (?, ?, ?, ?, ?, 0, 0, 'pos', ?, ?) "
+      'VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?) '
       'ON CONFLICT(device_id) DO UPDATE SET '
       'name = excluded.name, paired_at = excluded.paired_at, '
       'last_seen_at = excluded.last_seen_at, last_seen_ip = excluded.last_seen_ip, '
@@ -424,6 +426,7 @@ class LanPairingService {
         record.pairedAt,
         record.pairedAt,
         record.ip,
+        _storedKind('pos', record.isPhone),
         record.branchId,
         record.terminalCode,
       ],
@@ -529,6 +532,7 @@ class LanPairingService {
         deviceKind: existing.deviceKind,
         branchId: existing.branchId,
         terminalCode: existing.terminalCode,
+        isPhone: existing.isPhone,
       ),
     );
   }
@@ -553,6 +557,7 @@ class LanPairingService {
         deviceKind: existing?.deviceKind,
         branchId: existing?.branchId,
         terminalCode: existing?.terminalCode,
+        isPhone: existing?.isPhone ?? false,
       ),
     );
   }
@@ -578,9 +583,11 @@ class LanPairingService {
         ip: data['last_seen_ip'] as String?,
         revoked: _asBool(data['revoked']),
         legacySeen: _asBool(data['legacy_seen']),
-        deviceKind: data['device_kind'] as String?,
+        deviceKind: _publicKind(data['device_kind'] as String?),
         branchId: _asInt(data['branch_id']),
         terminalCode: data['terminal_code'] as String?,
+        isPhone: _isPosPhone(
+            data['device_kind'] as String?, data['device_id'] as String),
       );
     }).toList();
   }
@@ -688,9 +695,11 @@ class LanPairingService {
       ip: data['last_seen_ip'] as String?,
       revoked: _asBool(data['revoked']),
       legacySeen: _asBool(data['legacy_seen']),
-      deviceKind: data['device_kind'] as String?,
+      deviceKind: _publicKind(data['device_kind'] as String?),
       branchId: _asInt(data['branch_id']),
       terminalCode: data['terminal_code'] as String?,
+      isPhone: _isPosPhone(
+          data['device_kind'] as String?, data['device_id'] as String),
     );
   }
 
@@ -720,7 +729,7 @@ class LanPairingService {
         row.ip,
         row.revoked ? 1 : 0,
         row.legacySeen ? 1 : 0,
-        row.deviceKind,
+        _storedKind(row.deviceKind, row.isPhone),
         row.branchId,
         row.terminalCode,
       ],

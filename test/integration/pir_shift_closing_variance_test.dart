@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 /// PIR Integration Test 3 — Shift Closing with Variance
 ///
 /// Verifies the full chain:
@@ -45,6 +47,7 @@ void main() {
   group('PIR: Shift Closing — Variance Detection', () {
     test('Shift close with zero variance records accurately', () async {
       // Open shift: 500 opening
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 500.0);
       expect(shiftId, isPositive);
 
@@ -88,6 +91,7 @@ void main() {
 
     test('Shift close with shortage (actual < expected)', () async {
       // Open shift: 1000 opening
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 1000.0);
 
       // Receipts: 2000
@@ -115,6 +119,7 @@ void main() {
 
     test('Shift close with surplus (actual > expected)', () async {
       // Open shift: 500
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 500.0);
 
       // Receipts: 1000
@@ -141,6 +146,7 @@ void main() {
     });
 
     test('Trial balance stays zero after shift close with variance', () async {
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 500.0);
 
       await db.createReceiptVoucher(
@@ -173,6 +179,7 @@ void main() {
     });
 
     test('Closed shift stays closed after second close attempt', () async {
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 500.0);
       await db.closeShiftWithAudit(shiftId, 500.0);
 

@@ -20,6 +20,8 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int branchA;
@@ -84,6 +86,7 @@ void main() {
       '(Spec 136 ISS-8)', () async {
     // Open a shift for the cashier in branch A and run a single sale-style
     // receipt only against the cash safe — bank and click are untouched.
+    await giveTill(db, userInBranchA);
     final shiftId = await db.openShift(userInBranchA, 0);
     await db.createSafeTransaction(
       SafeTransactionsCompanion.insert(
@@ -123,6 +126,7 @@ void main() {
   test('shift close records a withdrawal txn ONLY for safes this shift moved, '
       'draining each safe\'s net and leaving the residual (Spec 136 ISS-8)',
       () async {
+    await giveTill(db, userInBranchA);
     final shiftId = await db.openShift(userInBranchA, 0);
     // This shift moves cash into cash-A (net +200) and bank-A (net +300).
     // click-A is never touched.
@@ -168,6 +172,7 @@ void main() {
   });
 
   test('idempotent: closing an already-closed shift is a no-op', () async {
+    await giveTill(db, userInBranchA);
     final shiftId = await db.openShift(userInBranchA, 0);
     await db.closeShiftWithAudit(shiftId, 0);
 

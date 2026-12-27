@@ -2,8 +2,10 @@
 // `UserCashDrawerDao`؛ وعلى جهاز عميل تُنفَّذ على المضيف ثم تُنسخ هنا.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/permissions/permission_codes.dart';
 import '../../services/delta_pull_service.dart';
 import '../../services/server_proxy.dart';
+import '../../services/shift_drawer_service.dart';
 import '../database/sync_interceptor.dart';
 import 'providers.dart';
 
@@ -48,6 +50,32 @@ final userDrawersProvider =
     ));
   }
   return rows;
+});
+
+/// LOCK-1: يرمي [CashDrawerException] لمن لا يستطيع فتح وردية لغياب صندوقه.
+final shiftDrawerCheckProvider = Provider<Future<void> Function(int userId)>(
+  (ref) =>
+      (userId) => requireShiftDrawerSynced(ref.read(databaseProvider), userId),
+);
+
+/// LOCK-1: من لا تُفتح لهم وردية حتى يُخصَّص لهم صندوق — مستخدمٌ فعّال يملك فتح
+/// الوردية وليست له «إدارة الخزائن» ولا صندوق.
+final usersMissingDrawerProvider = FutureProvider.autoDispose<
+    List<({int userId, String userName})>>((ref) async {
+  final db = ref.watch(databaseProvider);
+  final owners = (await db.cashDrawerOwners()).values.toSet();
+  return [
+    for (final u in await db.getAllUsersWithRoles())
+      if (u.user.isActive &&
+          !owners.contains(u.user.id) &&
+          await db.userHasPermission(u.user.id, PermissionCodes.posShiftOpen) &&
+          !await db.userHasPermission(u.user.id, PermissionCodes.treasuryManage))
+        (
+          userId: u.user.id,
+          userName:
+              u.user.displayName.isEmpty ? u.user.username : u.user.displayName,
+        ),
+  ];
 });
 
 /// صناديقُ نقدٍ قائمة يجوز تخصيصُها: ليست رئيسية ولا افتراضية ولا مخصَّصة.

@@ -26,6 +26,7 @@ import 'package:picpos_erp/services/api/m1_wh/wh_desk_transfers.dart';
 import 'package:picpos_erp/services/purchase_return_cancel_service.dart';
 
 import '../scenarios/scenario_world.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 export '../scenarios/scenario_world.dart';
 export 'package:picpos_erp/domain/entities/cart_item_entity.dart' show CartItemEntity;
@@ -219,8 +220,10 @@ class QaWorld {
   }
 
   // ───────────────────────── ورديات ─────────────────────────
-  Future<int> openShift(QaUser u, {double opening = 0}) =>
-      db.openShift(u.id, opening);
+  Future<int> openShift(QaUser u, {double opening = 0}) async {
+    await giveTill(db, u.id);
+    return db.openShift(u.id, opening);
+  }
 
   Future<Shift> shiftRow(int id) =>
       (db.select(db.shifts)..where((s) => s.id.equals(id))).getSingle();

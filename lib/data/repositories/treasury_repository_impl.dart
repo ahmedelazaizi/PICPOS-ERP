@@ -14,6 +14,7 @@ import '../../services/cheque_receipt_jes.dart';
 import '../../services/sale_receiving_safe_accounts.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../services/permission_enforcer.dart';
+import '../../services/shift_drawer_service.dart';
 
 class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads implements ITreasuryRepository {
   final Ref _ref;
@@ -723,8 +724,10 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
       );
 
   @override
-  Future<void> openShift(int userId, double openingBalance, {int? branchId}) =>
-      db.openShift(userId, openingBalance, branchId: branchId);
+  Future<void> openShift(int userId, double openingBalance, {int? branchId}) async {
+    await requireShiftDrawerSynced(db, userId);
+    await db.openShift(userId, openingBalance, branchId: branchId);
+  }
 
   @override
   Future<ShiftCloseResult> closeShiftWithAudit(int shiftId, double actualCash, {String? notes, String closingMethod = 'normal', String? closingSnapshot, void Function(double)? onVarianceJeFailed, String? settlementAttribution}) =>

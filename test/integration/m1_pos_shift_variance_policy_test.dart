@@ -7,6 +7,7 @@ import 'package:picpos_erp/services/api/approval_proof.dart';
 import 'package:picpos_erp/services/api/api_handler.dart'
     show debugM1PosShiftFailPhase;
 import '../helpers/lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late LanHost host;
@@ -35,6 +36,7 @@ void main() {
           .map((p) => p.id)
           .toList(),
     );
+    await giveTill(host.db, fixture.mgrId);
     pos = LanDevice(host.direct, 'variance-policy-pos', rolesFrom: host.db);
     final offer = await host.issue(kind: 'pos', branchId: fixture.branch1);
     expect(

@@ -36,6 +36,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../tool/qa/bulk_support.dart' show pct, tsNow;
 import '../helpers/lan_host_harness.dart' show ApiResp, LanDevice;
 import '../helpers/pg_lan_host_harness.dart';
+import '../helpers/shift_drawer_fixture.dart';
 import 'soak_support.dart'
     show SoakMetrics, classify, ipTransport, itemsJson, r2, soakServices, envInt, envStr;
 
@@ -1006,6 +1007,7 @@ class PerfDevice {
   Future<void> connect(PerfWorld w) async {
     dev = LanDevice(ipTransport(w.base, w.distinctIps ? ip : null), name, name: name);
     userId = w.users[username]!;
+    await giveTill(w.db, userId);
     final offer = await w.host.issue(kind: kind, branchId: branch);
     final p = await dev.pair(offer.code, kind: kind, branchId: branch);
     if (p.status != 200) throw StateError('pair $name: ${p.status} ${p.body}');

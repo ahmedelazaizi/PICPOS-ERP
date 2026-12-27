@@ -217,7 +217,8 @@ class CheckoutController extends Notifier<CheckoutState> {
       ]);
 
       final warehouseId = results[0] as int;
-      final mappedCashSafeId = results[1];
+      final mappedCashSafeId =
+          await ref.read(databaseProvider).tillCashSafe(results[1], userId);
       final mappedBankSafeId = results[2];
       final mappedClickSafeId = results[3];
       final costCenterId = results[4];

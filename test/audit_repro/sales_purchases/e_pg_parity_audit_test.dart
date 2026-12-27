@@ -20,6 +20,7 @@ import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/stock_shortage_policy_service.dart';
 
 import '../../integration_pg/_support/pg_fixture.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 const kSkip = 'audit repro — pending owner approval';
 
@@ -124,6 +125,7 @@ void main() {
         username: 'pg_audit', password: 'pg-audit-pw-1', displayName: 'pg', roleId: roleId);
     wh = (await w.db.getDefaultWarehouse())!.id;
     safe = (await w.db.getDefaultSafeByType('cash'))!.id;
+    await giveTill(w.db, userId);
     await w.db.openShift(userId, 0);
     await w.db.setSetting('enable_negative_sales', 'false');
   });

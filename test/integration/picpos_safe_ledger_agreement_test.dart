@@ -20,6 +20,8 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int warehouseId;
@@ -199,6 +201,7 @@ void main() {
 
   group('H2 — فرقُ الوردية', () {
     test('العجزُ ينزل من الخزنة كما ينزل من الأستاذ', () async {
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 0);
       await sale(total: 200, paid: 200);
 
@@ -228,6 +231,7 @@ void main() {
     });
 
     test('ضابط: إقفالٌ بلا فرقٍ لا يكتب صفَّ تسوية', () async {
+      await giveTill(db, userId);
       final shiftId = await db.openShift(userId, 0);
       await sale(total: 200, paid: 200);
       await db.closeShiftWithAudit(shiftId, 200);

@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:picpos_erp/data/database/database.dart';
 
+import '../helpers/shift_drawer_fixture.dart';
+
 void main() {
   late AppDatabase db;
   late int userId;
@@ -87,6 +89,7 @@ void main() {
   test('full shift cycle: open → cash sale → close → status = closed',
       () async {
     // Open the shift
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 0.0);
     expect(shiftId, isPositive);
 
@@ -123,6 +126,7 @@ void main() {
 
   test('getShiftClosingAggregates returns correct sales total for the shift',
       () async {
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 0.0);
 
     // Make two sales: 3 × 100 + 5 × 100 = 800
@@ -150,6 +154,7 @@ void main() {
 
   test('closing shift with less cash than expected records negative variance',
       () async {
+    await giveTill(db, userId);
     final shiftId = await db.openShift(userId, 0.0);
 
     // Sale of 300 → expected cash after close = 300

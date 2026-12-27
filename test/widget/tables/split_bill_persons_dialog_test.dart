@@ -58,8 +58,11 @@ class _Session {
         for (final i in _items)
           TableOrderLine(quantity: i.quantity, unitPrice: i.unitPrice),
       ]);
-  Future<Map<int, double>> effectiveLineTotals(int orderId) async =>
-      {for (final i in _items) i.id: i.quantity * i.unitPrice};
+  // بلا ضريبةٍ ولا خصم: حصّةُ البند = كميّته × سعره، ولا ضريبةَ داخلة.
+  Future<TableLineShares> lineShares(int orderId) async => (
+        totals: {for (final i in _items) i.id: i.quantity * i.unitPrice},
+        includedTaxes: <int, double>{},
+      );
 }
 
 class _ProductRepo {
@@ -118,8 +121,8 @@ class _FakeSession implements TableSessionService {
     switch (i.memberName) {
       case #totalsFor:
         return s.totalsFor(i.positionalArguments.first as int);
-      case #effectiveLineTotals:
-        return s.effectiveLineTotals(i.positionalArguments.first as int);
+      case #lineShares:
+        return s.lineShares(i.positionalArguments.first as int);
     }
     return null;
   }

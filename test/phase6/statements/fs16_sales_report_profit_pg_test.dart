@@ -16,6 +16,7 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
 
 import '../../integration_pg/_support/pg_fixture.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 typedef _Result = ({
   Map<int, double> refunds,
@@ -36,6 +37,7 @@ Future<_Result> _scenario(AppDatabase db) async {
   final wh = (await db.getDefaultWarehouse())!.id;
   final safe = (await db.getDefaultSafeByType('cash'))!.id;
   await db.adjustSafeBalance(safe, 1000);
+  await giveTill(db, userId);
   await db.openShift(userId, 0);
   final p = await db.insertProduct(ProductsCompanion.insert(
       code: 'FS16-PG',

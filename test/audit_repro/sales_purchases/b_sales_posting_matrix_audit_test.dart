@@ -10,6 +10,7 @@ import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/services/stock_shortage_policy_service.dart';
 
 import '../../scenarios/scenario_world.dart';
+import '../../helpers/shift_drawer_fixture.dart';
 
 const kSkip = 'audit repro — pending owner approval';
 
@@ -418,6 +419,7 @@ void main() {
           RolesCompanion.insert(name: 'بلا صلاحيات', isSystemRole: const Value(false)));
       final u = await w.db.createUser(
           username: 'noperm', password: 'noperm-pw-1', displayName: 'بلا', roleId: roleId);
+      await giveTill(w.db, u);
       await w.db.openShift(u, 0);
       final r = await w.sales.completeSalesTransaction(SaleRequest(
           items: [w.line(q, 1, 100)],

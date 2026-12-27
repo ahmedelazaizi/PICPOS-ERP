@@ -32,6 +32,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -78,6 +79,7 @@ void main() {
     );
     warehouseId = (await db.getDefaultWarehouse())!.id;
     // ح‑١: المسارُ الحيُّ يرفض الردَّ النقديَّ كلَّه بلا ورديّةٍ مفتوحة.
+    await giveTill(db, userId);
     await db.openShift(userId, 0);
 
     productId = await db.insertProduct(ProductsCompanion.insert(

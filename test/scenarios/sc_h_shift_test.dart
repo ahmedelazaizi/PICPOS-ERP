@@ -2,6 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'scenario_world.dart';
+import '../helpers/shift_drawer_fixture.dart';
 
 void main() {
   late ScenarioWorld w;
@@ -28,6 +29,7 @@ void main() {
   });
 
   test('إقفال مطابق: 300 متوقعة و300 فعلية ← فرق صفر بلا قيد فروقات', () async {
+    await giveTill(w.db, w.userId);
     final shiftId = await w.db.openShift(w.userId, 0);
     await w.sell([w.line(product, 3, 100)]);
     await w.db.closeShiftWithAudit(shiftId, 300);
@@ -45,6 +47,7 @@ void main() {
   });
 
   test('إقفال بعجز 20: متوقع 300 وفعلي 280 ← variance=−20 وقيد عجز 20', () async {
+    await giveTill(w.db, w.userId);
     final shiftId = await w.db.openShift(w.userId, 0);
     await w.sell([w.line(product, 3, 100)]);
     await w.db.closeShiftWithAudit(shiftId, 280, notes: 'عجز');
@@ -66,6 +69,7 @@ void main() {
 
   test('إقفال بفائض 30: متوقع 300 وفعلي 330 ← variance=+30 وقيد فائض 30',
       () async {
+    await giveTill(w.db, w.userId);
     final shiftId = await w.db.openShift(w.userId, 0);
     await w.sell([w.line(product, 3, 100)]);
     await w.db.closeShiftWithAudit(shiftId, 330);
@@ -85,6 +89,7 @@ void main() {
   });
 
   test('إقفال وردية مغلقة مرة ثانية لا يضاعف قيد الفروقات', () async {
+    await giveTill(w.db, w.userId);
     final shiftId = await w.db.openShift(w.userId, 0);
     await w.sell([w.line(product, 3, 100)]);
     await w.db.closeShiftWithAudit(shiftId, 280);
