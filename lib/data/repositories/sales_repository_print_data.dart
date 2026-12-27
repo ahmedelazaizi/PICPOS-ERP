@@ -214,6 +214,7 @@ extension _SalesPrintDataLoader on SalesRepositoryImpl {
       customerTaxNumber: customerTaxNumber,
       originalInvoiceNumber: originalInvoiceNumber,
       branchName: branchName,
+      salesEmployeeName: await db.salesEmployeeNameOf(invoiceId),
       taxBreakdown: buildTaxBreakdown([
         for (final item in items)
           (

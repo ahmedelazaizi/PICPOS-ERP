@@ -139,6 +139,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
     int? costCenterId,
     // C2 — «حساب المبيعات» المختار؛ `null` ⇒ الحسابُ المربوط كما كان.
     int? revenueAccountId,
+    int? salesEmployeeId, // SELL-1 — «موظف البيع»
     // J3 — اسمُ/هاتفُ العميل لمرّةٍ واحدة على «عميل نقدي» (يُطبَع بدلَه).
     String? adhocCustomerName,
     String? adhocCustomerPhone,
@@ -166,20 +167,11 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
     }
 
     // Cluster 034 / Issue 2 fix — read providers via ProviderScope on the
-    // dialog's BuildContext, NOT via `this.ref`. The screen's State can
-    // be disposed (route navigation, provider-driven rebuild) while the
-    // dialog stays visible because dialogs run in their own Navigator.
-    // `this.ref` would then throw `Bad state: Using "ref" when a widget
-    // is about to or has been unmounted is unsafe` — the exception the
-    // operator saw as "حالة غير متوقعة". ProviderScope is anchored to
-    // the widget tree, not the State, so it survives State disposal.
+    // dialog's BuildContext, NOT via `this.ref`: the dialog outlives the
+    // screen's State, and `ref` then throws ("حالة غير متوقعة").
     final container = ProviderScope.containerOf(context, listen: false);
 
-    // Cluster 034 / Issue 2 diag — trace where _saveInvoice hangs.
-    // The previous fix (ProviderScope.containerOf) removed the
-    // StateError, but the user reports the dialog still hangs after
-    // pressing save. These checkpoints let us see the last reached
-    // step before the freeze.
+    // Cluster 034 / Issue 2 diag — checkpoints for a save that hangs.
     unawaited(DiagnosticLogger.log('SALES-INVOICE-SAVE',
         'enter _saveInvoice items=${invoiceItems.length} '
         'printAfterSave=$printAfterSave isReturn=$isReturnMode'));
@@ -252,7 +244,12 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
       final systemTaxRate = await readDefaultTaxPercent(
           container.read(databaseProvider).getSettingValue);
 
+      final rep = await container
+          .read(databaseProvider)
+          .salesEmployeeStamp(salesEmployeeId, customerId);
       final request = SaleRequest(
+        repEmployeeId: rep.repEmployeeId,
+        routeId: rep.routeId,
         customerId: customerId,
         userId: userId,
         warehouseId: warehouseId,
@@ -433,6 +430,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
     final originalRevenueAccountId =
         await database.getSalesInvoiceRevenueAccountId(invoice.id!);
     int? selectedRevenueAccountId = originalRevenueAccountId;
+    final salesEmployee = await _SalesEmployeeEdit.load(container, invoice.id!);
     // م-٣: وسمُ المستلَم/الباقي مخفيٌّ عن الحقل ويُحفَظ جانباً.
     final originalTender = CashTenderTag.parse(invoice.notes);
     final originalPaid = invoice.paid;
@@ -597,6 +595,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
                         ),
                       const SizedBox(height: 12),
 
+                      salesEmployee.field(),
                       // C2 — «حساب المبيعات»
                       if (revenueAccounts.isNotEmpty) ...[
                         DropdownButtonFormField<int?>(
@@ -910,6 +909,8 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
                         changeRevenueAccount:
                             selectedRevenueAccountId != originalRevenueAccountId,
                         revenueAccountId: selectedRevenueAccountId,
+                        changeSalesEmployee: salesEmployee.changed,
+                        salesEmployeeId: salesEmployee.selected,
                       );
 
                       if (context.mounted) {

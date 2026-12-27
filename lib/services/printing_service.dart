@@ -75,6 +75,7 @@ abstract class IPrintingService {
     required double total,
     required double paid,
     String? notes,
+    String? salesEmployee,
   });
 }
 
@@ -96,6 +97,7 @@ class PrintingServiceImpl implements IPrintingService {
     required double total,
     required double paid,
     String? notes,
+    String? salesEmployee,
   }) async {
     try {
       final s = await db.getReceiptSettings();
@@ -117,6 +119,7 @@ class PrintingServiceImpl implements IPrintingService {
         companyPhone: s.companyPhone,
         companyTaxId: s.taxNumber,
         notes: notes,
+        salesEmployee: salesEmployee,
         db: db,
       );
     } on TemplatePrintException {
@@ -170,6 +173,7 @@ class PrintingServiceImpl implements IPrintingService {
         companyPhone: s.companyPhone,
         companyTaxId: s.taxNumber,
         notes: printData.notes,
+        salesEmployee: printData.salesEmployeeName,
         customerTaxNumber: printData.customerTaxNumber,
         taxBreakdown: printData.taxBreakdown,
         db: db,
@@ -314,6 +318,7 @@ class PrintingServiceImpl implements IPrintingService {
         bankAmount: printData.bankPaid,
         clickAmount: printData.clickPaid,
         cashierName: printData.cashierName,
+        salesEmployee: printData.salesEmployeeName,
         notes: printData.notes,
         adhocCustomerName: printData.adhocCustomerName,
         adhocCustomerPhone: printData.adhocCustomerPhone,

@@ -192,9 +192,10 @@ class _PicPosDocBar extends StatelessWidget {
             ),
             if (state._showOneTimeCustomer)
               _PicPosOneTimeCustomerBar(state: state),
-            // موضعُ حقل «موظف البيع» في فاتورة المبيعات (مهمّةٌ لاحقة): هنا،
-            // تحت العميل وأوّلَ الحقول القابلة للتحرير. «البائع» أدناه هو
-            // مستخدمُ الجلسة، عرضٌ لا اختيار.
+            // «موظف البيع» تحت العميل وأوّلَ الحقول القابلة للتحرير. «البائع»
+            // أدناه هو مستخدمُ الجلسة، عرضٌ لا اختيار.
+            if (w.kind.isSales && w.salesEmployees.isNotEmpty)
+              _salesEmployeeField(context),
             if (!w.kind.isSales) ...pick(const ['seller', 'date']),
             rule,
             ...pick(
@@ -209,6 +210,34 @@ class _PicPosDocBar extends StatelessWidget {
               _PicPosOrderLinkBar(state: state),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  /// SELL-1 — الموظفُ المسؤول عن البيع: اختياريٌّ، و«بلا» يلغي الاختيار.
+  Widget _salesEmployeeField(BuildContext context) {
+    final options = state.widget.salesEmployees;
+    final selected = state._salesEmployee;
+    return _field(
+      context,
+      key: const Key('picpos_sales_employee_field'),
+      label: tr('موظف البيع'),
+      value: selected?.name ?? tr('اختياري'),
+      valueColor: selected == null ? _fMuted(context) : null,
+      trailing: PhosphorIconsBold.caretDown,
+      onTap: () => _pick(
+        context,
+        title: tr('موظف البيع'),
+        options: [
+          if (selected != null)
+            PicPosNamedOption(id: -1, name: tr('بلا')),
+          ...options,
+        ],
+        selected: selected?.id,
+        onPick: (id) => state.setState(
+          () => state._salesEmployee =
+              options.where((o) => o.id == id).firstOrNull,
         ),
       ),
     );

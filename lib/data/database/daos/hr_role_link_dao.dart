@@ -189,4 +189,71 @@ extension HrRoleLinkDao on AppDatabase {
           routeId: stamp.routeId ?? rep.preferredRouteId,
         ));
   }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // SELL-1 — «موظف البيع» المختار في فاتورة A4 (العمودُ القائم نفسُه)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  /// ختمُ فاتورةٍ اختير لها [employeeId]: الاختيارُ يغلب مندوبَ المسار، والمسارُ
+  /// نفسُه يبقى من العميل (تقاريرُ المسارات لا تفقد الفاتورة). بلا اختيارٍ
+  /// ⇒ ختمٌ فارغ، أي الملءُ الآليّ كما كان.
+  Future<RepStamp> salesEmployeeStamp(int? employeeId, int? customerId) async =>
+      employeeId == null
+          ? const RepStamp()
+          : RepStamp(
+              repEmployeeId: employeeId,
+              routeId: (await resolveRepStamp(customerId)).routeId,
+            );
+
+  /// يغيّر «موظف البيع» على فاتورةٍ محفوظة. `null` ⇒ يعود إلى مندوب مسار
+  /// العميل (أو بلا). لا يمسّ المسارَ ولا قيداً: ليس على أيّ صفٍّ مرحَّل.
+  Future<void> setSalesInvoiceEmployee(
+      int invoiceId, int? employeeId, int? customerId) async {
+    final next =
+        employeeId ?? (await resolveRepStamp(customerId)).repEmployeeId;
+    final stamp = await getDocumentRepStamp('sales_invoices', invoiceId);
+    if (stamp.repEmployeeId == next) return;
+    await customUpdate(
+      'UPDATE sales_invoices SET rep_employee_id = ? WHERE id = ?',
+      variables: [Variable<int>(next), Variable<int>(invoiceId)],
+      updates: {salesInvoices},
+    );
+  }
+
+  /// مرتجعُ فاتورةٍ يُنسَب إلى مندوبها هي (قد يكون مختاراً يدوياً)، وإلا بقيت
+  /// عمولتُه على بيعٍ رُدّ. يُقرأ من `original_invoice_id` المختوم قبله.
+  Future<void> stampReturnRepFromOriginal(int returnId) async {
+    final row = await customSelect(
+      'SELECT o.rep_employee_id AS rep, o.route_id AS route '
+      'FROM sales_invoices r JOIN sales_invoices o '
+      'ON o.id = r.original_invoice_id WHERE r.id = ?',
+      variables: [Variable<int>(returnId)],
+    ).getSingleOrNull();
+    final rep = _dmInt(row?.data['rep']);
+    if (rep == null) return;
+    await stampDocumentRep('sales_invoices', returnId, null,
+        explicit: RepStamp(
+            repEmployeeId: rep, routeId: _dmInt(row?.data['route'])));
+  }
+
+  /// نظيرُه لصفوف سند المرتجع `SRET-…` في الخزنة (المرتجعُ على الرئيسي)؛
+  /// وفاتورةٌ بلا مندوبٍ تبقى على ختم مسار العميل كما كانت.
+  Future<void> stampReturnVoucherFromInvoice(
+      String voucherNumber, int invoiceId, int? customerId) async {
+    final stamp = await getDocumentRepStamp('sales_invoices', invoiceId);
+    if (stamp.repEmployeeId != null) {
+      await customUpdate(
+        'UPDATE safe_transactions SET '
+        'rep_employee_id = COALESCE(rep_employee_id, ?), '
+        'route_id = COALESCE(route_id, ?) WHERE voucher_number = ?',
+        variables: [
+          Variable<int>(stamp.repEmployeeId),
+          Variable<int>(stamp.routeId),
+          Variable<String>(voucherNumber),
+        ],
+        updates: {safeTransactions},
+      );
+    }
+    await stampSafeTransactionsByVoucher(voucherNumber, customerId);
+  }
 }

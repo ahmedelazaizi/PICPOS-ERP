@@ -56,6 +56,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     final revenueAccount = revenueAccountId == null
         ? null
         : await db.getAccountById(revenueAccountId);
+    final salesEmployee = await db.salesEmployeeNameOf(invoice.id!);
 
     if (!mounted) return;
 
@@ -112,6 +113,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                           runSpacing: 10,
                           children: [
                             _metaField(tr('العميل'), customerName),
+                            if (salesEmployee != null)
+                              _metaField(tr('موظف البيع'), salesEmployee),
                             _metaField(
                               tr('التاريخ'),
                               formatDateClock(invoice.createdAt ?? invoice.invoiceDate),
@@ -275,16 +278,9 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     // link — without this indicator the user just sees the previous screen
     // frozen (the "convert draft" freeze the user reported).
     //
-    // Spec 090 hotfix +160: await the spinner's mount via a Completer
-    // before kicking off the preload. The previous +159 attempt captured
-    // spinnerCtx in the builder but didn't WAIT for the builder to run.
-    // On fast preload paths (e.g. a warm local cache resolving in <16ms,
-    // before Flutter scheduled a frame), the futures completed before the
-    // spinner widget was mounted: closeLoading saw ctx=null and skipped,
-    // then the spinner finally mounted with no one to close it. After the
-    // form popped on save, the orphan spinner was revealed and froze the
-    // screen. Field-reproduced on +159 startup, log line
-    // "closeLoading — spinner ctx null or unmounted (ctx=null)".
+    // Spec 090 hotfix +160: await the spinner's mount via a Completer before
+    // the preload. A warm cache resolves before the first frame; closeLoading
+    // then saw ctx=null and the orphan spinner froze the screen after Save.
     final spinnerCtxCompleter = Completer<BuildContext>();
     final spinnerRouteFuture = showDialog<void>(
       context: context,
@@ -344,9 +340,6 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       }
     }
 
-    // Silence: the dialog future may complete after this scope; we don't
-    // need to await it ourselves but the variable suppresses the unused-future
-    // lint and lets us log dismissal for diagnostics.
     unawaited(spinnerRouteFuture);
 
     final List<Party> customersList;
@@ -406,12 +399,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     // back to _saveQuotation / _saveInvoice — the same handlers as before,
     // which already call Navigator.pop on success.
     //
-    // Spec 090 hotfix +159: yield one frame between popping the preload
-    // spinner and pushing the form so the navigator's animation queue
-    // doesn't end up with both routes overlapping. Field report on +158
-    // showed the form popping correctly on Save but a stray loading
-    // spinner remained visible — consistent with the preload spinner not
-    // being fully removed before the form was pushed on top of it.
+    // One frame between popping the spinner and pushing the form: without it a
+    // stray spinner stayed visible after Save (Spec 090, +158).
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
 
@@ -482,6 +471,9 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
         .getLeafAccountByPurpose('sales');
     // J3 — «عميل نقدي» النظاميّ ومساراتُ المناديب لـ«حفظ كعميل دائم».
     final cashCtx = await _loadCashCustomerContext();
+    if (!mounted) return;
+    final salesEmployees = await _loadSalesEmployees(
+        ProviderScope.containerOf(context, listen: false));
 
     // Spec 103: في وضع العميل تُحصَر المخازنُ في فرعه (`narrowWarehousesToClientBranch`).
     List<WarehouseData> filteredWarehouses = activeWarehouses;
@@ -620,6 +612,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                 exemptProductIds: exemptProductIds,
                 revenueAccounts: revenueAccounts,
                 defaultRevenueAccountId: defaultRevenueAccount?.id,
+                salesEmployees: salesEmployees,
                 cashCustomerId: cashCtx.cashCustomerId,
                 routes: cashCtx.routes,
                 scope: scope,
@@ -657,12 +650,14 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     Set<int> exemptProductIds = const <int>{},
     List<Account> revenueAccounts = const [],
     int? defaultRevenueAccountId,
+    List<PicPosNamedOption> salesEmployees = const [],
     int? cashCustomerId,
     List<DistributionRoute> routes = const [],
     required PicPosInvoiceScope scope,
   }) {
     // C2 — يُسلَّم من النموذج قبل `onSave` مباشرةً (`null` = الافتراضيّ).
     int? revenueAccountId;
+    PicPosNamedOption? salesEmployee; // SELL-1 — كذلك
     // J3 — اسمُ العميل لمرّةٍ واحدة على «عميل نقدي» (يُسلَّم قبل `onSave`).
     ({String? name, String? phone}) oneTime = (name: null, phone: null);
     return PicPosInvoiceForm(
@@ -684,6 +679,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       ],
       defaultRevenueAccountId: defaultRevenueAccountId,
       onRevenueAccountChanged: (id) => revenueAccountId = id,
+      salesEmployees: salesEmployees,
+      onSalesEmployeeChanged: (e) => salesEmployee = e,
       parties: [
         for (final c in customers)
           PicPosPartyOption(
@@ -784,6 +781,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
               warehouseId: warehouseId,
               costCenterId: costCenterId,
               revenueAccountId: revenueAccountId,
+              salesEmployeeId: salesEmployee?.id,
               adhocCustomerName: oneTime.name,
               adhocCustomerPhone: oneTime.phone,
             );
@@ -837,6 +835,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                   total: net,
                   paid: paid,
                   notes: notes,
+                  salesEmployee: salesEmployee?.name,
                 );
             if (!ok && ctx.mounted) {
               AppToast.show(

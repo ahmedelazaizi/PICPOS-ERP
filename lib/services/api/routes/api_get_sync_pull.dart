@@ -98,6 +98,10 @@ extension ApiHandlerSyncPull on ApiHandler {
         if (denied != null) return denied;
       }
 
+      // SELL-1: «لايت» بلا شاشة موظفين؛ يُربط المستخدمون هنا كي تصل الأجهزةَ
+      // قائمةُ «موظف البيع» بمعرّفات الرئيسي.
+      if (table == 'employees') await _db.ensureSalesEmployeesOnPull();
+
       // Phase 5A.1 — derive the branch filter clause. Empty when admin or
       // when the table is universal master data (not in the map).
       //

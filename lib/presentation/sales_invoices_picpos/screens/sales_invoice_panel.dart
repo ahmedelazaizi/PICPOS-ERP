@@ -132,6 +132,7 @@ class _SalesInvoicePanelState extends ConsumerState<SalesInvoicePanel> {
             ],
           ),
         ),
+        _SalesEmployeeLine(invoiceId: invoice.id!),
         PicPosLedgerLines(
           lines: [
             PicPosLedgerLine(tr('الفرع'), widget.places.branch(invoice)),

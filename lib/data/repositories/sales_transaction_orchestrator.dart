@@ -940,6 +940,8 @@ class SalesTransactionOrchestrator {
     // التي سيسندها السيرفر» — والكودُ كان يفعل عكسَه. فالإصلاحُ يحقّق النيّةَ
     // المكتوبة: يُولَّد **مرّةً** ويُستعمل في الاثنين.
     String? clientSaleNumber;
+    final chosenRep = RepStamp(
+        repEmployeeId: request.repEmployeeId, routeId: request.routeId);
 
     // 4. Client Mode: fire-and-forget sync to server
     if (isClientMode) {
@@ -984,7 +986,9 @@ class SalesTransactionOrchestrator {
           }
 
       // v185 — the rep + route this device stamps; the server keeps it.
-      final repStamp = await _db.resolveRepStamp(request.customerId);
+      final repStamp = chosenRep.isEmpty
+          ? await _db.resolveRepStamp(request.customerId)
+          : chosenRep;
       final syncRequest = {
         'globalId': saleGlobalId,
         'invoiceNumber': localInvoiceNumber,
@@ -1202,7 +1206,8 @@ class SalesTransactionOrchestrator {
               localInvoiceId, request.revenueAccountId);
         }
         await _db.stampDocumentRep(
-            'sales_invoices', localInvoiceId, request.customerId);
+            'sales_invoices', localInvoiceId, request.customerId,
+            explicit: chosenRep);
         return localInvoiceId;
         }); // 066: end client-mode atomic txn
       } else {
@@ -1254,11 +1259,7 @@ class SalesTransactionOrchestrator {
           revenueAccountId: request.revenueAccountId,
           globalId: request.globalId,
           invoiceDate: request.invoiceDate,
-          repStamp: request.repEmployeeId == null && request.routeId == null
-              ? null
-              : RepStamp(
-                  repEmployeeId: request.repEmployeeId,
-                  routeId: request.routeId),
+          repStamp: chosenRep.isEmpty ? null : chosenRep,
           cashOutsideDrawer: request.cashOutsideDrawer,
           provisionalCosts: request.provisionalCosts,
           loyaltyRedeemValue: request.loyaltyRedeemValue,

@@ -194,6 +194,8 @@ class PicPosInvoiceForm extends StatefulWidget {
     this.revenueAccounts = const [],
     this.defaultRevenueAccountId,
     this.onRevenueAccountChanged,
+    this.salesEmployees = const [],
+    this.onSalesEmployeeChanged,
     this.purchaseAccounts = const [],
     this.defaultPurchaseAccountId,
     this.initialPurchaseAccountId,
@@ -330,6 +332,14 @@ class PicPosInvoiceForm extends StatefulWidget {
   /// مشتركٌ بين ثلاثة منادين واختباراتهم، والمشترياتُ لا شأنَ لها بالإيراد.
   final ValueChanged<int?>? onRevenueAccountChanged;
 
+  /// SELL-1 — خياراتُ «موظف البيع» (`employees.id`)، للمبيعات وحدَها. غيرُ
+  /// «البائع» ([userName]، المستخدمُ الداخل). فارغةٌ ⇒ لا حقل.
+  final List<PicPosNamedOption> salesEmployees;
+
+  /// يُنادى قبل [onSave] و[onPreviewA4] بالمختار (`null` = بلا اختيار، فيبقى
+  /// ملءُ مندوب المسار الآليّ).
+  final ValueChanged<PicPosNamedOption?>? onSalesEmployeeChanged;
+
   /// J1b — الحساباتُ التفصيليّة النشطة الصالحةُ لمدين المشتريات (مصروف/أصل)،
   /// لحقل «حساب المشتريات». فارغةٌ ⇒ لا حقل (المبيعات، أو منادٍ لا يعرفها).
   final List<PicPosNamedOption> purchaseAccounts;
@@ -417,6 +427,9 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
 
   /// C2 — «حساب المبيعات» المختار؛ يبدأ بالافتراضيّ المربوط.
   int? _revenueAccountId;
+
+  /// SELL-1 — «موظف البيع»؛ اختياريٌّ ويبدأ فارغاً.
+  PicPosNamedOption? _salesEmployee;
 
   /// J1b — «حساب المشتريات» المختار؛ يبدأ بالمخزَّن على الفاتورة ثم بالافتراضيّ.
   int? _purchaseAccountId;
@@ -841,6 +854,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
               ? _revenueAccountId
               : null,
         );
+        widget.onSalesEmployeeChanged?.call(_salesEmployee);
       }
       // J1b — نفسُ حكم المبيعات: الافتراضيُّ يُسلَّم `null` فتبقى الفاتورةُ تتبع
       // الربطَ. وفي التحرير يُسلَّم الاختيارُ دائماً (`null` = العودةُ للافتراضيّ).
@@ -902,6 +916,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     setState(() => _saving = true);
     try {
       _publishOneTimeCustomer();
+      widget.onSalesEmployeeChanged?.call(_salesEmployee);
       await cb(
         partyId: _partyId,
         date: _date,

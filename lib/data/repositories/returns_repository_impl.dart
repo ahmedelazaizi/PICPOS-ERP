@@ -356,7 +356,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
                 .getSingleOrNull();
             if (cached != null) {
               await _db.stampDocumentRep(
-                  'sales_invoices', cached.id, invoice.customerId);
+                  'sales_invoices', cached.id, invoice.customerId,
+                  explicit: await _db.getDocumentRepStamp('sales_invoices', invoice.id));
             }
           }
         } catch (e) {
@@ -645,8 +646,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       }
 
       // v185 — مستندُ المرتجع (صفوفُ SRET) يُختَم بالمندوب والمسار.
-      await _db.stampSafeTransactionsByVoucher(
-          returnVoucherNumber, invoice.customerId);
+      await _db.stampReturnVoucherFromInvoice(
+          returnVoucherNumber, invoice.id, invoice.customerId);
       onReturnVoucher?.call(returnVoucherNumber);
 
       // Feature 009 / T031 (Issue 6 / Cluster 021): if the original sale used

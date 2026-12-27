@@ -23,6 +23,7 @@ import '../../services/permission_enforcer.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../database/database.dart';
+import '../database/sales_employee_link.dart';
 import '../../services/invoice_integrity_service.dart';
 import 'sales_summary_queries.dart';
 import 'sales_invoice_edit_reconciler.dart';
@@ -702,6 +703,8 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
     int? costCenterId,
     bool changeRevenueAccount = false,
     int? revenueAccountId,
+    bool changeSalesEmployee = false,
+    int? salesEmployeeId,
   }) async {
     // و-2: لا تعديل لفاتورة صادرة تحت `locked` (قبل أي قراءة/كتابة/إرسال).
     await InvoiceEditPolicy.assertEditable(db.getSettingValue);
@@ -730,6 +733,9 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
     );
 
     await db.transaction(() async {
+      if (changeSalesEmployee) {
+        await db.setSalesInvoiceEmployee(invoiceId, salesEmployeeId, customerId);
+      }
       final unchanged = !changeRevenueAccount &&
           oldInvoice.warehouseId == warehouseId &&
           oldInvoice.paid == paid &&
@@ -896,6 +902,7 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
       'notes': notes,
       'costCenterId': costCenterId,
       if (changeRevenueAccount) 'revenueAccountId': revenueAccountId,
+      if (changeSalesEmployee) 'repEmployeeId': salesEmployeeId,
       // Spec 002 Round 7: explicitly type as <String, dynamic> so that
       // ClientWriteInterceptor._enrichItemsWithProductGlobalId can later
       // assign a String productGlobalId. Without the annotation Dart infers
