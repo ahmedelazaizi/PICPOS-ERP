@@ -178,7 +178,9 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
                 ListTile(
                   title: Text(tr('المخزن الافتراضي للبيع السريع (عام)')),
                   subtitle: Text(
-                    tr('يُستخدم إذا لم يكن هناك إعداد مخصّص للفرع'),
+                    tr(
+                      'يُستخدم إذا لم يكن هناك إعداد مخصّص للفرع، ويُعبّأ تلقائياً للأصناف الجديدة',
+                    ),
                   ),
                   contentPadding: EdgeInsets.zero,
                   trailing: DropdownButton<int?>(

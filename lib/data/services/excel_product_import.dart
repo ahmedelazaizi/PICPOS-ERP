@@ -63,6 +63,10 @@ extension _ExcelProductImport on ExcelService {
         return warehouseIds[name];
       }
 
+      // WHDEF: صنفٌ جديدٌ بلا مخزنٍ في الملف يأخذ مخزنَ الإعدادات.
+      late final Future<int?> fallbackWarehouse =
+          defaultWarehouseId?.call() ?? Future<int?>.value();
+
       void rejectRow(int i, Object error) {
         if (i >= lastErrorRow) {
           lastError = error.toString();
@@ -397,9 +401,9 @@ extension _ExcelProductImport on ExcelService {
               );
               updated++;
             } else {
-              final warehouseId = warehouseStr != null
+              final warehouseId = warehouseStr != null && warehouseStr.isNotEmpty
                   ? await resolveWarehouse(warehouseStr)
-                  : null;
+                  : await fallbackWarehouse;
 
               // ── CLIENT MODE: send to server FIRST ─────────────────────
               // If we're in client mode, push the product to the server

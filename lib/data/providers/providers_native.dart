@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/database.dart';
 import '../services/excel_service.dart';
 import '../services/product_location_import.dart';
+import 'default_item_warehouse_provider.dart';
 import 'providers.dart' show databaseProvider;
 import 'repository_providers.dart';
 
@@ -31,6 +32,8 @@ final nativeExcelServiceProvider = Provider<ExcelService>((ref) {
     modifierRepo: modifierRepo,
     inventoryRepo: inventoryRepo,
     locationLinker: DriftProductLocationLinker(ref.watch(databaseProvider)),
+    defaultWarehouseId: () async =>
+        (await ref.read(defaultItemWarehouseProvider)()).warehouseId,
     importGate: () => ref.read(databaseProvider).requireAmbientPermission(
       PermissionCodes.productsImport,
       'استيراد أصناف',

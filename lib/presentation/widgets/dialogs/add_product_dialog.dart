@@ -23,12 +23,14 @@ import '../../../core/logging/diagnostic_logger.dart';
 import '../../../services/license_service.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/barcode_resolver_providers.dart';
+import '../../../data/providers/default_item_warehouse_provider.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/write_router.dart';
 import '../../../core/utils/uuid_v7.dart';
 
 part 'add_product_fields.dart';
 part 'add_product_dialog_widgets.dart';
+part 'add_product_warehouse.dart';
 
 /// Result returned when a product is successfully added
 class AddProductResult {
@@ -76,7 +78,7 @@ class AddProductDialog extends ConsumerStatefulWidget {
 }
 
 class _AddProductDialogState extends ConsumerState<AddProductDialog>
-    with _AddProductFields {
+    with _AddProductFields, _AddProductWarehouse {
   // Controllers
   final _nameController = TextEditingController();
   final _codeController = TextEditingController();
@@ -108,7 +110,6 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
   Uint8List? _selectedImage;
   int? _selectedCategoryId;
   int? _selectedSupplierId;
-  int? _selectedWarehouseId;
   String _productType = 'general';
   bool _isLoading = false;
   bool _showWarehousePrices = false;
@@ -408,35 +409,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: FutureBuilder<List<Warehouse>>(
-                        // نطاقُ النسبة: الرصيدُ الافتتاحيُّ يُكتب حركةَ مخزونٍ
-                        // في هذا المخزن، فمخزنُ فرعٍ آخرَ يلوّث تقييمَه.
-                        future:
-                            ref.read(assignableWarehousesProvider(null).future),
-                        builder: (context, snapshot) {
-                          final warehouses = snapshot.data ?? [];
-                          return SizedBox(
-                            height: 44,
-                            child: DropdownButtonFormField<int?>(
-                              initialValue: _selectedWarehouseId,
-                              decoration: InputDecoration(
-                                labelText: tr('المخزن الافتراضي'),
-                                prefixIcon: const Icon(PhosphorIconsBold.warehouse, size: IconScale.action),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                                isDense: true,
-                              ),
-                              items: [
-                                 DropdownMenuItem<int?>(value: null, child: Text(tr('بدون'), style: const TextStyle(fontSize: FontScale.bodySmall))),
-                                ...warehouses.map((w) => DropdownMenuItem<int?>(value: w.id, child: Text(trData(w.name), style: const TextStyle(fontSize: FontScale.bodySmall)))),
-                              ],
-                              onChanged: (v) => setState(() => _selectedWarehouseId = v),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                    Expanded(child: _buildWarehouseField()),
                   ],
                 ),
 
@@ -828,7 +801,9 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
             child:  Text(tr('إلغاء')),
           ),
           ElevatedButton(
-            onPressed: _isLoading ? null : _saveProduct,
+            onPressed: _isLoading
+                ? null
+                : () => _saveWhenWarehouseReady(_saveProduct),
             child: _isLoading
                 ? const SizedBox(
                     width: 20,
@@ -1121,7 +1096,7 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog>
         scaleType: Value(_scaleType),
         scalePluNumber: Value(int.tryParse(_scalePluNumberController.text)),
         productType: Value(_productType),
-        // Only set warehouseId if user actually picked a default warehouse.
+        // Only set warehouseId when one is selected (from settings or by user).
         // Passing a non-existent id (e.g. stale `_selectedWarehouseId=2` from
         // a previous install) will cause a FK violation on the server.
         warehouseId: _selectedWarehouseId != null

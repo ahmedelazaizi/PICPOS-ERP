@@ -225,6 +225,7 @@ abstract class IProductRepository {
     String? barcode,
     int? categoryId,
     bool allowNegativeSale = false,
+    int? warehouseId,
   });
 
   /// Insert a product barcode
