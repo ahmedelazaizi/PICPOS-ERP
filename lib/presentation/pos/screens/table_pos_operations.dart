@@ -48,52 +48,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     barcodeFocus.dispose();
   }
 
-  Future<void> _handleBack() async {
-    final cartState = ref.read(cartControllerProvider);
-    if (cartState.items.isNotEmpty) {
-      final shouldLeave = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => Directionality(
-              textDirection: TextDirection.rtl,
-              child: AlertDialog(
-                title:  Text(tr('تنبيه')),
-                content:  Text(
-                    tr('يوجد أصناف في السلة. هل تريد الخروج من شاشة الطاولة؟ (ستبقى مشغولة)')),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child:  Text(tr('لا')),
-                  ),
-                  ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.error,
-                    ),
-                    child:  Text(tr('خروج')),
-                  ),
-                ],
-              ),
-            ),
-          ) ??
-          false;
-      if (shouldLeave && mounted) {
-        Navigator.of(context).pop();
-      }
-    } else {
-      final repo = ref.read(restaurantRepositoryProvider);
-      // السلّةُ نفسُها للبيع السريع: لا تبقى على ضريبة هذه الطاولة.
-      ref.read(cartControllerProvider.notifier).clearCart();
-      try {
-        await repo.updateTableStatus(widget.tableId, 'available');
-      } on TableTransitionException catch (e) {
-        // الرفضُ يُعرَض ولا يحبس الكاشيرَ في الشاشة.
-        if (mounted) {
-          AppToast.show(context, e.message, type: ToastType.error);
-        }
-      }
-      if (mounted) Navigator.of(context).pop();
-    }
-  }
+  /// ما على الشاشة صار هو المحفوظ على الطلب.
+  void _markSaved();
 
   void _handleProductTap(ProductEntity product) async {
     if (product.isSoldByWeight) {
@@ -212,6 +168,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     final totalQtyAfter = cartAfter.items.fold<double>(0, (s, i) => s + i.quantity);
     if (totalQtyAfter > totalQtyBefore) {
       ref.read(posSearchControllerProvider.notifier).clearSearchResults();
+      barcodeFocus.requestFocus();
       return;
     }
 
@@ -334,6 +291,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     final order = await restaurantRepo.getActiveOrderForTable(widget.tableId);
 
     final cartNotifier = ref.read(cartControllerProvider.notifier);
+    // العميلُ المختارُ من رأس الطلب يبقى للفاتورة.
+    final chosen = ref.read(cartControllerProvider);
     cartNotifier.clearCart();
     await cartNotifier.refreshPricesIncludeTax();
     cartNotifier.useOrderTax(
@@ -368,6 +327,12 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
         cartNotifier.setDiscount(order.discountValue / gross * 100);
       }
     }
+
+    cartNotifier
+      ..setCustomer(chosen.selectedCustomerId, chosen.selectedCustomerName)
+      ..setAdhocCustomer(
+          name: chosen.adhocCustomerName, phone: chosen.adhocCustomerPhone);
+    _markSaved();
 
     final cartState = ref.read(cartControllerProvider);
     final total = cartState.total;
@@ -413,6 +378,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
           subtotal: cartState.netSubtotal,
           discount: cartState.totals.totalDiscount,
           tax: cartState.totals.taxAmount,
+          selectedCustomerId: chosen.selectedCustomerId,
           onConfirm: (paymentResult) => Navigator.pop(ctx, paymentResult),
           onCancel: () => Navigator.pop(ctx),
         ),
@@ -571,6 +537,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     ref.read(cartControllerProvider.notifier)
       ..clearCart()
       ..useOrderTax(enabled: cart.taxEnabled, rate: cart.taxRate);
+    _markSaved();
 
     try {
         final authState = ref.read(authProvider);

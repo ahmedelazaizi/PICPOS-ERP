@@ -1,198 +1,205 @@
+// سطرٌ من سلّة الطاولة: مرسلٌ لا يُعدَّل إلا بإجراء، أو جديدٌ يُعدَّل ويُحذف
+// وتُكتب ملاحظتُه، أو ملغىً ينتظر تذكرتَه.
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/i18n/tr.dart';
+
 import '../../../../core/design_system/type_scale.dart';
-import '../../../../domain/entities/cart_item_entity.dart';
-import '../../../../core/constants/app_constants.dart';
+import '../../../../domain/models/order_cart_rows.dart';
+import '../../../picpos_shell/picpos_surface.dart';
+import '../../../tables_picpos/widgets/restaurant_style.dart';
 
 class TablePosCartItem extends StatelessWidget {
-  final CartItemEntity item;
-  final int index;
-  final Function(int, double) onUpdateQuantity;
-  final Function(int) onRemove;
-  final VoidCallback onAddNote;
-
   const TablePosCartItem({
     super.key,
-    required this.item,
-    required this.index,
+    required this.row,
+    required this.stateKnown,
     required this.onUpdateQuantity,
     required this.onRemove,
     required this.onAddNote,
+    required this.onCorrectSent,
   });
+
+  final OrderCartRow row;
+
+  /// هل قُرئت تذاكرُ المطبخ؟ قبلها لا تُقال حالٌ لا نعرفها.
+  final bool stateKnown;
+
+  /// الكمّيّةُ الجديدةُ لسطر السلّة كلِّه.
+  final void Function(int index, double quantity) onUpdateQuantity;
+  final void Function(int index) onRemove;
+  final void Function(int index) onAddNote;
+  final void Function(OrderCartRow row) onCorrectSent;
+
+  bool get _fresh => row.kind == OrderRowKind.fresh;
+
+  /// كمّيّةُ سطر السلّة بعد أن يصير الجديدُ منه [fresh].
+  void _setFresh(double fresh) {
+    final index = row.cartIndex!;
+    final quantity = row.sentPart + fresh;
+    if (quantity <= 1e-9) {
+      onRemove(index);
+    } else {
+      onUpdateQuantity(index, quantity);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final cancelled = row.kind == OrderRowKind.cancelled;
+    final note = row.note?.trim() ?? '';
     return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      key: Key('cart_row_${row.kind.name}_${row.productId}'),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.02),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
+        border: Border(bottom: BorderSide(color: context.picposHairline)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              // Product name + price
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.productName,
-                        style: GoogleFonts.cairo(
-                            fontSize: FontScale.caption,
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontWeight: FontWeight.w600),
-                        overflow: TextOverflow.ellipsis),
-                    Text(
-                        '${item.effectivePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
-                        style: GoogleFonts.cairo(
-                            fontSize: FontScale.micro,
-                            color: Colors.white.withValues(alpha: 0.3))),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Quantity controls
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.06)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Decrement (or delete if qty=1)
-                    _qtyBtn(
-                      icon: item.quantity <= 1
-                          ? PhosphorIconsBold.trash
-                          : PhosphorIconsBold.minus,
-                      color: item.quantity <= 1
-                          ? const Color(0xFFEF4444)
-                          : Colors.white.withValues(alpha: 0.5),
-                      onTap: () {
-                        if (item.quantity <= 1) {
-                          onRemove(index);
-                        } else {
-                          onUpdateQuantity(index, item.quantity - 1);
-                        }
-                      },
-                    ),
-                    // Quantity label
-                    Container(
-                      width: 32,
-                      alignment: Alignment.center,
-                      child: Text(
-                        item.quantity.toStringAsFixed(
-                            item.isSoldByWeight ? 2 : 0),
-                        style: GoogleFonts.cairo(
-                            fontSize: FontScale.bodySmall,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white),
-                      ),
-                    ),
-                    // Increment
-                    _qtyBtn(
-                      icon: PhosphorIconsBold.plus,
-                      color: const Color(0xFF10B981),
-                      onTap: () {
-                        onUpdateQuantity(index, item.quantity + 1);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Item total
-              SizedBox(
-                width: 60,
-                child: Text(
-                  // صافي الصف مش شامل الضريبة — نفس سبب `cart_item_tile`:
-                  // حساب الفاتورة بيتجاهل ضريبة الصف ويعيد حسابها مشروطة
-                  // بـ `taxEnabled`، فعرض الصف شاملها بيخلّيه رقم مالوش
-                  // علاقة بالإجماليات لما الضريبة تكون مقفولة.
-                  item.totalBeforeTax
-                      .toStringAsFixed(AppConstants.decimalPlaces),
-                  style: GoogleFonts.cairo(
-                      fontSize: FontScale.caption,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white.withValues(alpha: 0.7)),
-                  textAlign: TextAlign.end,
-                ),
-              ),
-
-              const SizedBox(width: 4),
-
-              // Note button
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onAddNote,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      item.note != null && item.note!.isNotEmpty
-                          ? PhosphorIconsFill.notepad
-                          : PhosphorIconsBold.notepad,
-                      size: IconScale.small,
-                      color: item.note != null && item.note!.isNotEmpty
-                          ? const Color(0xFFF59E0B)
-                          : Colors.white.withValues(alpha: 0.2),
-                    ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  row.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: FontScale.bodySmall,
+                    fontWeight: FontWeight.w700,
+                    color: context.picposText,
+                    decoration:
+                        cancelled ? TextDecoration.lineThrough : null,
                   ),
                 ),
-              ),
-            ],
-          ),
-
-          // Show note if exists
-          if (item.note != null && item.note!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
-                children: [
-                  const Icon(PhosphorIconsBold.pencilLine,
-                      size: 10, color: Color(0xFFF59E0B)),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(item.note!,
-                        style: GoogleFonts.cairo(
-                            fontSize: FontScale.micro,
-                            color: const Color(0xFFF59E0B)
-                                .withValues(alpha: 0.8),
-                            fontStyle: FontStyle.italic),
-                        overflow: TextOverflow.ellipsis),
+                if (stateKnown)
+                  Text(
+                    cancelled
+                        ? tr('ملغى · بانتظار إرسال التصحيح')
+                        : _fresh
+                            ? '● ${kitchenStateLabel(row.state)}'
+                            : '✓ ${kitchenStateLabel(row.state)}',
+                    style: TextStyle(
+                      fontSize: FontScale.micro,
+                      color: cancelled
+                          ? context.restaurantRedInk
+                          : kitchenStateInk(context, row.state),
+                    ),
                   ),
-                ],
-              ),
+                if (note.isNotEmpty && _fresh)
+                  Text(
+                    note,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: FontScale.micro,
+                        color: context.restaurantAmberInk),
+                  ),
+                if (_fresh)
+                  Row(children: [
+                    _link(context, tr('ملاحظة'), const Key('cart_row_note'),
+                        () => onAddNote(row.cartIndex!)),
+                    const SizedBox(width: 10),
+                    _link(context, tr('حذف'), const Key('cart_row_delete'),
+                        () => _setFresh(0),
+                        color: context.restaurantRedInk),
+                  ]),
+                if (row.kind == OrderRowKind.sent)
+                  _link(context, tr('تعديل المرسل'),
+                      const Key('cart_row_correct'), () => onCorrectSent(row)),
+              ],
             ),
+          ),
+          _quantity(context),
+          SizedBox(
+            width: 92,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: cancelled
+                  ? const SizedBox.shrink()
+                  : MoneyText(row.total),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _qtyBtn(
-      {required IconData icon,
-      required Color color,
-      required VoidCallback onTap}) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
+  Widget _link(
+          BuildContext context, String label, Key key, VoidCallback onTap,
+          {Color? color}) =>
+      InkWell(
+        key: key,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(4),
         child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Icon(icon, size: IconScale.compact, color: color),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: FontScale.caption,
+              fontWeight: FontWeight.w700,
+              color: color ?? context.restaurantBlueInk,
+            ),
+          ),
         ),
-      ),
-    );
-  }
+      );
+
+  Widget _quantity(BuildContext context) => SizedBox(
+        width: 104,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _step(context, PhosphorIconsBold.plus, const Key('cart_row_plus'),
+                _fresh ? () => _setFresh(row.quantity + 1) : null),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${row.kind == OrderRowKind.cancelled ? '−' : ''}'
+                  '${quantityText(row.quantity)}',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    fontSize: FontScale.body,
+                    fontWeight: FontWeight.w800,
+                    color: context.picposText,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+            _step(context, PhosphorIconsBold.minus, const Key('cart_row_minus'),
+                _fresh ? () => _setFresh(row.quantity - 1) : null),
+          ],
+        ),
+      );
+
+  Widget _step(
+          BuildContext context, IconData icon, Key key, VoidCallback? onTap) =>
+      Material(
+        color: context.picposCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(
+              color: onTap == null
+                  ? context.picposHairline
+                  : context.picposMuted),
+        ),
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: Icon(
+              icon,
+              size: IconScale.compact,
+              color: onTap == null
+                  ? context.picposMuted.withValues(alpha: 0.4)
+                  : context.picposText,
+            ),
+          ),
+        ),
+      );
 }

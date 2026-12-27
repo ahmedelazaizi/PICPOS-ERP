@@ -128,7 +128,7 @@ class TableKitchenDispatch {
 
   /// كلُّ طلبٍ ومعه ما دُمج فيه (مباشرةً أو بالتسلسل): تذاكرُ الطاولة
   /// المصدر تبقى مربوطةً بطلبها المغلق، وهي مما أُرسل لهذا الحساب.
-  Future<Map<int, Set<int>>> _families(Iterable<int> orderIds) async {
+  Future<Map<int, Set<int>>> familiesOf(Iterable<int> orderIds) async {
     final families = {
       for (final id in orderIds) id: <int>{id},
     };
@@ -153,7 +153,7 @@ class TableKitchenDispatch {
   /// [sentQuantities] لعدّة طلباتٍ بعددِ استعلاماتٍ لا يزيد بعددها.
   Future<Map<int, Map<int, double>>> sentQuantitiesOf(
       Iterable<int> orderIds) async {
-    final families = await _families(orderIds);
+    final families = await familiesOf(orderIds);
     final tickets = {
       for (final w in await (_db.select(_db.workOrders)
             ..where((w) => w.tableOrderId

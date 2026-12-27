@@ -177,14 +177,35 @@ void _edition(String name) {
   addTearDown(() => EffectiveEdition.debugOverride = null);
 }
 
-/// Someone of the staff list (the full edition's) whose number is [id].
+/// Someone of the staff list (the full edition's) whose number is [id]. The
+/// main gives every user a staff row (SELL-1), so the number may be taken: that
+/// row carries the name for this test.
 Future<void> _hire(AppDatabase db, int id, String name) async {
   _edition('full');
-  await db
-      .into(db.employees)
-      .insert(EmployeesCompanion.insert(id: Value(id), name: name));
-  addTearDown(
-      () => (db.delete(db.employees)..where((e) => e.id.equals(id))).go());
+  final row = db.employees.id.equals(id);
+  final taken =
+      await (db.select(db.employees)..where((_) => row)).getSingleOrNull();
+  if (taken == null) {
+    await db
+        .into(db.employees)
+        .insert(EmployeesCompanion.insert(id: Value(id), name: name));
+    addTearDown(() => (db.delete(db.employees)..where((_) => row)).go());
+  } else {
+    Future<void> rename(String to) =>
+        (db.update(db.employees)..where((_) => row))
+            .write(EmployeesCompanion(name: Value(to)));
+    await rename(name);
+    addTearDown(() => rename(taken.name));
+  }
+}
+
+/// Picks [name] in the opening dialog, whose list starts on its first name.
+Future<void> _pickWaiter(WidgetTester tester, String name) async {
+  await tester.enterText(
+      find.descendant(
+          of: find.byType(AlertDialog), matching: find.byType(TextField)),
+      name);
+  await _tap(tester, find.widgetWithText(InkWell, name));
 }
 
 /// The main as the running device, with the cashier signed in on it.
@@ -242,7 +263,7 @@ void main() {
 
     await _addDish(tester, 0, 2);
     printerWorks = false;
-    await _tap(tester, find.text('إرسال للمطبخ'));
+    await _tap(tester, find.byKey(const Key('table_send_kitchen')));
     await _until(tester, find.text('لم تُطبع تذاكر المطبخ'));
     expect(find.textContaining('تم إرسال الطلب للمطبخ'), findsNothing);
     expect(await t.host.select(t.host.workOrders).get(), hasLength(1));
@@ -289,13 +310,13 @@ void main() {
     await t.fleet.mainDown();
     final gone = TableErrorCode.hostUnreachable.message;
 
-    for (final button in ['إرسال للمطبخ', 'تحصيل الحساب']) {
-      await _tap(tester, find.text(button));
+    for (final button in ['table_send_kitchen', 'table_checkout']) {
+      await _tap(tester, find.byKey(Key(button)));
       await _until(tester, find.text(gone));
       expect(find.byType(PaymentSheet), findsNothing);
       await _tap(tester, find.widgetWithText(ElevatedButton, 'حسناً'));
     }
-    await _tap(tester, find.text('إفراغ'));
+    await _tap(tester, find.byKey(const Key('table_clear_all')));
     await _tap(
         tester, find.widgetWithText(ElevatedButton, 'إفراغ وتحويل لمتاحة'));
     await _until(tester, find.text(gone));
@@ -365,7 +386,7 @@ void main() {
 
     await _openFromFloor(tester, 3);
     await _addDish(tester, 0, 1);
-    await _tap(tester, find.text('إرسال للمطبخ'));
+    await _tap(tester, find.byKey(const Key('table_send_kitchen')));
     await _unmount(tester);
     await _pump(tester, const KitchenDisplayScreen());
     final before = await statuses();
@@ -393,7 +414,7 @@ void main() {
       'the signed-in cashier', (tester) async {
     await _hire(branch, 9001, 'سامي');
     await _askToOpen(tester, 4);
-    await _until(tester, find.text('سامي'));
+    await _pickWaiter(tester, 'سامي');
     await _confirmOpen(tester);
     expect((await _hostOrders(4)).map((o) => o.userId), [cashier.user.id]);
     await _unmount(tester);
@@ -404,7 +425,7 @@ void main() {
     await _hire(t.host, t.fleet.userIds['manager']!, 'سامي');
     await _atMain();
     await _askToOpen(tester, 5, db: t.host);
-    await _until(tester, find.text('سامي'));
+    await _pickWaiter(tester, 'سامي');
     await _confirmOpen(tester);
     expect((await _hostOrders(5)).map((o) => o.userId), [cashier.user.id]);
     await _unmount(tester);

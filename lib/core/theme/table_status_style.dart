@@ -41,10 +41,10 @@ class TableStatusStyle {
       badgeFill: Color(0xFF86EFAC),
     ),
     'occupied': TableStatusStyle(
-      fill: Color(0xFFD6E6FF),
-      border: Color(0xFF1D4ED8),
-      foreground: Color(0xFF0B1E4B),
-      badgeFill: Color(0xFF93C5FD),
+      fill: Color(0xFFFFF0D6),
+      border: Color(0xFFB45309),
+      foreground: Color(0xFF4A2605),
+      badgeFill: Color(0xFFFCD58A),
     ),
     'reserved': TableStatusStyle(
       fill: Color(0xFFEBDCFF),
@@ -53,10 +53,10 @@ class TableStatusStyle {
       badgeFill: Color(0xFFD8B4FE),
     ),
     'paid': TableStatusStyle(
-      fill: Color(0xFFFFE0C2),
-      border: Color(0xFFC2410C),
-      foreground: Color(0xFF431407),
-      badgeFill: Color(0xFFFDBA74),
+      fill: Color(0xFFD6E6FF),
+      border: Color(0xFF0B65D8),
+      foreground: Color(0xFF0B1E4B),
+      badgeFill: Color(0xFF93C5FD),
     ),
     'out_of_service': TableStatusStyle(
       fill: Color(0xFFD5DBE3),
@@ -80,10 +80,10 @@ class TableStatusStyle {
       badgeFill: Color(0xFF147A55),
     ),
     'occupied': TableStatusStyle(
-      fill: Color(0xFF1B3A86),
-      border: Color(0xFF7DB2FF),
-      foreground: Color(0xFFEAF2FF),
-      badgeFill: Color(0xFF2A55C2),
+      fill: Color(0xFF5C3A08),
+      border: Color(0xFFFBBF24),
+      foreground: Color(0xFFFFF6E0),
+      badgeFill: Color(0xFF85560F),
     ),
     'reserved': TableStatusStyle(
       fill: Color(0xFF4C1D80),
@@ -92,10 +92,10 @@ class TableStatusStyle {
       badgeFill: Color(0xFF7234B8),
     ),
     'paid': TableStatusStyle(
-      fill: Color(0xFF7A2A0C),
-      border: Color(0xFFFFA05A),
-      foreground: Color(0xFFFFF1E4),
-      badgeFill: Color(0xFFA8410F),
+      fill: Color(0xFF1B3A86),
+      border: Color(0xFF7DB2FF),
+      foreground: Color(0xFFEAF2FF),
+      badgeFill: Color(0xFF2A55C2),
     ),
     'out_of_service': TableStatusStyle(
       fill: Color(0xFF334155),

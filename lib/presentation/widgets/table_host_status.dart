@@ -125,6 +125,27 @@ class _UnprintedTicketsState extends State<_UnprintedTickets> {
       );
 }
 
+/// نتيجةُ آخر فحصٍ للرئيسي من هذا الجهاز؛ و`null` قبل أوّل فحص. لا يُكتب هنا
+/// إلا ما أجاب به الرئيسي فعلاً.
+class TableHostLink {
+  const TableHostLink({this.problem, this.lastSeen});
+
+  /// `null` ⇒ أجاب الرئيسي.
+  final String? problem;
+  final DateTime? lastSeen;
+}
+
+class TableHostLinkNotifier extends Notifier<TableHostLink?> {
+  @override
+  TableHostLink? build() => null;
+
+  void report(TableHostLink link) => state = link;
+}
+
+final tableHostLinkProvider =
+    NotifierProvider<TableHostLinkNotifier, TableHostLink?>(
+        TableHostLinkNotifier.new);
+
 /// يلفّ جسمَ شاشةِ طاولات. على الفرعي: كلَّ ٥ ثوانٍ والشاشةُ ظاهرة يسأل الرئيسي،
 /// ويسحب إن كانت القناةُ الحيّة مقطوعة أو عاد الاتصالُ لتوّه، ويُظهر شريطاً بما
 /// يمنع العمل. لا يغيّر شيئاً في الشاشة ما دام الرئيسي يجيب.
@@ -146,6 +167,7 @@ class TableHostWatch extends ConsumerStatefulWidget {
 }
 
 class _TableHostWatchState extends ConsumerState<TableHostWatch> {
+  final bool _onBranch = BranchTableGateway.isBranch;
   Timer? _timer;
   String? _problem;
   DateTime? _lastSeen;
@@ -155,15 +177,17 @@ class _TableHostWatchState extends ConsumerState<TableHostWatch> {
   @override
   void initState() {
     super.initState();
-    if (!BranchTableGateway.isBranch) return;
-    _timer = Timer.periodic(TableHostWatch.interval, (_) => _check());
-    unawaited(_check());
+    if (_onBranch) unawaited(_check());
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _visible = TickerMode.of(context);
+    _timer?.cancel();
+    _timer = _onBranch && _visible
+        ? Timer.periodic(TableHostWatch.interval, (_) => _check())
+        : null;
   }
 
   @override
@@ -191,12 +215,16 @@ class _TableHostWatchState extends ConsumerState<TableHostWatch> {
     } finally {
       _busy = false;
     }
-    if (mounted && problem != _problem) setState(() => _problem = problem);
+    if (!mounted) return;
+    ref
+        .read(tableHostLinkProvider.notifier)
+        .report(TableHostLink(problem: problem, lastSeen: _lastSeen));
+    if (problem != _problem) setState(() => _problem = problem);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_timer == null) return widget.child;
+    if (!_onBranch) return widget.child;
     final seen = _lastSeen;
     return Column(
       children: [
