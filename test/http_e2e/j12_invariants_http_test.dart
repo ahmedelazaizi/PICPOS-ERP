@@ -11,6 +11,9 @@ import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
 
+import '../support/cert/cert_check.dart';
+import '../support/cert/cert_compare.dart';
+import '../support/cert/cert_drift_db.dart';
 import 'http_dsl.dart';
 import 'pg_fleet.dart';
 
@@ -197,4 +200,16 @@ void main() {
       expect(await cashier.localInvoices(), greaterThanOrEqualTo(3));
     },
   );
+
+  test('J12.7 certification invariants on the server; C18 for each device', () async {
+    await f.quiesce();
+    final server = DriftCertDb(f.serverDb);
+    final open = await certify(server, allow: kKnownProductFindings.keys.toSet());
+    expect([for (final v in open) '$v'], isEmpty);
+    final main = await exportDocuments(server);
+    for (final d in f.devices) {
+      final device = await exportDocuments(DriftCertDb(d.db));
+      expect([for (final v in compareDevice(main, device, device: d.label)) '$v'], isEmpty);
+    }
+  });
 }

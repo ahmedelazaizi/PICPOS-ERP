@@ -5,6 +5,8 @@ import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/usecases/treasury/create_voucher_usecase.dart';
 
+import '../support/cert/cert_check.dart';
+import '../support/cert/cert_drift_db.dart';
 import 'scenario_world.dart';
 
 void main() {
@@ -19,6 +21,10 @@ void main() {
     customer = await w.addCustomer('عميل آجل');
   });
   tearDown(() => w.dispose());
+
+  /// ت-1: ثوابت C01–C23 بالفلس. مخزون `ScenarioWorld.addProduct` حركة بلا قيد افتتاحي، فقيمته وحدها مستثناة.
+  Future<void> expectCertified() async => expect(
+      [for (final v in await certify(DriftCertDb(w.db), allow: {'C08a:inventory'})) '$v'], isEmpty);
 
   CreateVoucherUseCase vouchers() =>
       CreateVoucherUseCase(w.container.read(treasuryRepositoryProvider));
@@ -71,6 +77,7 @@ void main() {
     expect(await w.unbalancedEntries(), isEmpty);
     expect(await w.db.getPartyBalanceMismatches(), isEmpty,
         reason: 'بطاقة العميل = رصيد حسابه في الأستاذ');
+    await expectCertified();
   });
 
   test('(ب) سند قبض يتخطّى رصيد الفاتورة لا يترك الدفتر غير متوازن', () async {
@@ -85,5 +92,6 @@ void main() {
     expect(await w.partyBalance(customer), closeTo(-50, kEps));
     expect(await w.accountNet('1121'), closeTo(-50, kEps));
     expect(await w.unbalancedEntries(), isEmpty);
+    await expectCertified();
   });
 }
