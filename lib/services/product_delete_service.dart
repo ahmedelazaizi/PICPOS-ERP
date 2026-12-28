@@ -59,7 +59,7 @@ class ProductDeleteService {
   /// Every item is judged on its own: one that must stay does not stop the rest.
   /// Only a main that does not answer does: waiting for its timeout once per
   /// selected item would freeze the screen, so the rest get the same reason.
-  Future<ProductBulkDeleteResult> deleteAll(Iterable<int> productIds) async {
+  Future<ProductBulkDeleteResult> deleteEach(Iterable<int> productIds) async {
     final deleted = <int>{};
     final failures = <ProductDeleteFailure>[];
     String? mainIsDown;
