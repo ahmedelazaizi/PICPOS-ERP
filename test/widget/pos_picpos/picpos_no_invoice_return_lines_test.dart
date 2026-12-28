@@ -81,8 +81,8 @@ void main() {
       expect(find.byKey(const ValueKey('return-line-tag')), findsOneWidget,
           reason: 'وسمٌ واحدٌ فقط — لسطر المرتجع لا لسطر البيع');
       expect(find.text('مرتجع'), findsOneWidget);
-      expect(find.text('-${NumberUtils.formatCurrency(30)}'), findsOneWidget);
-      expect(find.text(NumberUtils.formatCurrency(40)), findsOneWidget,
+      expect(find.text('-30.000'), findsOneWidget);
+      expect(find.text('40.000'), findsOneWidget,
           reason: 'سطر البيع بلا إشارة');
     });
 

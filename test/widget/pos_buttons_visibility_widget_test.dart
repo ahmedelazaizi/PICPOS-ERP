@@ -265,46 +265,42 @@ void main() {
     });
   });
 
-  group('PicPos · رأس الفاتورة (مدخلان ثانويّان)', () {
-    Widget header({
-      required VoidCallback onLast,
-      required VoidCallback onPick,
-    }) =>
-        PicPosInvoiceHeader(onPickCustomer: onPick, onShowLastInvoice: onLast);
+  group('PicPos · رأس الفاتورة (مدخلٌ ثانويّ)', () {
+    Widget header({required VoidCallback onLast}) =>
+        PicPosInvoiceHeader(onShowLastInvoice: onLast);
 
-    testWidgets('الحقلان يفتحان حواريهما حين الأزرار ظاهرة', (tester) async {
-      var last = 0, pick = 0;
+    testWidgets('الحقلُ يفتح حوارَه حين الزرُّ ظاهر', (tester) async {
+      var last = 0;
       await _pump(
         tester,
-        header(onLast: () => last++, onPick: () => pick++),
+        header(onLast: () => last++),
         [..._overrides(), _lastInvoiceOverride],
         width: 1100,
         height: 120,
       );
-      await tester.tap(find.text('العميل'));
       await tester.tap(find.text('INV-1'));
-      expect((last, pick), (1, 1));
+      expect(last, 1);
+      expect(find.text('العميل'), findsNothing, reason: 'العميلُ في العمود الأيسر');
       await _dispose(tester);
     });
 
-    testWidgets('إخفاءُ الزرّين يُعطّل الحقلين (لا بابَ خلفيّ)', (
+    testWidgets('إخفاءُ الزرّ يُعطّل الحقل (لا بابَ خلفيّ)', (
       tester,
     ) async {
-      var last = 0, pick = 0;
+      var last = 0;
       await _pump(
         tester,
-        header(onLast: () => last++, onPick: () => pick++),
+        header(onLast: () => last++),
         [
-          ..._overrides(hidden: {PosButton.lastInvoice, PosButton.customer}),
+          ..._overrides(hidden: {PosButton.lastInvoice}),
           _lastInvoiceOverride,
         ],
         width: 1100,
         height: 120,
       );
       expect(find.text('INV-1'), findsOneWidget, reason: 'العرضُ يبقى');
-      await tester.tap(find.text('العميل'));
       await tester.tap(find.text('INV-1'));
-      expect((last, pick), (0, 0));
+      expect(last, 0);
       await _dispose(tester);
     });
   });

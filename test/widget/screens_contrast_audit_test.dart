@@ -168,7 +168,7 @@ List<_Surface> _surfaces() => [
                   difference: 14,
                 )),
       _Surface('ترويسة الفاتورة', 1000, 80,
-          () => PicPosInvoiceHeader(onPickCustomer: () {}, onShowLastInvoice: () {}),
+          () => PicPosInvoiceHeader(onShowLastInvoice: () {}),
           overrides: _common),
       _Surface('إعدادات العرض (حوار)', 800, 700,
           () => const Center(child: PicPosDisplaySettingsButton()),

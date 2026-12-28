@@ -124,7 +124,8 @@ class _SummarySection extends ConsumerWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      AppConstants.currencySymbol,
+                      // رمزُ العملة الواحد على الشاشة، كبطاقات الأصناف.
+                      AppConstants.currencySymbolEn,
                       style: PicPosText.v(
                         context,
                         FontScale.title * scale,

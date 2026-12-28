@@ -546,7 +546,6 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
       onSelect: _selectLine,
       onRemove: _removeAt,
       onRefocusScanner: _refocusScanner,
-      onPickCustomer: _pickCustomer,
       onShowLastInvoice: _showLastInvoice,
       onCancelInvoice: _cancelInvoice,
       sizeRatio: _centerShare,

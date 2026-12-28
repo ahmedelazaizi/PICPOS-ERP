@@ -36,10 +36,8 @@ void main() {
         );
 
         // The signature accepts paperType.
-        // ISS-26 (#4) inserted a ~150-line local-cache block into
-        // createReceipt, pushing the payload literal and serverCall forward
-        // for paperType past the old 4000-char window. 7000 covers them.
-        final sigRegion = _regionAfter(source, 'static Future<int?> createReceipt(', 7000);
+        final sigRegion =
+            _methodRegion(source, 'static Future<int?> createReceipt(');
         expect(
           sigRegion,
           contains('String? paperType'),
@@ -79,7 +77,7 @@ void main() {
           reason: 'submitReceipt must remain on ServerProxy.',
         );
 
-        final sigRegion = _regionAfter(source, 'Future<int?> submitReceipt(', 3000);
+        final sigRegion = _methodRegion(source, 'Future<int?> submitReceipt(');
         expect(
           sigRegion,
           contains('String? paperType'),
@@ -108,13 +106,10 @@ void main() {
         );
 
         // Locate the postReceipt method body and search within it.
-        final methodStart = source.indexOf('Future<Response> postReceipt(');
-        expect(methodStart, greaterThan(-1),
+        final methodRegion =
+            _methodRegion(source, 'Future<Response> postReceipt(');
+        expect(methodRegion, isNotEmpty,
             reason: 'postReceipt method signature must exist.');
-        final methodRegion = source.substring(
-          methodStart,
-          (methodStart + 8000).clamp(0, source.length),
-        );
 
         expect(
           methodRegion,
@@ -146,14 +141,10 @@ void main() {
         final source = File('lib/data/database/daos/treasury_voucher_dao.dart')
             .readAsStringSync();
 
-        final methodStart =
-            source.indexOf('Future<int> createReceiptVoucher(');
-        expect(methodStart, greaterThan(-1),
+        final sigRegion =
+            _methodRegion(source, 'Future<int> createReceiptVoucher(');
+        expect(sigRegion, isNotEmpty,
             reason: 'createReceiptVoucher must exist on the DAO.');
-        final sigRegion = source.substring(
-          methodStart,
-          (methodStart + 2000).clamp(0, source.length),
-        );
 
         expect(
           sigRegion,
@@ -179,15 +170,10 @@ void main() {
             File('lib/data/repositories/treasury_repository_impl.dart')
                 .readAsStringSync();
 
-        // Find the createReceiptVoucher impl (not the createPaymentVoucher
-        // one) by anchoring on the override annotation that precedes it.
-        final methodStart =
-            source.indexOf('Future<int> createReceiptVoucher(');
-        expect(methodStart, greaterThan(-1));
-        final methodRegion = source.substring(
-          methodStart,
-          (methodStart + 3000).clamp(0, source.length),
-        );
+        // The createReceiptVoucher impl (not the createPaymentVoucher one).
+        final methodRegion =
+            _methodRegion(source, 'Future<int> createReceiptVoucher(');
+        expect(methodRegion, isNotEmpty);
 
         expect(
           methodRegion,
@@ -241,13 +227,18 @@ void main() {
   });
 }
 
-/// Return a substring of [source] starting at the first occurrence of
-/// [needle] and extending up to [length] characters. Used to scope each
-/// assertion to one method body so a marker reappearing in a different
-/// neighboring method doesn't accidentally satisfy the test.
-String _regionAfter(String source, String needle, int length) {
+/// The method that starts at [needle], up to its own closing brace (the first
+/// `}` alone on a line at the declaration's indentation), so a marker in a
+/// neighbouring method cannot satisfy an assertion. No fixed character window:
+/// a CRLF checkout is longer than an LF one. Empty when not found.
+String _methodRegion(String source, String needle) {
   final idx = source.indexOf(needle);
   if (idx < 0) return '';
-  final end = (idx + length).clamp(0, source.length);
-  return source.substring(idx, end);
+  final lineStart = source.lastIndexOf('\n', idx) + 1;
+  final indent =
+      RegExp(r'[ \t]*').matchAsPrefix(source, lineStart)!.group(0)!;
+  final closing = RegExp('^$indent\\}\\r?\$', multiLine: true)
+      .allMatches(source, idx)
+      .firstOrNull;
+  return closing == null ? '' : source.substring(idx, closing.end);
 }
