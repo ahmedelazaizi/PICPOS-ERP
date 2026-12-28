@@ -20,6 +20,7 @@ class ProductSyncStrategy extends SyncStrategy {
       final serverId = parseInt(p['id']);
       final productGlobalId = p['globalId'] as String?;
       final productCode = p['code'] as String? ?? '';
+      final deletedAt = DateTime.tryParse('${p['deletedAt'] ?? ''}');
 
       // FIX 2026-04-28: Three-tier deduplication to prevent duplicate products
       // when a client creates a product locally (with a high local auto-increment
@@ -34,10 +35,12 @@ class ProductSyncStrategy extends SyncStrategy {
               ..where((t) => t.globalId.equals(productGlobalId)))
             .getSingleOrNull();
       }
-      // Tier 2: code match — products have unique codes per business rule
-      if (existing == null && productCode.isNotEmpty) {
+      // Tier 2: code match — live products have unique codes per business rule
+      // (a deleted one frees its code, DEL-1)
+      if (existing == null && deletedAt == null && productCode.isNotEmpty) {
         existing = await (db.select(db.products)
-              ..where((t) => t.code.equals(productCode)))
+              ..where((t) => t.code.equals(productCode) & t.deletedAt.isNull())
+              ..limit(1))
             .getSingleOrNull();
       }
       // Tier 3: server id match — legacy path
@@ -74,6 +77,9 @@ class ProductSyncStrategy extends SyncStrategy {
                 searchName: Value(p['searchName'] as String?),
                 categoryId: Value(parseIntNullable(p['categoryId'])),
                 isActive: Value(parseBool(p['isActive'], true)),
+                deletedAt: p.containsKey('deletedAt')
+                    ? Value(deletedAt)
+                    : const Value.absent(),
                 isLocked: Value(parseBool(p['isLocked'], false)),
               ),
             );
@@ -110,6 +116,10 @@ class ProductSyncStrategy extends SyncStrategy {
           minStock: Value(parseDouble(p['minStock'])),
           currentStock: Value(parseDouble(p['currentStock'])),
           isActive: Value(parseBool(p['isActive'], true)),
+          // Without it a new device shows a deleted item as a disabled one.
+          deletedAt: p.containsKey('deletedAt')
+              ? Value(deletedAt)
+              : const Value.absent(),
           isLocked: Value(parseBool(p['isLocked'], false)),
           trackInventory: Value(parseBool(p['trackInventory'], true)),
           isSoldByWeight: Value(parseBool(p['isSoldByWeight'], false)),

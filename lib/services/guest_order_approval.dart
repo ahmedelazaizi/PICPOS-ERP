@@ -58,7 +58,7 @@ class GuestOrderApproval {
         final product = await (_db.select(_db.products)
               ..where((p) => p.id.equals(line.productId)))
             .getSingleOrNull();
-        if (product == null) continue;
+        if (product == null || product.deletedAt != null) continue;
         await _db.addOrUpdateTableOrderItem(
           orderId: order.id,
           productId: product.id,

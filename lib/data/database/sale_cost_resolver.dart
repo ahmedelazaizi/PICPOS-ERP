@@ -24,6 +24,8 @@ export 'cash_customer_balance_guard.dart';
 export 'commercial_paper_endorse_balance.dart';
 export 'vat_reconciliation_error.dart';
 export 'fiscal_year_overlap.dart';
+// DEL-1: the product delete rule, called by product_crud_dao.dart.
+export 'product_deletion.dart';
 
 /// الافتراضي الموحَّد لـ `zero_cost_policy` عند غياب المفتاح (قرار موثَّق).
 ///
