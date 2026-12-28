@@ -34,6 +34,8 @@ void main() {
       AppDatabase open() => AppDatabase.withExecutor(NativeDatabase(file));
 
       var db = open();
+      // يُغلق قبل حذف المجلد ولو فشل الاختبار في أي خطوة.
+      addTearDown(() => db.close());
       await db.customSelect('SELECT 1').get();
       final seed = await seedBusiness(db);
       await db.close();
@@ -45,7 +47,6 @@ void main() {
       await db.close();
 
       db = open();
-      addTearDown(() => db.close());
       final version =
           await db.customSelect('PRAGMA user_version').getSingle();
       expect(version.data.values.first, 203);

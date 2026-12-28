@@ -4,6 +4,7 @@
 // سندان، بيع نقدي بـ15.110)، لا صفوف مزروعة. يعمل على SQLite (test/integration)
 // وPostgreSQL.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
@@ -17,7 +18,13 @@ import 'pay1_voucher_flow.dart';
 
 int fils(Object? v) => ((v as num? ?? 0) * 1000).round();
 
-typedef UpgradeSeed = ({int userId, int warehouseId, int safeId, int productId});
+typedef UpgradeSeed = ({
+  int userId,
+  int warehouseId,
+  int safeId,
+  int productId,
+  int secondProductId,
+});
 
 Future<UpgradeSeed> seedBusiness(AppDatabase db) async {
   final v = await VoucherFlow.create(db);
@@ -28,11 +35,30 @@ Future<UpgradeSeed> seedBusiness(AppDatabase db) async {
   await v.returnUnits(sale, 2);
   await v.pay(sale, 123.456);
   await v.pay(purchase, 300.5);
+  // صنفا بيع الـ15.110 بسعريهما في البطاقة: المستخدم بلا `pos_price_edit`.
+  Future<int> priced(String code, double price) async {
+    final id = await db.insertProduct(ProductsCompanion.insert(
+        code: code,
+        name: code,
+        salePrice: Value(price),
+        costPrice: const Value(1),
+        trackInventory: const Value(true)));
+    await db.adjustStock(
+        productId: id,
+        warehouseId: v.f.warehouseId,
+        quantity: 100,
+        type: 'in',
+        unitCost: 1,
+        notes: 'opening');
+    return id;
+  }
+
   final seed = (
     userId: v.f.userId,
     warehouseId: v.f.warehouseId,
     safeId: v.f.safeId,
-    productId: v.f.productId,
+    productId: await priced('V203-A', 2.5),
+    secondProductId: await priced('V203-B', 7.61),
   );
   await sellPicture(db, seed);
   return seed;
@@ -54,8 +80,9 @@ Future<int> sellPicture(AppDatabase db, UpgradeSeed s) async {
         )),
   ]);
   try {
-    CartItemEntity line(double quantity, double price) => CartItemEntity(
-        productId: s.productId,
+    CartItemEntity line(int productId, double quantity, double price) =>
+        CartItemEntity(
+        productId: productId,
         productName: 'P',
         productCode: 'P',
         quantity: quantity,
@@ -63,7 +90,7 @@ Future<int> sellPicture(AppDatabase db, UpgradeSeed s) async {
     final result = await SalesTransactionOrchestrator(
             db, container.read(accountingServiceProvider))
         .completeSalesTransaction(SaleRequest(
-      items: [line(3, 2.5), line(1, 7.61)],
+      items: [line(s.productId, 3, 2.5), line(s.secondProductId, 1, 7.61)],
       warehouseId: s.warehouseId,
       userId: s.userId,
       paymentMethod: 'cash',

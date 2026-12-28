@@ -15,6 +15,11 @@ import '../helpers/v202_shape_db.dart';
 import '_support/pg_fixture.dart';
 import '_support/schema_v203_upgrade.dart';
 
+/// PG يعرض افتراضي `double precision` بصيغة `0.0` أو `0` حسب نص الإنشاء؛
+/// القيمة واحدة.
+String _sameNumber(String shape) =>
+    shape.replaceFirstMapped(RegExp(r'\|(-?\d+)\.0+$'), (m) => '|${m[1]}');
+
 /// أنواع §2-ب-4: الكسري `DOUBLE PRECISION`، والرقم `INTEGER`، والنص `TEXT`.
 String _pgShape(String ddl) {
   final type = switch (ddl.split(' ')[1]) {
@@ -23,7 +28,7 @@ String _pgShape(String ddl) {
     _ => 'text',
   };
   final m = RegExp(r'DEFAULT (\S+)').firstMatch(ddl);
-  return m == null ? '$type|YES|null' : '$type|NO|${m[1]}';
+  return _sameNumber(m == null ? '$type|YES|null' : '$type|NO|${m[1]}');
 }
 
 void main() {
@@ -71,9 +76,10 @@ void main() {
               'SELECT column_name, data_type, is_nullable, column_default '
               "FROM information_schema.columns WHERE table_schema = 'public' "
               "AND table_name = '$table'").get())
-            r.data['column_name'] as String: '${r.data['data_type']}|'
+            r.data['column_name'] as String: _sameNumber(
+                '${r.data['data_type']}|'
                 '${r.data['is_nullable']}|'
-                '${r.data['column_default'].toString().split('::').first}',
+                '${r.data['column_default'].toString().split('::').first}'),
         };
     for (final e in kV203AddedColumns.entries) {
       final live = await shape(e.key);

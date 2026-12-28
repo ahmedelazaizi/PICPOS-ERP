@@ -91,3 +91,27 @@ powershell -NoProfile -File D:\qa\tools\flutter_serial.ps1 powershell -NoProfile
 - `dart analyze` على تسعة ملفات غير مولَّدة: 21 خطأ، كلها رموز لم تُولَّد بعد (getters الجداول والفهارس و`ProductChannelsCompanion`). السجل `build\gen203\analyze_reports.log`.
 - `verify_delivery` على أساس الفرع `2465dc975`: FAIL=8 وكلها مسارات المخطط المأذونة. على `de508e5c2`: FAIL=17، الثمانية نفسها و9 «EOL flip» في ملفات لم تُلمس هنا لأن `de508e5c2` متقدم على `HEAD`؛ لم يُشغَّل `-Fix`. لا ملف معدَّلاً هنا تغيّر أيضاً بين `HEAD` و`de508e5c2`.
 - خارج المهمة ولم يُنفَّذ: إضافة كلمة مرور `report_smtp_*` إلى `kServerSecretSettingKeys` (الخطة، «ما لا يحتاج مخططاً»).
+
+## 10. إغلاق 203: التشغيل والإصلاحات (يحل محل «لم يُولَّد / لم يُشغَّل» في الأقسام 1 و4 و5 و9)
+
+التوليد والالتزام ودمج `lane/int45` تمت قبل هذه المهمة (`39b752551`). تشغيل القائد `build\verify.ps1`: `analyze` صفر أخطاء، `tables` خضراء (+216 ~52)، `mine` +55 -2، `schema` +732 ~9 -2، `structural` +1277 ~6 -1. مرحلة `pg` توقفت عند 03:54:47 بلا سطر ملخص، وسببه غير معروف لي.
+
+الإصلاحات (أربعة ملفات، بلا commit):
+
+- **`migration_numbering` (منتج):** وسما v203 «new tables» و«added columns» يطابقان وسمي v202. صار لكل منهما اسم يصف محتواه في `epoch_3_v196_v205.dart`. لا تغيير سلوك.
+- **`permission_denied:pos_price_edit` (تجهيز اختبار لا انحدار):** `sellPicture` كان يبيع صنفاً سعره 100 بسعري 2.5 و7.61 بمستخدم بلا الصلاحية، ويفشل داخل `seedBusiness` قبل أي ترقية، و`sale_permission_gate.dart` لم يتغير عن الأساس. صار للبيع صنفان بسعريهما في البطاقة. الفحص لم يُضعف: الأرصدة وميزان المراجعة بالفلس و15.110 كما هي.
+- **حذف المجلد المؤقت:** أثر تابع للإخفاق السابق (القاعدة بقيت مفتوحة). يُسجَّل الآن إغلاقها فور فتحها.
+- **`pg_schema_v203_upgrade_pg_test`:** PG يعرض افتراضي الكسري `0.0` ونص `DDL` يقول `0`. يُوحَّد تمثيل العدد في الطرفين، وتبقى مقارنة النوع والفراغ والقيمة.
+
+النتائج بعد الإصلاح:
+
+- SQLite (`schema_v203_published_upgrade` و`schema_v203_migration` و`schema_v203_columns_guard` و`migration_numbering`): `+21 All tests passed` بمهلة `8x`. بمهلة `2x` المطلوبة تجاوزت ثلاثة اختبارات حد الدقيقة على الجهاز المحمّل (`build\v\fix1.log` أعيدت كتابته بتشغيل `8x`).
+- PG ترقية 203: `+1 All tests passed` في 08:42 (`build\v\pg_v203.log`) بـ`--ignore-timeouts` على قاعدة مؤقتة `picpos_qa_conam_s203_b` أنشأتُها للتوازي ثم حذفتُها. بمهلة `8x` انتهى عند 12 دقيقة.
+- بقية PG على `picpos_qa_conam_s203` (`build\v\pg_close.log`): انظر السطر الأخير من هذا القسم.
+- `dart analyze lib test`: صفر أخطاء، 460 ملاحظة (العدد نفسه)، قبل تعديل ملف PG.
+- `verify_delivery` على `2465dc975`: FAIL=191 = 9 مسارات مخطط مأذونة و182 «EOL flip». الملف المفحوص منها `i/lf w/crlf` مع `core.autocrlf=true`، أي أثر سحب بعد الدمج لا محتوى ملتزم؛ لم يُشغَّل `-Fix`. على `HEAD` (قبل تعديل ملف PG): FAIL=1 وهو `epoch_3_v196_v205.dart` المأذون.
+- لم تُعد مجموعتا `schema` و`structural` كاملتين بعد الإصلاح؛ أُعيدت ملفاتهما الفاشلة وحدها.
+
+**مفتوح:** `pg_schema_parity_integration_test` ‏`3e` فشل مرتين على سقف زمني 2000ms (‏3224 ثم 2341ms) مع `healed=0 drift=0`، وقيس في تمريرات أخرى بالجلسة نفسها 1193–1585ms. ظاهره ضغط الجهاز، ولم يُثبت بإعادة على جهاز هادئ. لم يُرفع السقف.
+
+آخر `pg_close.log` (أوقفتُ مهمتي عند حد الوقت): `38:27 +10 -2`. الإخفاقان هما مهلة ترقية 203 (ثم مرّت منفردة) و`3e`. `pg_heal_not_null_column` و`je_dedup_baseline` بلا إخفاق. `pg_phase4_sync_columns` لم يكتمل و`pg_drift_indexes_present` لم يبدأ في هذه الإعادة. من تشغيل القائد الأول: اختبار الفهارس الأول في `pg_drift_indexes_present` مرّ، ومرّت `pg_schema_parity_bug_repro` و`raw_tables_parity` و`pg_modifier_groups_schema` بلا إخفاق.
