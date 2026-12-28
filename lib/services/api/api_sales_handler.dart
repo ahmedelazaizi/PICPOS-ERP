@@ -160,8 +160,7 @@ class ApiSalesHandler extends ApiHandlerBase {
                 '${existingByGid.id} invoice=${existingByGid.invoiceNumber} '
                 '(idempotent return, no insert)',
           );
-          final other = await _otherTablesInvoice(data, existingByGid.id);
-          if (other != null) return other;
+          if (await _otherTablesInvoice(data, existingByGid.id) case final o?) return o;
           return jsonResponse({
             'success': true,
             'duplicate': true,
