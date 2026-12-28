@@ -457,6 +457,31 @@ void defineUserDrawerCases({
         voucherBody(3, {'safeId': bank}), 'bank receipt');
   });
 
+  test('a transfer voucher: own drawer and bank stay open, general cash asks '
+      'for the permission', () async {
+    final a = await drawerFor(aId);
+    await drawerFor(managerId);
+    final general = (await db.getAccountByCode('1111'))!.id;
+    final expense = (await db.getAccountByCode('6214'))!.id;
+    final bank = await accountOf((await db.getDefaultSafeByType('bank'))!.id);
+    Future<int> pay(int userId, int account) => db.createAccountTransferVoucher(
+        isReceipt: false,
+        amount: 1,
+        treasuryAccountId: account,
+        category: 'other_expense',
+        beneficiaryAccountId: expense,
+        userId: userId);
+
+    await pay(aId, await accountOf(a));
+    await pay(aId, bank);
+    await expectLater(
+        pay(aId, general), _drawerError('cash_drawer_not_yours'));
+    // A manager or accountant with a drawer and the permission is not bound.
+    await pay(managerId, general);
+    expect(await posted([general]), closeTo(-1, 1e-6));
+    expect(await posted([bank]), closeTo(-1, 1e-6));
+  });
+
   test('supplier payment, expense, collection and exchange use the drawer',
       () async {
     final a = await drawerFor(aId);

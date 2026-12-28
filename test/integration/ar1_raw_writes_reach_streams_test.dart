@@ -73,7 +73,9 @@ void main() {
   });
 
   test('safe settings writes announce safes', () async {
-    final id = world.cashSafeId;
+    // صندوق المستخدم لا يصير افتراضياً؛ الرئيسي غير مخصّص لأحد.
+    final id = (await db.getCentralSafe())!.id;
+    expect(id, isNot(world.cashSafeId));
     expect(await announces('safes', () => db.markSafeAsDefault(id)), isTrue);
     expect(await announces('safes', () => db.setDefaultSafe(id)), isTrue);
     expect(await announces('safes', () => db.setSafeActiveStatus(id, true)),
