@@ -2,6 +2,8 @@
 // تعتمد الواجهةَ العامّةَ لقاعدة البيانات وحدَها.
 import 'package:drift/drift.dart';
 
+import '../../../core/utils/uuid_v7.dart';
+import '../../../domain/models/line_config.dart';
 import '../../../domain/models/table_name_rules.dart';
 import '../database.dart';
 
@@ -61,13 +63,70 @@ extension TablesCheckedDao on AppDatabase {
         name: name, sectionId: sectionId, capacity: capacity);
   }
 
+  /// يضيف [quantity] إلى السطر الذي له الصنفُ والسعرُ والنصُّ أنفسُها، أو سطراً
+  /// جديداً. النصُّ يُحفظ فارغاً لسطرٍ عاديّ: NULL تعني «كتبه إصدارٌ سابقٌ لا
+  /// يعرف النصوص».
+  Future<void> addTableOrderLine({
+    required int orderId,
+    required int productId,
+    required double quantity,
+    required double unitPrice,
+    double taxRate = 0,
+    String? note,
+  }) {
+    return transaction(() async {
+      await lockOpenTableOrder(orderId);
+      final key = orderLineKey(productId, unitPrice, note);
+      final existing = (await (select(tableOrderItems)
+                ..where((i) => i.tableOrderId.equals(orderId))
+                ..where((i) => i.productId.equals(productId))
+                ..orderBy([(i) => OrderingTerm.asc(i.id)]))
+              .get())
+          .where((i) => orderLineKey(i.productId, i.unitPrice, i.notes) == key)
+          .firstOrNull;
+      if (existing == null) {
+        await into(tableOrderItems).insert(TableOrderItemsCompanion.insert(
+          tableOrderId: orderId,
+          productId: productId,
+          quantity: quantity,
+          unitPrice: unitPrice,
+          total: quantity * unitPrice,
+          taxRate: Value(taxRate),
+          notes: Value(key.note),
+          globalId: Value(UuidV7.generate()),
+        ));
+      } else {
+        final sum = existing.quantity + quantity;
+        // لا تُطمَس نسبةٌ محفوظة: تُملأ الخانةُ الفارغةُ فقط.
+        final fillsBlankRate = existing.taxRate <= 0 && taxRate > 0;
+        await (update(tableOrderItems)..where((i) => i.id.equals(existing.id)))
+            .write(TableOrderItemsCompanion(
+          quantity: Value(sum),
+          total: Value(sum * existing.unitPrice),
+          taxRate: fillsBlankRate ? Value(taxRate) : const Value.absent(),
+        ));
+      }
+      await _refreshOrderTotal(orderId);
+    });
+  }
+
+  Future<void> _refreshOrderTotal(int orderId) async {
+    final items = await getTableOrderItems(orderId);
+    await (update(tableOrders)..where((o) => o.id.equals(orderId))).write(
+      TableOrdersCompanion(
+          total: Value(items.fold<double>(0, (s, i) => s + i.total))),
+    );
+  }
+
   /// ينقص [quantity] من صنفٍ على الطلب — من أحدث صفٍّ ويحذف ما فرغ. للصنف
-  /// أكثرُ من صفٍّ بعد الدمج. يعيد ما نُقص فعلاً.
+  /// أكثرُ من صفٍّ بعد الدمج، وبكلّ تكوينٍ له؛ و[line] يقصره على سطرٍ بعينه.
+  /// يعيد ما نُقص فعلاً.
   Future<double> reduceTableOrderProductQuantity(
     int orderId,
     int productId,
-    double quantity,
-  ) {
+    double quantity, {
+    OrderLineKey? line,
+  }) {
     return transaction(() async {
       await lockOpenTableOrder(orderId);
       final rows = await (select(tableOrderItems)
@@ -78,6 +137,10 @@ extension TablesCheckedDao on AppDatabase {
       var remaining = quantity;
       for (final row in rows) {
         if (remaining <= 1e-9) break;
+        if (line != null &&
+            orderLineKey(row.productId, row.unitPrice, row.notes) != line) {
+          continue;
+        }
         final take = remaining < row.quantity ? remaining : row.quantity;
         final left = row.quantity - take;
         if (left <= 1e-9) {
@@ -92,11 +155,7 @@ extension TablesCheckedDao on AppDatabase {
         }
         remaining -= take;
       }
-      final items = await getTableOrderItems(orderId);
-      await (update(tableOrders)..where((o) => o.id.equals(orderId))).write(
-        TableOrdersCompanion(
-            total: Value(items.fold<double>(0, (s, i) => s + i.total))),
-      );
+      await _refreshOrderTotal(orderId);
       return quantity - remaining;
     });
   }

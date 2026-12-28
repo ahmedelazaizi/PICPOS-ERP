@@ -35,6 +35,25 @@ class ModifierSelectionResult {
   final double? quantity;
 }
 
+/// عناصرُ [mg] كما توضَع على السطر حين تُختار. «إزالة مكونات» نصٌّ للمطبخ بلا
+/// خصمِ سعر.
+List<SelectedModifier> modifiersOf(ModifierGroupWithItems mg) {
+  final removal = mg.group.type == 'removal';
+  final option = removal ||
+      mg.group.type == 'option' ||
+      mg.items.every((item) => item.extraPrice <= 0);
+  return [
+    for (final item in mg.items)
+      SelectedModifier(
+        itemId: item.id,
+        itemName: item.name,
+        groupName: mg.group.name,
+        extraPrice: removal ? 0 : item.extraPrice,
+        isOption: option,
+      ),
+  ];
+}
+
 /// حقلُ ملاحظة الصنف — مستخرَجٌ كدالّةٍ مستقلّةٍ ليُقاس بلا قاعدة بيانات
 /// (نفس نمط Task 6a/6b/7).
 ///
@@ -299,27 +318,11 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
     return true;
   }
 
-  List<SelectedModifier> _buildResult() {
-    final result = <SelectedModifier>[];
-    for (final mg in widget.modifierGroups) {
-      final selected = _selections[mg.group.id] ?? {};
-      final isOptionGroup = _isRemoval(mg) ||
-          mg.group.type == 'option' ||
-          mg.items.every((item) => item.extraPrice <= 0);
-      for (final item in mg.items) {
-        if (selected.contains(item.id)) {
-          result.add(SelectedModifier(
-            itemId: item.id,
-            itemName: item.name,
-            groupName: mg.group.name,
-            extraPrice: _extraOf(mg, item.extraPrice),
-            isOption: isOptionGroup,
-          ));
-        }
-      }
-    }
-    return result;
-  }
+  List<SelectedModifier> _buildResult() => [
+        for (final mg in widget.modifierGroups)
+          for (final m in modifiersOf(mg))
+            if (_selections[mg.group.id]?.contains(m.itemId) ?? false) m,
+      ];
 
   @override
   Widget build(BuildContext context) {

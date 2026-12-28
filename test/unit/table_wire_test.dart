@@ -26,6 +26,14 @@ final _commands = <TableCommand>[
           taxRate: 16,
           note: 'n'),
     ],
+    baseLines: const [
+      TableCartLine(
+          productId: 5,
+          productName: '',
+          quantity: 2,
+          unitPrice: 1.5,
+          note: 'before'),
+    ],
     sendToKitchen: true,
     orderType: 'table',
     orderNote: 'on',

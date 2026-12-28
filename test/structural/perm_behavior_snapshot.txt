@@ -733,11 +733,10 @@ category	warehouse_mobile	name=تطبيق المخازن والأجهزة	icon=5
 11	sales_orders_attach
 12	quotes_edit_prices
 13	sales_invoice_correct_payment
-## picposParityGaps (4)
+## picposParityGaps (3)
 0	pos_deleted_items
 1	tables_add_items
-2	tables_cancel
-3	tables_checkout
+2	tables_checkout
 ## kV201UnenforcedPermissionCodes (7)
 0	sales_orders_create
 1	sales_orders_edit

@@ -8,25 +8,16 @@ mixin _TablePosDraftMixin
         ConsumerState<TablePosScreen>,
         _TablePosOperationsMixin,
         _TablePosKitchenMixin {
-  /// كمّيّاتُ الطلب كما حُمِّلت أو حُفظت.
-  Map<int, double> _saved = const {};
+  /// سطورُ الطلب كما حُمِّلت أو حُفظت.
+  Map<OrderLineKey, double> _saved = const {};
 
-  Map<int, double> _onScreen() {
-    final out = <int, double>{};
-    for (final i in ref.read(cartControllerProvider).items) {
-      out[i.productId] = (out[i.productId] ?? 0) + i.quantity;
-    }
-    return out;
-  }
+  Map<OrderLineKey, double> _onScreen() => sumLines(
+      [for (final l in _kitchenCartLinesOf(ref)) (l.orderKey, l.quantity)]);
 
   @override
   void _markSaved() => _saved = _onScreen();
 
-  bool get _dirty {
-    final now = _onScreen();
-    return {...now.keys, ..._saved.keys}
-        .any((id) => ((now[id] ?? 0) - (_saved[id] ?? 0)).abs() > 1e-9);
-  }
+  bool get _dirty => !sameLines(_onScreen(), _saved);
 
   TableSessionSnapshot? get _session =>
       ref.read(liveTableSessionsProvider).value?[widget.tableId];
@@ -111,12 +102,7 @@ mixin _TablePosDraftMixin
           tr('حُذفت أصناف وصلت المطبخ. أرسل التصحيح للمطبخ أولاً.'));
       return;
     }
-    if (_dirty) {
-      final notes = _rowsOf(cart, _session).any((r) =>
-          r.kind == OrderRowKind.fresh && (r.note?.trim().isNotEmpty ?? false));
-      if (notes && !await _confirmNotesLost()) return;
-      if (!mounted || !await _saveDraft()) return;
-    }
+    if (_dirty && !await _saveDraft()) return;
     if (!mounted) return;
     if (cart.items.isEmpty) return _leaveEmpty();
     AppToast.show(context, tr('حُفظ الطلب. لم يُرسل للمطبخ ولم يُحصَّل.'),
@@ -124,32 +110,19 @@ mixin _TablePosDraftMixin
     _leave();
   }
 
-  /// ملاحظةُ الصنف وإضافاتُه تنتقل إلى تذكرة المطبخ عند الإرسال، ولا تُحفظ على
-  /// الطلب قبله.
-  Future<bool> _confirmNotesLost() async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (ctx) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title: Text(tr('ملاحظات لم تُرسل')),
-            content: Text(tr(
-                'ملاحظات الأصناف الجديدة وإضافاتها تُحفظ مع أمر المطبخ عند الإرسال فقط. إن حفظت الآن بلا إرسال بقيت الأصناف وضاعت ملاحظاتها.')),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(tr('متابعة الطلب')),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(tr('حفظ بلا ملاحظات')),
-              ),
-            ],
-          ),
-        ),
-      ) ??
-      false;
-
+  /// حسمُ دفعةٍ معلّقةٍ بيد مسؤول. الخدمةُ حدّثت نسخةَ الفرعي داخل النداء،
+  /// والجلسةُ الحيّةُ تعيد قراءةَ نفسِها؛ وطلبٌ صار مدفوعاً تُغلَق شاشتُه.
+  Future<void> _resolveHeldPayment() async {
+    final orderId =
+        _session?.orderId ?? ref.read(posControllerProvider).orderId;
+    if (orderId == null) return;
+    final outcome = await resolveHeldPayment(context, ref,
+        orderId: orderId, tableName: widget.tableName);
+    if (outcome == null || !mounted) return;
+    if (outcome == HeldPaymentOutcome.released || _dirty) return;
+    final due = await ref.read(tableSessionServiceProvider).amountDue(orderId);
+    if (mounted && due <= 0) _leave();
+  }
   /// الرجوع: بلا تغييرٍ يخرج، ومع تغييرٍ يسأل.
   Future<void> _handleBack() async {
     if (!_dirty) {

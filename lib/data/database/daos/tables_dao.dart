@@ -274,7 +274,7 @@ extension TablesDao on AppDatabase {
   }) async {
     return transaction(() async {
       await lockOpenTableOrder(orderId);
-      final existing = (await (select(tableOrderItems)..where((i) => i.tableOrderId.equals(orderId) & i.productId.equals(productId) & i.unitPrice.equals(unitPrice))).get()).firstOrNull; // >1 row after merge
+      final existing = (await (select(tableOrderItems)..where((i) => i.tableOrderId.equals(orderId) & i.productId.equals(productId) & i.unitPrice.equals(unitPrice) & (i.notes.isNull() | i.notes.equals('')))).get()).firstOrNull; // plain rows only; >1 after merge
 
       if (existing != null) {
         final newQty = existing.quantity + quantity;
@@ -297,6 +297,7 @@ extension TablesDao on AppDatabase {
             unitPrice: unitPrice,
             total: quantity * unitPrice,
             taxRate: Value(taxRate),
+            notes: const Value(''),
             globalId: Value(UuidV7.generate()),
           ),
         );
@@ -473,14 +474,16 @@ extension TablesDao on AppDatabase {
               : qtyToMove;
           final bool moveFullItem = finalQtyToMove == item.quantity;
 
-          // Same product AND price in the target; after a merge there may be
-          // more than one row, and another price is another line.
+          // Same product, price AND text in the target; after a merge there may
+          // be more than one row, and another price or text is another line.
           final existingInTarget =
               (await (select(tableOrderItems)
                     ..where((i) => i.tableOrderId.equals(targetOrder!.id))
                     ..where((i) => i.productId.equals(item.productId))
                     ..where((i) => i.unitPrice.equals(item.unitPrice)))
-                  .get()).firstOrNull;
+                  .get())
+                  .where((i) => (i.notes ?? '') == (item.notes ?? ''))
+                  .firstOrNull;
 
           if (existingInTarget != null) {
             // Merge quantities into existing target item
@@ -530,6 +533,7 @@ extension TablesDao on AppDatabase {
                   unitPrice: item.unitPrice,
                   total: finalQtyToMove * item.unitPrice,
                   taxRate: Value(item.taxRate),
+                  notes: Value(item.notes),
                   globalId: Value(UuidV7.generate()),
                 ),
               );

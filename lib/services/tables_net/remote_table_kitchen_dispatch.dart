@@ -4,6 +4,7 @@
 // الرئيسي ويعيد نتيجةَ كلِّ تذكرة. على الفرعي يُرسَل؛ وعلى الرئيسي والمستقلّ ينفّذه
 // `TableKitchenCommands` في مكانه.
 import '../../data/database/database.dart';
+import '../../domain/models/line_config.dart';
 import '../table_kitchen_dispatch.dart';
 import 'branch_table_gateway.dart';
 import 'table_kitchen_commands.dart';
@@ -28,32 +29,35 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
 
   bool get _remote => BranchTableGateway.isBranch;
 
-  /// `طلب ← (صنف ← كمّية)` كما حُمِّلت السلّةُ منه.
-  final Map<int, Map<int, double>> _loaded = {};
+  /// `طلب ← سطورُه` كما حُمِّلت السلّةُ منه.
+  final Map<int, List<KitchenCartLine>> _loaded = {};
 
   /// تُنادى حين تُملأ السلّةُ من الطلب. السلّةُ حالةٌ كاملة، فسلّةٌ حُمِّلت قبل أن
   /// يضيف جهازٌ آخر صنفاً كانت ستحذفه؛ وبهذا الأساس يرفضها الرئيسي
   /// (`table_order_changed`).
   void cartLoaded(int orderId, List<TableOrderItem> items) =>
-      _loaded[orderId] = _sum([
-        for (final i in items) (i.productId, i.quantity),
-      ]);
-
-  static Map<int, double> _sum(Iterable<(int, double)> lines) {
-    final out = <int, double>{};
-    for (final (id, quantity) in lines) {
-      out[id] = (out[id] ?? 0) + quantity;
-    }
-    return out;
-  }
+      _loaded[orderId] = [
+        for (final i in items)
+          KitchenCartLine(
+            productId: i.productId,
+            productName: '',
+            quantity: i.quantity,
+            unitPrice: i.unitPrice,
+            note: i.notes,
+          ),
+      ];
 
   /// أوّلُ خطوةٍ في التحصيل، وطلبٌ عليه حجزٌ يرفض السلّة: دفعةٌ تركها انقطاعٌ على
   /// هذا الجهاز تُحسَم قبلها، وإلا وقف التحصيلُ هنا ولم يبلغ حسمَها أبداً.
   @override
-  Future<void> syncOrderToCart(int orderId, List<KitchenCartLine> cart) async {
+  Future<void> syncOrderToCart(int orderId, List<KitchenCartLine> cart,
+      {bool byConfiguration = true}) async {
     final remote = _remote;
     await _resolveLeftOvers?.call(orderId);
-    if (!remote) return super.syncOrderToCart(orderId, cart);
+    if (!remote) {
+      return super.syncOrderToCart(orderId, cart,
+          byConfiguration: byConfiguration);
+    }
     await submitCart(
       orderId: orderId,
       lines: cart,
@@ -75,30 +79,31 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
     required int userId,
     required String userName,
   }) async {
-    final base = _loaded[orderId] ??
-        _sum([
-          for (final i in await _db.getTableOrderItems(orderId))
-            (i.productId, i.quantity),
-        ]);
+    final base = _loaded[orderId] ?? await savedLines(orderId);
     final gids = await _productGids({for (final l in lines) l.productId});
+    Future<List<TableCartLine>> wire(List<KitchenCartLine> of) async => [
+          for (final l in of)
+            TableCartLine(
+              productId: await _hostId(l.productId),
+              productGid: gids[l.productId],
+              productName: l.productName,
+              quantity: l.quantity,
+              unitPrice: l.unitPrice,
+              taxRate: l.taxRate,
+              note: l.note,
+            ),
+        ];
     final command = SubmitTableCartCommand(
       idempotencyKey: newTableCommandKey(),
       orderGid: await _gateway.orderGid(orderId),
       base: {
-        for (final e in base.entries) await _hostId(e.key): e.value,
+        for (final e in sumLines([
+          for (final l in base) (l.productId, l.quantity),
+        ]).entries)
+          await _hostId(e.key): e.value,
       },
-      lines: [
-        for (final l in lines)
-          TableCartLine(
-            productId: await _hostId(l.productId),
-            productGid: gids[l.productId],
-            productName: l.productName,
-            quantity: l.quantity,
-            unitPrice: l.unitPrice,
-            taxRate: l.taxRate,
-            note: l.note,
-          ),
-      ],
+      baseLines: await wire(base),
+      lines: await wire(lines),
       sendToKitchen: sendToKitchen,
       orderType: orderType,
       orderNote: orderNote,
@@ -108,7 +113,7 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
             () => _gateway.kitchen.submitCart(_gateway.actor, command),
             (r) => [r.order])
         : await _here.submitCart(_hostActor(userId, userName), command);
-    _loaded[orderId] = _sum([for (final l in lines) (l.productId, l.quantity)]);
+    _loaded[orderId] = lines;
     return result;
   }
 

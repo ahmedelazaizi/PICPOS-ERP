@@ -86,7 +86,7 @@ class TablePosCartItem extends StatelessWidget {
                           : kitchenStateInk(context, row.state),
                     ),
                   ),
-                if (note.isNotEmpty && _fresh)
+                if (note.isNotEmpty)
                   Text(
                     note,
                     maxLines: 2,

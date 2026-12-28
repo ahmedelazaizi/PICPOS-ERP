@@ -6,6 +6,7 @@ library;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,8 @@ import 'package:picpos_erp/domain/models/table_actions.dart';
 import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_controller.dart';
 import 'package:picpos_erp/presentation/pos/screens/pos_table_service_screen.dart';
+import 'package:picpos_erp/presentation/pos/widgets/modifier_selection_dialog.dart';
+import 'package:picpos_erp/presentation/pos/widgets/pos_product_selection_panel.dart';
 import 'package:picpos_erp/presentation/tables_picpos/screens/tables_picpos_screen.dart';
 import 'package:picpos_erp/presentation/tables_picpos/widgets/table_floor_card.dart';
 import 'package:picpos_erp/presentation/tables_picpos/widgets/table_session_panel.dart';
@@ -104,6 +107,22 @@ Finder _action(TableAction action) =>
     find.byKey(TableSessionPanel.actionKey(action));
 Finder _product(int index) =>
     find.byKey(Key('catalog_product_${seed.productIds[index]}'));
+/// What the scanner's Enter does. The beep opens a channel named after its own
+/// player, which no mock can know: that report alone is dropped.
+Future<void> _scan(WidgetTester tester, String code) async {
+  final report = FlutterError.onError!;
+  FlutterError.onError = (details) {
+    if (!'${details.exception}'.contains('xyz.luan/audioplayers')) {
+      report(details);
+    }
+  };
+  tester
+      .widget<PosProductSelectionPanel>(find.byType(PosProductSelectionPanel))
+      .onSearchBarcode(code);
+  await _settle(tester);
+  FlutterError.onError = report;
+}
+
 Finder _row(String kind, int index) =>
     find.byKey(Key('cart_row_${kind}_${seed.productIds[index]}'));
 
@@ -183,6 +202,14 @@ void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await loadScreenshotFonts();
+    for (final name in const [
+      'xyz.luan/audioplayers.global',
+      'xyz.luan/audioplayers.global/events',
+      'xyz.luan/audioplayers',
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MethodChannel(name), (_) async => null);
+    }
   });
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -452,7 +479,11 @@ void main() {
       final log = await (db.select(db.activityLogs)
             ..where((l) => l.action.equals('table_items')))
           .get();
-      expect(log.single.description, contains('الضيف غيّر رأيه'));
+      // One line of who and why, and the main's own of the totals.
+      expect(log.map((l) => l.description),
+          contains(contains('الضيف غيّر رأيه')));
+      expect(log.map((l) => (l.oldValue, l.newValue)),
+          contains(('30.0', '20.0')));
       await _unmount(tester);
     });
 
@@ -595,6 +626,178 @@ void main() {
               matching: find.textContaining('18.000', findRichText: true)),
           findsOneWidget);
       await _unmount(tester);
+    });
+
+    group('a dish with a mandatory size', () {
+      late int size;
+
+      /// Dish 1 (15.000): regular (+0) or large (+1.000), and cheese (+0.500).
+      Future<void> sized() async {
+        size = await db.createModifierGroup(
+            name: 'الحجم', type: 'option', minSelect: 1, isRequired: true);
+        await db.createModifierItem(groupId: size, name: 'عادي');
+        await db.createModifierItem(
+            groupId: size, name: 'كبير', extraPrice: 1, sortOrder: 1);
+        final extras =
+            await db.createModifierGroup(name: 'إضافات', maxSelect: 0);
+        await db.createModifierItem(
+            groupId: extras, name: 'جبنة', extraPrice: 0.5);
+        for (final group in [size, extras]) {
+          await db.linkModifierToProduct(
+              productId: seed.productIds[1], modifierGroupId: group);
+        }
+      }
+
+      List<(int, double, double, String?)> cart(WidgetTester tester) => [
+            for (final i in _app(tester).read(cartControllerProvider).items)
+              (
+                seed.productIds.indexOf(i.productId),
+                i.quantity,
+                i.effectivePrice,
+                i.note,
+              ),
+          ];
+
+      testWidgets('scanned: it asks for the size, and closing the question '
+          'adds nothing', (tester) async {
+        await sized();
+        await _serve(0, {0: 1});
+        await _openOrder(tester, 0);
+        await _scan(tester, 'FLEET-DISH-1');
+        await _until(tester, find.byType(ModifierSelectionDialog));
+        Navigator.of(tester.element(find.byType(ModifierSelectionDialog)))
+            .pop();
+        await _settle(tester);
+        expect(cart(tester), [(0, 1.0, 10.0, null)]);
+        await _unmount(tester);
+      });
+
+      testWidgets('two sizes are two lines on the screen, on the order and in '
+          'the kitchen, and nothing asks to drop their texts', (tester) async {
+        await sized();
+        final order = await _serve(0, {0: 1});
+        await _openOrder(tester, 0);
+        for (final name in ['كبير', 'عادي']) {
+          await _tap(tester, _product(1));
+          await _until(tester, find.byType(ModifierSelectionDialog));
+          await _tap(tester, find.textContaining(name));
+          await _tap(tester, find.text('تأكيد الاختيارات'));
+          await _untilGone(tester, find.byType(ModifierSelectionDialog));
+        }
+        expect(cart(tester), [
+          (0, 1.0, 10.0, null),
+          (1, 1.0, 16.0, '(الحجم: كبير)'),
+          (1, 1.0, 15.0, '(الحجم: عادي)'),
+        ]);
+
+        await _tap(tester, find.byKey(const Key('table_save_back')));
+        await _untilGone(tester, find.byType(TablePosScreen));
+        expect(await TableSessionService(db).effectiveTotal(order), 41);
+        expect(await _tickets(), isEmpty);
+        await _unmount(tester);
+      });
+    });
+
+    testWidgets('a carton is refused with its name: the order keeps pieces '
+        'only', (tester) async {
+      await db.into(db.productUnits).insert(ProductUnitsCompanion.insert(
+          productId: seed.productIds[0],
+          unitName: 'كرتونة',
+          barcode: const Value('6251112223334'),
+          quantityInBase: const Value(12),
+          salePrice: const Value(100)));
+      await _serve(0, {0: 1});
+      await _openOrder(tester, 0);
+      await _scan(tester, '6251112223334');
+      expect(
+          [
+            for (final i in _app(tester).read(cartControllerProvider).items)
+              (i.quantity, i.quantityInBase, i.effectivePrice),
+          ],
+          [(1.0, 1.0, 10.0)]);
+      expect(find.textContaining('كرتونة'), findsOneWidget);
+      await _unmount(tester);
+    });
+
+    group('a payment left pending', () {
+      Future<int> held(double amount) async {
+        final order = await _serve(0, {0: 2});
+        await TableSessionService(db).reservePayment(
+            orderId: order,
+            amount: amount,
+            userId: admin.user.id,
+            userName: 'سامي');
+        return order;
+      }
+
+      Future<List<TableOrderPayment>> pending(int order) =>
+          TableSessionService(db).pendingReservations(order);
+
+      testWidgets('for the whole bill: the floor says who holds how much, and '
+          'releases it with a reason', (tester) async {
+        final order = await held(20);
+        expect(await _status(0), 'paid');
+        await _pump(tester, const TablesPicposScreen());
+        await _tap(tester, _card(0));
+        await _tap(tester, find.byKey(const Key('table_held_resolve')));
+        await _until(tester, find.byKey(const Key('held_details')));
+        final details = tester
+            .widget<Text>(find.byKey(const Key('held_details')))
+            .data!;
+        expect(details, allOf(contains('20.000'), contains('سامي')));
+        expect(_enabled(tester, find.byKey(const Key('held_release'))),
+            isFalse);
+
+        await tester.enterText(
+            find.byKey(const Key('held_reason')), 'انطفأ الجهاز');
+        await _settle(tester);
+        await _tap(tester, find.byKey(const Key('held_release')));
+        await _untilGone(tester, find.byKey(const Key('table_held_resolve')));
+
+        expect(await pending(order), isEmpty);
+        expect(await _status(0), 'occupied');
+        expect(await TableSessionService(db).amountDue(order), 20);
+        final log = await db.select(db.activityLogs).get();
+        expect(log.map((l) => l.description),
+            contains(contains('انطفأ الجهاز')));
+        await _unmount(tester);
+      });
+
+      testWidgets('without the right to cancel there is a notice and no '
+          'button', (tester) async {
+        final order = await held(5);
+        await _openOrder(tester, 0, permissions: [
+          PermissionCodes.tablesView,
+          PermissionCodes.tablesPosAccess,
+          PermissionCodes.tablesAddItems,
+        ]);
+        await _until(tester, find.byKey(const Key('table_held_payment')));
+        expect(find.byKey(const Key('table_held_resolve')), findsNothing);
+        expect(await pending(order), hasLength(1));
+        await _unmount(tester);
+      });
+
+      testWidgets('for a part of the bill: released from the order screen, '
+          'which stays', (tester) async {
+        final order = await held(5);
+        await _openOrder(tester, 0);
+        await _tap(tester, find.byKey(const Key('table_held_resolve')));
+        await _until(tester, find.byKey(const Key('held_reason')));
+        await tester.enterText(find.byKey(const Key('held_reason')), 'سبب');
+        await _settle(tester);
+        await _tap(tester, find.byKey(const Key('held_release')));
+        await _untilGone(tester, find.byKey(const Key('table_held_payment')));
+        expect(await pending(order), isEmpty);
+        expect(find.byType(TablePosScreen), findsOneWidget);
+        await _unmount(tester);
+      });
+
+      testWidgets('no pending payment, no notice', (tester) async {
+        await _serve(0, {0: 2});
+        await _openOrder(tester, 0);
+        expect(find.byKey(const Key('table_held_payment')), findsNothing);
+        await _unmount(tester);
+      });
     });
   });
 }

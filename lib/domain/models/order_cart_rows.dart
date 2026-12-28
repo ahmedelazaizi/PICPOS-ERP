@@ -1,27 +1,28 @@
 // سطورُ سلّة الطاولة كما تُعرَض: ما وصل المطبخَ منفصلٌ عمّا لم يُرسَل.
 //
-// عرضٌ وحدَه: السلّةُ تبقى سطراً واحداً للصنف، والفصلُ يُشتقّ من تذاكر المطبخ
-// (`TableKitchenDispatch.sentQuantities`) فلا يتغيّر حسابٌ ولا ضريبة.
+// عرضٌ وحدَه: السلّةُ تبقى سطراً واحداً لكلّ تكوين، والفصلُ يُشتقّ من تذاكر
+// المطبخ (`TableKitchenDispatch.sentLinesOf`) فلا يتغيّر حسابٌ ولا ضريبة.
 import '../../core/utils/number_utils.dart';
 import '../entities/cart_item_entity.dart';
+import 'line_config.dart';
 
 /// أين وصل السطرُ في المطبخ. القيمُ من `work_orders.status` نفسِها.
 enum KitchenLineState { fresh, sent, preparing, ready, served }
 
 const double _eps = 1e-9;
 
-/// نصيبُ كلِّ سطرٍ من الكمّيّة المُرسَلة لصنفه، بترتيب السطور.
+/// نصيبُ كلِّ سطرٍ من الكمّيّة المُرسَلة لتكوينه، بترتيب السطور.
 List<double> allocateSent(
-  Iterable<({int productId, double quantity})> lines,
-  Map<int, double> sent,
+  Iterable<({KitchenLineKey key, double quantity})> lines,
+  Map<KitchenLineKey, double> sent,
 ) {
   final left = {...sent};
   return [
     for (final line in lines)
       () {
-        final available = left[line.productId] ?? 0;
+        final available = left[line.key] ?? 0;
         final share = available < line.quantity ? available : line.quantity;
-        left[line.productId] = available - share;
+        left[line.key] = available - share;
         return share <= _eps ? 0.0 : share;
       }(),
   ];
@@ -73,18 +74,19 @@ class OrderCartRow {
 /// المُرسَلُ أوّلاً، ثم الجديد، ثم ما ينتظر تذكرةَ إلغاء.
 List<OrderCartRow> orderCartRows({
   required List<CartItemEntity> items,
-  required Map<int, double> sent,
-  Map<int, KitchenLineState> states = const {},
+  required Map<KitchenLineKey, double> sent,
+  Map<KitchenLineKey, KitchenLineState> states = const {},
   Map<int, String> names = const {},
 }) {
-  final shares = allocateSent(
-      [for (final i in items) (productId: i.productId, quantity: i.quantity)],
-      sent);
+  final keys = [for (final i in items) kitchenLineKey(i.productId, i.note)];
+  final shares = allocateSent([
+    for (final (n, i) in items.indexed) (key: keys[n], quantity: i.quantity),
+  ], sent);
   final sentRows = <OrderCartRow>[];
   final freshRows = <OrderCartRow>[];
-  final wanted = <int, double>{};
+  final wanted = sumLines(
+      [for (final (n, i) in items.indexed) (keys[n], i.quantity)]);
   for (final (index, item) in items.indexed) {
-    wanted[item.productId] = (wanted[item.productId] ?? 0) + item.quantity;
     final share = shares[index];
     final rest = item.quantity - share;
     final sentTotal = rest <= _eps || share == 0
@@ -102,7 +104,7 @@ List<OrderCartRow> orderCartRows({
           sentPart: share,
           state: kind == OrderRowKind.fresh
               ? KitchenLineState.fresh
-              : states[item.productId] ?? KitchenLineState.sent,
+              : states[keys[index]] ?? KitchenLineState.sent,
           byWeight: item.isSoldByWeight,
           note: item.note,
         );
@@ -119,10 +121,11 @@ List<OrderCartRow> orderCartRows({
       if (e.value - (wanted[e.key] ?? 0) > _eps)
         OrderCartRow(
           kind: OrderRowKind.cancelled,
-          productId: e.key,
-          name: names[e.key] ?? '',
+          productId: e.key.productId,
+          name: names[e.key.productId] ?? '',
           quantity: e.value - (wanted[e.key] ?? 0),
           total: 0,
+          note: e.key.note.isEmpty ? null : e.key.note,
         ),
   ];
 }

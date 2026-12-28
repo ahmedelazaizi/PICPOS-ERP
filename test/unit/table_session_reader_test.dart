@@ -3,6 +3,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/domain/models/line_config.dart';
 import 'package:picpos_erp/domain/models/order_cart_rows.dart';
 import 'package:picpos_erp/services/table_kitchen_dispatch.dart';
 import 'package:picpos_erp/services/table_session_reader.dart';
@@ -87,8 +88,9 @@ void main() {
     await ticket(order, {1: 9}, status: 'cancelled');
 
     final s = (await reader.read())[seed.tableIds[0]]!;
-    expect(s.sent, {seed.productIds[0]: 3.0});
-    expect(s.states, {seed.productIds[0]: KitchenLineState.sent});
+    final dish = kitchenLineKey(seed.productIds[0]);
+    expect(s.sent, {dish: 3.0});
+    expect(s.states, {dish: KitchenLineState.sent});
     expect(s.tickets.where((t) => t.isCancel), hasLength(1));
   });
 

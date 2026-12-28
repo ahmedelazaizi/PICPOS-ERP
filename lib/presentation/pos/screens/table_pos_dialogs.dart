@@ -46,13 +46,15 @@ Future<bool> ensurePosNoteAddPermission(
 ///
 /// نص فاضي = «امسح الملاحظة» (زرار «حذف الملاحظة» بيرجّع `''`).
 @visibleForTesting
-void applyTablePosItemNote(CartController cart, int index, String note) {
-  cart.updateItemNote(index, note.isEmpty ? null : note);
+void applyTablePosItemNote(CartController cart, int index, String note,
+    {double sentPart = 0}) {
+  noteUnsentPart(cart, index, sentPart, note.isEmpty ? null : note);
 }
 
 mixin _TablePosDialogsMixin on ConsumerState<TablePosScreen> {
   /// Show note dialog for an item (kitchen instructions)
-  Future<void> _showNoteDialog(int index, CartItemEntity item) async {
+  Future<void> _showNoteDialog(int index, CartItemEntity item,
+      {double sentPart = 0}) async {
     // `itemNote` مش `note`: التاني فيه نص المعدِّلات كمان، ولو اتعرض في خانة
     // الملاحظة الجرسون هيحفظه كملاحظة يدوية فيتضاعف عند أول إعادة تركيب.
     final controller = TextEditingController(text: item.itemNote ?? '');
@@ -158,11 +160,12 @@ mixin _TablePosDialogsMixin on ConsumerState<TablePosScreen> {
       ),
     );
 
-    if (note != null && mounted) {
+    if (note != null && note != (item.itemNote ?? '') && mounted) {
       applyTablePosItemNote(
         ref.read(cartControllerProvider.notifier),
         index,
         note,
+        sentPart: sentPart,
       );
     }
   }
