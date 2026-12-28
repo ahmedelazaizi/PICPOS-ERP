@@ -18,6 +18,7 @@ import 'api_server_error_log.dart';
 import 'package:drift/drift.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
+import '../../core/utils/financial_utils.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
 import '../../data/database/daos/purchase_return_reversal.dart';
@@ -1398,7 +1399,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
             await _resolveWarehouseId(clientWhIdUp, branchId: clientBranchIdUp);
       }
 
-      final bad = await enforceServerPurchaseTotals(db, data, rawItems, items);
+      final (:bad, :paid) =
+          await _settleEdit(request, invoiceIdUp, data, rawItems, items);
       if (bad != null) return bad;
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
@@ -1408,7 +1410,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         supplierId: parseInt(data['supplierId']),
         warehouseId: resolvedWhIdUp,
         items: _editLines(data, rawItems, items),
-        paid: parseDoubleNullable(data['paid']) ?? 0,
+        paid: paid,
         paymentMethod: data['paymentMethod'] as String? ?? 'cash',
         notes: data['notes'] as String?,
         supplierInvoiceNumber: sr.number,

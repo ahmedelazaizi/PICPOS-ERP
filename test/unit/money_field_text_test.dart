@@ -34,4 +34,14 @@ void main() {
       expect(NumberUtils.tryParseLocale(moneyFieldText(v)), closeTo(v, 1e-9));
     }
   });
+
+  test('an untouched field gives back the stored value, a typed one its number',
+      () {
+    const average = 10 / 3;
+    expect(average.fieldText, '3.333');
+    expect(moneyFieldValue('3.333', average), average);
+    expect(moneyFieldValue('3.334', average), 3.334);
+    expect(moneyFieldValue('3.33', average), 3.33);
+    expect(moneyFieldValue('', average), average);
+  });
 }

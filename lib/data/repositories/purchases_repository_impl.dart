@@ -26,6 +26,7 @@ import '../database/sync_interceptor.dart';
 import '../../domain/entities/accounting_entities.dart' show JournalLine;
 
 part 'purchases_repository_return_cap.dart';
+part 'purchases_repository_edit_costs.dart';
 part 'purchases_repository_return_diff.dart';
 
 class PurchaseReturnPeriodException implements Exception {
@@ -274,21 +275,17 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
               'لا يمكن تغيير تاريخ فاتورة شراء محفوظة. أعد التاريخ كما كان، أو ألغِ الفاتورة وأنشئ غيرها بالتاريخ الصحيح.'));
         }
       }
-      if (params.items case final lines?) {
-        await PurchaseCostPolicy(_db).enforce(params.userId, [
-          for (final i in lines)
-            (productId: i.productId, unitCost: i.stockUnitCost),
-        ], invoiceId: params.invoiceId);
-      }
+      final costs = await _checkedEditCosts(params);
       return _db.updatePurchaseInvoice(
         invoiceId: params.invoiceId,
         supplierId: params.supplierId ?? 0,
         warehouseId: params.warehouseId ?? 1,
         items:
-            params.items?.map((i) {
+            params.items?.indexed.map((line) {
+              final (n, i) = line;
               // UOM: Convert to base-unit quantities
               final baseQty = i.stockQuantity;
-              final baseCost = i.stockUnitCost;
+              final baseCost = costs[n];
               return PurchaseInvoiceItemsCompanion.insert(
                 invoiceId: params.invoiceId,
                 productId: i.productId,

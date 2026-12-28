@@ -87,6 +87,7 @@ ServerPurchaseReturnTotals deriveServerPurchaseReturnTotals({
   Map<int, double> returnedBefore = const {},
 }) {
   var total = 0.0;
+  var atShownCosts = 0.0;
   final returnCosts = List<double?>.filled(rawItems.length, null);
   final amountByProduct = <int, double>{};
   final mismatch = <String>[];
@@ -129,17 +130,22 @@ ServerPurchaseReturnTotals deriveServerPurchaseReturnTotals({
       );
       returnCosts[i] = lineAmount / quantity;
       total += lineAmount;
+      atShownCosts += quantity * FinancialUtils.round(original.unitCost);
       amountByProduct.update(original.productId, (v) => v + lineAmount,
           ifAbsent: () => lineAmount);
     }
   }
   total = FinancialUtils.round(total);
   // العميلُ يجمع كمّيّةً × تكلفةً بلا تقريبِ كلِّ سطر، فيفترق حتى فلسٍ لكل سطر.
+  // ومن جمع بالتكلفة كما عُرضت له (3.333 لا 10 ÷ 3) يُقبل مجموعُه، والقيدُ بأرقام
+  // الرئيسي.
   final supplied = finiteAmount(request['totalReturn']);
   final room = kServerTotalsTolerance +
       rawItems.length * 2 * FinancialUtils.halfMinorUnit;
   if (request['totalReturn'] != null &&
-      (supplied == null || (supplied - total).abs() > room)) {
+      (supplied == null ||
+          ((supplied - total).abs() > room &&
+              (supplied - atShownCosts).abs() > room))) {
     mismatch.add('totalReturn');
   }
   return ServerPurchaseReturnTotals(

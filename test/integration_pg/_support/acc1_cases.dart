@@ -378,6 +378,57 @@ void defineAcc1Cases({
       await expectBooks(0, 'الباقي', valuation: false);
       expect(await supplierBalance(), 0);
     });
+
+    test('سطران للصنف نفسه بتكلفتين متقاربتين: إلغاء المرتجع يعيد كل ما رُدّ',
+        () async {
+      final p = await product();
+      final id = await buy([
+        (product: p, qty: 3, unitCost: 10 / 3),
+        (product: p, qty: 1, unitCost: 3.333),
+      ]);
+      Map<String, dynamic> line(double qty) => {'productId': p, 'returnQuantity': qty};
+      expect(await hostReturn('return', id, [line(1)]), 200);
+      expect(await hostReturn('return', id, [line(1)]), 200);
+      await expectBooks(6.667, 'قطعتان', valuation: false);
+
+      expect(await hostReturn('return/edit', id, [line(0), line(0)]), 200);
+      await expectBooks(13.333, 'بعد الإلغاء');
+      expect((await db.getProductById(p))!.currentStock, 4);
+      expect(await supplierBalance(), 13.333);
+    });
+
+    test('على الرئيسي: مجموع مرتجع بالتكلفة المعروضة يُقبل والقيد بالدقيقة',
+        () async {
+      final p = await product();
+      final id = await buy([(product: p, qty: 3000, unitCost: 10 / 3)]);
+      Map<String, dynamic> line(double cost) =>
+          {'productId': p, 'returnQuantity': 1000, 'unitCost': cost};
+      expect(await hostReturn('return', id, [line(3.333)], total: 3330), 422);
+      expect(await hostReturn('return', id, [line(3.333)], total: 3333), 200);
+      await expectBooks(6666.667, 'بعد المرتجع', valuation: false);
+      expect(await supplierBalance(), 6666.667);
+    });
+
+    test('على الرئيسي: تعديل الكمية مع ردّ التكلفة المعروضة', () async {
+      final p = await product();
+      final id = await buy([(product: p, qty: 3, unitCost: 10 / 3)]);
+      final response = await api.putPurchase(
+          Request('PUT', Uri.parse('http://localhost/api/purchases/$id'),
+              body: jsonEncode({
+                'supplierId': supplierId,
+                'warehouseId': warehouseId,
+                'paid': 0,
+                'paymentMethod': 'credit',
+                'items': [
+                  {'productId': p, 'quantity': 6, 'unitCost': 3.333, 'taxRate': 0},
+                ],
+              }),
+              context: {ApiUserCtx.userIdKey: userId}),
+          '$id');
+      expect(response.statusCode, 200);
+      await expectBooks(20, 'بعد التعديل');
+      expect(await supplierBalance(), 20);
+    });
   });
 
   group('(4) الصندوق الصادر', () {

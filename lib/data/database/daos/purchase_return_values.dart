@@ -29,12 +29,14 @@ double purchaseReturnNet(Iterable<double> amounts) =>
 ///
 /// الحركةُ تُنسب إلى السطر الأقرب تكلفةً من أسطر الصنف: تكلفتُها قيمةٌ مقرَّبةٌ
 /// مقسومةٌ على الكمّيّة فلا تساوي تكلفةَ السطر حرفاً. وأسطرٌ بالتكلفة نفسِها
-/// تمتلئ بالترتيب.
+/// تمتلئ بالترتيب. وسطران متقاربان (10 ÷ 3 و3.333) قد تُنسب قطعةُ أحدهما إلى
+/// الآخر، فما لا يسعه السطرُ ينتقل إلى جاره: مجموعُ المردود من الصنف لا ينقص.
 Map<int, double> returnedQuantityByPurchaseLine({
   required List<PurchaseInvoiceItem> originalItems,
   required List<StockMovement> movements,
 }) {
   final netByProductCost = <(int, double), double>{};
+  final unplaced = <int, double>{};
   for (final movement in movements) {
     double? nearest;
     for (final item in originalItems) {
@@ -51,6 +53,11 @@ Map<int, double> returnedQuantityByPurchaseLine({
       (net) => net - movement.quantity,
       ifAbsent: () => -movement.quantity,
     );
+    unplaced.update(
+      movement.productId,
+      (net) => net - movement.quantity,
+      ifAbsent: () => -movement.quantity,
+    );
   }
   final returned = <int, double>{};
   for (final item in originalItems) {
@@ -60,6 +67,19 @@ Map<int, double> returnedQuantityByPurchaseLine({
     if (quantity <= 0.001) continue;
     returned[item.id] = quantity;
     netByProductCost[key] = available - quantity;
+    unplaced[item.productId] = unplaced[item.productId]! - quantity;
+  }
+  for (final item in originalItems) {
+    final rest = unplaced[item.productId] ?? 0.0;
+    if (rest.abs() <= 0.001) continue;
+    final placed = returned[item.id] ?? 0.0;
+    final quantity = (placed + rest).clamp(0.0, item.quantity).toDouble();
+    unplaced[item.productId] = rest - (quantity - placed);
+    if (quantity <= 0.001) {
+      returned.remove(item.id);
+    } else {
+      returned[item.id] = quantity;
+    }
   }
   return returned;
 }

@@ -1,4 +1,5 @@
-﻿import 'package:picpos_erp/core/constants/app_constants.dart';
+import 'package:picpos_erp/core/constants/app_constants.dart';
+import 'package:picpos_erp/core/utils/number_utils.dart';
 
 /// Text for a price/cost/margin input populated from a stored `double`.
 ///
@@ -19,3 +20,11 @@ String moneyFieldText(double value, {int? decimals}) {
 extension MoneyFieldTextX on double {
   String get fieldText => moneyFieldText(this);
 }
+
+/// The number in a field that was populated with `stored.fieldText`: [stored]
+/// itself while the text still shows it, so saving a form does not turn an
+/// average cost of 3.3333333 into 3.333. Unparsable text also keeps [stored].
+double moneyFieldValue(String text, double stored) =>
+    text.trim() == stored.fieldText
+        ? stored
+        : NumberUtils.tryParseLocale(text) ?? stored;
