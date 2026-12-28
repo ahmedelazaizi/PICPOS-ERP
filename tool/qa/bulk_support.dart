@@ -26,6 +26,8 @@ import 'package:picpos_erp/services/db_key_types.dart';
 import 'package:picpos_erp/services/network_service.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
+import '../../test/helpers/shift_drawer_fixture.dart';
+
 /// جولة 2: `QA_SQLCIPHER_KEY` = `raw:<64 hex>` (نوع rawV2 كالإنتاج الجديد، حرفية `"x'..'"`)
 /// أو `pass:<نص>` (النوع القديم: عبارة مرور + PBKDF2). غير مضبوط = sqlite3 عادي.
 /// يُقرأ من البيئة داخل الـisolate (تُورَّث) ليعمل مع createInBackground.
@@ -191,6 +193,7 @@ class BulkWorld {
       }
       userId = await db.createUser(
           username: username, password: 'bulk-pw-123', displayName: 'Bulk QA', roleId: roleId);
+      await giveTill(db, userId);
       await db.openShift(userId, 0);
     } else {
       userId = existing.first.data['id'] as int;
