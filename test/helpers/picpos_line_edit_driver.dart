@@ -1,4 +1,4 @@
-// يقود حوار «تعديل السطر» (F6) في شاشة PicPos الحيّة بنصوصٍ يُدخلها المستخدم
+// يقود حوار «تعديل السطر» (Enter) في شاشة PicPos الحيّة بنصوصٍ يُدخلها المستخدم
 // ويقرأ السطرَ الناتج من السلة. يُستعمل في اختباري DEFECT-196.
 //
 // ⚠️ ملفٌّ اختباريٌّ واحد لكل استدعاء: ثاني اختبار شاشةٍ كاملة في الملف نفسه
@@ -42,7 +42,7 @@ class _Auth extends AuthNotifier {
       );
 }
 
-/// يفتح F6 على سطرٍ واحد (كمية 1 · سعر 10 · بلا خصم)، يكتب النصوص الثلاثة،
+/// يفتح Enter على سطرٍ واحد (كمية 1 · سعر 10 · بلا خصم)، يكتب النصوص الثلاثة،
 /// يضغط «حفظ»، ثم يعيد السطرَ كما صار في السلة.
 Future<CartItemEntity> driveLineEditDialog(
   WidgetTester tester, {
@@ -99,11 +99,11 @@ Future<CartItemEntity> driveLineEditDialog(
   await beat();
   await tester.tap(find.text('صنف الاختبار').first);
   await beat();
-  await tester.sendKeyEvent(LogicalKeyboardKey.f6);
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
   await beat();
 
   final dialog = find.byType(AlertDialog);
-  expect(dialog, findsOneWidget, reason: 'حوار F6 يجب أن يُفتح');
+  expect(dialog, findsOneWidget, reason: 'حوار تعديل السطر يجب أن يُفتح');
   final fields = find.descendant(of: dialog, matching: find.byType(TextField));
   expect(fields, findsNWidgets(3));
   await tester.enterText(fields.at(0), qty);

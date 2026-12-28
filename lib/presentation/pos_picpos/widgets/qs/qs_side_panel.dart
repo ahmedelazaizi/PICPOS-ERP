@@ -2,12 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../picpos_payment_panel.dart';
 
-/// المجاميع + طرق الدفع + أزرار الأفعال — نسخة PicPos من لوحة UralCash،
-/// بتحترم إعدادات إظهار الأزرار والمقاسات في «إعدادات البيع السريع».
+/// العمودُ الأيسر للبيع السريع — انظر [PicPosPaymentPanel].
 ///
-/// شريط العمليات المنفصل اتشال: «فواتير» و«الدرج» و«خصم» و«العميل» كانوا
-/// ظاهرين مرتين — مرة في اللوحة ومرة تحتها. التعليق والفواتير المعلقة انضموا
-/// للوحة بدل ما يعيشوا في شريط لوحدهم.
+/// يملأ ارتفاعاً محدوداً: الملخصُ والدفعُ مثبَّتان في أسفله.
 class QsSidePanel extends StatelessWidget {
   final VoidCallback onCheckout;
   final VoidCallback onSave;
@@ -21,6 +18,10 @@ class QsSidePanel extends StatelessWidget {
   final VoidCallback onHeldOrders;
   final VoidCallback onQuickReturn;
   final VoidCallback onExchange;
+  final ValueChanged<String> onPayWith;
+  final VoidCallback onNewCustomer;
+  final VoidCallback onCustomerVoucher;
+  final VoidCallback onDialogClosed;
 
   const QsSidePanel({
     super.key,
@@ -36,23 +37,29 @@ class QsSidePanel extends StatelessWidget {
     required this.onHeldOrders,
     required this.onQuickReturn,
     required this.onExchange,
+    required this.onPayWith,
+    required this.onNewCustomer,
+    required this.onCustomerVoucher,
+    required this.onDialogClosed,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return PicPosPaymentPanel(
-      onCheckout: onCheckout,
-      onSave: onSave,
-      onLastInvoice: onLastInvoice,
-      onEditDiscount: onEditDiscount,
-      onPickCustomer: onPickCustomer,
-      onPreviousInvoices: onPreviousInvoices,
-      onOpenDrawer: onOpenDrawer,
-      onExpense: onExpense,
-      onHold: onHold,
-      onHeldOrders: onHeldOrders,
-      onQuickReturn: onQuickReturn,
-      onExchange: onExchange,
-    );
-  }
+  Widget build(BuildContext context) => PicPosPaymentPanel(
+    onCheckout: onCheckout,
+    onSave: onSave,
+    onLastInvoice: onLastInvoice,
+    onEditDiscount: onEditDiscount,
+    onPickCustomer: onPickCustomer,
+    onPreviousInvoices: onPreviousInvoices,
+    onOpenDrawer: onOpenDrawer,
+    onExpense: onExpense,
+    onHold: onHold,
+    onHeldOrders: onHeldOrders,
+    onQuickReturn: onQuickReturn,
+    onExchange: onExchange,
+    onPayWith: onPayWith,
+    onNewCustomer: onNewCustomer,
+    onCustomerVoucher: onCustomerVoucher,
+    onDialogClosed: onDialogClosed,
+  );
 }

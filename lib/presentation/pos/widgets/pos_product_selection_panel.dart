@@ -113,6 +113,9 @@ class PosProductSelectionPanel extends ConsumerWidget {
               child: ProductGrid(
                 onProductTap: onProductTap,
                 showInlineSearch: !besideBarcode,
+                // هيكلُ التحميل وشبكةُ إعادة الترتيب يقرآن هذا المعامل؛ بلا
+                // تمريره يبقيان على ٨ أعمدة في كتالوجٍ ضيّق فيفيضان.
+                gridColumns: ref.watch(posGridColumnsProvider).value ?? 8,
               ),
             ),
           ),

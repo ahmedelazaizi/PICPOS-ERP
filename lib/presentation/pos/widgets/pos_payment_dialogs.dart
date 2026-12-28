@@ -13,10 +13,16 @@ class _PaymentDialog extends StatefulWidget {
   /// till's behaviour and the default, so that screen renders exactly as before.
   final Set<String>? allowedMethods;
 
+  /// العميلُ المختار سلفاً لـ«آجل».
+  final int? initialCustomerId;
+  final String? initialCustomerName;
+
   const _PaymentDialog({
     required this.totalAmount,
     this.initialMethod = 'cash',
     this.allowedMethods,
+    this.initialCustomerId,
+    this.initialCustomerName,
   });
 
   @override
@@ -31,8 +37,10 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   double _cardAmount = 0;
   double _clickAmount = 0;
   late String _selectedMethod;
-  int? _selectedCustomerId;
-  String? _selectedCustomerName;
+  late int? _selectedCustomerId = widget.initialCustomerId;
+  late String? _selectedCustomerName = widget.initialCustomerId == null
+      ? null
+      : widget.initialCustomerName;
 
   /// Display order — also the fallback order when [_PaymentDialog.allowedMethods]
   /// excludes the requested initial method.

@@ -56,6 +56,9 @@ class QsTokens {
     required this.ink,
   });
 
+  /// حبرُ النصّ والأيقونة فوق التعبئات الملوّنة، في الوضعين.
+  static const Color onFill = Color(0xFFFFFFFF);
+
   static const Color _navy = Color(0xFF102B50);
   static const Color _blue = Color(0xFF0B65D8);
   static const Color _green = Color(0xFF147741);

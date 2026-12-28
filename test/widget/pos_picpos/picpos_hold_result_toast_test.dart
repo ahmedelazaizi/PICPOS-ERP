@@ -93,7 +93,7 @@ void main() {
     final cart = container.read(cartControllerProvider.notifier);
     cart.state = cart.state.copyWith(items: [w.line(product, 1, 10)]);
     await beat();
-    await tester.tap(find.text('تعليق'));
+    await tester.tap(find.text('تعليق الفاتورة'));
     await beat(30);
 
     // تُلتقط النتائج الآن وتُفحص بعد إعادة `FlutterError.onError`: فشلُ `expect`

@@ -3,10 +3,30 @@ part of 'picpos_pos_screen.dart';
 /// Checkout: payment flow, quick-sale rules and saving the invoice.
 extension _PicPosCheckoutOps on _PicPosOperations {
   /// `دفع F4` — حفظ + طباعة + فتح الدرج (طلب ١).
-  Future<void> _handleCheckout() => _processPaymentAndSave(printAfter: true);
+  Future<void> _handleCheckout() =>
+      _payOnce(() => _processPaymentAndSave(printAfter: true));
+
+  /// زرُّ طريقةٍ مختصرة (نقدي · بطاقة · مختلط · على الحساب): المسارُ نفسُه،
+  /// وحوارُ الدفع يفتح مؤشَّراً على [method].
+  Future<void> _payWith(String method) => _payOnce(
+        () => _processPaymentAndSave(printAfter: true, preferredMethod: method),
+      );
 
   /// `حفظ F2` — حفظ بلا طباعة؛ يفتح الدرج عند قبض نقد (بحسب إعداد `drawer`).
-  Future<void> _saveOnly() => _processPaymentAndSave(printAfter: false);
+  Future<void> _saveOnly() =>
+      _payOnce(() => _processPaymentAndSave(printAfter: false));
+
+  /// محاولةُ دفعٍ واحدةٌ في الوقت الواحد: بين الضغطة وظهور الحوار قراءاتٌ غيرُ
+  /// متزامنة، فضغطةٌ ثانيةٌ فيها كانت تفتح حواراً ثانياً فوق الأوّل.
+  Future<void> _payOnce(Future<void> Function() pay) async {
+    if (_payInProgress) return;
+    _payInProgress = true;
+    try {
+      await pay();
+    } finally {
+      _payInProgress = false;
+    }
+  }
 
   /// المسار الوحيد اللي أي فاتورة بيع بتخرج منه من شاشة PicPos.
   ///
@@ -30,7 +50,10 @@ extension _PicPosCheckoutOps on _PicPosOperations {
   ///   حتى لو الطباعة التلقائية موقوفة (قرار المالك 2026-10-30، بدّل القرار
   ///   السابق «الحفظ ما بيفتحش الدرج»): أمر الدرج مهمة مستقلة للطابعة
   ///   والدرج موصول بيها. بطاقة/آجل ما بيفتحوش، وكذلك فشل الحفظ.
-  Future<void> _processPaymentAndSave({required bool printAfter}) async {
+  Future<void> _processPaymentAndSave({
+    required bool printAfter,
+    String? preferredMethod,
+  }) async {
     // وضعُ المرتجع (المهمّة ٧): يأخذ المسارَ **كلَّه** — لا فحصَ سلّةٍ فارغة
     // (فاتورةُ المرتجع ليست سلّةَ بيع)، ولا فترةً ماليّةً هنا (`processSalesReturn`
     // يتحقّق منها بنفسه)، ولا طباعةً ولا درجاً؛ `printAfter` بلا أثرٍ في هذا
@@ -232,8 +255,13 @@ extension _PicPosCheckoutOps on _PicPosOperations {
           // عملٍ لا تفضيلُ عرضٍ، وسياسةُ الشاشة لا تنقضه.
           initialMethod: isPlatform
               ? 'credit'
-              : quickSaleDefaultPaymentMethod(policy),
+              : preferredMethod ?? quickSaleDefaultPaymentMethod(policy),
           allowedMethods: allowed,
+          // «آجل» يأخذ عميلَ السلّة المسجَّل فلا يُختار مرّتين.
+          initialCustomerId: cartState.selectedCustomerId == cashCustomerId
+              ? null
+              : cartState.selectedCustomerId,
+          initialCustomerName: cartState.selectedCustomerName,
         );
         if (result == null || !mounted) {
           _refocusScanner();
