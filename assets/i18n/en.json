@@ -13560,5 +13560,12 @@
   "حذف أصناف": "Delete items",
   "حُذف {n} صنف": "{n} items deleted",
   "نتيجة الحذف": "Deletion result",
-  "حُذف {n}، وتعذّر حذف {m} للأسباب التالية:": "{n} deleted, {m} could not be deleted for these reasons:"
+  "حُذف {n}، وتعذّر حذف {m} للأسباب التالية:": "{n} deleted, {m} could not be deleted for these reasons:",
+  "تحليل تكلفة المبيعات ومجمل الربح لكل تصنيف": "Analysis of cost of sales and gross profit per category",
+  "تكلفة المبيعات ومجمل الربح وهامش الربح على مستوى الصنف والتصنيف": "Cost of sales, gross profit, and profit margin by item and category",
+  "تكلفةُ المبيعات ومجمل الربح — تصنيفاً وصنفاً": "Cost of sales and gross profit — by category and item",
+  "لا يمكنك حذف تقريرٍ لا تملكه": "You cannot delete a report you do not own",
+  "لا تملك صلاحية تشغيل هذا التقرير": "You do not have permission to run this report",
+  "التقرير يعرض التكلفة، ولا تملك صلاحية عرضها": "This report shows cost, and you do not have permission to view it",
+  "التقرير يعرض الرواتب، ولا تملك صلاحية عرضها": "This report shows salaries, and you do not have permission to view them"
 }

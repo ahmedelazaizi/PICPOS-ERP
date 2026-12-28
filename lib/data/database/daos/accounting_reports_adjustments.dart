@@ -122,6 +122,7 @@ extension AccountingReportAdjustments on AppDatabase {
       SELECT COALESCE(SUM(si.discount), 0) AS total
       FROM sales_invoices si
       WHERE si.invoice_date BETWEEN ? AND ? AND si.is_deleted = ${sqlBool(false)}
+        AND (si.sale_type IS NULL OR si.sale_type != 'return')
         $costCenterFilter $warehouseFilter
         ${salesBranch.filter.replaceAll('e.', 'si.')}
         ${salesAuth.filter.replaceAll('e.', 'si.')}

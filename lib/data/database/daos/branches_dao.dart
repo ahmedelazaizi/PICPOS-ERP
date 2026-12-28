@@ -312,52 +312,6 @@ extension BranchesDao on AppDatabase {
   // BRANCH STATISTICS
   // ═══════════════════════════════════════════════════════════════════════════
 
-  /// Get sales summary for a branch
-  Future<BranchSalesSummary> getBranchSalesSummary(
-    int branchId, {
-    DateTime? from,
-    DateTime? to,
-  }) async {
-    final warehouse =
-        await (select(warehouses)
-              ..where((w) => w.branchId.equals(branchId))
-              ..where((w) => w.isDefault.equals(true)))
-            .getSingleOrNull();
-
-    if (warehouse == null) {
-      return BranchSalesSummary.empty(branchId);
-    }
-
-    var query = select(salesInvoices)
-      ..where((s) => s.warehouseId.equals(warehouse.id));
-
-    if (from != null && to != null) {
-      query = query
-        ..where((s) => s.invoiceDate.isBetween(Variable(from), Variable(to)));
-    }
-
-    final invoices = await query.get();
-
-    double totalSales = 0;
-    double totalProfit = 0;
-    int invoiceCount = 0;
-
-    for (final invoice in invoices) {
-      totalSales += invoice.total;
-      invoiceCount++;
-    }
-
-    return BranchSalesSummary(
-      branchId: branchId,
-      totalSales: totalSales,
-      totalProfit: totalProfit,
-      invoiceCount: invoiceCount,
-      period: from != null && to != null
-          ? BranchDateRange(start: from, end: to)
-          : null,
-    );
-  }
-
   /// Get inventory value for a branch, valued at the global WAC
   /// (products.costPrice) — the single inventory-cost SoT (Spec 153, owner
   /// decision 2026-07-12) — so it ties out to GL account 1136, the inventory
@@ -644,7 +598,10 @@ extension BranchesDao on AppDatabase {
 /// Branch sales summary
 class BranchSalesSummary {
   final int branchId;
+
+  /// صافي مبيعات الفترة: [grossSales] ناقصَ مرتجعاتها.
   final double totalSales;
+  final double grossSales;
   final double totalProfit;
   final int invoiceCount;
   final BranchDateRange? period;
@@ -652,20 +609,15 @@ class BranchSalesSummary {
   BranchSalesSummary({
     required this.branchId,
     required this.totalSales,
+    required this.grossSales,
     required this.totalProfit,
     required this.invoiceCount,
     this.period,
   });
 
-  factory BranchSalesSummary.empty(int branchId) => BranchSalesSummary(
-    branchId: branchId,
-    totalSales: 0,
-    totalProfit: 0,
-    invoiceCount: 0,
-  );
-
+  /// متوسط الفاتورة قبل المرتجعات.
   double get averageInvoiceValue =>
-      invoiceCount > 0 ? totalSales / invoiceCount : 0;
+      invoiceCount > 0 ? grossSales / invoiceCount : 0;
 }
 
 class BranchDateRange {

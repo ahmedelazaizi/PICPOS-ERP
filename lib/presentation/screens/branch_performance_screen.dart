@@ -10,6 +10,7 @@ import '../picpos_shell/picpos_surface.dart';
 import '../../data/providers/providers.dart';
 import '../../core/constants/app_constants.dart';
 import '../widgets/branch_chip.dart';
+import 'branch_performance_period.dart';
 
 /// A3 — Branch Performance Comparison Dashboard
 /// Compares sales, profit, inventory, and invoice count across all branches.
@@ -36,43 +37,29 @@ class _BranchPerformanceScreenState
   }
 
   void _onPeriodChanged(String period) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final range = branchPeriodRange(period, DateTime.now());
     setState(() => _period = period);
-    switch (period) {
-      case 'today':
-        _from = today;
-        _to = today.add(const Duration(days: 1));
-        break;
-      case 'week':
-        _from = today.subtract(Duration(days: today.weekday - 6)); // Saturday
-        _to = now;
-        break;
-      case 'month':
-        _from = DateTime(now.year, now.month, 1);
-        _to = now;
-        break;
-      case 'year':
-        _from = DateTime(now.year, 1, 1);
-        _to = now;
-        break;
-    }
+    _from = range.from;
+    _to = range.to;
     _loadData();
   }
 
   Future<void> _pickDateRange() async {
+    final now = DateTime.now();
     final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
-      initialDateRange: DateTimeRange(start: _from, end: _to),
+      lastDate: now,
+      initialDateRange:
+          DateTimeRange(start: _from, end: _to.isAfter(now) ? now : _to),
       locale: const Locale('ar', 'EG'),
     );
     if (picked != null) {
+      final range = branchCustomRange(picked.start, picked.end);
       setState(() {
         _period = 'custom';
-        _from = picked.start;
-        _to = picked.end;
+        _from = range.from;
+        _to = range.to;
       });
       _loadData();
     }
@@ -106,6 +93,7 @@ class _BranchPerformanceScreenState
           id: branch.id,
           name: branch.name,
           totalSales: summary.totalSales,
+          grossSales: summary.grossSales,
           totalProfit: summary.totalProfit,
           invoiceCount: summary.invoiceCount,
           avgInvoice: summary.averageInvoiceValue,
@@ -131,9 +119,10 @@ class _BranchPerformanceScreenState
     // Totals
     final totalSales = _branchData.fold(0.0, (s, b) => s + b.totalSales);
     final totalInvoices = _branchData.fold(0, (s, b) => s + b.invoiceCount);
+    final totalGross = _branchData.fold(0.0, (s, b) => s + b.grossSales);
     final totalInventory =
         _branchData.fold(0.0, (s, b) => s + b.inventoryValue);
-    final avgInvoice = totalInvoices > 0 ? totalSales / totalInvoices : 0.0;
+    final avgInvoice = totalInvoices > 0 ? totalGross / totalInvoices : 0.0;
 
     return Directionality(
       textDirection: ui.TextDirection.rtl,
@@ -586,6 +575,7 @@ class _BranchData {
   final int id;
   final String name;
   final double totalSales;
+  final double grossSales;
   final double totalProfit;
   final int invoiceCount;
   final double avgInvoice;
@@ -595,6 +585,7 @@ class _BranchData {
     required this.id,
     required this.name,
     required this.totalSales,
+    required this.grossSales,
     required this.totalProfit,
     required this.invoiceCount,
     required this.avgInvoice,

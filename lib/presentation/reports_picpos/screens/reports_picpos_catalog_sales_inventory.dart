@@ -75,7 +75,7 @@ List<PicposReportCategory> buildPicposReportCatalog({
           PicposReportEntry(
             id: 'category_profit',
             title: tr('أرباح التصنيفات'),
-            subtitle: tr('تحليل تكلفة المبيعات وصافي الربح لكل تصنيف'),
+            subtitle: tr('تحليل تكلفة المبيعات ومجمل الربح لكل تصنيف'),
             permission: PermissionCodes.reportsCategoryProfit,
             action: () => actions.open(() => const CategoryProfitReportScreen()),
           ),

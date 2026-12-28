@@ -31,27 +31,39 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
   /// Resolves a flat item back to a real entry/shortcut and invokes its action
   /// while recording the open. Used by chip taps (favorites, recents, and
   /// search results).
-  void _openFlatItem(_FlatItem item) {
-    _registerOpen(item.id);
+  ///
+  /// البحثُ والمفضّلةُ والأخيرةُ تمرّ بفحص صلاحية المدخل نفسِه الذي تفرضه
+  /// بطاقتُه؛ والاختصارُ يرث صلاحيةَ أصله (FR-026).
+  Future<void> _openFlatItem(_FlatItem item) async {
+    final cat = item.category;
+    final PicposReportEntry guardedBy;
+    final VoidCallback run;
     if (item.isShortcut) {
-      final cat = item.category;
       final shortcut =
           cat.shortcuts.firstWhere((s) => s.id == item.id);
-      final parent = cat.mainReports.firstWhere(
+      guardedBy = cat.mainReports.firstWhere(
         (r) => r.id == shortcut.parentReportId,
         orElse: () => cat.mainReports.first,
       );
       // Honour the shortcut's own destination here too — otherwise finding
       // «حسب المجموعة» through search would land somewhere different from
       // clicking the same chip in the category card.
-      (shortcut.action ?? parent.action)();
+      run = shortcut.action ?? guardedBy.action;
     } else {
-      final entry = item.category.mainReports.firstWhere(
+      guardedBy = cat.mainReports.firstWhere(
         (r) => r.id == item.id,
-        orElse: () => item.category.mainReports.first,
+        orElse: () => cat.mainReports.first,
       );
-      entry.action();
+      run = guardedBy.action;
     }
+    final permission = guardedBy.permission;
+    if (permission != null) {
+      final granted = await ensurePermission(ref, context, permission,
+          actionName: item.title);
+      if (!granted || !mounted) return;
+    }
+    _registerOpen(item.id);
+    run();
   }
 
   // -----------------------------------------------------------------------
