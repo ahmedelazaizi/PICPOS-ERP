@@ -3,7 +3,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart';
 import 'package:picpos_erp/data/database/database.dart';
 
 import 'schema_v203_upgrade.dart';
