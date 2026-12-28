@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+
+import '../../picpos_shell/picpos_header_actions.dart';
+import '../grid/report_grid.dart';
+
+/// ما تضيفه بقية وحدات المركز إلى الهيكل. الغائب لا يُرسم له مدخل، فلا زر بلا
+/// عمل.
+class ReportsCenterSlots {
+  const ReportsCenterSlots({
+    this.links = const [],
+    this.resultActions = const [],
+    this.views = const [],
+    this.favorites,
+    this.onOpenDocument,
+  });
+
+  /// نهاية ترويسة المركز: المفضلة، الأخيرة، المجدولة، لوحة الإدارة.
+  final List<PicPosHeaderAction> links;
+
+  /// فوق النتائج: حفظ العرض، تصدير، طباعة، مشاركة. الحارس في كل إجراء.
+  final List<PicPosHeaderAction> resultActions;
+
+  /// عروض أخرى للنتيجة نفسها بجانب الجدول: رسم، مقارنة.
+  final List<ReportsCenterView> views;
+  final ReportFavorites? favorites;
+
+  /// يفتح مستنداً من الجدول. من دونه رقم المستند نص لا رابط.
+  final ValueChanged<ReportDocumentRef>? onOpenDocument;
+}
+
+class ReportsCenterView {
+  const ReportsCenterView({
+    required this.id,
+    required this.label,
+    required this.builder,
+  });
+
+  final String id;
+  final String label;
+  final WidgetBuilder builder;
+}
+
+/// مفضلة المستخدم الحالي.
+class ReportFavorites {
+  const ReportFavorites({required this.ids, required this.onToggle});
+
+  final Set<String> ids;
+  final ValueChanged<String> onToggle;
+}
