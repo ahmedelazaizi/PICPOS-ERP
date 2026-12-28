@@ -741,6 +741,7 @@ class CartController extends Notifier<CartState> with _CartUndo {
       index: index,
     );
     final updatedDeleted = [...state.deletedItems, item];
+    _removedFrom[item] = index;
     state = state.copyWith(items: updatedItems, deletedItems: updatedDeleted);
 
     _logAction(
@@ -776,12 +777,33 @@ class CartController extends Notifier<CartState> with _CartUndo {
   }
 
   void setDiscount(double percent) {
+    final changed = percent != state.discountPercent ||
+        state.invoiceDiscountAmount != null;
     state = state.copyWith(discountPercent: percent, invoiceDiscountAmount: null);
+    if (changed) _logInvoiceDiscount();
   }
 
   /// مبلغٌ ثابت (`<= 0` ⇒ إزالة).
-  void setInvoiceDiscountAmount(double amount) => state = state.copyWith(
-      discountPercent: 0, invoiceDiscountAmount: amount > 0 ? amount : null);
+  void setInvoiceDiscountAmount(double amount) {
+    final next = amount > 0 ? amount : null;
+    final changed =
+        next != state.invoiceDiscountAmount || state.discountPercent != 0;
+    state = state.copyWith(discountPercent: 0, invoiceDiscountAmount: next);
+    if (changed) _logInvoiceDiscount();
+  }
+
+  /// خصمُ الفاتورة يُسجَّل في سجلّ العمليات كخصم السطر.
+  void _logInvoiceDiscount() {
+    final amount = state.invoiceDiscountAmount;
+    _logAction(
+      'pos_discount',
+      0,
+      amount != null
+          ? tr('خصم على الفاتورة: مبلغ {p0}', {'p0': amount})
+          : tr('خصم على الفاتورة: {p0}%', {'p0': state.discountPercent}),
+      state.totals.invoiceDiscount,
+    );
+  }
 
   /// Set discount percentage for a specific cart item
   void setItemDiscount(int index, double percent) {
@@ -933,7 +955,9 @@ class CartController extends Notifier<CartState> with _CartUndo {
     final response = await holdOrderUseCase.executeRetrieve(id);
 
     if (response != null) {
-      state = cartFromHeldOrder(state, response);
+      // المحذوفُ من فاتورةٍ أخرى لا يُستعاد إلى الطلب المسترجَع.
+      state = cartFromHeldOrder(state, response)
+          .copyWith(deletedItems: const []);
     }
     // العرضُ قد انتهى أو تغيّر سعرُه أثناء التعليق.
     if (response != null) _tryAutoApplyOffers();
@@ -975,6 +999,7 @@ class CartController extends Notifier<CartState> with _CartUndo {
 
     state = state.copyWith(
       items: cartItems,
+      deletedItems: const [],
       selectedCustomerId: quotationDetails.quotation.customerId,
       selectedCustomerName: quotationDetails.customerName,
       discountPercent: quotationDetails.quotation.discount,
@@ -1016,15 +1041,18 @@ class CartController extends Notifier<CartState> with _CartUndo {
     try {
       final activityLogRepo = ref.read(activityLogRepositoryProvider);
       final auth = ref.read(authProvider);
-      activityLogRepo.logActivity(
-        userId: auth.user?.id,
-        userName: auth.user?.displayName ?? 'Admin',
-        action: action,
-        entityType: action.contains('offer') ? 'offer' : 'product',
-        entityId: entityId,
-        description: description,
-        amount: amount,
-      );
+      activityLogRepo
+          .logActivity(
+            userId: auth.user?.id,
+            userName: auth.user?.displayName ?? 'Admin',
+            action: action,
+            entityType: action.contains('offer') ? 'offer' : 'product',
+            entityId: entityId,
+            description: description,
+            amount: amount,
+          )
+          // السجلُّ لا يعطّل البيع، ولا يترك خطأً غيرَ ملتقَط.
+          .then<void>((_) {}, onError: (Object _) {});
     } catch (_) {}
   }
 

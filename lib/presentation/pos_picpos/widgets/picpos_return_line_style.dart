@@ -32,49 +32,76 @@ Color picposRowColor(
 /// اسمُ الصنف، ومعه وسمُ «مرتجع» الأحمر حين يكون السطرُ مرتجعاً.
 class PicPosLineName extends StatelessWidget {
   final CartItemEntity item;
-  final String suffix;
   final double fontSize;
+
+  /// سطرُ الوحدة تحت الاسم؛ وعند وجود عرضٍ يلحق بالاسم (لا ثلاثةَ أسطر).
+  final String? unit;
+  final Color? unitColor;
 
   const PicPosLineName({
     super.key,
     required this.item,
-    required this.suffix,
     required this.fontSize,
+    this.unit,
+    this.unitColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final name = Text(
+    final offer = offerLineLabel(item);
+    final showOffer = !isReturnLine(item) && offer != null;
+    final suffix = showOffer && item.selectedUnitName != null
+        ? ' (${item.selectedUnitName})'
+        : '';
+    final title = Text(
       '${item.productName}$suffix',
+      maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: PicPosText.v(context, fontSize,
           color: isReturnLine(item)
               ? PicPosText.readableOn(context, AppColors.error)
               : null),
     );
-    final offer = offerLineLabel(item);
-    if (!isReturnLine(item) && offer != null) {
+    // يتبع مقياسَ نصّ الأصناف كاسم الصنف فوقه.
+    final small = FontScale.micro * fontSize / FontScale.bodySmall;
+    if (showOffer) {
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DefaultTextStyle.merge(
-              style: const TextStyle(height: 1.2), child: name),
+              style: const TextStyle(height: 1.2), child: title),
           Text(
             offer,
             key: const ValueKey('offer-line-label'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            // يتبع مقياسَ نصّ الأصناف كاسم الصنف فوقه.
             style: PicPosText.l(
               context,
-              FontScale.micro * fontSize / FontScale.bodySmall,
+              small,
               color: PicPosText.readableOn(context, AppColors.warning),
             ).copyWith(height: 1.2),
           ),
         ],
       );
     }
+    final name = unit == null
+        ? title
+        : Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DefaultTextStyle.merge(
+                  style: const TextStyle(height: 1.2), child: title),
+              Text(
+                unit!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: PicPosText.l(context, small, color: unitColor)
+                    .copyWith(height: 1.2),
+              ),
+            ],
+          );
     if (!isReturnLine(item)) return name;
     return Row(
       children: [

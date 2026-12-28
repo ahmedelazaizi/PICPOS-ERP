@@ -6,9 +6,21 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/design_system/type_scale.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/readable_colors.dart';
+import '../../../../core/utils/number_utils.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../domain/entities/product_entity.dart';
 import '../../../picpos_shell/picpos_surface.dart';
+
+/// شبكةُ البطاقات؛ أطولُ قليلاً حين تحمل سطرَ الكمّية المتوفّرة.
+SliverGridDelegate posCatalogGridDelegate({bool withStock = false}) =>
+    SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 190,
+      mainAxisExtent: withStock ? 124 : 108,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+    );
 
 /// ألوانُ هويّة الشاشة المضيفة؛ والأسطحُ والنصوصُ من الثيم.
 class PosCatalogColors {
@@ -37,6 +49,9 @@ class PosCatalogCard extends ConsumerWidget {
     required this.onTap,
     this.icon = PhosphorIconsBold.package,
     this.caption,
+    this.unit,
+    this.stock,
+    this.corner,
   });
 
   final ProductEntity product;
@@ -47,6 +62,15 @@ class PosCatalogCard extends ConsumerWidget {
 
   /// محطّةُ التحضير أو المجموعة، بحسب ما تمرّره الشاشة.
   final String? caption;
+
+  /// اسمُ وحدة البيع.
+  final String? unit;
+
+  /// الكمّيةُ المتوفّرة: نفادٌ أحمر، وانخفاضٌ عن الحدِّ كهرمانيّ.
+  final double? stock;
+
+  /// زرٌّ صغيرٌ في زاوية البطاقة (المفضّلة).
+  final Widget? corner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -98,6 +122,7 @@ class PosCatalogCard extends ConsumerWidget {
                       soldOut
                           ? tr('نفد')
                           : [
+                              ?unit,
                               ?caption,
                               if (product.isSoldByWeight) tr('بالوزن'),
                             ].join(' · '),
@@ -111,6 +136,7 @@ class PosCatalogCard extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  ?corner,
                 ],
               ),
               Expanded(
@@ -156,10 +182,29 @@ class PosCatalogCard extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (stock != null) _stockLine(context, stock!),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _stockLine(BuildContext context, double quantity) {
+    final color = quantity <= 0
+        ? colors.danger
+        : quantity <= product.minStock
+            ? readableOn(context, AppColors.warning)
+            : readableOn(context, AppColors.success);
+    return Text(
+      '● ${tr('{p0} متوفر', {'p0': NumberUtils.formatQuantity(quantity)})}',
+      key: Key('catalog_stock_${product.id}'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+          fontSize: FontScale.micro,
+          fontWeight: FontWeight.w700,
+          color: color),
     );
   }
 }

@@ -1,26 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/config/pos_layout_policy.dart';
+import '../../../../core/i18n/tr.dart';
+import '../../../../core/design_system/type_scale.dart';
+import '../../../../core/permissions/permission_codes.dart';
+import '../../../../core/theme/readable_colors.dart';
+import '../../../../data/providers/providers.dart';
 import '../../../../domain/entities/product_entity.dart';
 import '../../../picpos_shell/picpos_surface.dart';
-import '../../../pos/widgets/pos_product_selection_panel.dart';
-import '../picpos_offers_button.dart';
+import '../../../pos/logic/pos_catalog_rules.dart';
+import '../../../pos/providers/pos_controller.dart';
+import '../../../pos/widgets/catalog/pos_catalog.dart';
+import '../../../pos/widgets/pos_product_search_field.dart';
+import '../../../pos/widgets/pos_scale_input.dart';
+import '../../../pos/widgets/product_grid.dart';
+import '../../../pos/widgets/product_pricing_inquiry.dart';
+import '../../../widgets/permission_guard.dart';
+import '../picpos_pos_text.dart';
+import 'qs_product_favorites.dart';
+import 'qs_stock_alert.dart';
+import 'qs_tokens.dart';
 
-/// Browsing half — barcode field, category filter and the product grid.
+/// عمودُ «الأصناف السريعة»: البحثُ بالاسم، واستعلامُ السعر والمفضّلة، ثم
+/// الكتالوجُ المشترك [PosCatalog] (المجموعاتُ فوق البطاقات بلا «الكل»).
 ///
-/// This is `PosProductSelectionPanel`, the exact component the UralCash till
-/// and the table-service screen use. Reusing it rather than rebuilding a
-/// grid means the category rules (locked / excluded / `showInPos`), the
-/// branch-scoped product query, the scale input and the permission guards
-/// are the same code in every till we ship — one place to fix, one
-/// behaviour to learn.
-class QsCatalogPanel extends StatelessWidget {
+/// حقلُ المسح يرسمه عمودُ الوسط. و`ProductGrid` يبقى لإعادة الترتيب وطيِّ
+/// الشبكة من «⋯»، ولتركيبٍ لا مجموعاتِ فيه.
+class QsCatalogPanel extends ConsumerStatefulWidget {
   final TextEditingController barcodeController;
   final FocusNode barcodeFocus;
   final Function(String) onSearchBarcode;
   final Function(ProductEntity) onProductTap;
 
-  /// يُنادى بعد إغلاق حوار العروض (إعادةُ التركيز للماسح).
+  /// إعادةُ التركيز للماسح بعد إغلاق حوار.
   final VoidCallback onOffersClosed;
 
   const QsCatalogPanel({
@@ -33,29 +46,194 @@ class QsCatalogPanel extends StatelessWidget {
   });
 
   @override
+  ConsumerState<QsCatalogPanel> createState() => _QsCatalogPanelState();
+}
+
+class _QsCatalogPanelState extends ConsumerState<QsCatalogPanel> {
+  bool _favoritesOnly = false;
+  bool _classicGrid = false;
+
+  @override
   Widget build(BuildContext context) {
+    final showSearch = ref.watch(showSearchInPOSProvider).value ?? true;
+    final showInquiry =
+        ref.watch(showPricingInquiryInPOSProvider).asData?.value ?? true;
+
     return Container(
       decoration: BoxDecoration(
         color: context.picposCard,
         border: Border.all(color: context.picposHairline),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PicPosOffersButton(onClosed: onOffersClosed),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 4, 2, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(tr('الأصناف السريعة'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PicPosText.v(context, 14)),
+                ),
+                _moreMenu(),
+              ],
+            ),
+          ),
+          if (showSearch)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: PosProductSearchField(height: 40),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
+            child: Row(
+              children: [
+                if (showInquiry) ...[
+                  Flexible(
+                    child: _action(
+                      key: const Key('qs_price_inquiry'),
+                      icon: PhosphorIconsBold.tag,
+                      label: tr('استعلام السعر'),
+                      onPressed: () async {
+                        await showProductPricingInquiry(context);
+                        widget.onOffersClosed();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: _action(
+                    key: const Key('qs_favorites_toggle'),
+                    icon: _favoritesOnly
+                        ? PhosphorIconsFill.star
+                        : PhosphorIconsBold.star,
+                    label: tr('المفضلة'),
+                    selected: _favoritesOnly,
+                    onPressed: () =>
+                        setState(() => _favoritesOnly = !_favoritesOnly),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const PosScaleInput(),
           Expanded(
-            child: PosProductSelectionPanel(
-              barcodeController: barcodeController,
-              barcodeFocus: barcodeFocus,
-              onSearchBarcode: onSearchBarcode,
-              onProductTap: onProductTap,
-              // العمودُ 26% من الشاشة لا يتّسع للباركود والبحث في صفٍّ واحد:
-              // الباركودُ بعرضه كاملاً، والبحثُ في صفّ أزرار الشبكة.
-              layout: PosLayoutPolicy.stacked,
+            child: PermissionGuard(
+              permission: PermissionCodes.posAddProduct,
+              allowManagerOverride: true,
+              actionName: tr('إضافة صنف للسلة'),
+              child: _products(),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _moreMenu() => PopupMenuButton<bool>(
+        key: const Key('qs_catalog_more'),
+        tooltip: tr('خيارات الأصناف'),
+        padding: EdgeInsets.zero,
+        iconSize: IconScale.small,
+        icon: Icon(PhosphorIconsBold.dotsThree, color: context.picposText),
+        onSelected: (value) => setState(() {
+          _classicGrid = value;
+          _favoritesOnly = false;
+        }),
+        itemBuilder: (_) => [
+          CheckedPopupMenuItem(
+            value: !_classicGrid,
+            checked: _classicGrid,
+            child: Text(tr('شبكة إعادة الترتيب والطي')),
+          ),
+        ],
+      );
+
+  Widget _action({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+    bool selected = false,
+  }) {
+    final qs = QsTokens.of(context);
+    return OutlinedButton.icon(
+      key: key,
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: context.picposText,
+        backgroundColor: selected ? qs.blue.withValues(alpha: 0.14) : null,
+        side: BorderSide(color: selected ? qs.blue : context.picposHairline),
+        minimumSize: const Size(0, 34),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        textStyle: PicPosText.v(context, 11),
+      ),
+      icon: Icon(icon, size: IconScale.compact),
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+  }
+
+  Widget _products() {
+    final categories = ref.watch(visibleCategoriesProvider);
+    if (!_favoritesOnly) {
+      if (categories.isLoading && categories.value == null) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (_classicGrid ||
+          posCatalogGroups(categories.value ?? const []).isEmpty) {
+        return ProductGrid(
+          onProductTap: widget.onProductTap,
+          showInlineSearch: false,
+        );
+      }
+    }
+
+    final qs = QsTokens.of(context);
+    final colors = PosCatalogColors(
+      selectedFill: qs.navy,
+      onSelected: Colors.white,
+      accent: readableOn(context, qs.blue),
+      accentFill: qs.blue.withValues(alpha: 0.10),
+      danger: readableOn(context, qs.red),
+    );
+    final units =
+        ref.watch(baseUnitNamesProvider).asData?.value ?? const <int, String>{};
+    final stock = ref.watch(qsWarehouseStockProvider);
+    final favorites =
+        ref.watch(qsFavoritesProvider).asData?.value ?? const <int>{};
+
+    double? stockOf(ProductEntity p) =>
+        p.trackInventory ? qsAvailableStock(stock, p) : null;
+    Widget star(ProductEntity p) =>
+        QsFavoriteStar(productId: p.id, favorite: favorites.contains(p.id));
+
+    if (_favoritesOnly) {
+      final oversell = ref.watch(enableNegativeSalesProvider).value ?? false;
+      return QsFavoritesGrid(
+        query: ref.watch(posControllerProvider.select((s) => s.searchQuery)),
+        card: (p) => PosCatalogCard(
+          product: p,
+          price: p.salePrice,
+          colors: colors,
+          unit: units[p.id],
+          stock: stockOf(p),
+          corner: star(p),
+          onTap: p.isOutOfStock && !oversell
+              ? () {}
+              : () => widget.onProductTap(p),
+        ),
+      );
+    }
+    return PosCatalog(
+      onProductTap: widget.onProductTap,
+      colors: colors,
+      defaultGroupKey: 'pos_quick_sale_default_group',
+      unitOf: (p) => units[p.id],
+      stockOf: stockOf,
+      cornerOf: star,
     );
   }
 }

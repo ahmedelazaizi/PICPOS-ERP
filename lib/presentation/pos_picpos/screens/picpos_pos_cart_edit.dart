@@ -1,7 +1,19 @@
 part of 'picpos_pos_screen.dart';
 
+/// زرُّ القلم في صفّ السلّة: محرّرُ السطر نفسُه الذي يفتحه F6.
+void openPicPosLineEditor(BuildContext context, int index) {
+  context
+      .findAncestorStateOfType<_PicPosPosScreenState>()
+      ?._editLine(index);
+}
+
 /// Cart line edits: permission gate, remove, line edit dialog, invoice discount.
 extension _PicPosCartEditOps on _PicPosOperations {
+  Future<void> _editLine(int index) {
+    setState(() => selectedIndex = index);
+    return _editSelected();
+  }
+
   /// يطلب موافقةَ مسؤولٍ حين ينقص المستخدمَ الكودُ — ويرجع `false` لو رُفض.
   ///
   /// اختيارُ المالك (2026-08-12): **حوارُ كلمة المرور على كلّ رفض**، لا على

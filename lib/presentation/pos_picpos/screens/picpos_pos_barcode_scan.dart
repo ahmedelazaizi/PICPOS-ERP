@@ -1,5 +1,20 @@
 part of 'picpos_pos_screen.dart';
 
+/// متحكّمُ حقل المسح وتركيزُه ومسارُه، ليرسمه عمودُ الوسط. `null` خارج الشاشة.
+({
+  TextEditingController controller,
+  FocusNode focusNode,
+  ValueChanged<String> onSubmitted,
+})? picPosScanBinding(BuildContext context) {
+  final screen = context.findAncestorStateOfType<_PicPosPosScreenState>();
+  if (screen == null) return null;
+  return (
+    controller: screen.barcodeController,
+    focusNode: screen.barcodeFocus,
+    onSubmitted: screen._searchBarcode,
+  );
+}
+
 /// Barcode scan flow: search, unknown-barcode quick add, silently refused scans.
 extension _PicPosBarcodeScanOps on _PicPosOperations {
   /// Barcode / internal-code entry. Delegates wholesale to the shared
@@ -26,6 +41,12 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
       await _addReturnByBarcode(barcode);
       return;
     }
+
+    // اسمٌ لا رمز: يرشّح الكتالوج، وEnter يضيف إن بقيت نتيجةٌ واحدة.
+    if (qsLooksLikeName(barcode) && await _searchByName(barcode.trim())) {
+      return;
+    }
+    if (!mounted) return;
 
     // إجمالي الكميات قبل السحب — اقرا `_scanWasRefused` تحت.
     final qtyBefore = _totalCartQuantity();
@@ -66,6 +87,42 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
     }
 
     _refocusScanner();
+  }
+
+  /// `false` إن كان [text] رمزاً مسجَّلاً بعينه فيسلك مسارَ المسح.
+  Future<bool> _searchByName(String text) async {
+    final products = ref.read(productRepositoryProvider);
+    if (await products.getProductByBarcode(text) != null ||
+        await products.getProductByCode(text) != null) {
+      return false;
+    }
+    final found = [
+      for (final p in await products.watchPosProducts(search: text).first)
+        if (p.isActive) p,
+    ];
+    if (!mounted) return true;
+    final catalog = ref.read(posControllerProvider.notifier);
+    if (found.length == 1) {
+      catalog.setSearchQuery('');
+      // الإضافةُ من القائمة تشترط `pos_add_product` كضغطة البطاقة.
+      if (await ensurePermission(
+        ref,
+        context,
+        PermissionCodes.posAddProduct,
+        actionName: tr('إضافة صنف للسلة'),
+      )) {
+        if (!mounted) return true;
+        await _handleProductTap(found.single);
+      }
+    } else {
+      catalog.setSearchQuery(text);
+      if (found.isEmpty) {
+        showPosToast(context, ref, tr('لا صنف يطابق «{p0}»', {'p0': text}),
+            type: PosNotificationType.info);
+      }
+    }
+    if (mounted) _refocusScanner();
+    return true;
   }
 
   /// باركودٌ غيرُ مسجَّلٍ — والسياسةُ تقرّر ما يحدث (§٤ `unknown`).
