@@ -1,5 +1,5 @@
-// «سند قبض من عميل» فوق منطقة السلة في البيع السريع (`pos_customer_receipt`).
-// يفتح حوار سند القبض PicPos القائم مقيَّداً بدرج وردية الكاشير؛ لا يمسّ السلة.
+// «سند مالي» للعميل من البيع السريع: قبضٌ (`pos_customer_receipt`) أو صرفٌ
+// (`customer_refund`) من درج وردية الكاشير؛ لا يمسّ السلة.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -13,15 +13,32 @@ import '../../../data/providers/providers.dart';
 import '../../../services/pos_customer_receipt_rules.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../../services/pos_receipt_mode.dart';
-import '../../treasury_picpos/widgets/receipt_voucher_dialog_picpos.dart';
 import '../../widgets/permission_guard.dart';
 import 'picpos_pos_text.dart';
+import 'voucher/qs_customer_voucher_dialog.dart';
 
-/// يفتح حوار القبض للكاشير الحالي. العميل المسجَّل المختار في السلة يُسبق
-/// اختياره؛ العميل النقدي لا يُختار أبداً.
+/// الصرفُ عمليةٌ حرجة: لا يملكها مدير النظام ضمناً، ولا تغني عنها موافقة.
+/// غيابُ `customer_refund` يخفي تبويبَه.
+({bool pay, bool receive}) _granted(List<String> perms) => (
+      pay: hasPermissionWithAdminBypass(perms, PermissionCodes.customerRefund),
+      receive: hasPermissionWithAdminBypass(
+          perms, PermissionCodes.posCustomerReceipt),
+    );
+
+/// هل يظهر زرّ «سند مالي»؟ يكفي القبضُ أو الصرف.
+bool showPicPosCustomerVoucher(List<String> perms) {
+  final granted = _granted(perms);
+  return granted.pay || granted.receive;
+}
+
+/// يفتح نافذة السند المالي للكاشير الحالي بما يملكه من صرفٍ وقبض. العميل
+/// المسجَّل المختار في السلة يُسبق اختياره؛ العميل النقدي لا يُختار أبداً.
 Future<void> openPicPosCustomerReceipt(
     BuildContext context, WidgetRef ref) async {
-  if (!await ensurePermission(
+  final granted = _granted(
+      ref.read(currentUserPermissionsProvider).value ?? const <String>[]);
+  final neither = !granted.pay && !granted.receive;
+  if (neither && !await ensurePermission(
     ref,
     context,
     PermissionCodes.posCustomerReceipt,
@@ -35,7 +52,7 @@ Future<void> openPicPosCustomerReceipt(
   final open = await PosCustomerReceiptRules.openDrawer(db, userId);
   if (!context.mounted) return;
   if (open == null) {
-    AppToast.show(context, tr('افتح وردية قبل تسجيل سند القبض'),
+    AppToast.show(context, tr('افتح وردية قبل تسجيل السند المالي'),
         type: ToastType.error);
     return;
   }
@@ -51,8 +68,13 @@ Future<void> openPicPosCustomerReceipt(
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
-    builder: (_) =>
-        ReceiptVoucherDialogPicpos(initialParty: party, pos: mode),
+    builder: (_) => QsCustomerVoucherDialog(
+      till: mode,
+      canPay: granted.pay,
+      canReceive: granted.receive || neither,
+      receiptApproved: neither,
+      party: party,
+    ),
   );
 }
 
@@ -81,11 +103,9 @@ class PicPosCustomerReceiptButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final perms =
         ref.watch(currentUserPermissionsProvider).value ?? const <String>[];
-    if (!hasPermissionWithAdminBypass(
-        perms, PermissionCodes.posCustomerReceipt)) {
-      return const SizedBox.shrink();
-    }
-    final label = tr('سند قبض عميل');
+    if (!showPicPosCustomerVoucher(perms)) return const SizedBox.shrink();
+    final label =
+        _granted(perms).pay ? tr('سند مالي') : tr('سند قبض عميل');
     return LayoutBuilder(
       builder: (context, box) {
         if (box.maxWidth < 26) return const SizedBox.shrink();

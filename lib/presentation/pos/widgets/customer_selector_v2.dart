@@ -1,19 +1,17 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
-import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:drift/drift.dart' show Value;
 import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
-import '../../parties_picpos/dialogs/party_name_warning.dart';
-import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
 import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../pos_picpos/widgets/customer/pos_customer_search.dart';
+import '../../pos_picpos/widgets/customer/qs_new_customer.dart';
 import '../../pos_picpos/widgets/picpos_pos_text.dart';
 
 /// زرار «إضافة عميل سريع» بجانب حقل البحث — مستخرج كودجت مستقل عن
@@ -46,7 +44,7 @@ Widget buildPosCustomerAddIconButton({required VoidCallback onPressed}) {
 /// Advanced Customer Selector for POS
 ///
 /// Features:
-/// - Fast search by name or phone
+/// - Fast search by name, phone, customer code or account number
 /// - Quick add for new customers
 /// - Clear selection
 /// - Displays balance for existing customers
@@ -135,11 +133,8 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
 
     return customersAsync.when(
       data: (customers) {
-        var filtered = customers.where((c) {
-          final q = query.toLowerCase();
-          return c.name.toLowerCase().contains(q) ||
-              (c.phone?.contains(q) ?? false);
-        }).toList();
+        final filtered =
+            customers.where(posCustomerMatcher(ref, query)).toList();
 
         // Sort: favorites first, then by name
         filtered.sort((a, b) {
@@ -272,16 +267,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
               ),
               onTap: () {
                 _isSelectingCustomer = true; // Prevent overlay from hiding prematurely
-                final cart = ref.read(cartControllerProvider.notifier);
-                cart.setCustomer(c.id, c.name);
-                // Always apply the customer's price level to the cart
-                final level = c.priceLevel;
-                cart.setPriceLevel(level);
-                // Auto-set credit payment AND delivery order type for delivery platform customers
-                if (['talabat', 'careem', 'ashyae'].contains(level)) {
-                  cart.setPaymentMethod('credit');
-                  cart.setOrderType('delivery');
-                }
+                selectPosCustomer(ref.read(cartControllerProvider.notifier), c);
                 _searchController.text = c.name;
                 _hideOverlay();
                 _isSelectingCustomer = false;
@@ -399,123 +385,8 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
     );
   }
 
-  void _showQuickAddDialog() {
-    final nameController = TextEditingController();
-    final phoneController = TextEditingController();
-    final addressController = TextEditingController();
-    var saving = false;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title:  Text(tr('إضافة عميل سريع')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                autofocus: true,
-                decoration:  InputDecoration(
-                  labelText: tr('اسم العميل'),
-                  prefixIcon: const Icon(PhosphorIconsBold.user),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: phoneController,
-                decoration:  InputDecoration(
-                  labelText: tr('رقم الهاتف'),
-                  prefixIcon: const Icon(PhosphorIconsBold.phone),
-                ),
-                keyboardType: TextInputType.phone,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: addressController,
-                decoration:  InputDecoration(
-                  labelText: tr('العنوان'),
-                  prefixIcon: const Icon(PhosphorIconsBold.mapPin),
-                ),
-                maxLines: 2,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child:  Text(tr('إلغاء')),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final name = nameController.text.trim();
-                if (name.isEmpty) {
-                  AppToast.show(
-                    ctx,
-                    tr('يرجى إدخال اسم العميل'),
-                    type: ToastType.error,
-                  );
-                  return;
-                }
-
-                if (saving) return;
-                saving = true;
-                try {
-                  final proceed = await confirmPartyName(ctx, ref, name,
-                      isCustomer: true, isSupplier: false);
-                  if (!proceed || !ctx.mounted) return;
-                  final partiesRepo = ref.read(partiesRepositoryProvider);
-                  final phone = phoneController.text.trim();
-                  final address = addressController.text.trim();
-
-                  // ── Client mode: route to server ──
-                  var id = await ClientWriteInterceptor.createParty(
-                    name: name,
-                    phone: phone.isEmpty ? null : phone,
-                    address: address.isEmpty ? null : address,
-                    isCustomer: true,
-                    isSupplier: false,
-                  );
-                  id ??= await partiesRepo.insertParty(
-                    PartiesCompanion.insert(
-                      name: name,
-                      phone: Value(phone.isEmpty ? null : phone),
-                      isCustomer: const Value(true),
-                      isSupplier: const Value(false),
-                      address: Value(address.isEmpty ? null : address),
-                    ),
-                  );
-
-                  // Refresh customer list
-                  ref.invalidate(allCustomersProvider);
-
-                  // Set selected customer in POS
-                  ref
-                      .read(cartControllerProvider.notifier)
-                      .setCustomer(id, name);
-                  _searchController.text = name;
-
-                  // Close dialog
-                  if (ctx.mounted) Navigator.pop(ctx);
-                } catch (e) {
-                  debugPrint('Error adding customer: $e');
-                  if (ctx.mounted) {
-                    AppToast.show(
-                      ctx,
-                      tr('خطأ في إضافة العميل: {e}', {'e': e}),
-                      type: ToastType.error,
-                    );
-                  }
-                } finally {
-                  saving = false;
-                }
-              },
-              child:  Text(tr('إضافة واختيار')),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _showQuickAddDialog() async {
+    final name = await addPosCustomer(context, ref);
+    if (name != null && mounted) _searchController.text = name;
   }
 }
