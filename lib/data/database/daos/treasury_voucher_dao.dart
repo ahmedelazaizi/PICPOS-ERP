@@ -774,7 +774,8 @@ extension TreasuryVoucherDao on AppDatabase {
     // Fallback to the control account, leaf-safe so a misconfigured
     // `receivables` / `payables` mapping (e.g. pointing at code "22") is
     // walked down to a postable child instead of failing the post.
-    final purpose = isReceipt ? 'receivables' : 'payables';
+    final purpose = isReceipt || (party?.isCustomer == true && !party!.isSupplier)
+        ? 'receivables' : 'payables';
     return accountingDao.getLeafAccountByPurpose(purpose);
   }
 

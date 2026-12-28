@@ -9,12 +9,14 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
 
   Future<Response> postExpense(Request request) async {
     try {
+      final raw = await request.readAsString();
+      final posPayment = _posPaymentOf(raw);
+      if (posPayment != null) return _postPosPayment(request, posPayment);
       // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.posExpense);
       if (perm != null) return perm;
-      final data =
-          json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final data = json.decode(raw) as Map<String, dynamic>;
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postExpense',
         // Cheque branch additionally creates a commercial_paper row; the
