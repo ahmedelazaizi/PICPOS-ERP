@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/number_utils.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../pos/providers/cart_note_helpers.dart';
@@ -127,8 +128,12 @@ class PicPosLineName extends StatelessWidget {
 }
 
 /// مجموعُ السطر كما يُعرض: المرتجعُ بإشارة ناقص (هو مال يخرج لا يدخل).
+/// بلا رمز عملة، كخانة السعر بجواره: الرمزُ مرّةً عند الإجمالي.
 String picposLineTotalText(CartItemEntity item) {
-  final text = NumberUtils.formatCurrency(item.totalBeforeTax);
+  final text = NumberFormat.decimalPatternDigits(
+    locale: 'en',
+    decimalDigits: AppConstants.decimalPlaces,
+  ).format(item.totalBeforeTax);
   return isReturnLine(item) ? '-$text' : text;
 }
 

@@ -222,8 +222,8 @@ void main() {
         tester,
         ValueListenableBuilder<Locale>(
           valueListenable: I18nCatalog.localeNotifier,
-          builder: (_, __, ___) => PicPosInvoiceHeader(
-              onPickCustomer: () {}, onShowLastInvoice: () {}),
+          builder: (_, __, ___) =>
+              PicPosInvoiceHeader(onShowLastInvoice: () {}),
         ),
         brightness: Brightness.dark,
         dir: TextDirection.ltr,
@@ -244,7 +244,7 @@ void main() {
           (tester) async {
         final o = await _pump(
           tester,
-          PicPosInvoiceHeader(onPickCustomer: () {}, onShowLastInvoice: () {}),
+          PicPosInvoiceHeader(onShowLastInvoice: () {}),
           brightness: b,
           dir: TextDirection.ltr,
           size: const Size(1366, 768),
@@ -337,7 +337,8 @@ void main() {
         height: 260,
       );
       expect(o, isEmpty, reason: o.join('\n'));
-      expect(find.text('3.500'), findsOneWidget);
+      expect(find.text('3.500'), findsNWidgets(2),
+          reason: 'خانةُ السعر ومجموعُ السطر بلا رمز عملة');
       expect(find.text('0.500'), findsOneWidget);
       expect(find.text('3.5'), findsNothing);
       expect(find.text('1'), findsWidgets);
