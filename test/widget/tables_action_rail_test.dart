@@ -30,6 +30,7 @@ import 'package:picpos_erp/presentation/tables_picpos/widgets/tables_action_rail
 /// `PermissionGuard` يمرّر الابنَ كما هو، فالتعطيلُ الظاهرُ في اختبارات
 /// الحالة يرجع فعلاً لـ`actionsForStatus` لا لغياب صلاحيّة.
 const _allRailPermissions = [
+  PermissionCodes.tablesPosAccess,
   PermissionCodes.tablesManage,
   PermissionCodes.tablesTransfer,
   PermissionCodes.tablesMerge,

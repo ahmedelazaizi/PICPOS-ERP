@@ -247,7 +247,7 @@ class _HeldOrderTile extends ConsumerWidget {
         ],
       ),
       subtitle: Text(
-        '${order.subtotal.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr} • ${_formatTime(order.createdAt)}',
+        '${order.subtotal.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn} • ${_formatTime(order.createdAt)}',
         style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
       ),
       trailing: Row(

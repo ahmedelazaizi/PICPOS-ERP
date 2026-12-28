@@ -38,6 +38,7 @@ import '../customer_refund_service.dart';
 import '../voucher_allocation_reply.dart';
 import 'api_handler_base.dart';
 import 'api_user_context.dart';
+import 'approval_proof.dart';
 import 'client_voucher_allocations.dart';
 
 /// A client account reference `{id, code, globalId}` → the server's account
@@ -290,7 +291,7 @@ class ApiVoucherHandler extends ApiHandlerBase {
           }
           // استرداد عميل (م12): صلاحيةٌ مستقلّة بفرع المستند (الفئةُ الجديدة وحدها —
           // عميلٌ قديمٌ لا يعرفها فيمرّ سندُه العاديُّ كما كان). والـDAO يفحصها
-          // ثانيةً بلا موافقةٍ بديلة ثمّ يفرض السببَ والسقفَ تحت قفل الطرف.
+          // ثانيةً (والموافقةَ للمشروطة) ثمّ يفرض السببَ والسقفَ تحت قفل الطرف.
           if (!isReceipt && data['category'] == kCustomerRefundCategory) {
             final denied = await ApiUserCtx.requirePermission(
                 request, db, PermissionCodes.customerRefund,
@@ -465,6 +466,8 @@ class ApiVoucherHandler extends ApiHandlerBase {
           paymentRate: paymentRate,
           foreignAmount: foreignAmount,
           reason: data['reason'] as String?,
+          refundApproverId: ApprovalGate.approverOf(
+              request, userId, PermissionCodes.customerRefund),
         );
       }
       // عينُ `stampVoucherBookLeaf` — صفرٌ يعني «لا صفَّ سندٍ يُختَم».

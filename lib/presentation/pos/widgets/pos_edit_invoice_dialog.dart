@@ -279,7 +279,7 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
                 style: TextStyle(color: context.picposMuted),
               ),
               Text(
-                '${widget.invoice.total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr}',
+                '${widget.invoice.total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: _ink(AppColors.success),
@@ -296,7 +296,7 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
                 style: TextStyle(color: context.picposMuted),
               ),
               Text(
-                '${widget.invoice.paid.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr}',
+                '${widget.invoice.paid.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ],
@@ -310,7 +310,7 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
                 style: TextStyle(color: context.picposMuted),
               ),
               Text(
-                '${(widget.invoice.total - widget.invoice.paid).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr}',
+                '${(widget.invoice.total - widget.invoice.paid).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: _ink((widget.invoice.total - widget.invoice.paid) > 0

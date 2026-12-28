@@ -49,7 +49,9 @@ extension ApiDataPosPaymentRoutes on ApiDataHandler {
               reason: '${data['reason'] ?? ''}',
               description: '${data['description'] ?? data['reason'] ?? ''}',
               globalId: '${data['globalId'] ?? ''}'.trim(),
-            ));
+            ),
+                approverUserId: ApprovalGate.approverOf(
+                    request, userId, PermissionCodes.customerRefund));
             return jsonResponse({
               'success': true,
               'serverId': paid.id,

@@ -8,7 +8,9 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/services/customer_refund_service.dart';
+import 'package:picpos_erp/services/manager_approval_ledger.dart';
 import 'package:picpos_erp/services/pos_customer_payment_rules.dart';
 
 import 'pg_world.dart';
@@ -102,6 +104,43 @@ void main() {
     expect(await drawer(), closeTo(5, 0.0005));
     expect(await paid(), closeTo(15, 0.0005));
     expect(await deadlocks(), before);
+    await w.balanced();
+  });
+
+  test('a conditional grant: refused without an approval, and one approval '
+      'pays one of two payments at once, with the approver on record',
+      skip: skip, timeout: limit, () async {
+    await boot();
+    addTearDown(ManagerApprovalLedger.instance.clear);
+    const code = PermissionCodes.customerRefund;
+    final c = await creditor('PG payee', 25);
+    final perm = (await a.getAllPermissions()).firstWhere((p) => p.code == code);
+    final role = await a.insertRole(name: 'PG cashier, conditional');
+    await a.setRolePermissions(role, [perm.id],
+        modes: {perm.id: PermissionCodes.grantConditional});
+    final managerRole = await a.insertRole(name: 'PG manager');
+    await a.setRolePermissions(managerRole, [perm.id]);
+    final manager = await a.createUser(
+        username: 'pg_manager',
+        password: 'pg-manager-pw-1',
+        displayName: 'PG manager',
+        roleId: managerRole);
+    await (a.update(a.users)..where((u) => u.id.equals(w.user)))
+        .write(UsersCompanion(roleId: Value(role)));
+
+    expect(await pay(a, c, 10, 'k-0'), isA<PermissionDeniedException>());
+    expect(await paid(), 0);
+    ManagerApprovalLedger.instance
+        .record(code, requesterId: w.user, approverId: manager);
+    final r = await Future.wait([pay(a, c, 10, 'k-1'), pay(b, c, 10, 'k-2')]);
+    expect(r.whereType<PosPaymentResult>(), hasLength(1), reason: '$r');
+    expect(r.whereType<PermissionDeniedException>(), hasLength(1));
+    expect(await paid(), closeTo(10, 0.0005));
+    expect(await drawer(), closeTo(15, 0.0005));
+    final approvers = await (a.select(a.fieldAuditLogs)
+          ..where((l) => l.fieldKey.equals('approved_by')))
+        .get();
+    expect(approvers.single.newValue, contains('#$manager'));
     await w.balanced();
   });
 

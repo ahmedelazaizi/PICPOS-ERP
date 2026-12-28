@@ -3,6 +3,7 @@ import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/domain/models/table_actions.dart';
 import 'package:picpos_erp/domain/models/table_status.dart';
 import 'package:picpos_erp/presentation/screens/tables_screen.dart';
+import 'package:picpos_erp/services/tables_net/table_wire.dart';
 
 void main() {
   // الأفعالُ الثلاثةُ الموصولةُ حديثاً (الإلغاء، تغييرُ الحالة، طباعةُ
@@ -45,11 +46,11 @@ void main() {
   //
   // في شاشة PicPos تفتح النقرةُ نافذةَ الطلب، وطاولةٌ بلا طلبٍ نشطٍ تعني
   // «افتح طاولة». وكانت تصل إلى `_confirmOpenTable` **بلا فحصٍ إطلاقاً**
-  // بينما زرُّ «فتح طاولة» المجاور محروسٌ — فمن لا يملك `tables_manage` يرى
+  // بينما زرُّ «فتح طاولة» المجاور محروسٌ — فمن لا يملك `tables_pos_access` يرى
   // الزرَّ معطَّلاً ويفتح الطلبَ بالنقر. و`blockOnTapOpen` هي البوّابةُ التي
   // يمرّ بها المسارُ الآن، فهي المُختبَرةُ هنا لا تهيئتُها.
   group('blockOnTapOpen — بوّابةُ فتحِ الطاولة بالنقر', () {
-    const holder = [PermissionCodes.tablesManage];
+    const holder = [PermissionCodes.tablesPosAccess];
 
     test('بلا صلاحيّةٍ لا يُفتَح طلبٌ ولو كانت الحالةُ تسمح', () {
       expect(blockOnTapOpen(TableStatus.available, const []),
@@ -62,6 +63,13 @@ void main() {
       expect(
           blockOnTapOpen(
               TableStatus.available, const [PermissionCodes.tablesView]),
+          TableTapBlock.permission);
+    });
+
+    test('`tables_manage` لتعريف الطاولات وحدَه، فلا تفتح طاولة', () {
+      expect(
+          blockOnTapOpen(
+              TableStatus.available, const [PermissionCodes.tablesManage]),
           TableTapBlock.permission);
     });
 
@@ -99,8 +107,26 @@ void main() {
             reason: 'البوّابةُ خالفت actionsForStatus في الحالة $status');
       }
       expect(permissionForAction(TableAction.open),
-          PermissionCodes.tablesManage);
+          PermissionCodes.tablesPosAccess);
     });
+  });
+
+  // قرارُ المالك 28-12: الشاشةُ والرئيسي بالصلاحية نفسِها، وإلا فتح النادلُ من
+  // أحدهما ورُفض في الآخر.
+  test('الشاشةُ تطلب لكلّ فعلٍ ما يطلبه الرئيسي', () {
+    const pairs = {
+      TableAction.open: TableOp.open,
+      TableAction.closeTable: TableOp.close,
+      TableAction.changeStatus: TableOp.setStatus,
+      TableAction.addItems: TableOp.cart,
+      TableAction.transfer: TableOp.transfer,
+      TableAction.merge: TableOp.merge,
+      TableAction.cancelOrder: TableOp.cancel,
+      TableAction.printBill: TableOp.billRequest,
+      TableAction.pay: TableOp.reservePayment,
+    };
+    pairs.forEach((action, op) =>
+        expect(permissionForAction(action), op.permission, reason: action.name));
   });
 
   test('صلاحيةُ خصم الطاولة مسجَّلةٌ في تصنيف الطاولات', () {

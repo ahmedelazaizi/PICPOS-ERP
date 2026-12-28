@@ -329,8 +329,8 @@ extension TreasuryVoucherDao on AppDatabase {
     bool skipJournalEntry = false,
     // Skips safe lookup / safe transaction / balance update (cheque payments).
     bool skipSafeTransaction = false,
-    /// سببُ سند «استرداد عميل» (م12): إلزاميٌّ لتلك الفئة وحدها.
-    String? reason,
+    /// سببُ «استرداد عميل»، ومن وافق عليه.
+    String? reason, int? refundApproverId,
 
     /// خزنةُ **سندِ الشيك** — راجع [createReceiptVoucher].
     int? chequeVoucherSafeId,
@@ -352,7 +352,7 @@ extension TreasuryVoucherDao on AppDatabase {
       final refund = await guardCustomerRefund(category: category, partyId: partyId,
           amount: amount, discount: discount, reason: reason, userId: userId,
           safeId: safeId, branchId: operatingBranchId, currencyId: currencyId,
-          foreignAmount: foreignAmount, viaCheque: skipSafeTransaction);
+          foreignAmount: foreignAmount, viaCheque: skipSafeTransaction, approverUserId: refundApproverId);
       int transactionId = 0;
 
       // سندُ الشيك — نظيرُ ما في [createReceiptVoucher] بلاحقة `PV`.

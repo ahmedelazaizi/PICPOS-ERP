@@ -1,10 +1,9 @@
 import 'package:drift/drift.dart' show Variable;
 
 import '../core/i18n/tr.dart';
-import '../core/permissions/permission_codes.dart';
 import '../core/utils/financial_utils.dart';
 import '../data/database/database.dart';
-import '../data/database/permission_grant_mode.dart';
+import 'customer_refund_approval.dart';
 import 'permission_enforcer.dart';
 import 'pos_customer_receipt_rules.dart';
 
@@ -60,19 +59,16 @@ class PosCustomerPaymentRules {
 
   /// يفحص ويكتب في معاملةٍ واحدة. ترتيبُ الأقفال: الطرف، ثم الترقيم، ثم الخزنة
   /// (`customer_refund_service.dart`)؛ ولذلك يُفحص الدرجُ بعد أن يقفله الخصمُ.
-  static Future<PosPaymentResult> pay(AppDatabase db, PosPaymentRequest r) =>
+  /// [approverUserId] من وافق في إثبات الجهاز الفرعي الموقَّع.
+  static Future<PosPaymentResult> pay(AppDatabase db, PosPaymentRequest r,
+          {int? approverUserId}) =>
       db.transaction(() async {
         final open =
             r.userId == null ? null : await openDrawer(db, r.userId!);
-        // ‏المشروطُ لا يصرف: لا موافقةَ في هذا المسار.
-        await PermissionEnforcer((id, code) => db.userHasUnconditionalPermission(
-            id, code,
-            branchId: open?.branchId)).requireCode(
-          userId: r.userId,
-          code: PermissionCodes.customerRefund,
-          what: tr('سند صرف للعميل (استرداد العربون)'),
-          allowApproval: false,
-        );
+        await db.requireCustomerRefundAuthority(
+            userId: r.userId,
+            branchId: open?.branchId,
+            approverUserId: approverUserId);
         if (r.globalId.isEmpty) {
           throw const PosPaymentRejected(
               'voucher_id_required', 'globalId required');
@@ -102,6 +98,7 @@ class PosCustomerPaymentRules {
           costCenterId: scope.costCenterId,
           operatingBranchId: scope.branchId,
           globalId: r.globalId,
+          refundApproverId: approverUserId,
         );
         final safe = (await db.getSafeById(r.safeId!))!;
         if (safe.safeType == 'cash' &&

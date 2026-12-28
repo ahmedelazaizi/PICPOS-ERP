@@ -301,8 +301,9 @@ void main() {
         throwsA(isA<PermissionDeniedException>()));
   });
 
-  test('a conditional grant does not pay: this path takes no approval, so '
-      'nothing is written', () async {
+  // بموافقةٍ تصرف: dec1_customer_refund_approval_test.dart.
+  test('a conditional grant does not pay without an approval: nothing is '
+      'written', () async {
     final w = await ScenarioWorld.create();
     addTearDown(w.dispose);
     final customer = await _creditor(w);

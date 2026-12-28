@@ -25,6 +25,7 @@ import '../../../services/customer_refund_service.dart'
 
 export '../../../services/customer_refund_service.dart'
     show kCustomerRefundCategory;
+export '../../widgets/customer_refund_approval_gate.dart';
 
 /// هل يُعطَّل زرُّ الحفظ؟ السببُ فارغٌ، أو لم يُعرف المتاحُ بعد، أو المبلغُ ≤ 0
 /// أو يتجاوز المتاحَ للاسترداد (بالألف: ثلاث خانات).

@@ -794,7 +794,6 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
     try { // A1: Outer try for _isSaving reset in finally
 
-    // For check payments, no safe is needed (no physical cash movement)
     // Phase 5B.6 (Issue 7) — when cost centers exist on the system, one
     // MUST be selected (matches receipt_voucher_dialog).
     if (_costCenters.isNotEmpty && selectedCostCenterId == null) {
@@ -851,6 +850,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
       final proceed = await confirmSafeShortfall(context, balance: selectedSafe!.balance, amount: amount);
       if (!proceed) return;
     }
+    if (_refund && (!context.mounted || !await ensureCustomerRefundApproval(ref, context))) return;
 
     try {
       final treasuryRepo = ref.read(treasuryRepositoryProvider);

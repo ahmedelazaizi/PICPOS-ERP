@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -18,6 +19,9 @@ import '../../../domain/entities/shift_closing_snapshot.dart';
 import '../../../services/printing/shift_closing_print.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import 'picpos_cashier_closing_dialog.dart';
+
+String _money(double value) => NumberUtils.formatCurrency(value,
+    symbol: AppConstants.currencySymbolEn);
 
 /// Past shifts, with the same balances report the cashier saw at close time
 /// and a button to print it again.
@@ -389,7 +393,7 @@ class _ShiftTile extends StatelessWidget {
                _Pill(text: tr('مفتوحة'), color: AppColors.warning)
             else if (variance.abs() > 0.01)
               _Pill(
-                text: tr('فرق {p0}', {'p0': NumberUtils.formatCurrency(variance)}),
+                text: tr('فرق {p0}', {'p0': _money(variance)}),
                 color: variance < 0 ? AppColors.error : AppColors.info,
               )
             else
@@ -657,7 +661,7 @@ class _Row extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: style),
-          Text(NumberUtils.formatCurrency(value), style: style),
+          Text(_money(value), style: style),
         ],
       ),
     );
@@ -730,13 +734,13 @@ class _ReconRow extends StatelessWidget {
           ),
           Expanded(
             flex: 3,
-            child: Text(NumberUtils.formatCurrency(system),
+            child: Text(_money(system),
                 style: cell, textAlign: TextAlign.end),
           ),
           Expanded(
             flex: 3,
             child: Text(
-              unavailable ? '—' : NumberUtils.formatCurrency(actual),
+              unavailable ? '—' : _money(actual),
               style: cell,
               textAlign: TextAlign.end,
             ),
@@ -744,7 +748,7 @@ class _ReconRow extends StatelessWidget {
           Expanded(
             flex: 3,
             child: Text(
-              unavailable ? '—' : NumberUtils.formatCurrency(variance),
+              unavailable ? '—' : _money(variance),
               style: cell.copyWith(
                   color: varianceColor, fontWeight: FontWeight.w600),
               textAlign: TextAlign.end,
