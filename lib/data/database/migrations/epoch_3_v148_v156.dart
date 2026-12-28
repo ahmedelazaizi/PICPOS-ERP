@@ -409,6 +409,11 @@ extension Epoch3MigrationsV148ToV156 on AppDatabase {
           tableOrders.deletedAt,
           tableOrders.originClientId,
           tableOrders.rowVersion,
+          tableOrders.sessionNo, // v203 — نفس السبب
+          tableOrders.customerId,
+          tableOrders.customerName,
+          tableOrders.cancelReason,
+          tableOrders.serviceRate,
         ]));
         debugPrint('[Migration] v156 table_orders tax CHECK OK');
       });

@@ -3,6 +3,9 @@
 //
 // ⚠️ الأرقام هنا **يُحدَّث عمداً عند التوليد** (نافذة 202 وحدها):
 //   165 صنفاً ← 180، و201 ← 202، و{201} ← {201, 202}.
+// ثم نافذة 203 (27-12-2026، بإذن المالك، D:\qa\schema203\design.md §6):
+//   180 ← 189 (خمسة جداول، ثم أربعة لمركز التقارير)، و202 ← 203،
+//   و{201, 202} ← {201, 202, 203}.
 // أي تغيير خارج النافذة = جدول أو رقم مخطط دخل بلا قرار، فيفشل هذا الاختبار
 // برسالة صريحة. لا تُحدَّث الأرقام لإسكات الفشل.
 //
@@ -12,11 +15,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 // حُدِّث عمداً في نافذة توليد 202 (06-12-2026): 165 + 15 = 180.
-const int kPreGenDriftTableClasses = 180;
+// ثم في نافذة 203: 180 + 9 = 189.
+const int kPreGenDriftTableClasses = 189;
 // حُدِّث عمداً في نافذة توليد 202: 201 ← 202.
-const int kPreGenSchemaVersion = 202;
+// ثم في نافذة 203: 202 ← 203.
+const int kPreGenSchemaVersion = 203;
 // حُدِّث عمداً في نافذة توليد 202: {201} ← {201, 202}.
-const Set<int> kPreGenColumnsAddedAtKeys = {201, 202};
+// ثم في نافذة 203: ومعه 203.
+const Set<int> kPreGenColumnsAddedAtKeys = {201, 202, 203};
 // لا يتغير في النافذة: رفع الحد الأدنى موجة بروتوكول مستقلة (v8 §1 بند 2).
 const int kPreGenClientMinSupported = 195;
 
@@ -70,7 +76,7 @@ void main() {
     expect(classes.toSet().length, classes.length,
         reason: 'duplicate table class name');
     expect(classes.length, kPreGenDriftTableClasses,
-        reason: 'a Drift table was added/removed outside the 202 window. '
+        reason: 'a Drift table was added/removed outside the 203 window. '
             'Adding a table class needs build_runner: only the generation '
             'window may change this number (v9 §5).');
   });

@@ -124,12 +124,12 @@ void main() {
     tearDown(() => db.close());
 
     // نافذة توليد 202 (schema_202_design_v9 §4-ب فحص 22): الرقم رُفع عمداً من
-    // 201 إلى 202؛ خطوة 201 نفسها لم تتغيّر.
-    test('الإصدار 202 والحدّ المدعوم 202', () async {
-      expect(db.schemaVersion, 202);
-      expect(kMaxSupportedSchemaVersion, 202);
+    // 201 إلى 202 ثم 203؛ خطوة 201 نفسها لم تتغيّر.
+    test('الإصدار 203 والحدّ المدعوم 203', () async {
+      expect(db.schemaVersion, 203);
+      expect(kMaxSupportedSchemaVersion, 203);
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.data.values.first, 202);
+      expect(v.data.values.first, 203);
     });
 
     test('بلا أيّ جدول حجزٍ، والجداول الجديدة وأعمدتها وفهارسها قائمة',
@@ -369,8 +369,8 @@ void main() {
       final db = AppDatabase.withExecutor(NativeDatabase(file));
       addTearDown(db.close);
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      // نافذة توليد 202: ملف v200 يُرقّى الآن حتى 202 (خطوة 201 ثم 202).
-      expect(v.data.values.first, 202);
+      // ملف v200 يُرقّى الآن حتى 203 (خطوات 201 ثم 202 ثم 203).
+      expect(v.data.values.first, 203);
       for (final t in const [
         'delivery_notes',
         'delivery_note_items',

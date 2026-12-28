@@ -217,7 +217,8 @@ void main() {
     await buildV201File();
     final db = AppDatabase.withExecutor(NativeDatabase(file));
     addTearDown(db.close);
-    expect(await _one(db, 'PRAGMA user_version'), 202);
+    // الملف يُرقّى الآن حتى 203 (خطوة 202 ثم 203).
+    expect(await _one(db, 'PRAGMA user_version'), 203);
 
     final tables = await _names(db, 'table');
     expect(tables, containsAll(_newTablesChildFirst));

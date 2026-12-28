@@ -1,0 +1,164 @@
+// Writes a database with the PUBLISHED 3.9.1+276 code (schema 195).
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ural_erp/core/permissions/permission_codes.dart';
+import 'package:ural_erp/data/providers/providers.dart';
+import 'package:ural_erp/domain/repositories/purchases_repository.dart';
+import 'package:ural_erp/domain/usecases/treasury/create_voucher_usecase.dart';
+
+import 'integration_pg/_support/pg_fixture.dart';
+import 'scenarios/scenario_world.dart';
+
+int fils(Object? v) => ((v as num? ?? 0) * 1000).round();
+
+Future<Map<String, Object?>> booksInFils(AppDatabase db) async {
+  final trial = await db.getTrialBalance(DateTime(2020), DateTime(2035));
+  Future<Map<String, int>> perRow(String sql) async => {
+        for (final r in await db.customSelect(sql).get())
+          '${r.data['k']}': fils(r.data['v']),
+      };
+  return {
+    'trial balance': [
+      for (final row in trial)
+        {
+          for (final e in row.entries)
+            if (e.value is num && !e.key.toLowerCase().endsWith('id'))
+              e.key: fils(e.value)
+            else if (e.value is String)
+              e.key: e.value,
+        }.toString(),
+    ],
+    'ledger': await perRow('SELECT account_id AS k, SUM(debit - credit) AS v '
+        'FROM journal_entry_lines GROUP BY account_id ORDER BY account_id'),
+    'sales': await perRow("SELECT 'total' AS k, SUM(total) AS v "
+        'FROM sales_invoices'),
+    'parties': await perRow('SELECT id AS k, balance AS v FROM parties '
+        'ORDER BY id'),
+    'safes': await perRow('SELECT id AS k, balance AS v FROM safes ORDER BY id'),
+    'stock': await perRow('SELECT id AS k, current_stock AS v FROM products '
+        'ORDER BY id'),
+    'movements': await perRow('SELECT product_id AS k, SUM(quantity) AS v '
+        'FROM stock_movements GROUP BY product_id ORDER BY product_id'),
+    'counts': {
+      for (final t in const [
+        'sales_invoices',
+        'sales_invoice_items',
+        'purchase_invoices',
+        'journal_entries',
+        'journal_entry_lines',
+        'safe_transactions',
+        'stock_movements',
+      ])
+        t: (await db.customSelect('SELECT COUNT(*) AS c FROM $t').getSingle())
+            .data['c'],
+    },
+  };
+}
+
+Future<void> seed(AppDatabase db) async {
+  final w = await ScenarioWorld.create(on: db);
+  // The PostgreSQL seed gives the drawer a branch; its shift belongs there.
+  await db.update(db.shifts).write(ShiftsCompanion(
+      branchId: Value((await db.getSafeById(w.cashSafeId))!.branchId)));
+  await w.grant(PermissionCodes.treasuryPaymentsCreate);
+  await w.grant(PermissionCodes.treasuryReceiptsCreate);
+  final main = await w.addProduct('PUB-M', price: 100, cost: 50, stock: 40);
+  final a = await w.addProduct('V203-A', price: 2.5, cost: 1, stock: 100);
+  final b = await w.addProduct('V203-B', price: 7.61, cost: 1, stock: 100);
+  final customer = await w.addCustomer('عميل منشور');
+  final supplier = await w.addSupplier('مورد منشور');
+  await w.container
+      .read(purchasesRepositoryProvider)
+      .createInvoice(CreatePurchaseInvoiceParams(
+        supplierId: supplier,
+        warehouseId: w.warehouseId,
+        paid: 0,
+        paymentMethod: 'credit',
+        userId: w.userId,
+        items: [
+          PurchaseItemParams(
+              productId: main,
+              quantity: 10,
+              unitCost: 60.125,
+              salePrice: 100,
+              taxRate: 0,
+              taxAmount: 0),
+        ],
+      ));
+  final credit = await w.sell([w.line(main, 12, 100)],
+      customerId: customer, method: 'credit');
+  await w.sell([w.line(main, 9, 100)]);
+  await w.sell([w.line(main, 2, 100)], tax: true, paid: 228);
+  expect(await w.returnItems(credit.invoiceId!, main, 2), isTrue);
+  final v = CreateVoucherUseCase(w.container.read(treasuryRepositoryProvider));
+  await v.createReceipt(
+      amount: 123.456,
+      category: 'customers',
+      safeId: w.cashSafeId,
+      partyId: customer,
+      userId: w.userId);
+  await v.createPayment(
+      amount: 300.5,
+      category: 'suppliers',
+      safeId: w.cashSafeId,
+      partyId: supplier,
+      userId: w.userId);
+  await w.sell([w.line(a, 3, 2.5), w.line(b, 1, 7.61)]);
+
+  final list = await db
+      .into(db.priceLists)
+      .insert(PriceListsCompanion.insert(name: 'جملة', code: 'WS'));
+  await db.into(db.priceListItems).insert(PriceListItemsCompanion.insert(
+      priceListId: list, productId: a, price: 2.25));
+  await db
+      .into(db.offers)
+      .insert(OffersCompanion.insert(name: 'عرض', offerPrice: 1));
+  final table = await db
+      .into(db.restaurantTables)
+      .insert(RestaurantTablesCompanion.insert(name: 'ط1'));
+  final order = await db
+      .into(db.tableOrders)
+      .insert(TableOrdersCompanion.insert(tableId: table));
+  await db.into(db.tableOrderItems).insert(TableOrderItemsCompanion.insert(
+      tableOrderId: order, productId: a, quantity: 2, unitPrice: 2.5, total: 5));
+  await db.ensureModifierTables();
+  final group = await db.createModifierGroup(name: 'حجم');
+  await db.customStatement(
+      'INSERT INTO modifier_items (group_id, name, extra_price) '
+      "VALUES ($group, 'كبير', 1)");
+}
+
+const out = 'D:/PICPOS-lanes/s203/build/prev/out';
+
+Future<void> write(String name, Map<String, Object?> books) =>
+    File('$out/$name').writeAsString(
+        '${const JsonEncoder.withIndent('  ').convert(books)}\n');
+
+void main() {
+  test('sqlite', () async {
+    final file = File('$out/v195.db');
+    if (file.existsSync()) file.deleteSync();
+    var db = AppDatabase.withExecutor(NativeDatabase(file));
+    await db.customSelect('SELECT 1').get();
+    await seed(db);
+    await db.close();
+    db = AppDatabase.withExecutor(NativeDatabase(file));
+    final v = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(v.data.values.first, 195);
+    await write('books_sqlite.json', await booksInFils(db));
+    await db.customStatement('VACUUM');
+    await db.close();
+  });
+
+  test('pg', () async {
+    final fx = await bootPgTestSchema();
+    await fx.db.customSelect('SELECT 1').get();
+    await seed(fx.db);
+    await write('books_pg.json', await booksInFils(fx.db));
+    await fx.tearDown();
+  }, skip: (Platform.environment['PG_TEST_DSN'] ?? '').isEmpty);
+}

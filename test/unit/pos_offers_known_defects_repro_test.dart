@@ -91,6 +91,7 @@ Offer _offer({
       offerType: offerType,
       currentUses: 0,
       isGlobal: true,
+      priority: 0,
     );
 
 ProductEntity _product({

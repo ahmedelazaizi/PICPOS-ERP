@@ -163,6 +163,13 @@ const _unsyncedBaseline = <String>{
   'ChequeLocations', 'PaperMovements',
   'SalesInvoicePaymentParts', 'AccountAccessRules', 'CostCenterSplits',
 
+  // === v203 (D:\qa\schema203\design.md §3 و§6): نفس الحكم، مزامنتها دفعة
+  //     ب1 (حكمُها احمر: يجب أن تُزامَن) ===
+  // الأربعة الأولى سحب دلتا، و`TableBookings` نسخة قراءة للفرعي. تحمل أعمدة
+  // المزامنة الخمسة سلفاً، ولا كاتب لها بعد.
+  'ComboGroups', 'ComboItems', 'ProductChannels', 'ProductStations',
+  'TableBookings',
+
   // ═══ 🟡 قرارُ مالكٍ مؤجَّل ═══
   // شؤونُ الموظّفين مؤجَّلةٌ في `lite` بقرار مالك 2026-08-10 والكودُ مسيَّجٌ
   // بـ`features.hrEnabled` — فبقاؤها محلّيّةً متّسقٌ مع ذلك، ويُراجَع يومَ
@@ -244,6 +251,10 @@ const _unsyncedBaseline = <String>{
   // هذا الجهاز وحدَه (قرار المالك F.1) — للمراجعة المحلّيّة، والعملاءُ أنفسُهم
   // يُزامَنون بمسار `parties`.
   'party_dedup_suspects',
+
+  // ⚪ مركز التقارير (v203): غير مزامَن عمداً. الجدولة والتشغيل على الجهاز
+  // الرئيسي وحده، والعروض والمفضلة لكل مستخدم لا تُبثّ لكل جهاز.
+  'ReportViews', 'ReportUserState', 'ReportSchedules', 'ReportRuns',
 
   // ═══ ⚪ بايتاتٌ **خارجَ السلك عمداً** — v176 / §٨ ═══
   //

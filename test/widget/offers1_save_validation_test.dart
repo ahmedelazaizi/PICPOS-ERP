@@ -24,6 +24,7 @@ class _Offers implements IOffersRepository {
           discountValue: 10,
           currentUses: 0,
           isGlobal: true,
+          priority: 0,
         ),
       ]);
 

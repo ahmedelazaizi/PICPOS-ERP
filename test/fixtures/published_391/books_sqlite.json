@@ -1,0 +1,60 @@
+{
+  "trial balance": [
+    "{code: 111-00001, name: صندوق الكاشير, type: asset, openingDebit: 0, openingCredit: 0, movementDebit: 1266566, movementCredit: 300500, closingDebit: 966066, closingCredit: 0}",
+    "{code: 1121-00001, name: عميل: عميل منشور (CUST-00001), type: asset, openingDebit: 0, openingCredit: 0, movementDebit: 1200000, movementCredit: 323456, closingDebit: 876544, closingCredit: 0}",
+    "{code: 1136, name: مخزون البضاعة للبيع, type: asset, openingDebit: 0, openingCredit: 0, movementDebit: 705300, movementCredit: 1200575, closingDebit: 0, closingCredit: 495275}",
+    "{code: 2111-00001, name: مورد: مورد منشور (SUP-00001), type: liability, openingDebit: 0, openingCredit: 0, movementDebit: 300500, movementCredit: 601250, closingDebit: 0, closingCredit: 300750}",
+    "{code: 2121, name: ضريبة القيمة المضافة - محصلة, type: liability, openingDebit: 0, openingCredit: 0, movementDebit: 0, movementCredit: 28000, closingDebit: 0, closingCredit: 28000}",
+    "{code: 4121, name: مبيعات محلية - تجاري, type: revenue, openingDebit: 0, openingCredit: 0, movementDebit: 0, movementCredit: 2315110, closingDebit: 0, closingCredit: 2315110}",
+    "{code: 4211, name: مردودات المبيعات, type: revenue, openingDebit: 0, openingCredit: 0, movementDebit: 200000, movementCredit: 0, closingDebit: 200000, closingCredit: 0}",
+    "{code: 5211, name: تكلفة بضاعة تجارية محلية, type: expense, openingDebit: 0, openingCredit: 0, movementDebit: 1200575, movementCredit: 104050, closingDebit: 1096525, closingCredit: 0}",
+    "{code: , name: الإجمالي, type: total, openingDebit: 0, openingCredit: 0, movementDebit: 4872941, movementCredit: 4872941, closingDebit: 3139135, closingCredit: 3139135}"
+  ],
+  "ledger": {
+    "21": -495275,
+    "59": -28000,
+    "96": -2315110,
+    "103": 200000,
+    "134": 1096525,
+    "181": 966066,
+    "187": 876544,
+    "188": -300750
+  },
+  "sales": {
+    "total": 2343110
+  },
+  "parties": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 876544,
+    "7": 300750
+  },
+  "safes": {
+    "1": 966066,
+    "2": 0,
+    "3": 0,
+    "4": 0
+  },
+  "stock": {
+    "1": 29000,
+    "2": 97000,
+    "3": 99000
+  },
+  "movements": {
+    "1": 29000,
+    "2": 97000,
+    "3": 99000
+  },
+  "counts": {
+    "sales_invoices": 4,
+    "sales_invoice_items": 5,
+    "purchase_invoices": 1,
+    "journal_entries": 8,
+    "journal_entry_lines": 27,
+    "safe_transactions": 6,
+    "stock_movements": 10
+  }
+}

@@ -6,4 +6,4 @@
 // fail the moment they diverge, so bumping the schema forces a bump here.
 // Kept separate from `database.dart` (file-size ratchet) and dependency-free so
 // `PendingRestore` can use it without importing the database library.
-const int kMaxSupportedSchemaVersion = 202;
+const int kMaxSupportedSchemaVersion = 203;

@@ -21,7 +21,7 @@ db.SalesInvoiceData _invoice(
   String saleType = 'default',
   String status = 'completed',
 }) =>
-    db.SalesInvoiceData(
+    db.SalesInvoiceData(serviceAmount: 0, 
       id: id,
       invoiceNumber: 'POS-$id',
       warehouseId: 1,

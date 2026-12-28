@@ -27,6 +27,7 @@ TableOrderItem _item(int id, double q, double price) => TableOrderItem(
       taxAmount: 0,
       addedAt: _now,
       rowVersion: 0,
+      quantityInBase: 1,
     );
 
 final _items = [_item(1, 2, 10), _item(2, 3, 4.5), _item(3, 1, 7)];
@@ -45,6 +46,7 @@ class _Repo implements IRestaurantRepository {
         paidAmount: 0,
         openedAt: _now,
         rowVersion: 0,
+        serviceRate: 0,
       );
   @override
   Future<List<TableOrderItem>> getTableOrderItems(int orderId) async => _items;

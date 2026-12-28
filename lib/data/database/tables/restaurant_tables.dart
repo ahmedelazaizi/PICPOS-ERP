@@ -32,6 +32,9 @@ class Offers extends Table {
   // M6: branch targeting — null/empty = global (applies to all branches)
   TextColumn get branchIds => text().nullable()(); // CSV of branch IDs
   BoolColumn get isGlobal => boolean().withDefault(const Constant(true))();
+
+  /// v203 — أولوية العرض: الأعلى يفوز، وعند التساوي الأقدم إنشاءً.
+  IntColumn get priority => integer().withDefault(const Constant(0))();
 }
 
 class OfferItems extends Table {
@@ -250,6 +253,18 @@ class TableOrders extends Table {
         'CHECK (NOT tax_enabled OR tax_rate >= 0.01)',
       ];
 
+  // === v203 — الجلسة وعميل الطلب (بلا FK) ===
+  /// رقم جلسة دائم يولده الرئيسي؛ NULL = طلب سابق على 203.
+  TextColumn get sessionNo => text().nullable()();
+  IntColumn get customerId => integer().nullable()();
+
+  /// العميل النصي (غير مسجَّل في الأطراف).
+  TextColumn get customerName => text().nullable()();
+  TextColumn get cancelReason => text().nullable()();
+
+  /// محجوز لرسوم الخدمة: لا يقرؤه كود في 203.
+  RealColumn get serviceRate => real().withDefault(const Constant(0))();
+
   // === v167 — أعمدةُ المزامنة (المرحلة ٣: الفئةُ التشغيليّة) ===
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
   DateTimeColumn get lastModifiedAt => dateTime().nullable()();
@@ -282,6 +297,17 @@ class TableOrderItems extends Table {
   IntColumn get sourceTableOrderId =>
       integer().nullable().references(TableOrders, #id)();
   DateTimeColumn get addedAt => dateTime().withDefault(currentDateAndTime)();
+
+  // === v203 — الوحدة والتكوين ومصدر السعر (بلا FK) ===
+  TextColumn get unitName => text().nullable()();
+
+  /// معامل الوحدة إلى الأساسية.
+  RealColumn get quantityInBase => real().withDefault(const Constant(1))();
+
+  /// لقطة الإضافات واختيارات الكومبو وقت البيع.
+  TextColumn get configJson => text().nullable()();
+  IntColumn get priceListId => integer().nullable()();
+  IntColumn get offerId => integer().nullable()();
 
   // === v167 — أعمدةُ المزامنة (المرحلة ٣: الفئةُ التشغيليّة) ===
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
@@ -330,6 +356,9 @@ class TableOrderPayments extends Table {
         "CHECK ((status = 'pending' AND invoice_id IS NULL) "
             "OR (status = 'settled' AND invoice_id IS NOT NULL))",
       ];
+
+  /// v203 — الطلب الذي قُبضت عليه الدفعة قبل النقل أو الدمج. بلا FK.
+  IntColumn get sourceTableOrderId => integer().nullable()();
 
   // === v167 — أعمدةُ المزامنة (المرحلة ٣: الفئةُ التشغيليّة) ===
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync

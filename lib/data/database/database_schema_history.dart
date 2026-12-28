@@ -122,6 +122,20 @@ part of 'database.dart';
 // is derived (completed) or copied from the BOM (open). No raw tables, raw
 // indexes or permission codes here; the new tables are not synced yet.
 //
+// Schema v203: price-list channels, modifier stock, combos, tables and the
+// report center. NINE new Drift tables / 132 columns — combo_groups (12),
+// combo_items (13), product_channels (10), product_stations (8),
+// table_bookings (19), report_views (15), report_user_state (11),
+// report_schedules (22), report_runs (22) — and 24 columns
+// (`kV203AddedColumns`, existence checked) on nine existing tables = 156;
+// plus 3 raw columns on modifier_items (max_quantity, linked_product_id,
+// stock_quantity) added by `ensureModifierTables` on both engines. Additive only:
+// no data fill, no foreign keys on the added columns, no CHECK, no permission
+// codes. sales_invoices.service_amount and table_orders.service_rate are reserved
+// (no reader). Natural keys are unique INDEXES because the PostgreSQL parity pass
+// creates indexes but not UNIQUE constraints. The new tables are not synced yet;
+// the four report tables are local on purpose (never pulled).
+//
 // Schema v197: printers gain nullable paper_width_mm; SQLite adds it in
 // epoch_3_v196_v205.dart, while PostgreSQL's Drift parity pass adds it.
 //

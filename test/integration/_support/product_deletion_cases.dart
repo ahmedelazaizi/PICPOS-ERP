@@ -113,6 +113,23 @@ class DeletionWorld {
           movementType: type,
           quantity: 3,
           balanceAfter: 3));
+
+  Future<void> comboComponent(String meal, int productId) async {
+    final combo = await product();
+    await (db.update(db.products)..where((p) => p.id.equals(combo)))
+        .write(ProductsCompanion(name: Value(meal)));
+    final group = await db.into(db.comboGroups).insert(
+        ComboGroupsCompanion.insert(productId: combo, name: 'اختيار'));
+    await db.into(db.comboItems).insert(ComboItemsCompanion.insert(
+        groupId: group, componentProductId: productId));
+  }
+
+  Future<void> linkedModifier(String name, int productId) async {
+    final group = await db.createModifierGroup(name: 'إضافات');
+    await db.customStatement('INSERT INTO modifier_items '
+        '(group_id, name, extra_price, linked_product_id, stock_quantity) '
+        "VALUES ($group, '$name', 0.5, $productId, 0.03)");
+  }
 }
 
 typedef _Seed = Future<void> Function(DeletionWorld w, int productId);
@@ -309,6 +326,8 @@ final List<(String, _Seed)> _blockers = [
           OfferItemsCompanion.insert(offerId: id, productId: p, quantity: 1));
     }
   ),
+  ('مكوّن في وجبة «وجبة 1»', (w, p) => w.comboComponent('وجبة 1', p)),
+  ('إضافة مرتبطة بالمخزون «جبنة»', (w, p) => w.linkedModifier('جبنة', p)),
   (
     'جرد رقم',
     (w, p) async {
@@ -570,6 +589,13 @@ void productDeletionTests(Future<AppDatabase> Function() open) {
     final bom = await w.recipe('BOM-R', id);
     await (db.update(db.billOfMaterials)..where((b) => b.id.equals(bom)))
         .write(BillOfMaterialsCompanion(deletedAt: Value(w.day)));
+    // A component of a meal that was itself deleted, and a removed add-on.
+    await w.comboComponent('وجبة محذوفة', id);
+    await (db.update(db.products)..where((p) => p.name.equals('وجبة محذوفة')))
+        .write(ProductsCompanion(deletedAt: Value(w.day)));
+    await w.linkedModifier('إضافة محذوفة', id);
+    await db.customStatement('UPDATE modifier_items SET deleted_at = 1 '
+        'WHERE linked_product_id = $id');
 
     await db.deleteProduct(id);
     expect((await w.row(id)).deletedAt, isNotNull);

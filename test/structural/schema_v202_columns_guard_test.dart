@@ -119,9 +119,10 @@ void main() {
     expect(declaredTotal - _declaredNotAdded.length, 23);
   });
 
-  test('schemaVersion = kMaxSupportedSchemaVersion = 202', () {
-    expect(db.schemaVersion, 202);
-    expect(kMaxSupportedSchemaVersion, 202);
+  // نافذة 203 رفعت الرقم عمداً؛ أعمدة 202 أدناه لم تتغيّر.
+  test('schemaVersion = kMaxSupportedSchemaVersion = 203', () {
+    expect(db.schemaVersion, 203);
+    expect(kMaxSupportedSchemaVersion, 203);
   });
 
   test('أعمدة الجداول الخمسة عشر في Drift = الوثيقة (المجموع 250)', () {

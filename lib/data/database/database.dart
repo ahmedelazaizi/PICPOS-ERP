@@ -305,6 +305,7 @@ part 'migrations/epoch_3_v196_v205.dart';
 part 'reservation_parties_schema.dart';
 part 'schema_v201.dart';
 part 'schema_v202.dart';
+part 'schema_v203.dart';
 part 'database_sync_hardened_tables.dart';
 part 'models/projections.dart';
 
@@ -349,6 +350,7 @@ part 'tables/workflow_tables.dart';
 part 'tables/treasury_voucher_tables.dart';
 part 'tables/cheque_paper_tables.dart';
 part 'tables/payment_access_tables.dart';
+part 'tables/schema_v203_tables.dart';
 
 // DATABASE CLASS
 
@@ -584,6 +586,17 @@ part 'tables/payment_access_tables.dart';
     SalesInvoicePaymentParts,
     AccountAccessRules,
     CostCenterSplits,
+    // v203: الكومبو وإتاحة الصنف ومحطته وحجز الطاولة؛ الآباء قبل الأبناء.
+    ComboGroups,
+    ComboItems,
+    ProductChannels,
+    ProductStations,
+    TableBookings,
+    // v203: مركز التقارير.
+    ReportViews,
+    ReportUserState,
+    ReportSchedules,
+    ReportRuns,
   ],
 )
 /// ERP core database (Drift). Singleton: `AppDatabase()` returns one instance;
@@ -694,7 +707,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Current schema version. The per-version history (what each bump changed)
   /// lives in `database_schema_history.dart`; the migrations are in `migrations/`.
   @override
-  int get schemaVersion => 202;
+  int get schemaVersion => 203;
 
   /// القائمة المعتمدة لجداول تقوية المزامنة — نُقلت إلى
   /// database_sync_hardened_tables.dart (سقف حجم الملف).
@@ -794,6 +807,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
       beforeOpen: (details) async {
         await runBeforeOpen(details);
         await ensureSchemaV202(details); // v202: after the PG parity pass
+        await ensureSchemaV203();
         await ensureM1PosShiftOperationsSchema();
         await ensureSqliteSyncStampTriggers(); // self-heal, fast path
       },

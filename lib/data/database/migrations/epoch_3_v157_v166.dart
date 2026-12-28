@@ -34,6 +34,11 @@ extension Epoch3MigrationsV157ToV166 on AppDatabase {
           tableOrders.deletedAt,
           tableOrders.originClientId,
           tableOrders.rowVersion,
+          tableOrders.sessionNo, // v203 — نفس السبب
+          tableOrders.customerId,
+          tableOrders.customerName,
+          tableOrders.cancelReason,
+          tableOrders.serviceRate,
         ]));
         debugPrint('[Migration] v157 table_orders minimum tax rate OK');
       });
@@ -65,6 +70,7 @@ extension Epoch3MigrationsV157ToV166 on AppDatabase {
           tableOrderPayments.deletedAt,
           tableOrderPayments.originClientId,
           tableOrderPayments.rowVersion,
+          tableOrderPayments.sourceTableOrderId, // v203 — نفس السبب
         ]));
         debugPrint('[Migration] v158 table_order_payments reserve/commit OK');
       });

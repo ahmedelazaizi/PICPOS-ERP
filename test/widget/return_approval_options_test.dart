@@ -20,7 +20,7 @@ import 'package:picpos_erp/presentation/sales_returns_picpos/screens/sales_retur
 
 final _now = DateTime(2026, 9, 8);
 
-SalesInvoiceData _invoice() => SalesInvoiceData(
+SalesInvoiceData _invoice() => SalesInvoiceData(serviceAmount: 0, 
       id: 1,
       invoiceNumber: 'INV-0301',
       customerId: 5,

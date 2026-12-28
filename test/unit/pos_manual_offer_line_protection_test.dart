@@ -89,6 +89,7 @@ Offer _offer({
       offerType: offerType,
       currentUses: 0,
       isGlobal: true,
+      priority: 0,
     );
 
 ProductEntity _product({
@@ -395,6 +396,7 @@ void main() {
                 categoryId: categoryId,
                 currentUses: 0,
                 isGlobal: true,
+                priority: 0,
               ),
             ],
             const [],

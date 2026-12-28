@@ -34,7 +34,7 @@ ProductEntity _product({int id = 1}) => ProductEntity(
     );
 
 db.SalesInvoiceData _invoice({double tax = 14, double deliveryFee = 9}) =>
-    db.SalesInvoiceData(
+    db.SalesInvoiceData(serviceAmount: 0, 
       id: 1,
       invoiceNumber: 'INV-1',
       warehouseId: 1,

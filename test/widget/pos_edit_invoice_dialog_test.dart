@@ -13,7 +13,7 @@ import 'package:picpos_erp/presentation/pos/widgets/pos_edit_invoice_dialog.dart
 /// invoices dialog threw for every bank and split sale, on BOTH tills. That is
 /// why this is a shared fix, not a PicPos feature.
 void main() {
-  SalesInvoiceData invoiceWith(String paymentMethod) => SalesInvoiceData(
+  SalesInvoiceData invoiceWith(String paymentMethod) => SalesInvoiceData(serviceAmount: 0, 
         id: 1,
         invoiceNumber: 'POS-1',
         warehouseId: 1,

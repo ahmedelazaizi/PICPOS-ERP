@@ -1034,6 +1034,15 @@ webTable	paper_movements	forbidden	[]
 webTable	sales_invoice_payment_parts	forbidden	[]
 webTable	account_access_rules	forbidden	[]
 webTable	cost_center_splits	forbidden	[]
+webTable	combo_groups	forbidden	[]
+webTable	combo_items	forbidden	[]
+webTable	product_channels	forbidden	[]
+webTable	product_stations	forbidden	[]
+webTable	table_bookings	forbidden	[]
+webTable	report_views	forbidden	[]
+webTable	report_user_state	forbidden	[]
+webTable	report_schedules	forbidden	[]
+webTable	report_runs	forbidden	[]
 webTable	users	byPermission	[users_manage, roles_manage]
 webTable	roles	byPermission	[users_manage, roles_manage]
 webTable	permissions	byPermission	[users_manage, roles_manage]
@@ -1166,7 +1175,7 @@ webTable	invoice_table_settings	byPermission	[settings_view, settings_edit]
 webTable	template_bindings	byPermission	[settings_view, settings_edit]
 webTable	custom_reports	byPermission	[reports_view, reports_export]
 webTable	saved_report_runs	byPermission	[reports_view, reports_export]
-## forbiddenTables (40)
+## forbiddenTables (49)
 0	held_orders
 1	held_order_items
 2	work_orders
@@ -1207,6 +1216,15 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 37	sales_invoice_payment_parts
 38	account_access_rules
 39	cost_center_splits
+40	combo_groups
+41	combo_items
+42	product_channels
+43	product_stations
+44	table_bookings
+45	report_views
+46	report_user_state
+47	report_schedules
+48	report_runs
 # SEED: SQLite path (fresh in-memory database)
 ## permissions(id,code,name,category) (280)
 0	1	pos_access	الوصول للبيع السريع	pos
