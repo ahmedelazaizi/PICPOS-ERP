@@ -54,6 +54,12 @@ final _commands = <TableCommand>[
   ReleasePaymentCommand(idempotencyKey: 'k', paymentGid: 'g', reason: 'r'),
   ConfirmPaymentCommand(
       idempotencyKey: 'k', paymentGid: 'g', invoiceGlobalId: 'inv'),
+  ResolvePaymentCommand(idempotencyKey: 'k', paymentGid: 'g', reason: 'r'),
+  ResolvePaymentCommand(
+      idempotencyKey: 'k',
+      paymentGid: 'g',
+      reason: 'r',
+      invoiceGlobalId: 'inv'),
   SetWorkOrderStatusCommand(
       idempotencyKey: 'k', workOrderGid: 'w', status: 'ready'),
   ReprintWorkOrderCommand(idempotencyKey: 'k', workOrderGid: 'w'),
@@ -126,6 +132,15 @@ void main() {
         invoiceId: 9,
         invoiceGlobalId: 'ig',
         invoiceNumber: 'INV-1');
+    final held = TablePaymentState(
+        paymentGid: 'g2',
+        status: TablePaymentStatus.pending,
+        orderGid: 'o',
+        amount: 6,
+        heldBy: 'أمين',
+        heldAt: DateTime.utc(2026, 1, 2, 3, 4),
+        unlinkedInvoiceGid: 'ig2',
+        unlinkedInvoiceNumber: 'INV-2');
     final order = TableOrderView(
       gid: 'o',
       id: 1,
@@ -148,7 +163,7 @@ void main() {
             taxRate: 16,
             total: 10),
       ],
-      payments: const [payment],
+      payments: [payment, held],
       kitchenSent: const [KitchenSentQuantity(5, 1)],
     );
     const table = TableView(

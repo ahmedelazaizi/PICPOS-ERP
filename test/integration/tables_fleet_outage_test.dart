@@ -169,7 +169,8 @@ class _SplitPort implements SplitSettlementPort {
   }
 
   @override
-  Future<int?> payFilledCart(double chargeTotal) => device.sell(order, _filled);
+  Future<SplitCharge?> choosePayment(double chargeTotal) async =>
+      () async => (await device.sell(order, _filled))!;
 
   @override
   void onPartSettled(SplitPart part) => settled.add(part.label);

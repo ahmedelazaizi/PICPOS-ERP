@@ -386,7 +386,9 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
 
   /// طريقةُ الدفع تُسأل، لا تُفترَض. كانت مثبَّتةً على `'cash'` فكان دافعٌ
   /// بالبطاقة يُقيَّد على خزنة النقد بصمت.
-  Future<int?> _payFilledCart(double chargeTotal) async {
+  ///
+  /// والترحيلُ في الدالّة العائدة: الحلقةُ تحجز بين الاثنين.
+  Future<SplitCharge?> _choosePayment(double chargeTotal) async {
     if (!mounted) return null;
     final cartState = ref.read(cartControllerProvider);
     final result = await showModalBottomSheet<PaymentResult>(
@@ -406,7 +408,11 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
       ),
     );
     if (result == null) return null;
+    return () => _chargeFilledCart(chargeTotal, result);
+  }
 
+  Future<int> _chargeFilledCart(double chargeTotal, PaymentResult result) async {
+    if (!mounted) throw SplitSaleRejected(tr('تعذّر إتمام التقسيم'));
     final checkoutCtrl = ref.read(checkoutControllerProvider.notifier);
     final success = await checkoutCtrl.processPayment(
       method: result.method,

@@ -625,7 +625,7 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
   }
 
   @override
-  Future<int?> payFilledCart(double chargeTotal) async {
+  Future<SplitCharge?> choosePayment(double chargeTotal) async {
     final ctx = context();
     if (!ctx.mounted) return null;
     final cartState = ref.read(cartControllerProvider);
@@ -645,8 +645,15 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
         ),
       ),
     );
-    // إلغاءُ الدفع قبل الترحيل ⇒ null ⇒ الحلقةُ تُحرِّر الحجزَ ولا يُرحَّل شيء.
+    // إلغاءُ الدفع ⇒ null ⇒ لا حجزَ ولا ترحيل.
     if (result == null) return null;
+    return () => _chargeFilledCart(chargeTotal, result);
+  }
+
+  Future<int> _chargeFilledCart(double chargeTotal, PaymentResult result) async {
+    if (!context().mounted) {
+      throw SplitSaleRejected(tr('تعذّر إتمام التقسيم'));
+    }
     final checkout = ref.read(checkoutControllerProvider.notifier);
     final ok = await checkout.processPayment(
       method: result.method,

@@ -11,8 +11,10 @@ import 'table_wire.dart';
 
 class RemoteTableKitchenDispatch extends TableKitchenDispatch {
   // ignore: use_super_parameters
-  RemoteTableKitchenDispatch(AppDatabase db)
+  RemoteTableKitchenDispatch(AppDatabase db,
+      {Future<void> Function(int orderId)? resolveLeftOvers})
       : _db = db,
+        _resolveLeftOvers = resolveLeftOvers,
         _gateway = BranchTableGateway(db),
         _here = TableKitchenCommands(db),
         super(db);
@@ -20,6 +22,9 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
   final AppDatabase _db;
   final BranchTableGateway _gateway;
   final TableKitchenApi _here;
+
+  /// `TableSessionService.resolveLeftOvers`: الحجوزُ عند خدمة الجلسة وحدَها.
+  final Future<void> Function(int orderId)? _resolveLeftOvers;
 
   bool get _remote => BranchTableGateway.isBranch;
 
@@ -42,9 +47,13 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
     return out;
   }
 
+  /// أوّلُ خطوةٍ في التحصيل، وطلبٌ عليه حجزٌ يرفض السلّة: دفعةٌ تركها انقطاعٌ على
+  /// هذا الجهاز تُحسَم قبلها، وإلا وقف التحصيلُ هنا ولم يبلغ حسمَها أبداً.
   @override
   Future<void> syncOrderToCart(int orderId, List<KitchenCartLine> cart) async {
-    if (!_remote) return super.syncOrderToCart(orderId, cart);
+    final remote = _remote;
+    await _resolveLeftOvers?.call(orderId);
+    if (!remote) return super.syncOrderToCart(orderId, cart);
     await submitCart(
       orderId: orderId,
       lines: cart,

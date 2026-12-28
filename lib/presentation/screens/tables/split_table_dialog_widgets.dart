@@ -54,8 +54,8 @@ class _DialogSplitPort implements SplitSettlementPort {
       _state._fillCart(_orderId, itemQuantities);
 
   @override
-  Future<int?> payFilledCart(double chargeTotal) =>
-      _state._payFilledCart(chargeTotal);
+  Future<SplitCharge?> choosePayment(double chargeTotal) =>
+      _state._choosePayment(chargeTotal);
 
   @override
   void onPartSettled(SplitPart part) => _state._bumpPaid(part.amount);

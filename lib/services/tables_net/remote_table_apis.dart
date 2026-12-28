@@ -183,6 +183,11 @@ class RemoteTablePayments implements TablePaymentApi {
   Future<TablePaymentResult> confirm(
           TableActor actor, ConfirmPaymentCommand command) =>
       _run(command);
+
+  @override
+  Future<TablePaymentResult> resolve(
+          TableActor actor, ResolvePaymentCommand command) =>
+      _run(command);
 }
 
 class RemoteTableKitchen implements TableKitchenApi {

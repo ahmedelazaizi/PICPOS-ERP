@@ -3,6 +3,7 @@ import '../data/database/database.dart';
 import '../domain/models/split_plan.dart';
 import '../domain/models/table_charge_check.dart';
 import 'table_session_service.dart';
+import 'tables_net/table_hold_info.dart' show tableHoldTime;
 import 'tables_net/table_wire.dart' show TableApiException, TableErrorCode;
 
 /// يحوّل طلبَ طاولةٍ إلى خطّةِ تقسيمٍ، ويُسوّي حصّةً بعد صدور فاتورتها.
@@ -63,7 +64,7 @@ class TableCheckoutCoordinator {
     }
   }
 
-  /// تحصيلُ الطلب كاملاً: **حجزٌ → ترحيلٌ → تثبيت**.
+  /// تحصيلُ الطلب كاملاً: **حجزٌ → ترحيلٌ يثبّته في معاملته**.
   ///
   /// هذه هي الحلقةُ التي تُغلق نافذةَ «الترحيلُ قبل التسجيل». كان الترتيبُ
   /// ترحيلاً ثم حراساً، فإن رمى حارسٌ بقيت فاتورةٌ مُرحَّلةٌ بلا دفعةٍ على
@@ -74,8 +75,11 @@ class TableCheckoutCoordinator {
   /// يبقى دالّةً يمرّرها المستدعي لأن الترحيلَ يقرأ السلّةَ من Riverpod —
   /// وبهذا تُقاد الحلقةُ كلُّها في اختبارٍ بلا واجهة.
   ///
-  /// والحجزُ يُؤخَذ **بعد** ورقةِ الدفع (يستدعيها [postInvoice])، فعمرُه زمنُ
-  /// آلةٍ لا زمنُ إنسان — وهو ما يُبقي خطرَ الحجز العالق صغيراً.
+  /// والحجزُ يُؤخَذ **بعد** ورقةِ الدفع، فعمرُه زمنُ آلةٍ لا زمنُ إنسان — وهو ما
+  /// يُبقي خطرَ الحجز العالق صغيراً.
+  ///
+  /// والتثبيتُ بعد الترحيل لمن رحّل بلا حجوز؛ فاتورةُ الشاشات تثبّت حجزَها في
+  /// معاملتها على كلّ جهاز، فلا يبقى للتثبيت أثر.
   Future<TableSettleOutcome> settleFull({
     required int orderId,
     required double amount,
@@ -308,18 +312,18 @@ class TableCheckoutCoordinator {
     // المزدوج، لَتضاعف `paidAmount`. وعدُّها «مسوّاة» أسوأ: يبقى رابطُ
     // فاتورتها فارغاً للأبد.
     //
-    // ولا تُحسَم تخميناً. صفٌّ معلّقٌ يعني — بحكم ترتيب [settleFull] — أن
-    // الفاتورةَ **رُحّلت** وفشل ربطُها وحدَه (فشلُ الترحيل يُحرِّر الحجز
-    // فوراً). فالاستئنافُ فوقه يشحن أصنافاً حُصِّلت بالفعل. يُرفَض صراحةً
-    // بذكر الرقم والمبلغ ليحسمه إنسان: يربطها أو يحرّرها.
+    // وما تركته محاولةٌ سابقةٌ من هذا الجهاز يُحسَم أوّلاً. والباقي حجزُ غيره،
+    // أو حجزٌ أطفئ جهازُه: لا يُخمَّن مصيرُه ولا يُستأنَف فوقه، بل يُرفَض بذكر
+    // رقمه ومن حجزه ليحسمه إنسان (`HeldTablePayments`).
+    await _session.resolveLeftOvers(orderId);
     final pending = await _session.pendingReservations(orderId);
     if (pending.isNotEmpty) {
       final p = pending.first;
       final named = p.splitLabel != null ? ' لحصّة ${p.splitLabel}' : '';
       throw StateError(
-          'على هذا الطلب حجزٌ معلّق (#${p.id}$named بمبلغ ${p.amount}): '
-          'فاتورتُه صدرت وتعذّر ربطُها بالطاولة. لا يُستأنَف التقسيمُ فوقه — '
-          'اربِط الحجزَ بفاتورته أو حرّره، ثم أعِد المحاولة.');
+          'على هذا الطلب حجزٌ معلّق (#${p.id}$named بمبلغ ${p.amount} منذ '
+          '${tableHoldTime(p.paidAt)}). لا يُستأنَف التقسيمُ فوقه: يُحرَّر أو '
+          'يُربط بفاتورته أوّلاً، ثم أعِد المحاولة.');
     }
 
     final settled = await settledShares(orderId);

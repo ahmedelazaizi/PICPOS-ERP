@@ -39,14 +39,17 @@ class SplitRunResult {
   final double? orphanAmount;
 }
 
-/// رُفض البيعُ ولم تصدر فاتورة. يرميه [SplitSettlementPort.payFilledCart] فتُحرَّر
-/// الحجوز؛ وأيُّ خطأٍ غيرِه يُبقيها، فقد تكون الفاتورةُ صدرت.
+/// رُفض البيعُ ولم تصدر فاتورة. يرميه [SplitCharge] فتُحرَّر الحجوز؛ وأيُّ خطأٍ
+/// غيرِه يُبقيها، فقد تكون الفاتورةُ صدرت.
 class SplitSaleRejected implements Exception {
   const SplitSaleRejected(this.message);
   final String message;
   @override
   String toString() => message;
 }
+
+/// يُرحّل فاتورةَ السلّة المملوءة بطريقةِ دفعٍ اختيرت، ويعيد رقمَها.
+typedef SplitCharge = Future<int> Function();
 
 /// ما تحتاجه [SplitSettlementRunner] من العالم الخارجيّ.
 ///
@@ -84,15 +87,19 @@ abstract class SplitSettlementPort {
   /// بلا أيّ ترحيل. `null` تعني كلَّ أصناف الطلب.
   Future<double> fillCart(Map<int, double>? itemQuantities);
 
-  /// يأخذ طريقةَ الدفع من الكاشير ويُرحّل الفاتورة، ويعيد رقمَها.
-  /// `null` = تراجَع الكاشيرُ قبل أيّ ترحيل، و[SplitSaleRejected] = رُفض البيع.
-  Future<int?> payFilledCart(double chargeTotal);
+  /// يأخذ طريقةَ الدفع من الكاشير **ولا يُرحّل شيئاً**: ينتظر إنساناً، فلا يُنادى
+  /// تحت حجز. `null` = تراجَع. والدالّةُ العائدةُ تُرحّل بعد الحجز، وترمي
+  /// [SplitSaleRejected] إن رُفض البيع.
+  Future<SplitCharge?> choosePayment(double chargeTotal);
 
   /// تقدُّمٌ للعرض بعد كلّ حصّةٍ سُوِّيت.
   void onPartSettled(SplitPart part);
 }
 
 /// حلقةُ تسوية التقسيم — استئنافٌ لا إعادةُ بدء، ورفضٌ قبل الترحيل لا بعده.
+///
+/// ولكلّ فاتورةٍ: السلّةُ ← طريقةُ الدفع ← الحجزُ ← الترحيل، كما في التحصيل الكامل.
+/// الحجزُ يقفل الطاولةَ على كلّ الأجهزة، فلا يُؤخَذ والزبونُ يعدّ نقودَه.
 class SplitSettlementRunner {
   const SplitSettlementRunner(this._port);
 
@@ -140,6 +147,16 @@ class SplitSettlementRunner {
         );
       }
 
+      final charge = await _port.choosePayment(part.amount);
+      if (charge == null) {
+        return SplitRunResult(
+          status: SplitRunStatus.aborted,
+          settledCount: settledCount,
+          message: 'أُلغيت طريقةُ الدفع عند حصّة ${part.label} — لم تُصدَر '
+              'فاتورة',
+        );
+      }
+
       // الحجزُ قبل الترحيل: كلُّ الحراس تعمل الآن، فإن رفضت لم تصدر فاتورة.
       final int reservationId;
       try {
@@ -152,16 +169,7 @@ class SplitSettlementRunner {
         );
       }
 
-      final invoiceId = await _pay(part.amount, [reservationId]);
-      if (invoiceId == null) {
-        await _port.releaseReservations([reservationId]);
-        return SplitRunResult(
-          status: SplitRunStatus.aborted,
-          settledCount: settledCount,
-          message: 'أُلغيت طريقةُ الدفع عند حصّة ${part.label} — لم تُصدَر '
-              'فاتورة',
-        );
-      }
+      final invoiceId = await _post(charge, [reservationId]);
 
       try {
         await _port.confirmPart(reservationId, invoiceId);
@@ -186,9 +194,9 @@ class SplitSettlementRunner {
   }
 
   /// فاتورةُ الحصص المحجوزة، وتحريرُها إن عُرف أنها لم تصدر (رفضٌ، أو لا ورديّة).
-  Future<int?> _pay(double total, List<int> reservationIds) async {
+  Future<int> _post(SplitCharge charge, List<int> reservationIds) async {
     try {
-      return await _port.payFilledCart(total);
+      return await charge();
     } on SplitSaleRejected {
       await _port.releaseReservations(reservationIds);
       rethrow;
@@ -218,7 +226,29 @@ class SplitSettlementRunner {
       );
     }
 
-    // ── تُحجَز **كلُّ** الحصص الباقية أوّلاً ─────────────────────────────
+    SplitCharge? charge;
+    if (existing == null) {
+      final cartTotal = await _port.fillCart(null);
+      final mismatch =
+          checkTableCharge(charged: cartTotal, expected: expected);
+      if (mismatch != null) {
+        return SplitRunResult(
+          status: SplitRunStatus.aborted,
+          settledCount: 0,
+          message: mismatch.message,
+        );
+      }
+      charge = await _port.choosePayment(expected);
+      if (charge == null) {
+        return const SplitRunResult(
+          status: SplitRunStatus.aborted,
+          settledCount: 0,
+          message: 'أُلغيت طريقةُ الدفع — لم تُصدَر فاتورة',
+        );
+      }
+    }
+
+    // ── تُحجَز **كلُّ** الحصص الباقية قبل الترحيل ───────────────────────────
     // فتعمل حراسُها جميعاً قبل أن تُرحَّل فاتورةٌ واحدة، وتُحجَز معاً فلا
     // يبقى بعضُها إن رُفض — بدل أن تُرحَّل الفاتورةُ ثم يُكتشَف الرفضُ وقد
     // فات الأوان.
@@ -233,32 +263,8 @@ class SplitSettlementRunner {
       );
     }
 
-    final int invoiceId;
-    if (existing != null) {
-      invoiceId = existing;
-    } else {
-      final cartTotal = await _port.fillCart(null);
-      final mismatch =
-          checkTableCharge(charged: cartTotal, expected: expected);
-      if (mismatch != null) {
-        await _port.releaseReservations(reservationIds);
-        return SplitRunResult(
-          status: SplitRunStatus.aborted,
-          settledCount: 0,
-          message: mismatch.message,
-        );
-      }
-      final posted = await _pay(expected, reservationIds);
-      if (posted == null) {
-        await _port.releaseReservations(reservationIds);
-        return const SplitRunResult(
-          status: SplitRunStatus.aborted,
-          settledCount: 0,
-          message: 'أُلغيت طريقةُ الدفع — لم تُصدَر فاتورة',
-        );
-      }
-      invoiceId = posted;
-    }
+    final invoiceId =
+        charge == null ? existing! : await _post(charge, reservationIds);
 
     var settledCount = 0;
     var recorded = 0.0;
