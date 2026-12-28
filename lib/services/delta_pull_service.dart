@@ -1391,8 +1391,9 @@ class DeltaPullService {
     var seeded = 0;
     for (final table in pullTables) {
       if (!hasToken && branchScopedPullTables.contains(table)) continue;
-      // v166 — جدولٌ لا تملؤه `fullSync` لا يُبذَر مهما كان التوكن: البذرُ
-      // يفترض تنزيلاً لم يقع. انظر [deltaOnlyTables].
+      // SEC-SYNC: no token, no cost.
+      if (!hasToken && (table == 'products' || table == 'product_units')) continue;
+      // v166: انظر [deltaOnlyTables].
       if (deltaOnlyTables.contains(table)) continue;
       await _saveWatermark(table, epochSeconds);
       seeded++;

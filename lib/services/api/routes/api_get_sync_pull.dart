@@ -84,6 +84,13 @@ extension ApiHandlerSyncPull on ApiHandler {
         return _json({'rows': const [], 'count': 0, 'serverTime': null});
       }
 
+      // SEC-SYNC: cost and salary columns / tables this caller may not read.
+      final redaction =
+          await ConfidentialReadPolicy.forSyncPull(request, _db, table);
+      if (redaction.withholdRows) {
+        return _json({'rows': const [], 'count': 0, 'serverTime': null});
+      }
+
       // SEC-3: سحبُ حركات المخزون برمز `stock_view` (لا `inventory_view`).
       if (table == 'stock_movements') {
         final denied = await StockReadGuard.requireRead(
@@ -375,7 +382,7 @@ extension ApiHandlerSyncPull on ApiHandler {
             out[entry.key] = v;
           }
         }
-        return out;
+        return redaction.apply(out);
       }).toList();
 
       // Feature 006 / MM.E hot-fix: journal_entry_lines has no
@@ -451,7 +458,8 @@ extension ApiHandlerSyncPull on ApiHandler {
         // table, and the next poll picks up from the same watermark.
         'hasMore': hasMore,
         'limit': limit,
-        'serverTime': tokenlessParties ? null : serverTime,
+        'serverTime':
+            tokenlessParties || redaction.holdWatermark ? null : serverTime,
       });
     } catch (e, st) {
       debugPrint('[API] /api/sync/pull failed: $e\n$st');

@@ -62,6 +62,12 @@ extension ApiHandlerSystemGets on ApiHandler {
   Future<Response> _getSettings(Request request) async {
     try {
       final settings = await _db.select(_db.settings).get();
+      // SEC-SYNC: screen passwords travel only where user credentials do.
+      final serveCredentials = WebSessionGuard.mayServeUserCredentials(
+        request,
+        pairingOpen: ApiAuthMiddleware.isPairingOpen,
+        hasIdentity: ApiUserCtx.userIdOf(request) != null,
+      );
       final settingsMap = <String, String>{};
       for (final s in settings) {
         if (s.value == null) continue;
@@ -72,6 +78,13 @@ extension ApiHandlerSystemGets on ApiHandler {
         // يكسرها دون اتّصال — والهاشُ سلسلةُ SHA‑256 مكرَّرةٌ لا KDF حقيقيّ
         // (‏الملحُ يدخل في الدورة الأولى وحدَها)، فالكسرُ رخيص.
         if (isServerSecretSettingKey(s.key)) continue;
+        if (ConfidentialReadPolicy.hostOnlySettingKeys.contains(s.key)) {
+          continue;
+        }
+        if (!serveCredentials &&
+            ConfidentialReadPolicy.isScreenPasswordSettingKey(s.key)) {
+          continue;
+        }
         // FLEET-6: the main's failed-login counters name the accounts under
         // attack — host-local, never served.
         if (s.key == ServerLoginThrottle.settingKey) continue;
