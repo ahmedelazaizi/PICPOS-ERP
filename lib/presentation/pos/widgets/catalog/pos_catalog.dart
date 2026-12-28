@@ -234,7 +234,7 @@ class _PosCatalogState extends ConsumerState<PosCatalog> {
           textStyle: GoogleFonts.cairo(
               fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700),
         ),
-        child: Text(group.name),
+        child: Text(trData(group.name)),
       );
 
   Widget _results(String query) {
@@ -265,8 +265,13 @@ class _PosCatalogState extends ConsumerState<PosCatalog> {
       gridDelegate:
           posCatalogGridDelegate(withStock: widget.stockOf != null),
       itemCount: products.length,
-      itemBuilder: (_, i) =>
-          _card(products[i], caption: names[products[i].categoryId]),
+      itemBuilder: (_, i) {
+        final group = names[products[i].categoryId];
+        return _card(
+          products[i],
+          caption: group == null ? null : trData(group),
+        );
+      },
     );
   }
 }
@@ -319,7 +324,7 @@ class _GroupSectionState extends ConsumerState<_GroupSection> {
           Row(
             children: [
               Text(
-                widget.group.name,
+                trData(widget.group.name),
                 style: TextStyle(
                   fontSize: FontScale.body,
                   fontWeight: FontWeight.w800,

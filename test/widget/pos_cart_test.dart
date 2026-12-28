@@ -85,7 +85,7 @@ void main() {
 
       expect(find.text('الإجمالي'), findsOneWidget);
       // Value is formatted with currency suffix
-      final currencySuffix = AppConstants.currencySymbolAr;
+      final currencySuffix = AppConstants.currencySymbolEn;
       expect(
         find.textContaining('150.${AppConstants.decimalPlaces > 0 ? '' : ''}'),
         findsWidgets,

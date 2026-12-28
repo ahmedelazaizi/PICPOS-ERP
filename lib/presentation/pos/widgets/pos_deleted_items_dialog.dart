@@ -75,7 +75,7 @@ class PosDeletedItemsDialog extends ConsumerWidget {
                         // كان `= item.total` وهو شامل الضريبة، يعني
                         // «٧ × ٥ = ٤٠.٦» — رقم مايطلعش من الضرب المكتوب
                         // قدامه. `subtotal` هو ناتج الضرب بالظبط.
-                        tr('{p0} × {p1} = {p2} د.أ', {'p0': item.quantity, 'p1': item.effectivePrice.toStringAsFixed(AppConstants.decimalPlaces), 'p2': item.subtotal.toStringAsFixed(AppConstants.decimalPlaces)}),
+                        tr('{p0} × {p1} = {p2} {p3}', {'p0': item.quantity, 'p1': item.effectivePrice.toStringAsFixed(AppConstants.decimalPlaces), 'p2': item.subtotal.toStringAsFixed(AppConstants.decimalPlaces), 'p3': AppConstants.currencySymbolEn}),
                       ),
                       trailing: Text(
                         item.note ?? '',

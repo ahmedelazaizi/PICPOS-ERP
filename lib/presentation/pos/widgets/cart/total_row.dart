@@ -89,7 +89,7 @@ class TotalRow extends StatelessWidget {
               ),
             ),
             child: Text(
-              '${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr}',
+              '${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
               style: TextStyle(
                 fontSize: valueSize,
                 fontWeight: isTotal ? FontWeight.w900 : FontWeight.bold,
