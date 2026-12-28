@@ -19,8 +19,9 @@ import 'database.dart';
 // يجده البيعُ — فيبدو الباركودُ «موجوداً وغير موجود». وكذلك باركودُ وحدةٍ.
 //
 // الآن: نفسُ الدالّتين (`barcodeCandidates` + `findBarcodeMatches`) تخدمان
-// البحثَ والتفرّدَ؛ الفرقُ الوحيدُ أنّ البحثَ يطلب النشطَ فقط والتفرّدَ يطلب كلَّ
-// الحالات ويسمّي الصنفَ المتعارض.
+// البحثَ والتفرّدَ؛ الفرقُ الوحيدُ أنّ البحثَ يطلب النشطَ فقط والتفرّدَ يضمّ
+// المعطَّلَ ويسمّي الصنفَ المتعارض. والمحذوفُ خارجَ الاثنين (DEL-1): لا يُحذف
+// إلّا صنفٌ بلا تعاملات، ولا سبيلَ لاسترجاعه، فباركودُه يعود حرّاً.
 
 /// أين وُجد الباركود.
 enum BarcodeSource { primary, alternate, unit }
@@ -62,11 +63,13 @@ List<String> barcodeCandidates(String raw) {
 
 extension BarcodeResolverDao on AppDatabase {
   /// كلُّ الأصناف التي تحمل [raw] — رئيسيّاً أو بديلاً أو باركودَ وحدة.
-  /// [includeInactive] = false ⇒ الأصنافُ النشطةُ غيرُ المحذوفةِ فقط (البيع).
+  /// [includeInactive] = false ⇒ الأصنافُ النشطةُ فقط (البيع)؛ والمحذوفُ مستبعَدٌ دائماً.
+  /// [includeDeleted] لتشخيص المسح وحدَه (لا للبيع ولا للتفرّد)، مع [includeInactive].
   /// [excludeProductId] لتعديلِ صنفٍ لا يتعارض مع نفسه.
   Future<List<BarcodeMatch>> findBarcodeMatches(
     String raw, {
     bool includeInactive = false,
+    bool includeDeleted = false,
     int? excludeProductId,
   }) async {
     final candidates = barcodeCandidates(raw);
@@ -76,7 +79,8 @@ extension BarcodeResolverDao on AppDatabase {
 
     bool wanted(Product p) =>
         (excludeProductId == null || p.id != excludeProductId) &&
-        (includeInactive || (p.isActive && p.deletedAt == null));
+        (includeDeleted || p.deletedAt == null) &&
+        (includeInactive || p.isActive);
 
     void add(Product p, BarcodeSource s, {ProductUnit? unit}) {
       if (!wanted(p)) return;
@@ -99,7 +103,11 @@ extension BarcodeResolverDao on AppDatabase {
       innerJoin(productBarcodes, productBarcodes.productId.equalsExp(products.id)),
     ])
           ..where(productBarcodes.barcode.isIn(candidates) &
-              productBarcodes.deletedAt.isNull())
+              (includeDeleted
+                  // Rows tombstoned with their product still identify it.
+                  ? productBarcodes.deletedAt.isNull() |
+                      products.deletedAt.isNotNull()
+                  : productBarcodes.deletedAt.isNull()))
           ..orderBy([OrderingTerm.asc(products.id)]))
         .get();
     for (final r in alt) {
@@ -111,7 +119,10 @@ extension BarcodeResolverDao on AppDatabase {
       innerJoin(productUnits, productUnits.productId.equalsExp(products.id)),
     ])
           ..where(productUnits.barcode.isIn(candidates) &
-              productUnits.deletedAt.isNull())
+              (includeDeleted
+                  ? productUnits.deletedAt.isNull() |
+                      products.deletedAt.isNotNull()
+                  : productUnits.deletedAt.isNull()))
           ..orderBy([OrderingTerm.asc(products.id)]))
         .get();
     for (final r in unitRows) {
@@ -125,16 +136,21 @@ extension BarcodeResolverDao on AppDatabase {
   Future<BarcodeMatch?> resolveBarcode(
     String raw, {
     bool includeInactive = false,
+    bool includeDeleted = false,
   }) async {
-    final all = await findBarcodeMatches(raw, includeInactive: includeInactive);
+    final all = await findBarcodeMatches(raw,
+        includeInactive: includeInactive, includeDeleted: includeDeleted);
     if (all.isEmpty) return null;
     for (final m in all) {
       if (m.isLive) return m;
     }
+    for (final m in all) {
+      if (m.product.deletedAt == null) return m;
+    }
     return all.first;
   }
 
-  /// التعارضُ الأوّلُ مع [raw] (أيَّ حالةٍ للصنف)، أو null إن كان الباركودُ حرّاً.
+  /// التعارضُ الأوّلُ مع [raw] (نشطٌ أو معطَّل)، أو null إن كان الباركودُ حرّاً.
   Future<BarcodeMatch?> findBarcodeConflict(
     String raw, {
     int? excludeProductId,
@@ -153,9 +169,7 @@ String describeBarcodeConflict(String barcode, BarcodeMatch m) {
     BarcodeSource.alternate => tr('باركود بديل له'),
     BarcodeSource.unit => tr('باركود إحدى وحداته'),
   };
-  final state = p.deletedAt != null
-      ? tr(' (محذوف)')
-      : (!p.isActive ? tr(' (غير نشط)') : '');
+  final state = p.isActive ? '' : tr(' (غير نشط)');
   final hint = m.isLive
       ? tr('غيّر الباركود أو عدّل الصنف الموجود.')
       : tr('استرجع الصنف من الأصناف غير النشطة أو غيّر باركوده القديم أولاً.');

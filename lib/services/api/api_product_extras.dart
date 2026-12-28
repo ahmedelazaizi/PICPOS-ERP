@@ -33,6 +33,7 @@ Map<String, dynamic> productExtrasJson(Product p) => <String, dynamic>{
       'nameEn': p.nameEn,
       'brand': p.brand,
       'reorderPoint': p.reorderPoint,
+      'deletedAt': p.deletedAt?.toIso8601String(),
     };
 
 String? _cleanText(Object? v) {

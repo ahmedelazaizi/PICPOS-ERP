@@ -18,7 +18,7 @@ import 'sync/user_credential_merge.dart';
 import 'server_proxy.dart';
 import 'sync_event_bus.dart';
 import 'sync/strategies/journal_sync_strategy.dart';
-import 'soft_delete_flag.dart' show softDeleteSetClause;
+import 'soft_delete_flag.dart';
 
 part 'delta_pull_journal_soft_delete.dart';
 
@@ -955,27 +955,26 @@ class DeltaPullService {
     // line would INSERT OR REPLACE by id — creating a duplicate if the
     // client already has a row with the same natural key (code/barcode
     // for products, phone+name for parties, name for branches/warehouses)
-    // but a NULL or different globalId. That duplicate is the root cause
-    // of the 3× كيلو ريش bug (and, for branches/warehouses, of BUG 5b's
-    // duplicate "الفرع الرئيسي"/"المخزن الرئيسي"). Resolve by adopting
+    // but a NULL or different globalId. A deleted product frees its code
+    // and barcode (DEL-1), so it never matches. Resolve by adopting
     // the server's globalId onto the existing local row so the
     // subsequent UPDATE merges cleanly.
     if (!foundByGlobalId && serverId != null && globalId != null && globalId.isNotEmpty) {
       try {
         int? naturalLocalId;
-        if (table == 'products') {
+        if (table == 'products' && row['deleted_at'] == null) {
           final code = row['code'] is String ? row['code'] as String : null;
           final barcode = row['barcode'] is String ? row['barcode'] as String : null;
           if (code != null && code.trim().isNotEmpty) {
             final hit = await _db!.customSelect(
-              'SELECT id FROM products WHERE code = ? LIMIT 1',
+              'SELECT id FROM products WHERE code = ? AND deleted_at IS NULL LIMIT 1',
               variables: [Variable.withString(code.trim())],
             ).getSingleOrNull();
             naturalLocalId = hit?.read<int?>('id');
           }
           if (naturalLocalId == null && barcode != null && barcode.trim().isNotEmpty) {
             final hit = await _db!.customSelect(
-              'SELECT id FROM products WHERE barcode = ? LIMIT 1',
+              'SELECT id FROM products WHERE barcode = ? AND deleted_at IS NULL LIMIT 1',
               variables: [Variable.withString(barcode.trim())],
             ).getSingleOrNull();
             naturalLocalId = hit?.read<int?>('id');

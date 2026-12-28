@@ -35,6 +35,27 @@ Widget buildProductLockButton({
   );
 }
 
+/// زرار حذف الصنف — محروس بـ`products_delete` بموافقة مدير.
+@visibleForTesting
+Widget buildProductDeleteButton(
+  BuildContext context, {
+  required VoidCallback onDelete,
+}) {
+  return PermissionGuard(
+    permission: PermissionCodes.productsDelete,
+    allowManagerOverride: true,
+    actionName: tr('حذف صنف'),
+    onGranted: onDelete,
+    child: OutlinedButton.icon(
+      key: const Key('product-delete'),
+      style: PicPosButtonStyles.dangerOutlined(context),
+      onPressed: onDelete,
+      icon: const Icon(PhosphorIconsBold.trash, size: IconScale.compact),
+      label: Text(tr('حذف')),
+    ),
+  );
+}
+
 class ProductDetailPanel extends ConsumerWidget {
   const ProductDetailPanel({super.key, required this.product});
 
@@ -111,18 +132,12 @@ class ProductDetailPanel extends ConsumerWidget {
                 ),
               ),
               PicPosWideAction(
-                OutlinedButton.icon(
-                  key: const Key('product-delete'),
-                  style: PicPosButtonStyles.dangerOutlined(context),
-                  onPressed: () => showDialog(
+                buildProductDeleteButton(
+                  context,
+                  onDelete: () => showDialog(
                     context: context,
                     builder: (_) => ProductDeleteDialog(product: p),
                   ),
-                  icon: const Icon(
-                    PhosphorIconsBold.trash,
-                    size: IconScale.compact,
-                  ),
-                  label: Text(tr('حذف')),
                 ),
               ),
             ],
