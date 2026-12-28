@@ -269,6 +269,18 @@ class ApprovalGate {
         sha256.convert(utf8.encode(basis)).toString();
   }
 
+  /// Who approved [permission] for [requesterId] in this [request], for the
+  /// record. It does not authorise: call it after the permission gate passed.
+  static int? approverOf(
+      Request request, int? requesterId, String permission) {
+    final c = ApprovalProof.parse(request.headers[headerName]);
+    return c != null &&
+            c.requesterId == requesterId &&
+            c.permission == permission
+        ? c.approverId
+        : null;
+  }
+
   /// Whether the approver may still approve [permission] (checked at USE time so
   /// a user disabled after granting cannot be used through an old proof).
   static Future<bool> approverStillValid(

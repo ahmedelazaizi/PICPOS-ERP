@@ -21,9 +21,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// نداءُ تصفيرٍ فعليّ — لا تعريفُ الدالّة في الخدمة نفسِها.
-final _wipeCall = RegExp(r'\.wipe[A-Z]\w*\(');
+final _wipeCall = RegExp(r'\.(?:wipe[A-Z]\w*|runMaintenance)\(');
 
 void main() {
+  test('الحارس يرى مدخل أداة الصيانة', () {
+    final src = File('lib/presentation/maintenance/maintenance_screen.dart')
+        .readAsStringSync();
+    expect(_wipeCall.hasMatch(src), isTrue);
+  });
+
   test('كلُّ ملفٍّ يستدعي التصفيرَ يحمل حاجزَ كلمةٍ تُكتَب', () {
     final root = Directory('lib/presentation');
     expect(root.existsSync(), isTrue, reason: 'يُشغَّل من جذر المستودع');

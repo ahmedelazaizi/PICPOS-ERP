@@ -186,7 +186,7 @@ extension TreasuryVoucherDao on AppDatabase {
               'before submit (see Phase 5B.6).');
         }
 
-        final targetSafe = await _voucherSafe(safeId, userId);
+        final targetSafe = await _voucherSafe(safeId, userId, linkedAccountId);
         if (targetSafe == null) throw Exception('No target safe found');
 
         // مركزُ تكلفة الخزنة يُورَّث حين لا يحدّده المنادي (مركزُ المنادي
@@ -307,11 +307,6 @@ extension TreasuryVoucherDao on AppDatabase {
     });
   }
 
-  /// SAFE-1: المسمّاةُ إن جازت لـ[userId]، ثم صندوقُه، ثم الافتراضي.
-  Future<Safe?> _voucherSafe(int? safeId, int? userId) async =>
-      await cashMovementSafe(userId: userId, safeId: safeId) ??
-      (safeId == null ? await getDefaultSafe() : null);
-
   /// Create a payment voucher (سند صرف)
   Future<int> createPaymentVoucher({
     required double amount,
@@ -329,8 +324,8 @@ extension TreasuryVoucherDao on AppDatabase {
     bool skipJournalEntry = false,
     // Skips safe lookup / safe transaction / balance update (cheque payments).
     bool skipSafeTransaction = false,
-    /// سببُ سند «استرداد عميل» (م12): إلزاميٌّ لتلك الفئة وحدها.
-    String? reason,
+    /// سببُ «استرداد عميل»، ومن وافق عليه.
+    String? reason, int? refundApproverId,
 
     /// خزنةُ **سندِ الشيك** — راجع [createReceiptVoucher].
     int? chequeVoucherSafeId,
@@ -352,7 +347,7 @@ extension TreasuryVoucherDao on AppDatabase {
       final refund = await guardCustomerRefund(category: category, partyId: partyId,
           amount: amount, discount: discount, reason: reason, userId: userId,
           safeId: safeId, branchId: operatingBranchId, currencyId: currencyId,
-          foreignAmount: foreignAmount, viaCheque: skipSafeTransaction);
+          foreignAmount: foreignAmount, viaCheque: skipSafeTransaction, approverUserId: refundApproverId);
       int transactionId = 0;
 
       // سندُ الشيك — نظيرُ ما في [createReceiptVoucher] بلاحقة `PV`.
@@ -381,7 +376,7 @@ extension TreasuryVoucherDao on AppDatabase {
               'before submit (see Phase 5B.6).');
         }
 
-        final targetSafe = await _voucherSafe(safeId, userId);
+        final targetSafe = await _voucherSafe(safeId, userId, linkedAccountId);
         if (targetSafe == null) throw Exception('No target safe found');
 
         // Note: Balance check removed - expenses allowed even with zero/negative balance
@@ -774,7 +769,8 @@ extension TreasuryVoucherDao on AppDatabase {
     // Fallback to the control account, leaf-safe so a misconfigured
     // `receivables` / `payables` mapping (e.g. pointing at code "22") is
     // walked down to a postable child instead of failing the post.
-    final purpose = isReceipt ? 'receivables' : 'payables';
+    final purpose = isReceipt || (party?.isCustomer == true && !party!.isSupplier)
+        ? 'receivables' : 'payables';
     return accountingDao.getLeafAccountByPurpose(purpose);
   }
 

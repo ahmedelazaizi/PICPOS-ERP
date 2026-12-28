@@ -104,7 +104,7 @@ const kPosButtons = <PosButtonSpec>[
     group: PosButtonGroup.checkout,
     layouts: {PosLayout.picpos, PosLayout.classic},
     locked: true,
-    shortcuts: ['F10'],
+    shortcuts: ['F10 (Classic)'],
   ),
   PosButtonSpec(
     id: PosButton.saveOnly,
@@ -127,6 +127,7 @@ const kPosButtons = <PosButtonSpec>[
     group: PosButtonGroup.checkout,
     layouts: {PosLayout.picpos, PosLayout.classic},
     settingKey: 'show_discount_button_pos',
+    shortcuts: ['F8 (PicPos)'],
   ),
   PosButtonSpec(
     id: PosButton.drawer,
@@ -141,7 +142,7 @@ const kPosButtons = <PosButtonSpec>[
     group: PosButtonGroup.checkout,
     layouts: {PosLayout.picpos, PosLayout.classic},
     settingKey: 'show_expense_button_pos',
-    shortcuts: ['F7'],
+    shortcuts: ['F7 (Classic)'],
   ),
   PosButtonSpec(
     id: PosButton.customer,
@@ -149,7 +150,7 @@ const kPosButtons = <PosButtonSpec>[
     group: PosButtonGroup.checkout,
     layouts: {PosLayout.picpos, PosLayout.classic},
     settingKey: 'pos_show_add_customer',
-    shortcuts: ['F4 (Classic)'],
+    shortcuts: ['F5 (PicPos)', 'F4 (Classic)'],
   ),
   PosButtonSpec(
     id: PosButton.adhocCustomer,
@@ -226,7 +227,7 @@ const kPosButtons = <PosButtonSpec>[
     group: PosButtonGroup.returns,
     layouts: {PosLayout.picpos, PosLayout.classic},
     settingKey: 'show_return_button_pos',
-    shortcuts: ['F5 (Classic)'],
+    shortcuts: ['F10 (PicPos)', 'F5 (Classic)'],
   ),
   PosButtonSpec(
     id: PosButton.noInvoiceReturn,
@@ -248,7 +249,7 @@ const kPosButtons = <PosButtonSpec>[
     group: PosButtonGroup.returns,
     layouts: {PosLayout.picpos, PosLayout.classic},
     settingKey: 'show_hold_button_pos',
-    shortcuts: ['F2 (Classic)', 'F6 (Classic)'],
+    shortcuts: ['F6', 'F7 (PicPos)', 'F2 (Classic)'],
   ),
   // ── الشريط العلوي ──
   PosButtonSpec(

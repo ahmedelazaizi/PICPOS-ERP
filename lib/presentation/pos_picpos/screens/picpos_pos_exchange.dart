@@ -143,9 +143,9 @@ extension _PicPosExchangeOps on _PicPosOperations {
     // يُقبض نقداً كاملاً — وعرضُ الفرق حينها يكذب على الكاشير.
     final settlementText = switch (result.direction) {
       ExchangeCashDirection.collect =>
-        tr('حُصِّل {p0}', {'p0': NumberUtils.formatCurrency(result.difference)}),
+        tr('حُصِّل {p0}', {'p0': NumberUtils.formatCurrency(result.difference, symbol: AppConstants.currencySymbolEn)}),
       ExchangeCashDirection.refund =>
-        tr('رُدّ {p0}', {'p0': NumberUtils.formatCurrency(result.difference)}),
+        tr('رُدّ {p0}', {'p0': NumberUtils.formatCurrency(result.difference, symbol: AppConstants.currencySymbolEn)}),
       ExchangeCashDirection.none => tr('بلا فرق'),
     };
     showPosToast(context, ref,

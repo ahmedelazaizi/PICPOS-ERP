@@ -888,7 +888,7 @@ class _PicposCashierClosingDialogState
             textAlign: TextAlign.center,
             decoration: InputDecoration(
               hintText: 0.toStringAsFixed(AppConstants.decimalPlaces),
-              suffixText: AppConstants.currencySymbol,
+              suffixText: AppConstants.currencySymbolEn,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -949,7 +949,7 @@ class _PicposCashierClosingDialogState
           Text(
             totalVar.abs() < 0.001
                 ? tr('المطابقة تمام ✓')
-                : (totalVar < 0 ? tr('عجز: {p0} {p1}', {'p0': totalVar.abs().toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}) : tr('فائض: +{p0} {p1}', {'p0': totalVar.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol})),
+                : (totalVar < 0 ? tr('عجز: {p0} {p1}', {'p0': totalVar.abs().toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}) : tr('فائض: +{p0} {p1}', {'p0': totalVar.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn})),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title, color: color),
           ),
         ],

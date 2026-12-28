@@ -8,6 +8,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/domain/models/line_config.dart';
 import 'package:picpos_erp/services/printing/pdf_compute_helper.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
 import 'package:picpos_erp/services/tables_net/table_command_service.dart';
@@ -57,7 +58,10 @@ void _suite(FleetEngine engine) {
     final user = await db.createUser(
         username: 'kit', password: 'pw', displayName: 'نادل', roleId: role);
     actor = TableActor(
-        userId: user, userName: 'نادل', origin: TableOrigin.branch);
+        userId: user,
+        userName: 'نادل',
+        origin: TableOrigin.branch,
+        canCancelSent: true);
     final warehouse = await db
         .into(db.warehouses)
         .insert(WarehousesCompanion.insert(name: 'kit'));
@@ -120,9 +124,11 @@ void _suite(FleetEngine engine) {
       .orders
       .singleWhere((o) => o.gid == gid);
 
-  _Cart dishes(TableOrderView o) => {
-        for (final i in o.items) seed.productIds.indexOf(i.productId): i.quantity,
-      };
+  /// A dish ordered with a note and again without it is two rows of the order.
+  _Cart dishes(TableOrderView o) => sumLines([
+        for (final i in o.items)
+          (seed.productIds.indexOf(i.productId), i.quantity),
+      ]);
 
   Future<List<WorkOrder>> ticketsOf(TableOrderView o) =>
       (db.select(db.workOrders)
@@ -171,6 +177,14 @@ void _suite(FleetEngine engine) {
     expect(printed.single.lines.single,
         (name: 'Dish 2', quantity: 2.0, note: 'زيادة'));
     expect(dishes(second.order), {0: 1.0, 1: 2.0, 2: 3.0, 3: 1.0});
+    expect(second.order.total, 49);
+    expect([
+      for (final i in second.order.items)
+        if (i.productId == seed.productIds[2]) (i.quantity, i.notes),
+    ], [
+      (1.0, 'بلا بصل'),
+      (2.0, null),
+    ]);
     expect(await ticketsOf(o), hasLength(3));
     final log = await (db.select(db.activityLogs)
           ..where((l) => l.action.equals('send_to_kitchen'))
@@ -390,6 +404,56 @@ void _suite(FleetEngine engine) {
     expect(dishes(result.order), {0: 1.0});
     expect(result.order.kitchenSent.single.quantity, 1);
   });
+
+  for (final origin in [TableOrigin.branch, TableOrigin.phone]) {
+    test('without tables_cancel a ${origin.name} cannot take back what the '
+        'kitchen has, so it cannot wipe the order either', () async {
+      final waiter = TableActor(
+          userId: actor.userId, userName: 'نادل', origin: origin);
+      final refusal = throwsA(isA<TableApiException>()
+          .having((e) => e.code, 'code', TableErrorCode.permissionDenied)
+          .having((e) => e.permission, 'permission', 'tables_cancel')
+          .having((e) => e.message, 'message', contains('المطبخ')));
+      final o = await open();
+      await host.submitCart(waiter, cart(o.gid, {}, {0: 3, 2: 1}));
+
+      for (final lines in <_Cart>[{}, {0: 3}, {0: 2, 2: 1}]) {
+        for (final send in [true, false]) {
+          await expectLater(
+              host.submitCart(
+                  waiter, cart(o.gid, {0: 3, 2: 1}, lines, send: send)),
+              refusal,
+              reason: '$lines send=$send');
+        }
+      }
+      expect(dishes(await view(o.gid)), {0: 3.0, 2: 1.0});
+      expect((await ticketsOf(o)).where((w) => w.orderNumber.startsWith('XL')),
+          isEmpty);
+      await expectLater(
+          tables.discardEmptyOrder(
+              waiter,
+              DiscardEmptyOrderCommand(
+                  idempotencyKey: k(), orderGid: o.gid)),
+          _refused(TableErrorCode.transitionRejected));
+
+      // Adding, and dropping what was never sent, are the waiter's own.
+      await host.submitCart(waiter,
+          cart(o.gid, {0: 3, 2: 1}, {0: 4, 1: 2, 2: 1}, send: false));
+      await host.submitCart(waiter,
+          cart(o.gid, {0: 4, 1: 2, 2: 1}, {0: 3, 2: 1}, send: false));
+      // What a manager took off does not hold the next waiter back.
+      await host.submitCart(
+          actor, cart(o.gid, {0: 3, 2: 1}, {0: 2, 2: 1}, send: false));
+      final after = await host.submitCart(
+          waiter, cart(o.gid, {0: 2, 2: 1}, {0: 2, 1: 1, 2: 1}));
+      expect(dishes(after.order), {0: 2.0, 1: 1.0, 2: 1.0});
+      // The main's own screen has asked for the permission before it sends.
+      await host.submitCart(
+          TableActor(
+              userId: actor.userId, userName: 'u', origin: TableOrigin.host),
+          cart(o.gid, {0: 2, 1: 1, 2: 1}, {1: 1}));
+    });
+  }
 
   test('saving without sending creates no ticket; sending later sends it all',
       () async {

@@ -1,4 +1,12 @@
 import '../../entities/cart_item_entity.dart';
+import '../../entities/selected_modifier.dart';
+
+/// بصمةُ إضافاتِ السطر: لا يهمّ ترتيبُ اختيارها.
+String cartModifiersKey(List<SelectedModifier> modifiers) => (modifiers
+        .map((m) => '${m.itemId}:${m.extraPrice}:${m.quantityLevel.code}')
+        .toList()
+      ..sort())
+    .join('|');
 
 /// Resolves the two cart-merge flags from the POS «منع تراكم الأصناف» setting.
 ///
@@ -49,7 +57,33 @@ class AddToCartUseCase {
         false, // New: For offers - prevents merging with existing items
     bool mergeWeight =
         false, // When true, weight items accumulate quantity (barcode scans)
+    int? unitId,
+    String? unitName,
+    double quantityInBase = 1,
+    List<SelectedModifier> modifiers = const [],
+    String? itemNote,
+    String? note,
   }) {
+    // مفتاحُ الدمج: الصنفُ والوحدةُ والسعرُ والإضافاتُ والملاحظة، على **كلّ**
+    // السطور لا على أوّل سطرٍ للصنف.
+    final modifiersKey = cartModifiersKey(modifiers);
+    bool sameConfiguration(CartItemEntity item) =>
+        item.quantityInBase == quantityInBase &&
+        (quantityInBase == 1 || item.selectedUnitId == unitId) &&
+        cartModifiersKey(item.modifiers) == modifiersKey &&
+        (item.itemNote ?? '') == (itemNote ?? '');
+
+    // Exception to the price key: merge at the base price into a line an offer
+    // priced. The cart re-evaluates its offers right after every add: complete
+    // sets keep the offer price and the extra units go back to the normal
+    // price, whatever the scan order was.
+    bool samePrice(CartItemEntity item) =>
+        customPrice == null ||
+        (customPrice - item.effectivePrice).abs() < 0.0005 ||
+        ((item.offerBasePrice != null ||
+                (item.note?.startsWith('عرض:') ?? false)) &&
+            customPrice == (item.offerBasePrice ?? item.unitPrice));
+
     final existingIndex = currentCart.indexWhere(
       // سطرُ المرتجع بلا فاتورة (`returned`) لا يستقبل بيعاً: دمجُ وحدةِ بيعٍ
       // فيه كان سيقلبها مرتجعاً (بند ٤).
@@ -57,25 +91,16 @@ class AddToCartUseCase {
           item.productId == productId &&
           item.itemType != CartItemType.returned &&
           !item.offerGift &&
-          !(item.note?.startsWith('عرض (يدوي):') ?? false),
+          !(item.note?.startsWith('عرض (يدوي):') ?? false) &&
+          sameConfiguration(item) &&
+          samePrice(item),
     );
 
-    // Don't merge if: sold by weight (unless mergeWeight), forced new entry, or price differs.
-    // Exception: merge at the base price into a line an offer priced. The cart re-evaluates
-    // its offers right after every add: complete sets keep the offer price and the
-    // extra units go back to the normal price, whatever the scan order was.
-    final existing = existingIndex >= 0 ? currentCart[existingIndex] : null;
-    final mergesIntoOffer = existing != null &&
-        (existing.offerBasePrice != null ||
-            (existing.note?.startsWith('عرض:') ?? false)) &&
-        customPrice == (existing.offerBasePrice ?? existing.unitPrice);
+    // Don't merge if: sold by weight (unless mergeWeight) or forced new entry.
     final shouldMerge =
         existingIndex >= 0 &&
         (!isSoldByWeight || mergeWeight) &&
-        !forceNewEntry &&
-        (customPrice == null ||
-            customPrice == currentCart[existingIndex].effectivePrice ||
-            mergesIntoOffer);
+        !forceNewEntry;
 
     if (shouldMerge) {
       // Update existing item quantity (not for weight-based products)
@@ -104,6 +129,12 @@ class AddToCartUseCase {
         taxExempt: taxExempt,
         categoryId: categoryId,
         isSoldByWeight: isSoldByWeight,
+        selectedUnitId: unitId,
+        selectedUnitName: unitName,
+        quantityInBase: quantityInBase,
+        modifiers: modifiers,
+        itemNote: itemNote,
+        note: note,
       );
 
       return [...currentCart, newItem];

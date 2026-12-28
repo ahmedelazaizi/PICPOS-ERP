@@ -27,6 +27,7 @@ import '../repositories/activity_log_repository_impl.dart';
 import '../repositories/parties_repository_impl.dart';
 import '../repositories/treasury_repository_impl.dart';
 import '../repositories/reporting_repository_impl.dart';
+import 'report_access_provider.dart';
 import '../repositories/branch_repository_impl.dart';
 import '../repositories/settings_repository_impl.dart';
 import '../../domain/repositories/reporting_repository.dart';
@@ -163,7 +164,7 @@ final treasuryRepositoryProvider = Provider<ITreasuryRepository>((ref) {
 /// Reporting Repository provider
 final reportingRepositoryProvider = Provider<IReportingRepository>((ref) {
   final db = ref.watch(databaseProvider);
-  return ReportingRepositoryImpl(db);
+  return ReportingRepositoryImpl(db, access: () => resolveReportAccess(ref));
 });
 
 /// Restaurant Repository provider (على الفرعي تُرسَل الكتابةُ إلى الرئيسي)

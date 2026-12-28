@@ -546,7 +546,10 @@ class PosSearchController extends Notifier<PosSearchState> {
                     wholesalePrice: Value(
                       (pd['wholesalePrice'] as num? ?? 0).toDouble(),
                     ),
-                    costPrice: Value((pd['costPrice'] as num? ?? 0).toDouble()),
+                    // SEC-SYNC: a withheld cost keeps the local value.
+                    costPrice: pd['costPrice'] == null
+                        ? const Value.absent()
+                        : Value((pd['costPrice'] as num).toDouble()),
                     currentStock: Value(
                       (pd['currentStock'] as num? ?? 0).toDouble(),
                     ),

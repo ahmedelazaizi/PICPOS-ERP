@@ -834,7 +834,6 @@ completed_at B
   RawTableSpec.compact(
     'modifier_groups',
     created: 'database_misc_dao_methods.dart ensureModifierTables',
-    via: RawCreation.lazy,
     since: 70,
     columns: r'''
 id I pk
@@ -856,7 +855,6 @@ row_version I ! =0
   RawTableSpec.compact(
     'modifier_items',
     created: 'database_misc_dao_methods.dart ensureModifierTables',
-    via: RawCreation.lazy,
     since: 70,
     columns: r'''
 id I pk
@@ -919,7 +917,6 @@ row_version I ! =0
   RawTableSpec.compact(
     'product_modifier_groups',
     created: 'database_misc_dao_methods.dart ensureModifierTables',
-    via: RawCreation.lazy,
     since: 70,
     columns: r'''
 id I pk

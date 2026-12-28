@@ -1,72 +1,54 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ═══════════════════════════════════════════════════════════════════════════
-// PICPOS — لوحة المجاميع والدفع
+// PICPOS — العمود الأيسر للبيع السريع: العميل · العمليات · الملخص · الدفع
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// نسخة مستقلة عن `cart/cart_totals_panel.dart` و`cart/cart_payment_selector.dart`
-// بتاعت UralCash، بقرار صريح من صاحب المشروع: «استنسخه من ural واشتغل عليه
-// لشغل picpos».
+// تخطيطُ وثيقة التصميم المعتمدة (الأقسام ٠٧ · ٠٨ · ٠٩ · ١٠): الملخصُ وأزرارُ
+// الدفع **مثبَّتةٌ** أسفل العمود فتبقى ظاهرةً دون تمرير، وما فوقها (العميل
+// والعمليات) يُمرَّر حين لا يتّسع الارتفاع.
 //
-// ── ليه نسخة وليس إعادة استخدام؟ ──────────────────────────────────────────
-// `CartTotalsPanel` مش مكوّن مستقل: بياخد `buildTaxToggle` و`buildDiscountButton`
-// **كدوال بناء** من جوّه `cart_view.dart`، فاستخدامه من برّه معناه تفكيك
-// `cart_view.dart` — أخطر ملف في شاشة UralCash، ومفيش اختبارات widget تغطيه.
-//
-// ── إيه اللي **مش** منسوخ ─────────────────────────────────────────────────
-// المنطق. كل قرار مالي هنا بيروح لنفس الكائنات: `cart_controller` للطرق
-// والصناديق والخصم والضريبة، و`checkout_controller` للترحيل، و`PaymentSheet`
-// للدفع المتعدد. الملف ده تخطيط وشكل وقراءة إعدادات — مفيش حساب فلوس فيه.
-//
-// ── إعدادات البيع السريع ────────────────────────────────────────────────────
-// اللوحة بتحترم إعدادات الإظهار والمقاسات اللي في «إعدادات البيع السريع»:
-//   الأزرار:  ضريبة · خصم · درج · مصاريف · حفظ-فقط · إجمالي فرعي
-//   العميل:   إضافة عميل · عميل عابر · نوع الطلب
-//   المقاسات: posBottomPanelScale · posButtonHeight · posButtonFontSize ·
-//             paymentButtonHeight
-// كل واحد بياخد نفس الافتراضي اللي شاشة UralCash بتاخده، فتركيب بينقل بين
-// المنتجين مش بيلاقي سلوك مختلف من غير ما يغيّر إعداد.
+// لا حسابَ مالٍ هنا: الأرقامُ من `CartState.totals`، والأفعالُ ردودُ نداءٍ من
+// الشاشة. وتُحترم إعداداتُ الإظهار والمقاسات في «إعدادات البيع السريع»
+// (`posBottomPanelScale` · `posButtonHeight` · `posButtonFontSize`).
 // ═══════════════════════════════════════════════════════════════════════════
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
-import '../../../data/providers/auth_providers.dart' show currentUserPermissionsProvider;
 import '../../../data/providers/providers.dart';
-import '../../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../providers/pos_exchange_mode_provider.dart';
 import '../providers/pos_return_mode_provider.dart';
 import '../state/pos_return_mode.dart';
 import 'picpos_cart_permissions.dart';
+import 'picpos_customer_receipt_button.dart' show showPicPosCustomerVoucher;
 import 'picpos_one_time_customer.dart';
+import 'picpos_payment_methods.dart';
+import 'picpos_points_segment.dart';
 import 'picpos_pos_text.dart';
+import 'qs/qs_tokens.dart';
 
 part 'picpos_payment_panel_buttons.dart';
 part 'picpos_payment_panel_return.dart';
 part 'picpos_payment_panel_mini_row.dart';
+part 'picpos_payment_panel_customer.dart';
+part 'picpos_payment_panel_summary.dart';
+part 'picpos_payment_panel_fit.dart';
 
-/// `--field` من التصميم تابعاً للوضع.
-///
-/// ⚠️ القيمةُ الفاتحةُ **هي هي** (`#F4F7FC`) لا `context.picposField`: اللوحةُ
-/// رُسمت على رمز التصميم، و`context.picposField` تعطي `#F8FAFC` — فرقٌ لا
-/// يُرى لكنّه يبدّل الفاتحَ، والعقدُ أن يبقى الفاتحُ كما هو بايتاً ببايت.
-///
-/// وكان الخمسةُ مكتوبين بالرقم مباشرةً، فبقيت أرضيّاتُ اللوحة بيضاءَ في
-/// الوضع الغامق — أحدُ مواضعِ بلاغ المالك 2026-08-24 عن «البيع السريع».
-Color _fieldOf(BuildContext context) =>
-    context.picposIsDark ? const Color(0xFF18243A) : const Color(0xFFF4F7FC);
-
-class PicPosPaymentPanel extends ConsumerWidget {
+class PicPosPaymentPanel extends ConsumerStatefulWidget {
   final VoidCallback onCheckout;
   final VoidCallback onSave;
 
-  /// «الفاتورة السابقة» — خد خانة زرار «طباعة F3» القديم (طلبين ١ و ٩):
-  /// الطباعة بقت جوه `دفع`، فالخانة اتفرّغت لعرض/إعادة طباعة آخر فاتورة.
+  /// «الفاتورة السابقة» — عرضُ آخر فاتورة أو إعادةُ طباعتها.
   final VoidCallback onLastInvoice;
   final VoidCallback onEditDiscount;
   final VoidCallback onPickCustomer;
@@ -76,14 +58,22 @@ class PicPosPaymentPanel extends ConsumerWidget {
   final VoidCallback onHold;
   final VoidCallback onHeldOrders;
 
-  /// «مرتجع سريع» — يفتح مُحدِّدَ فاتورةٍ ثم يضبط `posReturnModeProvider`
-  /// (المهمّة ٧). القرارُ عيشُ السلكِ في الشاشة لا هنا: هذه اللوحةُ لا تعرف
-  /// شيئاً عن `PosReturnMode` أو المستودعات — نفسُ نمط بقيّة أزرار اللوحة.
+  /// «مرتجع سريع» — يفتح مُحدِّدَ فاتورةٍ ثم يضبط `posReturnModeProvider`.
   final VoidCallback onQuickReturn;
 
-  /// «استبدال» — يفتح نفسَ مُحدِّد الفاتورة ثم يضبط `posExchangeModeProvider`.
-  /// وبخلاف المرتجع، السلّةُ تبقى مفتوحةً للتعديل: هي سلّةُ البديل.
+  /// «استبدال» — وبخلاف المرتجع تبقى السلّةُ مفتوحة: هي سلّةُ البديل.
   final VoidCallback onExchange;
+
+  /// يفتح حوارَ الدفع نفسَه مؤشَّراً على طريقةٍ من
+  /// [paymentMethodPermissionCodes]. `null` ⇒ لا أزرارَ طرقٍ مختصرة.
+  final ValueChanged<String>? onPayWith;
+
+  /// `null` ⇒ الزرُّ لا يظهر.
+  final VoidCallback? onNewCustomer;
+  final VoidCallback? onCustomerVoucher;
+
+  /// بعد إغلاق حوار «اسم نصي» (لإعادة التركيز على قارئ الباركود).
+  final VoidCallback? onDialogClosed;
 
   const PicPosPaymentPanel({
     super.key,
@@ -99,524 +89,172 @@ class PicPosPaymentPanel extends ConsumerWidget {
     required this.onHeldOrders,
     required this.onQuickReturn,
     required this.onExchange,
+    this.onPayWith,
+    this.onNewCustomer,
+    this.onCustomerVoucher,
+    this.onDialogClosed,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cart = ref.watch(cartControllerProvider);
-    final controller = ref.read(cartControllerProvider.notifier);
-    final totals = cart.totals;
+  ConsumerState<PicPosPaymentPanel> createState() => _PicPosPaymentPanelState();
+}
 
-    // وضع المرتجع لا يستخدم مجاميع سلّة البيع؛ المبلغ مصدره وضع المرتجع نفسه.
-    final returnMode = ref.watch(posReturnModeProvider);
+/// هل يُعطَّل الدفعُ والحفظ؟
+///
+/// في الاستبدال الشرطُ **مركَّب**: مرتجَعٌ مختارٌ وسلّةُ بديلٍ عامرة. وفي
+/// المرتجع تُقاس كميّاتُه لا سلّةُ البيع (فارغةٌ فيه عمداً).
+bool _saveBlocked(WidgetRef ref) {
+  final cartIsEmpty = ref.watch(
+    cartControllerProvider.select((s) => s.items.isEmpty),
+  );
+  final exchange = ref.watch(posExchangeModeProvider);
+  if (exchange != null) return !exchange.hasReturnSelection || cartIsEmpty;
+  final returning = ref.watch(posReturnModeProvider);
+  if (returning != null) return !returning.requestedQty.values.any((q) => q > 0);
+  return cartIsEmpty;
+}
 
-    // المفاتيح هي نفس مفاتيح UralCash. الافتراضيات لما الإعداد مش مضبوط
-    // **أصغر** عن قصد: عمود الفاتورة هنا ضيّق (٤٠٪) مش نص الشاشة زي سلة
-    // UralCash، وأول تنفيذ بافتراضيات UralCash خلّى اللوحة تاكل العمود
-    // والجدول ينسحق لصفر — بلاغ ميداني: «الأزرار ضخمة ومغطية على السلة».
-    // أي قيمة مضبوطة في الإعدادات بتكسب على الافتراضي ده.
+class _PicPosPaymentPanelState extends ConsumerState<PicPosPaymentPanel> {
+  final ScrollController _scroll = ScrollController();
+
+  /// دون هذا الارتفاع لا يتّسع الجزءُ المثبَّت نفسُه، فيُمرَّر العمودُ كلُّه.
+  static const double _minPinnedHeight = 360;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = QsTokens.of(context);
+    // الافتراضيّاتُ صغيرةٌ عن قصد: العمودُ ضيّق. وأيُّ قيمةٍ مضبوطةٍ تغلبها.
     final scale = ref.watch(posBottomPanelScaleProvider).value ?? 1.0;
     final btnHeight = ref.watch(posButtonHeightProvider).value ?? 32.0;
     final btnFont = ref.watch(posButtonFontSizeProvider).value ?? 12.0;
-    final showCustomer = ref.watch(showAddCustomerInPOSProvider).value ?? true;
-    final showOrderType = ref.watch(showOrderTypeInPOSProvider).value ?? true;
+    final isEmpty = _saveBlocked(ref);
+    final cart = ref.watch(cartControllerProvider);
+
+    Widget upperOf(_PanelFit fit) {
+      final pad = (fit.compact ? 6 : 8) * scale;
+      final btnHeight = fit.button;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(pad, pad, pad, 2 * scale),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _CustomerSection(
+              panel: widget,
+              scale: scale,
+              btnHeight: btnHeight,
+              btnFont: btnFont,
+              compact: fit.compact,
+            ),
+            _OperationsSection(
+              panel: widget,
+              scale: scale,
+              btnHeight: btnHeight,
+              btnFont: btnFont,
+              isEmpty: isEmpty,
+              compact: fit.compact,
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget pinnedOf(_PanelFit fit) {
+      final pad = (fit.compact ? 6 : 8) * scale;
+      return Container(
+        padding: EdgeInsets.fromLTRB(
+          pad,
+          (fit.compact ? 3 : 5) * scale,
+          pad,
+          pad,
+        ),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: t.hairline)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SummarySection(scale: scale, compact: fit.compact),
+            _SafeChipRow(cart: cart, scale: scale, compact: fit.compact),
+            SizedBox(height: (fit.compact ? 3 : 5) * scale),
+            _PaySection(
+              panel: widget,
+              scale: scale,
+              btnHeight: fit.button,
+              btnFont: btnFont,
+              isEmpty: isEmpty,
+              compact: fit.compact,
+            ),
+          ],
+        ),
+      );
+    }
 
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      padding: EdgeInsets.all(7 * scale),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // العميل ونوع الطلب على صف واحد — كانوا صفّين وكل واحد بارتفاع
-          // كامل، وهما أقل حاجة الكاشير بيلمسها في اللوحة.
-          Row(
-            children: [
-              if (showCustomer)
-                Expanded(
-                  flex: 3,
-                  child: _CustomerRow(
-                    onPickCustomer: onPickCustomer,
-                    scale: scale,
-                  ),
-                ),
-              if (showOrderType)
-                Expanded(
-                  flex: 2,
-                  child: _OrderTypeRow(
-                    cart: cart,
-                    controller: controller,
-                    scale: scale,
-                  ),
-                ),
-            ],
-          ),
-          _TotalsBlock(
-            cart: cart,
-            controller: controller,
-            totals: totals,
-            returnMode: returnMode,
-            scale: scale,
-            onEditDiscount: onEditDiscount,
-          ),
-          SizedBox(height: 5 * scale),
-          _SafeChipRow(cart: cart, scale: scale),
-          SizedBox(height: 5 * scale),
-          _ActionButtons(
-            scale: scale,
-            btnHeight: btnHeight,
-            btnFont: btnFont,
-            onCheckout: onCheckout,
-            onSave: onSave,
-            onLastInvoice: onLastInvoice,
-            onPreviousInvoices: onPreviousInvoices,
-            onOpenDrawer: onOpenDrawer,
-            onExpense: onExpense,
-            onHold: onHold,
-            onHeldOrders: onHeldOrders,
-            onQuickReturn: onQuickReturn,
-            onExchange: onExchange,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── العميل ─────────────────────────────────────────────────────────────────
-
-class _CustomerRow extends ConsumerWidget {
-  final VoidCallback onPickCustomer;
-  final double scale;
-
-  const _CustomerRow({required this.onPickCustomer, required this.scale});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!(ref.watch(showAddCustomerInPOSProvider).value ?? true)) {
-      return const SizedBox.shrink();
-    }
-    final cart = ref.watch(cartControllerProvider);
-    // S4.4 — على العميل النقديّ (أو بلا عميل) يُعرض الاسمُ الحرّ إن كُتب.
-    final cashId = ref.watch(posCashCustomerIdProvider).value;
-    final onCash =
-        cart.selectedCustomerId == null || cart.selectedCustomerId == cashId;
-    final typed = cart.adhocCustomerName?.trim() ?? '';
-    final adhocShown = onCash && typed.isNotEmpty;
-    final name = adhocShown ? typed : cart.selectedCustomerName;
-    final isSet = name != null && name.isNotEmpty;
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: 8 * scale),
-      child: Tooltip(
-        message: tr('ابحث عن عميل بالاسم أو الهاتف'),
-        child: InkWell(
-        onTap: onPickCustomer,
+        color: t.card,
+        border: Border.all(color: t.hairline),
         borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9 * scale),
-          decoration: BoxDecoration(
-            color: isSet
-                ? AppColors.primary.withValues(alpha: 0.07)
-                : _fieldOf(context),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSet ? AppColors.primary : context.picposHairline,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                PhosphorIconsBold.user,
-                size: 15,
-                color: isSet ? AppColors.primary : context.picposMuted,
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (!box.hasBoundedHeight) {
+            final fit = _PanelFit(button: btnHeight, compact: false);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [upperOf(fit), pinnedOf(fit)],
+            );
+          }
+          final fit = _PanelFit.of(
+            box.maxHeight,
+            configured: btnHeight,
+            scale: scale,
+          );
+          final upper = upperOf(fit);
+          final pinned = pinnedOf(fit);
+          if (box.maxHeight < _minPinnedHeight * scale) {
+            return SingleChildScrollView(
+              controller: _scroll,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [pinned, upper],
               ),
-              const SizedBox(width: 8),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Expanded(
-                child: Text(
-                  // S4.4 — الاسمُ الحرّ نصٌّ واضحٌ لا أيقونةُ قلمٍ وحدها.
-                  isSet
-                      ? (adhocShown ? tr('عميل نقدي: {p0}', {'p0': name}) : name)
-                      : tr('عميل نقدي — اضغط للاختيار'),
-                  overflow: TextOverflow.ellipsis,
-                  style: isSet
-                      ? PicPosText.v(
-                          context,
-                          13 * scale,
-                          color: AppColors.primary,
-                        )
-                      : PicPosText.l(context, 13 * scale),
-                ),
-              ),
-              // J3 — اسمُ العميل لمرّةٍ واحدة على «عميل نقدي».
-              if (ref.watch(showAdhocCustomerInPOSProvider).value ?? true)
-                const PicPosOneTimeCustomerButton(),
-              Icon(
-                PhosphorIconsBold.caretLeft,
-                size: 13,
-                color: context.picposMuted,
-              ),
-            ],
-          ),
-        ),
-      ),
-      ),
-    );
-  }
-}
-
-// ── نوع الطلب ──────────────────────────────────────────────────────────────
-
-class _OrderTypeRow extends ConsumerWidget {
-  final CartState cart;
-  final CartController controller;
-  final double scale;
-
-  const _OrderTypeRow({
-    required this.cart,
-    required this.controller,
-    required this.scale,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!(ref.watch(showOrderTypeInPOSProvider).value ?? true)) {
-      return const SizedBox.shrink();
-    }
-    final showDelivery = ref.watch(showDeliveryButtonProvider).value ?? true;
-    return Padding(
-      padding: EdgeInsets.only(bottom: 8 * scale),
-      child: Row(
-        children: [
-          Expanded(
-            child: _TypeChip(
-              label: tr('داخلي'),
-              icon: PhosphorIconsBold.storefront,
-              selected: cart.orderType == 'internal',
-              onTap: () => controller.setOrderType('internal'),
-              scale: scale,
-            ),
-          ),
-          if (showDelivery) SizedBox(width: 6 * scale),
-          if (showDelivery)
-          Expanded(
-            child: _TypeChip(
-              label: tr('توصيل'),
-              icon: PhosphorIconsBold.moped,
-              selected: cart.orderType == 'delivery',
-              // ── `pos_delivery` — قرارُ المالك 2026-08-13 ─────────────────
-              // هذه الشريحةُ **هي** ميزةُ التوصيل في PicPos. وكانت الكودُ
-              // محروساً في `pos/widgets/pos_header.dart:247` وحدَه (زرُّ لوح
-              // طلبات التوصيل) — شاشةُ UralCash التي لا تبلغها PicPos.
-              // وأخفاه الحارسُ البنيويُّ لأن `FeatureKey.posDelivery` في
-              // `core/config/feature_key.dart` يحمل نفسَ الاسم — تعدادُ
-              // رايات، لا حراسة.
-              //
-              // ⚠️ و«داخلي» بلا حراسةٍ عن قصد: الرجوعُ للوضع الافتراضيّ
-              // ليس فعلاً يُراقَب، وحراستُه كانت ستحبس الكاشيرَ في «توصيل»
-              // بعد لمسةٍ خاطئة.
-              onTap: () async {
-                if (!await ensureDeliveryPermission(ref, context)) return;
-                controller.setOrderType('delivery');
-              },
-              scale: scale,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TypeChip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-  final double scale;
-
-  const _TypeChip({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-    required this.scale,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 7 * scale),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : _fieldOf(context),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppColors.primary : context.picposHairline,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: IconScale.compact,
-              color: selected ? Colors.white : PicPosText.labelOf(context),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: selected
-                  ? PicPosText.v(context, 12 * scale, color: Colors.white)
-                  : PicPosText.l(context, 12 * scale),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── المجاميع ───────────────────────────────────────────────────────────────
-
-class _TotalsBlock extends ConsumerWidget {
-  final CartState cart;
-  final CartController controller;
-  final InvoiceTotals totals;
-  final PosReturnMode? returnMode;
-  final double scale;
-  final VoidCallback onEditDiscount;
-
-  const _TotalsBlock({
-    required this.cart,
-    required this.controller,
-    required this.totals,
-    required this.returnMode,
-    required this.scale,
-    required this.onEditDiscount,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final showSubtotal = ref.watch(showSubtotalInPOSProvider).value ?? true;
-    final showTax = ref.watch(showTaxButtonInPOSProvider).value ?? true;
-    final showDiscount =
-        ref.watch(showDiscountButtonInPOSProvider).value ?? true;
-
-    return Column(
-      children: [
-        if (returnMode == null && (showTax || showDiscount))
-          Padding(
-            padding: EdgeInsets.only(bottom: 8 * scale),
-            child: Row(
-              children: [
-                if (showTax)
-                  Expanded(
-                    child: _ToggleTile(
-                      label: tr('ضريبة'),
-                      icon: PhosphorIconsBold.receipt,
-                      active: cart.taxEnabled,
-                      // نفس الاستدعاء اللي شاشة UralCash بتعمله — الحساب كله
-                      // جوّه `CartState.totals`، مفيش نسبة محسوبة هنا.
-                      //
-                      // ومحروسٌ بـ`pos_tax_toggle`: يغيّر ما يدفعه العميلُ وما
-                      // يُرحَّل ضريبةً في الدفاتر. كان محروساً في
-                      // `pos/widgets/cart/cart_totals_panel.dart` وحدَه —
-                      // وهي شاشةٌ لا يصل إليها PicPos.
-                      onTap: () async {
-                        if (!await ensureTaxTogglePermission(ref, context)) {
-                          return;
-                        }
-                        controller.toggleTax(!cart.taxEnabled);
-                      },
-                      scale: scale,
-                    ),
-                  ),
-                if (showTax && showDiscount) SizedBox(width: 6 * scale),
-                if (showDiscount)
-                  Expanded(
-                    child: _ToggleTile(
-                      label: cart.hasInvoiceDiscount
-                          ? tr('خصم {p0}', {
-                              'p0': cart.invoiceDiscountAmount != null
-                                  ? NumberUtils.formatAmount(
-                                      cart.totals.invoiceDiscount,
-                                    )
-                                  : NumberUtils.formatPercent(
-                                      cart.discountPercent,
-                                    ),
-                            })
-                          : tr('خصم'),
-                      icon: PhosphorIconsBold.percent,
-                      active: cart.hasInvoiceDiscount,
-                      onTap: onEditDiscount,
-                      scale: scale,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8 * scale),
-          decoration: BoxDecoration(
-            color: _fieldOf(context),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Column(
-            children: [
-              if (returnMode == null && showSubtotal)
-                _Line(
-                  label: tr('المجموع الفرعي'),
-                  value: cart.netSubtotal,
-                  scale: scale,
-                ),
-              if (returnMode == null && totals.totalDiscount > 0)
-                _Line(
-                  label: tr('الخصم'),
-                  value: totals.totalDiscount,
-                  scale: scale,
-                  color: PicPosText.readableOn(context, AppColors.error),
-                  negative: true,
-                ),
-              if (returnMode == null && showTax && cart.taxEnabled)
-                _Line(
-                  label: tr('ضريبة القيمة المضافة'),
-                  value: totals.taxAmount,
-                  scale: scale,
-                ),
-              if (returnMode == null && cart.deliveryFee > 0)
-                _Line(
-                  label: tr('رسوم التوصيل'),
-                  value: cart.deliveryFee,
-                  scale: scale,
-                ),
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 5 * scale),
-                child: const Divider(height: 1),
-              ),
-              Row(
-                children: [
-                  Text(
-                    returnMode == null
-                        ? tr('الإجمالي النهائي')
-                        : tr('المبلغ المسترد'),
-                    style: PicPosText.l(
+                // الشريطُ ظاهرٌ دائماً: أزرارٌ تحت الطيّة بلا إشارةٍ تُحسب
+                // محذوفة.
+                child: Scrollbar(
+                  controller: _scroll,
+                  thumbVisibility: true,
+                  // سلوكُ سطح المكتب يضيف شريطَه؛ يكفي هذا.
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(
                       context,
-                      13 * scale,
-                      color: context.picposSecondary,
+                    ).copyWith(scrollbars: false),
+                    child: SingleChildScrollView(
+                      key: const Key('qs_side_scroll'),
+                      controller: _scroll,
+                      child: upper,
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    // الصافي بإشارته (بيع − مرتجع بلا فاتورة): السالبُ = نقدٌ يُردّ.
-                    _paymentPanelTotal(cart, returnMode),
-                    key: const ValueKey('picpos_payment_panel_total'),
-                    // اللون دلالي (أحمر لو سالب) فبيغلب أسود القيم.
-                    style: PicPosText.v(
-                      context,
-                      24 * scale,
-                      color: returnMode != null || cart.signedTotal < 0
-                          ? PicPosText.readableOn(context, AppColors.error)
-                          : PicPosText.brandOf(context),
-                    ),
-                  ),
-                ],
+                ),
               ),
+              pinned,
             ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Line extends StatelessWidget {
-  final String label;
-  final double value;
-  final double scale;
-  final Color? color;
-  final bool negative;
-
-  const _Line({
-    required this.label,
-    required this.value,
-    required this.scale,
-    this.color,
-    this.negative = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 2 * scale),
-      child: Row(
-        children: [
-          Text(label, style: PicPosText.l(context, 12 * scale)),
-          const Spacer(),
-          Text(
-            '${negative ? '− ' : ''}${NumberUtils.formatCurrency(value)}',
-            style: PicPosText.v(context, 13 * scale, color: color),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleTile extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool active;
-  final VoidCallback onTap;
-  final double scale;
-
-  const _ToggleTile({
-    required this.label,
-    required this.icon,
-    required this.active,
-    required this.onTap,
-    required this.scale,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 8 * scale),
-        decoration: BoxDecoration(
-          color: active
-              ? AppColors.primary.withValues(alpha: 0.10)
-              : _fieldOf(context),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: active ? AppColors.primary : context.picposHairline,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: IconScale.compact,
-              color: active ? AppColors.primary : PicPosText.labelOf(context),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: active
-                  ? PicPosText.v(context, 12 * scale, color: AppColors.primary)
-                  : PicPosText.l(context, 12 * scale),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -641,8 +279,13 @@ class _ToggleTile extends StatelessWidget {
 class _SafeChipRow extends ConsumerWidget {
   final CartState cart;
   final double scale;
+  final bool compact;
 
-  const _SafeChipRow({required this.cart, required this.scale});
+  const _SafeChipRow({
+    required this.cart,
+    required this.scale,
+    required this.compact,
+  });
 
   static bool _isBankMethod(String m) =>
       m == 'card' || m == 'click' || m == 'mixed';
@@ -661,6 +304,7 @@ class _SafeChipRow extends ConsumerWidget {
         color: AppColors.info,
         label: _bankName(bankSafes) ?? tr('لا يوجد حساب بنكي'),
         scale: scale,
+        compact: compact,
         onTap: bankSafes.length > 1
             ? () => _pickBank(context, ref, bankSafes)
             : null,
@@ -674,6 +318,7 @@ class _SafeChipRow extends ConsumerWidget {
           'p0': cart.selectedCustomerName ?? tr('بدون عميل'),
         }),
         scale: scale,
+        compact: compact,
       );
     }
     return _SafeChip(
@@ -683,6 +328,7 @@ class _SafeChipRow extends ConsumerWidget {
           ? tr('نقدي')
           : tr('الصندوق: {p0}', {'p0': trData(cashSafes.first.name)}),
       scale: scale,
+      compact: compact,
     );
   }
 
@@ -754,6 +400,7 @@ class _SafeChip extends StatelessWidget {
   final Color color;
   final String label;
   final double scale;
+  final bool compact;
   final VoidCallback? onTap;
 
   const _SafeChip({
@@ -761,6 +408,7 @@ class _SafeChip extends StatelessWidget {
     required this.color,
     required this.label,
     required this.scale,
+    required this.compact,
     this.onTap,
   });
 
@@ -768,12 +416,15 @@ class _SafeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = PicPosText.readableOn(context, color);
     return Padding(
-      padding: const EdgeInsets.only(top: 5),
+      padding: EdgeInsets.only(top: compact ? 3 : 5),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: compact ? 1 : 4,
+          ),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.07),
             borderRadius: BorderRadius.circular(999),
@@ -784,7 +435,14 @@ class _SafeChip extends StatelessWidget {
             children: [
               Icon(icon, size: IconScale.micro, color: ink),
               const SizedBox(width: 5),
-              Text(label, style: PicPosText.v(context, 11 * scale, color: ink)),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PicPosText.v(context, 11 * scale, color: ink),
+                ),
+              ),
               if (onTap != null) ...[
                 const SizedBox(width: 4),
                 Icon(PhosphorIconsBold.caretDown, size: 10, color: ink),
@@ -793,209 +451,6 @@ class _SafeChip extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-// ── أزرار الأفعال ──────────────────────────────────────────────────────────
-
-class _ActionButtons extends ConsumerWidget {
-  final double scale;
-  final double btnHeight;
-  final double btnFont;
-  final VoidCallback onCheckout;
-  final VoidCallback onSave;
-  final VoidCallback onLastInvoice;
-  final VoidCallback onPreviousInvoices;
-  final VoidCallback onOpenDrawer;
-  final VoidCallback onExpense;
-  final VoidCallback onHold;
-  final VoidCallback onHeldOrders;
-  final VoidCallback onQuickReturn;
-  final VoidCallback onExchange;
-
-  const _ActionButtons({
-    required this.scale,
-    required this.btnHeight,
-    required this.btnFont,
-    required this.onCheckout,
-    required this.onSave,
-    required this.onLastInvoice,
-    required this.onPreviousInvoices,
-    required this.onOpenDrawer,
-    required this.onExpense,
-    required this.onHold,
-    required this.onHeldOrders,
-    required this.onQuickReturn,
-    required this.onExchange,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final showSaveOnly = ref.watch(showSaveOnlyInPOSProvider).value ?? true;
-    // CON-U (قرار المالك 2026-12-16): الزرّان يُخفَيان عمّن لا يملك المنحة
-    // (`pos_return` / `pos_exchange`)؛ وأثناء تحميل الصلاحيات يبقيان مخفيَّين.
-    final perms = ref.watch(currentUserPermissionsProvider).asData?.value ??
-        const <String>[];
-    final showReturn =
-        (ref.watch(showReturnButtonInPOSProvider).value ?? true) &&
-            showQuickReturnButtonCodes(perms);
-    final showExchange =
-        (ref.watch(showExchangeButtonInPOSProvider).value ?? true) &&
-            showExchangeButtonCodes(perms);
-    final showLastInvoice =
-        ref.watch(showLastInvoiceButtonProvider).value ?? true;
-    final cartIsEmpty = ref.watch(
-      cartControllerProvider.select((s) => s.items.isEmpty),
-    );
-    // وضعُ المرتجع (المهمّة ٧، جولةُ إصلاح ١ — C1): «دفع»/«حفظ» كانا
-    // معطَّلين **دوماً** أثناء المرتجع لأنهما يقيسان فراغَ سلّة البيع، وسلّةُ
-    // المرتجع لا تكتب على `cartController` عمداً (محرِّرُ الأسطر منفصلٌ
-    // ومخصَّص). فالتفعيلُ هنا: سلّةُ بيعٍ عامرة، **أو** وضعُ مرتجعٍ فيه
-    // كميةٌ واحدةٌ مطلوبةٌ فأكثر — ومعطَّلٌ صراحةً حين تكون كلُّ كميّاتِ
-    // المرتجع أصفاراً (لا يُفترَض وصولُه فعلياً: محرِّرُ الأسطر يمنع التأكيدَ
-    // بلا كميةٍ، لكنها حمايةٌ دفاعيّةٌ لهذا الزرّ بالذات).
-    final returnMode = ref.watch(posReturnModeProvider);
-    final returnHasQty =
-        returnMode?.requestedQty.values.any((q) => q > 0) ?? false;
-
-    // وضعُ الاستبدال: الشرطُ **مركَّبٌ** لا مفرد — مرتجَعٌ مختارٌ **و**سلّةُ
-    // بديلٍ عامرة. فأحدُهما وحدَه ليس استبدالاً: مرتجَعٌ بلا بديلٍ مردودٌ
-    // عاديّ، وبديلٌ بلا مرتجَعٍ بيعٌ عاديّ — ولكلٍّ منهما زرُّه.
-    //
-    // وهنا بالذات يقع الخطأُ المقيسُ في الخطة الأولى: `isEmpty` يُشتقّ من
-    // سلّة البيع وحدَها، فيموت «دفع/حفظ» في كلِّ وضعٍ لا يملؤها.
-    final exchangeMode = ref.watch(posExchangeModeProvider);
-    final isEmpty = exchangeMode != null
-        ? !(exchangeMode.hasReturnSelection && !cartIsEmpty)
-        : (returnMode != null ? !returnHasQty : cartIsEmpty);
-
-    return Column(
-      children: [
-        // صف واحد: الدفع بارز وبياخد ضعف عرض جاره، والحفظ والفاتورة السابقة
-        // جانبه. كانوا تلات صفوف منفصلة، وده كان بياكل ~١٤٠ بكسل من الجدول.
-        Row(
-          children: [
-            Expanded(
-              flex: showSaveOnly ? 2 : 1,
-              child: SizedBox(
-                height: btnHeight + 6,
-                child: ElevatedButton(
-                  onPressed: isEmpty ? null : onCheckout,
-                  style: ElevatedButton.styleFrom(
-                    // أخضر أغمق من `AppColors.success` ليبلغ نصُّه الأبيض
-                    // ٤٫٥:١ (كان ٢٫٢٨ على `#22C55E`).
-                    backgroundColor: const Color(0xFF15803D),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: context.picposHairline,
-                    padding: EdgeInsets.zero,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(PhosphorIconsBold.money, size: btnFont + 4),
-                      const SizedBox(width: 5),
-                      // «دفع» بقى بيحفظ **ويطبع ويفتح الدرج** (طلب ١)، فما
-                      // بقاش فيه زرار طباعة منفصل يتلغبط معاه.
-                      Text(
-                        _paymentCheckoutLabel(returnMode),
-                        style: TextStyle(
-                          fontSize: btnFont + 1,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (showSaveOnly) ...[
-              SizedBox(width: 5 * scale),
-              Expanded(
-                child: _Action(
-                  label: tr('حفظ F2'),
-                  icon: PhosphorIconsBold.floppyDisk,
-                  onTap: isEmpty ? null : onSave,
-                  height: btnHeight + 6,
-                  font: btnFont,
-                ),
-              ),
-            ],
-            // ── **خارج** بوابة `showSaveOnly` عن قصد ────────────────────────
-            // الزرار ده ورث خانة «طباعة F3» اللي كانت جوه البوابة، لكن دلالته
-            // اختلفت: هو مش فعل حفظ، هو مراجعة/إعادة طباعة. مدير قافل «إظهار
-            // زر الحفظ» مش قصده يخفي وصول الكاشير لآخر فاتورة.
-            //
-            // ومش معطّل على السلة الفاضية كمان — السلة الفاضية هي بالظبط وقت
-            // استخدامه: البيعة خلصت والعميل رجع يطلب الإيصال.
-            if (showLastInvoice) ...[
-              SizedBox(width: 5 * scale),
-              Expanded(
-                child: _Action(
-                  label: tr('الفاتورة السابقة'),
-                  icon: PhosphorIconsBold.receipt,
-                  onTap: onLastInvoice,
-                  height: btnHeight + 6,
-                  font: btnFont,
-                ),
-              ),
-            ],
-            // «مرتجع سريع» (المهمّة ٧) — بجوار «الفاتورة السابقة» بنفس نمط
-            // `_Action`. غيرُ معطَّلٍ على سلّةٍ فارغة عمداً: اختيارُ الفاتورة
-            // للإرجاع لا يحتاج سلّةَ بيعٍ أصلاً، بعكس «دفع»/«حفظ».
-            //
-            // ومعطَّلٌ حين وضعُ المرتجع فعّالٌ بالفعل (جولةُ إصلاح ٢، ملاحظةٌ
-            // صغيرة): بلا هذا كان يمكن الضغطُ عليه ثانيةً فيستبدل الاختيارَ
-            // الحاليّ (فاتورةً وكمياتٍ ضُبطت بعنايةٍ في المحرِّر) بآخرَ صامتاً
-            // بلا تأكيد.
-            if (showReturn) ...[
-              SizedBox(width: 5 * scale),
-              Expanded(
-                child: _Action(
-                  label: tr('مرتجع سريع'),
-                  icon: PhosphorIconsBold.arrowUUpLeft,
-                  onTap: (returnMode != null || exchangeMode != null)
-                      ? null
-                      : onQuickReturn,
-                  height: btnHeight + 6,
-                  font: btnFont,
-                ),
-              ),
-            ],
-            // «استبدال» — نفسُ منطق «مرتجع سريع»، وكلُّ وضعٍ يعطّل الآخرَ
-            // والنفسَ: الوضعان يقرآن فاتورةً أصليّةً واحدة، وفتحُ الثاني فوق
-            // الأوّل كان يستبدل اختياراً ضُبط بعناية بلا تأكيد.
-            if (showExchange) ...[
-              SizedBox(width: 5 * scale),
-              Expanded(
-                child: _Action(
-                  label: tr('استبدال'),
-                  icon: PhosphorIconsBold.arrowsLeftRight,
-                  onTap: (returnMode != null || exchangeMode != null)
-                      ? null
-                      : onExchange,
-                  height: btnHeight + 6,
-                  font: btnFont,
-                ),
-              ),
-            ],
-          ],
-        ),
-        SizedBox(height: 5 * scale),
-        // الأفعال الثانوية: أيقونة + تسمية صغيرة. كل واحد خلف إعداد إظهاره.
-        _MiniActionsRow(
-          scale: scale,
-          btnHeight: btnHeight,
-          btnFont: btnFont,
-          isEmpty: isEmpty,
-          returnMode: returnMode,
-          onPreviousInvoices: onPreviousInvoices,
-          onOpenDrawer: onOpenDrawer,
-          onExpense: onExpense,
-          onHold: onHold,
-          onHeldOrders: onHeldOrders,
-        ),
-      ],
     );
   }
 }

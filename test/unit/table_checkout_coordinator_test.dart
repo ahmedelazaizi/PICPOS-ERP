@@ -584,9 +584,10 @@ class _FakeSplitPort implements SplitSettlementPort {
   }
 
   @override
-  Future<int?> payFilledCart(double chargeTotal) {
+  Future<SplitCharge?> choosePayment(double chargeTotal) async {
     charges.add(chargeTotal);
-    return payer(chargeTotal);
+    final invoiceId = await payer(chargeTotal);
+    return invoiceId == null ? null : () async => invoiceId;
   }
 
   @override

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/utils/financial_utils.dart';
 
 import '../helpers/rounding_inventory_probe.dart';
+import '../helpers/shift_drawer_fixture.dart';
 import '../scenarios/scenario_world.dart';
 
 typedef Amt = ({double a, double d});
@@ -36,6 +37,8 @@ void main() {
   setUp(() async {
     world = await ScenarioWorld.create();
     probe = RoundingProbe(world.db);
+    // سند التحويل هنا على حساب النقدية العام 1111، وهو لصاحب «إدارة الخزائن».
+    await letManageTreasury(world.db, world.userId);
   });
   tearDown(() async => world.dispose());
 

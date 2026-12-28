@@ -1,24 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/i18n/tr.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../data/providers/providers.dart';
-import '../../../picpos_shell/picpos_surface.dart';
 import '../../../pos/providers/cart_controller.dart';
 import '../../providers/pos_exchange_mode_provider.dart';
 import '../../providers/pos_return_mode_provider.dart';
-import '../picpos_customer_receipt_button.dart';
-import '../picpos_display_settings.dart';
+import '../../screens/picpos_pos_screen.dart'
+    show openPicPosLineEditor, picPosScanBinding;
 import '../picpos_exchange_mode_banner.dart';
 import '../picpos_invoice_header.dart';
 import '../picpos_items_table.dart';
-import '../picpos_pos_text.dart';
 import '../picpos_return_mode_banner.dart';
+import 'qs_cart_toolbar.dart';
+import 'qs_scan_field.dart';
+import 'qs_stock_alert.dart';
 
-/// العمودُ الأوسط: أشرطةُ المرتجع/الاستبدال، ترويسةُ الفاتورة، شريطُ التحكم،
-/// وأسطرُ الفاتورة.
+export 'qs_scan_field.dart' show qsLooksLikeName;
+
+/// العمودُ الأوسط: أشرطةُ المرتجع/الاستبدال، حقلُ المسح، معلوماتُ الفاتورة،
+/// شريطُ السلّة، أسطرُ الفاتورة، وتنبيهُ المخزون.
 ///
 /// يملأ ارتفاعاً محدوداً (فيه `Expanded`) فيُلفّ بـ`Expanded` داخل عمود.
 class QsCenterPanel extends ConsumerWidget {
@@ -32,7 +32,6 @@ class QsCenterPanel extends ConsumerWidget {
   final ValueChanged<int> onSelect;
   final ValueChanged<int> onRemove;
   final VoidCallback onRefocusScanner;
-  final VoidCallback onPickCustomer;
   final VoidCallback onShowLastInvoice;
   final VoidCallback onCancelInvoice;
 
@@ -40,7 +39,7 @@ class QsCenterPanel extends ConsumerWidget {
   final double sizeRatio;
   final ValueChanged<double> onSizeRatio;
 
-  /// ثلاثةُ عناصرَ تعرّفها مكتبةُ الشاشة وتُرسم داخل شريط التحكم.
+  /// ثلاثةُ عناصرَ تعرّفها مكتبةُ الشاشة وتُرسم داخل شريط السلّة.
   final Widget oversellBadge;
   final Widget returnEntryToggle;
   final Widget clearCartButton;
@@ -54,7 +53,6 @@ class QsCenterPanel extends ConsumerWidget {
     required this.onSelect,
     required this.onRemove,
     required this.onRefocusScanner,
-    required this.onPickCustomer,
     required this.onShowLastInvoice,
     required this.onCancelInvoice,
     required this.sizeRatio,
@@ -63,6 +61,9 @@ class QsCenterPanel extends ConsumerWidget {
     required this.returnEntryToggle,
     required this.clearCartButton,
   });
+
+  /// أقلُّ ارتفاعٍ تسع فيه القطعُ الثابتةُ وسطرٌ من الجدول؛ دونه يُمرَّر العمود.
+  static const double _minHeight = 340;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,153 +83,109 @@ class QsCenterPanel extends ConsumerWidget {
       cartControllerProvider.select((s) => s.total),
     );
 
-    return Column(
-      children: [
-        if (returnMode != null)
-          PicPosReturnModeBanner(
-            invoiceNumber: returnInvoiceNumber ?? '#${returnMode.invoiceId}',
-            onCancel: onCancelInvoice,
-          ),
-        if (exchangeMode != null)
-          Builder(
-            builder: (_) {
-              final preview = exchangeMode.previewSettlement(
-                replacementTotal: replacementTotal,
-              );
-              return PicPosExchangeModeBanner(
+    // فاتورةٌ جديدة ⇒ الأرصدةُ تغيّرت بالبيع السابق فتُقرأ من جديد.
+    ref.listen(cartControllerProvider.select((s) => s.items.isEmpty),
+        (_, isEmpty) {
+      if (isEmpty) ref.invalidate(warehouseStockMapProvider);
+    });
+
+    final shortages = returnTable != null
+        ? const <QsShortage>[]
+        : ref.watch(qsStockShortagesProvider);
+    // كلُّ `watch` هنا لا داخل `LayoutBuilder`: اشتراكٌ خارج `build` يُغلَق عند
+    // إعادة البناء فيُعاد المزوّدُ المؤقّت بلا نهاية.
+    final empty =
+        ref.watch(cartControllerProvider.select((s) => s.items.isEmpty));
+    final unitNames = empty
+        ? const <int, String>{}
+        : ref.watch(baseUnitNamesProvider).asData?.value ??
+            const <int, String>{};
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final banners =
+            (returnMode != null ? 56 : 0) + (exchangeMode != null ? 56 : 0);
+        final minHeight = _minHeight + banners;
+        // `null` خارج شاشة البيع (ودجتٌ مضخوخٌ وحدَه).
+        final scan = picPosScanBinding(context);
+        final column = Column(
+          children: [
+            if (returnMode != null)
+              PicPosReturnModeBanner(
                 invoiceNumber:
-                    exchangeInvoiceNumber ?? '#${exchangeMode.invoiceId}',
-                refundTotal: exchangeMode.refundTotal,
-                replacementTotal: replacementTotal,
-                direction: preview.direction,
-                difference: preview.amount,
-              );
-            },
-          ),
-        PicPosInvoiceHeader(
-          onPickCustomer: onPickCustomer,
-          onShowLastInvoice: onShowLastInvoice,
-          onOneTimeNameEdited: onRefocusScanner,
-        ),
-        const SizedBox(height: 4),
-        _sizeControls(context, ref),
-        const SizedBox(height: 4),
-        // وضعُ المرتجع: لوحةُ أسطره بدل سلّة البيع الفارغة (‏quick_return_cart).
-        Expanded(
-          child:
-              returnTable ??
-              PicPosItemsTable(
-                selectedIndex: selectedIndex,
-                onSelect: onSelect,
-                onRemove: onRemove,
-                // الكيبورد الرقمي ديالوج، وقفله بيسيب الفوكس معلّق. الباركود
-                // سكانر جهاز كيبورد، فبدون الرجوع ده أول مسحة بعد تعديل كمية
-                // كانت تروح في العدم.
-                onEditComplete: onRefocusScanner,
+                    returnInvoiceNumber ?? '#${returnMode.invoiceId}',
+                onCancel: onCancelInvoice,
               ),
-        ),
-      ],
-    );
-  }
-
-  /// شريط تحكم فوري أعلى السلة: عرض منطقة السلة والدفع + كثافة الجدول.
-  ///
-  /// السحب من الفاصل موجود، لكنه تقدير بالعين. النسب الجاهزة بتوصل لعرض
-  /// معروف بضغطة — نفس فكرة أزرار `30% / 40% / 50%` في مقبض شاشة UralCash.
-  ///
-  /// بيختفي كله لما `pos_cart_ratio_locked` يبقى مشغّل: المدير قافل العرض،
-  /// فأزرار بتغيّره تبقى وعد كذّاب.
-  Widget _sizeControls(BuildContext context, WidgetRef ref) {
-    final locked = ref.watch(posCartRatioLockedProvider).value ?? false;
-
-    return Container(
-      height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            PhosphorIconsBold.arrowsHorizontal,
-            size: 13,
-            color: context.picposMuted,
-          ),
-          const SizedBox(width: 5),
-          if (locked)
-            Expanded(
-              child: Text(
-                tr('عرض المنطقة مقفول من الإعدادات'),
-                style: PicPosText.l(context, 10),
+            if (exchangeMode != null)
+              Builder(
+                builder: (_) {
+                  final preview = exchangeMode.previewSettlement(
+                    replacementTotal: replacementTotal,
+                  );
+                  return PicPosExchangeModeBanner(
+                    invoiceNumber:
+                        exchangeInvoiceNumber ?? '#${exchangeMode.invoiceId}',
+                    refundTotal: exchangeMode.refundTotal,
+                    replacementTotal: replacementTotal,
+                    direction: preview.direction,
+                    difference: preview.amount,
+                  );
+                },
               ),
-            )
-          else
-            for (final r in const [0.30, 0.40, 0.50, 0.60])
-              _MiniToggle(
-                label: tr('{p0}٪', {'p0': (r * 100).round()}),
-                active: (sizeRatio - r).abs() < 0.02,
-                onTap: () => onSizeRatio(r),
+            if (scan != null) ...[
+              QsScanField(
+                controller: scan.controller,
+                focusNode: scan.focusNode,
+                onSubmitted: scan.onSubmitted,
+                showCaption: box.maxHeight >= 460,
               ),
-          Expanded(
-            child: PicPosCustomerReceiptButton(onClosed: onRefocusScanner),
-          ),
-          // شارة «بيع بالسالب»: تظهر فقط لما السماح مفتوح فعلاً، وبتديه مخرج
-          // بضغطة. المسارين الاتنين (الضغط على الكارت ومسح الباركود) بيفتحوا
-          // السماح من نفس السؤال اللحظي — الشارة هي اللي بتخلّي الكاشير عارف
-          // إنه لسه مفتوح، عشان ما ينساهوش شغّال على فاتورة مش محتاجاه.
-          oversellBadge,
-          // مرتجعٌ بلا فاتورة (بند ٤): وضعُ إدخالٍ يحوّل المسحَ إلى سطر مرتجع.
-          returnEntryToggle,
-          // الترس: نفس حوار «إعدادات عرض السلة» بتاع UralCash — خمس سلايدرات
-          // بتكتب على نفس مفاتيح الإعدادات، فتحكم دائم مش لحظي.
-          const PicPosDisplaySettingsButton(),
-          const SizedBox(width: 5),
-          clearCartButton,
-        ],
-      ),
-    );
-  }
-}
-
-/// زرار صغير جداً لشريط التحكم — بلا حشو زائد عشان الشريط يفضل ٣٠ بكسل.
-class _MiniToggle extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback? onTap;
-
-  const _MiniToggle({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: onTap == null ? 0.35 : 1,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          decoration: BoxDecoration(
-            color: active ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(
-              color: active ? AppColors.primary : context.picposHairline,
+              const SizedBox(height: 4),
+            ],
+            PicPosInvoiceHeader(onShowLastInvoice: onShowLastInvoice),
+            const SizedBox(height: 4),
+            QsCartToolbar(
+              sizeRatio: sizeRatio,
+              onSizeRatio: onSizeRatio,
+              onRefocusScanner: onRefocusScanner,
+              oversellBadge: oversellBadge,
+              returnEntryToggle: returnEntryToggle,
+              clearCartButton: clearCartButton,
             ),
-          ),
-          child: Text(
-            label,
-            style: active
-                ? PicPosText.v(context, 10, color: Colors.white)
-                : PicPosText.l(context, 10),
-          ),
-        ),
-      ),
+            const SizedBox(height: 4),
+            // وضعُ المرتجع: لوحةُ أسطره بدل سلّة البيع (‏quick_return_cart).
+            Expanded(
+              child: returnTable ?? _table(context, shortages, unitNames),
+            ),
+            if (shortages.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              QsStockAlert(
+                shortages: shortages,
+                onReview: onSelect,
+              ),
+            ],
+          ],
+        );
+        if (box.maxHeight >= minHeight) return column;
+        return SingleChildScrollView(
+          child: SizedBox(height: minHeight, child: column),
+        );
+      },
+    );
+  }
+
+  Widget _table(BuildContext context, List<QsShortage> shortages,
+      Map<int, String> unitNames) {
+    return PicPosItemsTable(
+      selectedIndex: selectedIndex,
+      onSelect: onSelect,
+      onRemove: onRemove,
+      // الكيبورد الرقمي ديالوج، وقفله بيسيب الفوكس معلّق. الباركود
+      // سكانر جهاز كيبورد، فبدون الرجوع ده أول مسحة بعد تعديل كمية
+      // كانت تروح في العدم.
+      onEditComplete: onRefocusScanner,
+      onEdit: (index) => openPicPosLineEditor(context, index),
+      shortProductIds: {for (final s in shortages) s.productId},
+      unitNames: unitNames,
     );
   }
 }

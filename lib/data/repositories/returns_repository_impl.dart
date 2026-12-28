@@ -272,6 +272,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           // the original 'completed', so neither the server's invoices screen
           // nor its returns history reflected the return.
           'isFullReturn': isFullReturn,
+          'isDamaged': isDamaged,
           // Customer attribution — without these the return loses its customer
           // link on the server (resolvePartyId returns null).
           'customerId': invoice.customerId,
@@ -289,7 +290,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           // physically moved) → the customer statement showed a duplicate
           // "سند صرف" alongside the return invoice. Matches the math the
           // standalone path already runs at lines 254-285 below.
-          // نفسُ `guardSplit` الذي فحصه الحارسُ قبل قليل — لا حسابٌ رابع.
+          // نفسُ `guardSplit` الذي فحصه الحارسُ قبل قليل.
           //
           // والخادمُ يستعمل `paid` هذه لتحريكِ الدرج (‏`createSalesInvoice` ⇒
           // `_recordSalesReceipt` بمبلغٍ مُنفًى). فلو خالفت حسابَ الحارس لوَعَدَ
@@ -477,10 +478,10 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
                   type: 'waste',
                   // ⚠️ **هذا المسارُ يرحّل قيدَه بنفسه** أسفلَ الدالّة
                   // (`Dr inventory_shrinkage / Cr inventory` بـ
-                  // `totalDamagedCogs`)، و`waste` صارت الآن ضمن الأنواع التي
-                  // يُرحّلها `adjustStock` — فبلا هذا السياج يقع الترحيلُ
-                  // **مرّتين** لكلِّ مرتجعٍ تالف.
+                  // `totalDamagedCogs`)، و`adjustStock` يُرحّل `waste` —
+                  // فبلا هذا السياج يقع الترحيلُ **مرّتين**.
                   postAdjustmentJournal: false,
+                  unitCost: item.costPrice, // = القيد
                   referenceType: 'sales_return_damaged',
                   referenceId: invoice.id,
                   userId: userId,
@@ -713,12 +714,12 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         shortfallDeducted: la.deducted,
       );
 
-      // P0 FIX: If items are returned as damaged, record the inventory loss (waste)
-      // to keep GL balanced with actual stock.
+      // Damaged goods: record the loss so the ledger follows the stock.
       if (isDamaged && totalDamagedCogs > 0) {
         await _db.postSalesReturnDamagedJournal(
           invoice,
           totalDamagedCogs,
+          returnEventId: returnVoucherNumber,
           byPurpose: damagedByPurpose,
           materials: reverseResult.cogsBreakdown,
         );

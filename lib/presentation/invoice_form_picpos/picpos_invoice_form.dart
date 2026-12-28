@@ -1068,7 +1068,16 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
         ..addAll(pulled);
       // المورّدُ يتبع الأمرَ: فاتورةٌ على مورّدٍ آخرَ تستهلك أمرَ هذا
       // المورّد تقيّد الذمّةَ على الطرف الخطأ.
-      if (order != null) _partyId = order.supplierId;
+      if (order != null) {
+        _partyId = order.supplierId;
+        // والمخزنُ ومركزُ التكلفة كذلك: كانت الفاتورةُ تدخل مخزناً غيرَ مخزن أمرها.
+        if (widget.warehouses.any((w) => w.id == order.warehouseId)) {
+          _warehouseId = order.warehouseId;
+        }
+        if (widget.costCenters.any((c) => c.id == order.costCenterId)) {
+          _costCenterId = order.costCenterId;
+        }
+      }
     });
     _syncAutoPaid();
   }

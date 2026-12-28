@@ -118,7 +118,8 @@ class _TransferDialogState extends State<TransferDialog> {
                                       product?.name ?? tr('صنف #{p0}', {'p0': item.productId}),
                                     ),
                                     subtitle: Text(
-                                      '${item.quantity.toStringAsFixed(0)} × ${item.unitPrice.toStringAsFixed(3)}',
+                                      '${item.quantity.toStringAsFixed(0)} × ${item.unitPrice.toStringAsFixed(3)}'
+                                      '${item.notes?.isNotEmpty ?? false ? '\n${item.notes}' : ''}',
                                     ),
                                     value: _selectedItemIds.contains(item.id),
                                     onChanged: (val) => setState(() {

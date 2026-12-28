@@ -47,6 +47,8 @@ extension DatabaseStartup on AppDatabase {
     await ensureFieldExpenseSchema(seed: false);
     await ensureWarehouseLocationsSchema(backfill: false);
     await ensureReservationPartiesSchema();
+    // Raw tables the POS add path reads; PG does this in step 0.5 of 2c.
+    if (!_isPostgres) await ensureModifierTables();
 
     // Phase 2b: Database integrity — ensure critical PK/UNIQUE constraints
     // exist on PG installs whose schema was created by an older or crashed
@@ -159,6 +161,7 @@ extension DatabaseStartup on AppDatabase {
   /// proper dialect and already includes these columns.
   Future<void> ensureSchemaDefaults() async {
     if (_isPostgres) return;
+    await healJeAutopostDedupIndex();
     for (final stmt in [
       "ALTER TABLE accounts ADD COLUMN account_nature TEXT NOT NULL DEFAULT 'detail'",
       "ALTER TABLE accounts ADD COLUMN normal_balance TEXT NOT NULL DEFAULT 'debit'",

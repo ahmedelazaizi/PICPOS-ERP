@@ -69,35 +69,36 @@ void main() {
         referenceType: 'manual',
       );
 
-  test('wipeSalesInvoices: كل الحسابات ذات السطور تعود إلى 0.000 (كانت تبقى 1500.250 و-1500.250)', () async {
+  test('زيرو داتا: كل الحسابات ذات السطور تعود إلى 0.000 (كانت تبقى 1500.250 و-1500.250)', () async {
     await postManual([(acc[0], 1500.25, 0), (acc[1], 0, 1500.25)]);
     await postManual([(acc[2], 0.001, 0), (acc[3], 0, 0.001)]);
     expect(await storedMilli(acc[0]), 1500250);
     expect(await storedMilli(acc[1]), -1500250);
-    final res = await svc.wipeSalesInvoices();
+    final res = await svc.runMaintenance(MaintenanceOperation.zeroData);
     expect(res.ok, isTrue, reason: res.error);
     expect((await db.select(db.journalEntryLines).get()), isEmpty);
     for (final a in acc) {
       expect(await storedMilli(a), 0, reason: 'account $a بعد التفريغ');
     }
-    await compareAllAccounts(db, ctx: 'wipe sales');
+    await compareAllAccounts(db, ctx: 'zero data');
     expect(await db.verifyAccountBalancesIntegrity(), isEmpty);
   });
 
-  test('wipeAllTransactionalData: الحسابات ذات الأرصدة الافتتاحية بلا سطور لا تُمسّ، والمحرَّكة بقيود تُصفَّر', () async {
+  test('زيرو داتا: رصيد حساب بلا سطور يُصفَّر أيضاً (قرار المالك: كل الأرصدة صفر)', () async {
     await postManual([(acc[0], 9999999.999, 0), (acc[1], 0, 9999999.999)]);
     await db.customStatement('UPDATE accounts SET balance = 321.123 WHERE id = ?', [acc[3]]); // افتتاحي بلا سطور
-    final res = await svc.wipeAllTransactionalData();
+    final res = await svc.runMaintenance(MaintenanceOperation.zeroData);
     expect(res.ok, isTrue, reason: res.error);
     expect(await storedMilli(acc[0]), 0);
     expect(await storedMilli(acc[1]), 0);
-    expect(await storedMilli(acc[3]), 321123, reason: 'لا سطور له قبل التفريغ ⇒ لا يُعاد حسابه');
+    expect(await storedMilli(acc[3]), 0);
   });
 
-  test('بعد التفريغ يعمل الحارس (trigger data-wipe) ولا يجد فرقاً', () async {
+  test('حذف المشتريات: قيد يدوي وأرصدته باقية، والحارس (trigger data-wipe) لا يجد فرقاً', () async {
     await postManual([(acc[0], 10.5, 0), (acc[1], 0, 10.5)]);
-    final res = await svc.wipePurchaseInvoices();
+    final res = await svc.runMaintenance(MaintenanceOperation.deletePurchases);
     expect(res.ok, isTrue, reason: res.error);
+    expect(await storedMilli(acc[0]), 10500);
     expect(DiagnosticLogger.testLog.where((l) => l.contains('ACCOUNT-BALANCE-DRIFT')), isEmpty);
   });
 }

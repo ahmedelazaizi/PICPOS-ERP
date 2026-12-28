@@ -39,8 +39,10 @@ import 'api_user_context.dart';
 import 'api_auth_middleware.dart';
 import '../stock_shortage_policy_service.dart';
 import '../tables_net/table_payment_commands.dart';
+import '../tables_net/table_sale_link.dart';
 import '../tables_net/table_wire.dart';
 import 'api_handler_base.dart';
+import 'document_identity.dart' show hasGlobalId;
 import 'host_cash_drawer.dart';
 import 'server_price_discount_guard.dart';
 import 'server_sale_tax_guard.dart';
@@ -158,6 +160,7 @@ class ApiSalesHandler extends ApiHandlerBase {
                 '${existingByGid.id} invoice=${existingByGid.invoiceNumber} '
                 '(idempotent return, no insert)',
           );
+          if (await _otherTablesInvoice(data, existingByGid.id) case final o?) return o;
           return jsonResponse({
             'success': true,
             'duplicate': true,
@@ -309,7 +312,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           discount: totals.totalDiscount,
           tax: totals.taxAmount,
           total: serverTotal,
-          paid: (parseDoubleNullable(data['paid']))?.toDouble() ?? 0,
+          paid: parseDoubleNullable(data['paid']) ?? 0,
           currencyId: parseIntNullable(
             data['currencyId'] ?? data['currency_id'],
           ),
@@ -666,12 +669,12 @@ class ApiSalesHandler extends ApiHandlerBase {
               branchId: original?.branchId ?? clientBranchIdRet,
               costCenterId: original?.costCenterId,
               subtotal:
-                  (parseDoubleNullable(data['subtotal']))?.toDouble() ?? 0,
+                  parseDoubleNullable(data['subtotal']) ?? 0,
               discount:
-                  (parseDoubleNullable(data['discount']))?.toDouble() ?? 0,
-              tax: (parseDoubleNullable(data['tax']))?.toDouble() ?? 0,
-              total: (parseDoubleNullable(data['total']))?.toDouble() ?? 0,
-              paid: (parseDoubleNullable(data['paid']))?.toDouble() ?? 0,
+                  parseDoubleNullable(data['discount']) ?? 0,
+              tax: parseDoubleNullable(data['tax']) ?? 0,
+              total: parseDoubleNullable(data['total']) ?? 0,
+              paid: parseDoubleNullable(data['paid']) ?? 0,
               roundingAdjustment: returnRoundingAdjustment(original, data),
               currencyId: parseIntNullable(
                 data['currencyId'] ?? data['currency_id'],
@@ -690,7 +693,7 @@ class ApiSalesHandler extends ApiHandlerBase {
               // dedup key checked above on subsequent retries.
               globalId: incomingReturnGlobalId,
             );
-            await db.reverseAndPostReturnLeg(original: original, returnId: rid);
+            await db.reverseAndPostReturnLeg(original: original, returnId: rid, damaged: data['isDamaged'] == true);
             return rid;
             });
 
@@ -1027,11 +1030,11 @@ class ApiSalesHandler extends ApiHandlerBase {
       customerId: resolvedCustomerId,
       warehouseId: resolvedWarehouseId,
       userId: resolvedUserId,
-      subtotal: (parseDoubleNullable(leg['subtotal']))?.toDouble() ?? 0,
-      discount: (parseDoubleNullable(leg['discount']))?.toDouble() ?? 0,
-      tax: (parseDoubleNullable(leg['tax']))?.toDouble() ?? 0,
-      total: (parseDoubleNullable(leg['total']))?.toDouble() ?? 0,
-      paid: (parseDoubleNullable(leg['paid']))?.toDouble() ?? 0,
+      subtotal: parseDoubleNullable(leg['subtotal']) ?? 0,
+      discount: parseDoubleNullable(leg['discount']) ?? 0,
+      tax: parseDoubleNullable(leg['tax']) ?? 0,
+      total: parseDoubleNullable(leg['total']) ?? 0,
+      paid: parseDoubleNullable(leg['paid']) ?? 0,
       roundingAdjustment: returnRoundingAdjustment(original, leg),
       paymentMethod: leg['paymentMethod'] as String? ?? 'cash',
       saleType: 'return',
@@ -1053,7 +1056,7 @@ class ApiSalesHandler extends ApiHandlerBase {
     );
 
     // DEFECT-022: reverse the consumption rows, then post the ONE return entry.
-    await db.reverseAndPostReturnLeg(original: original, returnId: returnId);
+    await db.reverseAndPostReturnLeg(original: original, returnId: returnId, damaged: leg['isDamaged'] == true);
     await db.resignSalesInvoice(returnId);
     return returnId;
   }
@@ -1209,7 +1212,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       final id = await db.createHeldOrder(
         holdNumber: data['holdNumber'] as String,
         subtotal: (parseDouble(data['subtotal'])).toDouble(),
-        discount: (parseDoubleNullable(data['discount']))?.toDouble() ?? 0,
+        discount: parseDoubleNullable(data['discount']) ?? 0,
         // ignore: dead_code
         discountIsPercent: parseBool(data['discountIsPercent']) ?? true,
         customerId: parseIntNullable(data['customerId']),
@@ -1348,9 +1351,11 @@ class ApiSalesHandler extends ApiHandlerBase {
                       ..where((s) => s.invoiceNumber.equals(invoiceNumber)))
                     .getSingleOrNull();
           }
-          lookup ??= await (db.select(
-            db.salesInvoices,
-          )..where((s) => s.id.equals(salesId))).getSingleOrNull();
+          if (!hasGlobalId(salesGlobalId)) {
+            lookup ??= await (db.select(db.salesInvoices)
+                  ..where((s) => s.id.equals(salesId)))
+                .getSingleOrNull();
+          }
           if (lookup == null) {
             return errorResponse(
               'Sales invoice not found (id=$salesId, globalId=$salesGlobalId, num=$invoiceNumber)',
@@ -1517,9 +1522,11 @@ class ApiSalesHandler extends ApiHandlerBase {
                       ..where((s) => s.invoiceNumber.equals(invoiceNumber)))
                     .getSingleOrNull();
           }
-          lookup ??= await (db.select(
-            db.salesInvoices,
-          )..where((s) => s.id.equals(salesId))).getSingleOrNull();
+          if (!hasGlobalId(salesGlobalId)) {
+            lookup ??= await (db.select(db.salesInvoices)
+                  ..where((s) => s.id.equals(salesId)))
+                .getSingleOrNull();
+          }
           if (lookup == null) {
             return errorResponse(
               'Sales invoice not found (id=$salesId, globalId=$salesGlobalId, num=$invoiceNumber)',

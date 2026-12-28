@@ -74,9 +74,12 @@ List<TableAction> actionsForStatus(String status) {
 /// بـ`tables_view`.
 String? permissionForAction(TableAction action) {
   switch (action) {
+    // قرارُ المالك 28-12: الفتحُ والإغلاقُ للنادل، بصلاحية الرئيسي نفسِها
+    // (`TableOp.open`/`close`). و`tables_manage` لتعريف الطاولات.
     case TableAction.open:
-    case TableAction.changeStatus:
     case TableAction.closeTable:
+      return PermissionCodes.tablesPosAccess;
+    case TableAction.changeStatus:
       return PermissionCodes.tablesManage;
     case TableAction.addItems:
       return PermissionCodes.tablesAddItems;
@@ -96,3 +99,11 @@ String? permissionForAction(TableAction action) {
       return null;
   }
 }
+
+/// كودُ [action] على طاولةٍ حالتُها [status]. الإضافةُ إلى طاولةٍ مدفوعةٍ تفتح طلباً
+/// جديداً، فصلاحيتُها صلاحيةُ الفتح كما في `TableOp.openOnPaid`.
+String? permissionForActionOn(TableAction action, String status) =>
+    permissionForAction(
+        action == TableAction.addItems && status == TableStatus.paid
+            ? TableAction.open
+            : action);

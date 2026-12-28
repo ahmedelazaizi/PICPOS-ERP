@@ -499,6 +499,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
             quantity: item.quantity,
             price: item.unitPrice,
             total: item.total,
+            note: item.notes,
           ),
         );
       }

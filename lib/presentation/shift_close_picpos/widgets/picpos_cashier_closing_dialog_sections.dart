@@ -6,5 +6,5 @@ extension _PicposCashierClosingDialogSectionsX on _PicposCashierClosingDialogSta
   // ═══════════════════════════════════════════════════════════════════
 
   String _fmt(double v) =>
-      '${v.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}';
+      '${v.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}';
 }

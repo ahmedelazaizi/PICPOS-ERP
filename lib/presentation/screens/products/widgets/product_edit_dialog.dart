@@ -115,6 +115,9 @@ class _ProductEditDialogState extends ConsumerState<ProductEditDialog>
 
   late TabController _tabController;
 
+  /// The cost the field was filled with.
+  late double _storedCost = widget.product.costPrice;
+
   @override
   void initState() {
     super.initState();
@@ -196,6 +199,7 @@ class _ProductEditDialogState extends ConsumerState<ProductEditDialog>
       codeController.text = fresh.code;
       barcodeController.text = fresh.barcode ?? '';
       salePriceController.text = fresh.salePrice.fieldText;
+      _storedCost = fresh.costPrice;
       costPriceController.text = fresh.costPrice.fieldText;
       minStockController.text = fresh.minStock.toString();
       shelfDaysController.text = fresh.defaultShelfDays.toString();
@@ -1169,7 +1173,7 @@ class _ProductEditDialogState extends ConsumerState<ProductEditDialog>
     }
 
     // GAP-P3-FIX-16: Warn when costPrice is zero (inflates COGS reports)
-    final parsedCostPrice = NumberUtils.tryParseLocale(costPriceController.text) ?? widget.product.costPrice;
+    final parsedCostPrice = moneyFieldValue(costPriceController.text, _storedCost);
     if (parsedCostPrice == 0) {
       if (!mounted) return;
       final proceed = await showDialog<bool>(
@@ -1213,8 +1217,7 @@ class _ProductEditDialogState extends ConsumerState<ProductEditDialog>
       categoryId: selectedCategoryId,
       salePrice:
           NumberUtils.tryParseLocale(salePriceController.text) ?? widget.product.salePrice,
-      costPrice:
-          NumberUtils.tryParseLocale(costPriceController.text) ?? widget.product.costPrice,
+      costPrice: parsedCostPrice,
       minStock:
           NumberUtils.tryParseLocale(minStockController.text) ?? widget.product.minStock,
       trackExpiry: trackExpiry,
@@ -1280,7 +1283,7 @@ class _ProductEditDialogState extends ConsumerState<ProductEditDialog>
       // Save product units (delete all old, insert new)
       final repo = ref.read(productRepositoryProvider);
       final salePrice = NumberUtils.tryParseLocale(salePriceController.text) ?? widget.product.salePrice;
-      final costPrice = NumberUtils.tryParseLocale(costPriceController.text) ?? widget.product.costPrice;
+      final costPrice = updatedProduct.costPrice;
       await repo.deleteProductUnits(widget.product.id);
       if (_unitRows.isNotEmpty) {
         for (int i = 0; i < _unitRows.length; i++) {

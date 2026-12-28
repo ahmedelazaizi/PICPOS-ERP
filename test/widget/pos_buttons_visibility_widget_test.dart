@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/data/database/database.dart' as db;
+import 'package:picpos_erp/data/providers/cashier_open_shift_provider.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/models/pos_button_visibility.dart';
@@ -31,6 +32,7 @@ import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_one_time_custo
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_payment_panel.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_pos_shortcuts.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_top_bar.dart';
+import 'package:picpos_erp/presentation/widgets/notifications/providers/notification_provider.dart';
 import 'package:picpos_erp/presentation/widgets/settings/pos_buttons_visibility_section.dart';
 
 import '../support/contrast_audit.dart';
@@ -128,6 +130,11 @@ List<Override> _overrides({
   branchCashSafesProvider.overrideWith((ref) async => []),
   branchBankSafesProvider.overrideWith((ref) async => []),
   posCashCustomerIdProvider.overrideWith((ref) async => null),
+  // الشريطُ العلويّ يقرأ القاعدةَ لهذه الأربعة؛ لا قاعدةَ هنا.
+  qsBranchNameProvider.overrideWith((ref) async => 'الفرع الرئيسي'),
+  cashierHasOpenShiftProvider.overrideWith((ref) => Stream.value(true)),
+  unreadNotificationsCountProvider.overrideWith((ref) => Stream.value(0)),
+  userAllowedScreensProvider.overrideWith((ref) async => const <int>[]),
 ];
 
 Future<void> _pump(
@@ -188,18 +195,21 @@ Widget _picposPanel() => PicPosPaymentPanel(
 
 /// الزرُّ → كيف نجده في لوحة PicPos. (الاستبدال والتوصيل… كلُّها هنا.)
 final _picposPanelFinders = <PosButton, List<Finder>>{
-  PosButton.saveOnly: [find.text('حفظ F2')],
+  PosButton.saveOnly: [find.text('حفظ الفاتورة')],
   PosButton.lastInvoice: [find.text('الفاتورة السابقة')],
-  PosButton.previousInvoices: [find.text('فواتير')],
+  PosButton.previousInvoices: [find.text('الفواتير')],
   PosButton.quickReturn: [find.text('مرتجع سريع')],
   PosButton.exchange: [find.text('استبدال')],
-  PosButton.hold: [find.text('تعليق'), find.text('معلقة')],
-  PosButton.drawer: [find.text('الدرج')],
+  PosButton.hold: [
+    find.text('تعليق الفاتورة'),
+    find.text('المعلقة (0)'),
+  ],
+  PosButton.drawer: [find.text('فتح الدرج')],
   PosButton.expense: [find.text('مصاريف')],
-  PosButton.tax: [find.text('ضريبة')],
-  PosButton.discount: [find.text('خصم')],
-  PosButton.customer: [find.text('عميل نقدي — اضغط للاختيار')],
-  PosButton.adhocCustomer: [find.byType(PicPosOneTimeCustomerButton)],
+  PosButton.tax: [find.text('الضريبة %')],
+  PosButton.discount: [find.text('الخصم')],
+  PosButton.customer: [find.byKey(const Key('qs_customer_card'))],
+  PosButton.adhocCustomer: [find.byKey(const Key('qs_adhoc_name'))],
   PosButton.orderType: [find.text('داخلي'), find.text('توصيل')],
   PosButton.delivery: [find.text('توصيل')],
 };
@@ -240,11 +250,11 @@ void main() {
       await _dispose(tester);
     });
 
-    testWidgets('الأزرارُ الحرجة تبقى ولو أُخفي كلُّ شيء: «دفع F4»', (
+    testWidgets('الأزرارُ الحرجة تبقى ولو أُخفي كلُّ شيء: «متابعة الدفع»', (
       tester,
     ) async {
       await _pump(tester, _picposPanel(), _overrides(hideAll: true));
-      expect(find.text('دفع F4'), findsOneWidget);
+      expect(find.text('متابعة الدفع'), findsOneWidget);
       // ولا يبقى شيءٌ آخر من الأزرار المسجَّلة.
       for (final e in _picposPanelFinders.entries) {
         for (final f in e.value) {
@@ -255,46 +265,42 @@ void main() {
     });
   });
 
-  group('PicPos · رأس الفاتورة (مدخلان ثانويّان)', () {
-    Widget header({
-      required VoidCallback onLast,
-      required VoidCallback onPick,
-    }) =>
-        PicPosInvoiceHeader(onPickCustomer: onPick, onShowLastInvoice: onLast);
+  group('PicPos · رأس الفاتورة (مدخلٌ ثانويّ)', () {
+    Widget header({required VoidCallback onLast}) =>
+        PicPosInvoiceHeader(onShowLastInvoice: onLast);
 
-    testWidgets('الحقلان يفتحان حواريهما حين الأزرار ظاهرة', (tester) async {
-      var last = 0, pick = 0;
+    testWidgets('الحقلُ يفتح حوارَه حين الزرُّ ظاهر', (tester) async {
+      var last = 0;
       await _pump(
         tester,
-        header(onLast: () => last++, onPick: () => pick++),
+        header(onLast: () => last++),
         [..._overrides(), _lastInvoiceOverride],
         width: 1100,
         height: 120,
       );
-      await tester.tap(find.text('العميل'));
       await tester.tap(find.text('INV-1'));
-      expect((last, pick), (1, 1));
+      expect(last, 1);
+      expect(find.text('العميل'), findsNothing, reason: 'العميلُ في العمود الأيسر');
       await _dispose(tester);
     });
 
-    testWidgets('إخفاءُ الزرّين يُعطّل الحقلين (لا بابَ خلفيّ)', (
+    testWidgets('إخفاءُ الزرّ يُعطّل الحقل (لا بابَ خلفيّ)', (
       tester,
     ) async {
-      var last = 0, pick = 0;
+      var last = 0;
       await _pump(
         tester,
-        header(onLast: () => last++, onPick: () => pick++),
+        header(onLast: () => last++),
         [
-          ..._overrides(hidden: {PosButton.lastInvoice, PosButton.customer}),
+          ..._overrides(hidden: {PosButton.lastInvoice}),
           _lastInvoiceOverride,
         ],
         width: 1100,
         height: 120,
       );
       expect(find.text('INV-1'), findsOneWidget, reason: 'العرضُ يبقى');
-      await tester.tap(find.text('العميل'));
       await tester.tap(find.text('INV-1'));
-      expect((last, pick), (0, 0));
+      expect(last, 0);
       await _dispose(tester);
     });
   });
@@ -310,7 +316,7 @@ void main() {
     testWidgets('ساعةُ الشريط تتبع «الوقت القصير» في ويندوز', (tester) async {
       addTearDown(() => debugShortTimePattern = null);
       debugShortTimePattern = 'h:mm tt';
-      await _pump(tester, bar(), _overrides(), width: 1200, height: 64);
+      await _pump(tester, bar(), _overrides(), width: 1200, height: 94);
       expect(
           find.textContaining(RegExp(r'^\d{1,2}:\d\d:\d\d [صم]$')),
           findsOneWidget);
@@ -322,7 +328,7 @@ void main() {
     });
 
     testWidgets('«فواتير معلقة» تتبع أزرار التعليق', (tester) async {
-      await _pump(tester, bar(), _overrides(), width: 1200, height: 64);
+      await _pump(tester, bar(), _overrides(), width: 1200, height: 94);
       expect(find.textContaining('فواتير معلقة'), findsOneWidget);
       await _dispose(tester);
 
@@ -331,7 +337,7 @@ void main() {
         bar(),
         _overrides(hidden: {PosButton.hold}),
         width: 1200,
-        height: 64,
+        height: 94,
       );
       expect(find.textContaining('فواتير معلقة'), findsNothing);
       await _dispose(tester);
@@ -343,7 +349,7 @@ void main() {
         bar(),
         _overrides(hideAll: true),
         width: 1200,
-        height: 64,
+        height: 94,
       );
       expect(find.text('إغلاق الوردية'), findsOneWidget);
       await _dispose(tester);
@@ -411,7 +417,7 @@ void main() {
           ),
           _overrides(mode: mode),
           width: 1200,
-          height: 64,
+          height: 94,
         );
         expect(find.text('حجز مسبق'), findsNothing);
         expect(find.text('إلغاء الحجز'), findsNothing);
@@ -506,12 +512,13 @@ void main() {
     }
 
     test('مفاتيح الأزرار الحرجة وغير المرتبطة لا تتعطّل أبداً', () {
-      // F4 (دفع في PicPos)، F6/F8 (تحرير/حذف سطر)، Esc، أسهم، وفي الكلاسيكيّة
+      // F4 (دفع في PicPos)، F1 (بحث)، Enter/Delete (تحرير/حذف سطر)، Esc، أسهم، وفي الكلاسيكيّة
       // F12 (حفظ وطباعة) وF10 (إغلاق الوردية) وF8.
       for (final k in [
+        LogicalKeyboardKey.f1,
         LogicalKeyboardKey.f4,
-        LogicalKeyboardKey.f6,
-        LogicalKeyboardKey.f8,
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.delete,
         LogicalKeyboardKey.escape,
         LogicalKeyboardKey.arrowDown,
       ]) {

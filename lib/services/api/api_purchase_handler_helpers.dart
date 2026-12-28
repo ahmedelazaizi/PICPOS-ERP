@@ -78,18 +78,73 @@ extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
     return ApiErrors.fail(e, 'Failed to record purchase payment', st: st);
   }
 
+  /// The totals check of an edit, leaving [items] with the server's figures and
+  /// with every cost the client only repeated at the exact one the invoice holds
+  /// ([PurchaseCostPolicy.keepStoredCosts]).
+  ///
+  /// The client's totals may follow that cost or the rounded one it was shown;
+  /// both are accepted, and a payment of the whole rounded total stays whole.
+  Future<({Response? bad, double paid})> _settleEdit(
+      Request request,
+      int invoiceId,
+      Map<String, dynamic> data,
+      List<dynamic> rawItems,
+      List<PurchaseInvoiceItemsCompanion> items) async {
+    final costs = await PurchaseCostPolicy(db).keepStoredCosts(
+      ApiUserCtx.userIdOf(request),
+      [
+        for (final i in items)
+          (
+            productId: i.productId.value,
+            quantity: i.quantity.value,
+            unitCost: i.unitCost.value,
+          ),
+      ],
+      invoiceId: invoiceId,
+      priced: _statesTotals(data, rawItems),
+    );
+    List<PurchaseInvoiceItemsCompanion> atKeptCosts(
+            List<PurchaseInvoiceItemsCompanion> lines) =>
+        [
+          for (final (n, i) in lines.indexed)
+            i.copyWith(unitCost: Value(costs[n])),
+        ];
+    final raw = [for (final m in rawItems) m as Map<String, dynamic>];
+    final sent = await deriveServerPurchaseTotals(db,
+        data: data, rawItems: raw, items: items);
+    final kept = await deriveServerPurchaseTotals(db,
+        data: data, rawItems: raw, items: atKeptCosts(items));
+    final paid = parseDoubleNullable(data['paid']) ?? 0;
+    if (sent.mismatch.isNotEmpty && kept.mismatch.isNotEmpty) {
+      return (bad: purchaseTotalsMismatchResponse(sent), paid: paid);
+    }
+    final settled =
+        kept.mismatch.isEmpty ? kept.items : atKeptCosts(sent.items);
+    items
+      ..clear()
+      ..addAll(settled);
+    return (
+      bad: null,
+      paid: sent.total != kept.total && FinancialUtils.round(paid) == sent.total
+          ? kept.total
+          : paid,
+    );
+  }
+
+  /// Did the client say what its lines add up to?
+  bool _statesTotals(Map<String, dynamic> data, List<dynamic> rawItems) =>
+      data['total'] != null ||
+      rawItems.any((m) => (m as Map<String, dynamic>)['total'] != null);
+
   /// The lines of an edit as the engine's no-change check reads them. A client
   /// that sent a total meant that price; one that sent none may only be echoing
-  /// the stored (rounded) unit cost, so the total the server filled in is left
-  /// out and the check can tell the two apart.
+  /// the unit cost it was shown, so the total the server filled in is left out
+  /// and the check can tell the two apart.
   List<PurchaseInvoiceItemsCompanion> _editLines(Map<String, dynamic> data,
-      List<dynamic> rawItems, List<PurchaseInvoiceItemsCompanion> items) {
-    final priced = data['total'] != null ||
-        rawItems.any((m) => (m as Map<String, dynamic>)['total'] != null);
-    return priced
-        ? items
-        : [for (final i in items) i.copyWith(total: const Value.absent())];
-  }
+          List<dynamic> rawItems, List<PurchaseInvoiceItemsCompanion> items) =>
+      _statesTotals(data, rawItems)
+          ? items
+          : [for (final i in items) i.copyWith(total: const Value.absent())];
 
   /// Resolve a client-provided userId to a valid server userId.
   /// Primary: exact ID match. Fallback: username lookup (handles client/server

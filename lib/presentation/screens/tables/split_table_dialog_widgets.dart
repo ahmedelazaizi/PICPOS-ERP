@@ -2,7 +2,7 @@ part of 'split_table_dialog.dart';
 
 /// وصلُ الحلقة بالعالم: المنسّقُ للخطّة والتسوية، والسلّةُ وورقةُ الدفع
 /// للشحن. لا منطقَ قرارٍ هنا — كلُّه في [SplitSettlementRunner].
-class _DialogSplitPort implements SplitSettlementPort {
+class _DialogSplitPort implements SplitSettlementPort, SplitShareAligner {
   _DialogSplitPort(this._state, this._orderId, this._mode);
 
   final _SplitTableDialogState _state;
@@ -54,8 +54,11 @@ class _DialogSplitPort implements SplitSettlementPort {
       _state._fillCart(_orderId, itemQuantities);
 
   @override
-  Future<int?> payFilledCart(double chargeTotal) =>
-      _state._payFilledCart(chargeTotal);
+  double alignCart(double share) => alignCartToShare(_state.ref.read, share);
+
+  @override
+  Future<SplitCharge?> choosePayment(double chargeTotal) =>
+      _state._choosePayment(chargeTotal);
 
   @override
   void onPartSettled(SplitPart part) => _state._bumpPaid(part.amount);

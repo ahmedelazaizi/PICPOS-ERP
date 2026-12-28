@@ -21,8 +21,10 @@ import 'package:picpos_erp/presentation/screens/tables_screen.dart';
 import 'package:picpos_erp/presentation/widgets/table_host_status.dart';
 import 'package:picpos_erp/services/api/api_rate_limiter.dart';
 import 'package:picpos_erp/services/server_proxy.dart';
+import 'package:picpos_erp/services/sync_event_bus.dart';
 import 'package:picpos_erp/services/table_kitchen_dispatch.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
+import 'package:picpos_erp/services/tables_net/remote_table_session_service.dart';
 import 'package:picpos_erp/services/tables_net/table_replica_sync.dart';
 
 import '../helpers/fleet_harness.dart';
@@ -38,6 +40,44 @@ class _SignedIn extends AuthNotifier {
 }
 
 enum Where { main, branch }
+
+/// The branch's table service, taking its next step when the main is quiet.
+///
+/// The in-process main turns the whole process into a server while it answers a
+/// request (`hostIsolation`). A sale that starts right after its hold can meet
+/// the background pull that the hold set off: the device then takes itself for
+/// the main and keeps the invoice to itself. A real branch is its own process.
+class _BranchSession extends RemoteTableSessionService {
+  _BranchSession(super.db);
+
+  @override
+  Future<List<int>> reservePayments({
+    required int orderId,
+    required List<TableReservePart> parts,
+    int? userId,
+    String? userName,
+  }) async {
+    final held = await super.reservePayments(
+        orderId: orderId, parts: parts, userId: userId, userName: userName);
+    await _mainIsQuiet();
+    return held;
+  }
+
+  @override
+  Future<void> confirmPayment({
+    required int reservationId,
+    required int invoiceId,
+    int? userId,
+    String? userName,
+  }) async {
+    await _mainIsQuiet();
+    await super.confirmPayment(
+        reservationId: reservationId,
+        invoiceId: invoiceId,
+        userId: userId,
+        userName: userName);
+  }
+}
 
 late TableFleet t;
 late UserWithRole cashier;
@@ -62,15 +102,31 @@ Future<void> _be(Where where) async {
   SyncInterceptor.currentUserId = id;
 }
 
+bool _mainIsBusy() => t.faults.log
+    .any((r) => r.status == null && r.fault != FleetFault.dropRequest);
+
+/// Until this process has been the branch for a while, with no request in
+/// flight and no pull between two of its requests. Pumps no frame: for the
+/// app's own steps; the test's steps wait with [_idle].
+Future<void> _mainIsQuiet() async {
+  // Nothing is awaited after the last look: the caller goes on before the next
+  // request can arrive.
+  for (var quiet = 0; quiet < 10;) {
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final busy = _mainIsBusy() ||
+        SyncEventBus.instance.isPulling.value ||
+        !SyncInterceptor.isClientMode;
+    quiet = busy ? 0 : quiet + 1;
+  }
+}
+
 /// Frames until no request is in flight.
 Future<void> _idle(WidgetTester tester) async {
   var quiet = 0;
   while (quiet < 6) {
     await tester.pump(const Duration(milliseconds: 60));
     _listen(tester);
-    final busy = t.faults.log
-        .any((r) => r.status == null && r.fault != FleetFault.dropRequest);
-    quiet = busy ? 0 : quiet + 1;
+    quiet = _mainIsBusy() ? 0 : quiet + 1;
   }
   if (t.fleet.main.isServing) await t.fleet.settle();
   await tester.pump();
@@ -112,6 +168,11 @@ Future<void> _floor(WidgetTester tester, Where where) async {
     key: UniqueKey(),
     overrides: [
       databaseProvider.overrideWithValue(_dbOf(where)),
+      if (where == Where.branch)
+        tableSessionServiceProvider.overrideWith((ref) {
+          ref.watch(tableHostBroadcastProvider);
+          return _BranchSession(ref.watch(databaseProvider));
+        }),
       authProvider.overrideWith(() => _SignedIn(cashier)),
       currentUserPermissionsProvider.overrideWith((ref) async => ['*']),
     ],

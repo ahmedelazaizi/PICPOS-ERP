@@ -333,7 +333,6 @@ class PermissionEnforcementRegistry {
     // الذي يقيس الوصولَ من رسم استيراد التوأم حصراً. أُعيدت 2026-08-18 —
     // انظر تفصيلَ التتبّع في تعليق حسم التعارض أعلى الملفّ.
     PermissionCodes.tablesAddItems,
-    PermissionCodes.tablesCancel,
     PermissionCodes.tablesCheckout,
 
     // ── الخزينة ──

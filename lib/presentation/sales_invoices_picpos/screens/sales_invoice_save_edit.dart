@@ -46,26 +46,16 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
       final quotationNumber =
           existingNumber ??
           'Q-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
-
-
-
-      final cartItems = invoiceItems.map((item) => CartItemEntity(
-        productId: item['productId'] as int,
-        productName: item['productName'] as String,
-        productCode: '', // Not needed for saving
-        quantity: item['quantity'] as double,
-        unitPrice: item['unitPrice'] as double,
-        taxRate: item['taxRate'] as double,
-        taxAmount: item['taxAmount'] as double,
-        selectedUnitName: item['selectedUnitName'] as String?,
-        quantityInBase: (item['quantityInBase'] as double?) ?? 1.0,
-      )).toList();
+      final lines = await quotationSaveLines(
+          container.read(databaseProvider), invoiceItems,
+          discount: discount);
 
       final repo = container.read(quotationsRepositoryProvider);
       final quotationId = existingId != null
           ? await (repo.updateFullQuotation(
               id: existingId,
-              items: cartItems,
+              items: lines.items,
+              lineTotals: lines.lineTotals,
               customerId: customerId,
               userId: userId,
               subtotal: subtotal,
@@ -76,7 +66,8 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
               status: 'draft',
             ).then((_) => existingId))
           : await repo.saveQuotation(
-              items: cartItems,
+              items: lines.items,
+              lineTotals: lines.lineTotals,
               customerId: customerId,
               userId: userId,
               subtotal: subtotal,

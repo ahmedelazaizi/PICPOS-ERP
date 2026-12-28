@@ -365,7 +365,7 @@ class _PosPreviousInvoicesDialogState
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${invoice.total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr}',
+            '${invoice.total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: PicPosText.readableOn(context, AppColors.success),
@@ -481,7 +481,7 @@ class _PosPreviousInvoicesDialogState
           const SizedBox(width: 6),
           Text(
             '${total.toStringAsFixed(AppConstants.decimalPlaces)} '
-            '${AppConstants.currencySymbolAr}',
+            '${AppConstants.currencySymbolEn}',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: PicPosText.readableOn(context, AppColors.success,

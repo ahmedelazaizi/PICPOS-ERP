@@ -62,7 +62,7 @@ class _CwiCatalogProducts {
         final trimmedCode = code.trim();
         if (trimmedCode.isNotEmpty) {
           final existing = await (db.select(db.products)
-                ..where((p) => p.code.equals(trimmedCode))
+                ..where((p) => p.code.equals(trimmedCode) & p.deletedAt.isNull())
                 ..limit(1))
               .getSingleOrNull();
           if (existing != null) {
@@ -75,7 +75,8 @@ class _CwiCatalogProducts {
         final trimmedBarcode = barcode?.trim();
         if (trimmedBarcode != null && trimmedBarcode.isNotEmpty) {
           final existing = await (db.select(db.products)
-                ..where((p) => p.barcode.equals(trimmedBarcode))
+                ..where((p) =>
+                    p.barcode.equals(trimmedBarcode) & p.deletedAt.isNull())
                 ..limit(1))
               .getSingleOrNull();
           if (existing != null) {
@@ -198,20 +199,18 @@ class _CwiCatalogProducts {
     return result;
   }
 
+  /// Never queued: only the main sees every device's documents, so only it can
+  /// say that nothing uses the product. A delete parked in the outbox was hidden
+  /// here at once and could still be refused hours later. Any failure throws and
+  /// nothing changes on this device.
   static Future<bool> deleteProduct(int id, {String? idempotencyKey}) async {
     if (!SyncInterceptor.isClientMode) return false;
+    if (WriteRouter.isMirrorActive) MirrorConnectivity.ensureWritable();
     debugPrint('[ClientInterceptor] Routing product delete to server');
-    final result = await ClientWriteInterceptor._tryOrQueueVoid(
-      tableName: 'products',
-      operation: 'delete',
-      payload: {'id': id},
-      serverCall: (reqIdemKey) async {
-        await ClientWriteInterceptor._proxy
-            .deleteProduct(id, idempotencyKey: idempotencyKey ?? reqIdemKey);
-      },
-    );
+    await ClientWriteInterceptor._proxy.deleteProduct(id,
+        idempotencyKey: idempotencyKey ?? const Uuid().v7());
     _scheduleProductsPull('deleteProduct');
-    return result;
+    return true;
   }
 
   /// Fire-and-forget pull of the products table. Used after each

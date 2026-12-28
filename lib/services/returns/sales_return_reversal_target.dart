@@ -14,6 +14,8 @@ class ReturnReversalTarget {
     required this.lines,
     required this.movements,
     required this.cash,
+    this.lossEntry,
+    this.wasted = const [],
   });
 
   /// القيدُ الأصلي (يبقى كما هو).
@@ -22,6 +24,10 @@ class ReturnReversalTarget {
 
   /// حركاتُ `return` الخاصّةُ بهذا السند وحده.
   final List<StockMovement> movements;
+
+  /// قيدُ إتلاف هذا السند وحركاتُ هدره، إن كان مرتجعاً تالفاً.
+  final JournalEntryData? lossEntry;
+  final List<StockMovement> wasted;
 
   /// صفُّ خزنة الصرف النقدي لهذا السند (إن وُجد).
   final SafeTransactionData? cash;
@@ -71,7 +77,55 @@ Future<ReturnReversalTarget> resolveReturnReversalTarget(
       .getSingleOrNull();
   final movements = await _movementsOf(db, original, entry, lines, voucher);
   return ReturnReversalTarget(
-      entry: entry, lines: lines, movements: movements, cash: cash);
+      entry: entry,
+      lines: lines,
+      movements: movements,
+      cash: cash,
+      lossEntry: await _lossEntryOf(db, original, entry),
+      wasted: await _wastedOf(db, original, movements));
+}
+
+/// قيدُ الإتلاف يُرحَّل بعد قيد مرتجعه وقبل قيد أيِّ مرتجعٍ لاحقٍ على الأصل.
+Future<JournalEntryData?> _lossEntryOf(
+  AppDatabase db,
+  SalesInvoiceData original,
+  JournalEntryData entry,
+) async {
+  final next = await (db.select(db.journalEntries)
+        ..where((e) =>
+            e.referenceType
+                .isIn(const ['sales_return', 'sales_return_damaged']) &
+            e.referenceId.equals(original.id) &
+            e.id.isBiggerThanValue(entry.id) &
+            e.isDeleted.equals(false))
+        ..orderBy([(e) => OrderingTerm.asc(e.id)])
+        ..limit(1))
+      .getSingleOrNull();
+  return next?.referenceType == 'sales_return_damaged' ? next : null;
+}
+
+/// حركةُ الهدر تُكتب مباشرةً بعد حركة الإرجاع التي تخصّها.
+Future<List<StockMovement>> _wastedOf(
+  AppDatabase db,
+  SalesInvoiceData original,
+  List<StockMovement> returned,
+) async {
+  final all = await (db.select(db.stockMovements)
+        ..where((m) =>
+            ((m.referenceType.equals('sales_return') &
+                    m.movementType.equals('return')) |
+                m.referenceType.equals('sales_return_damaged')) &
+            m.referenceId.equals(original.id) &
+            m.deletedAt.isNull())
+        ..orderBy([(m) => OrderingTerm.asc(m.id)]))
+      .get();
+  final mine = {for (final m in returned) m.id};
+  return [
+    for (var i = 1; i < all.length; i++)
+      if (all[i].referenceType == 'sales_return_damaged' &&
+          mine.contains(all[i - 1].id))
+        all[i],
+  ];
 }
 
 int _minor(double v) => FinancialUtils.toMinorUnits(v);

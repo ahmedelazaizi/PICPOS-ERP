@@ -51,14 +51,9 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
   /// ما على الشاشة صار هو المحفوظ على الطلب.
   void _markSaved();
 
-  void _handleProductTap(ProductEntity product) async {
+  Future<void> _handleProductTap(ProductEntity product) async {
     if (product.isSoldByWeight) {
-      if (!await ensurePosWeightDialogPermission(ref, context)) return;
-      if (!mounted) return;
-      final weight = await PosDialogs.showWeightInput(context, ref, product);
-      if (weight != null && weight > 0) {
-        await _addProductWithModifiers(product, quantity: weight);
-      }
+      await _enterProduct(product, askQuantity: () => _askWeight(product));
     } else {
       // If an active offer requires a minQuantity and the product isn't in
       // the cart yet, add that minQuantity so the offer triggers automatically.
@@ -94,87 +89,86 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
           }
         }
       } catch (_) {}
-      await _addProductWithModifiers(product, quantity: tapQuantity);
+      await _enterProduct(product, quantity: tapQuantity);
     }
     barcodeFocus.requestFocus();
   }
 
-  Future<void> _addProductWithModifiers(ProductEntity product,
-      {double quantity = 1}) async {
-    try {
-      final productRepo = ref.read(productRepositoryProvider);
-      final hasModifiers = await productRepo.productHasModifiers(product.id);
-
-      if (hasModifiers && mounted) {
-        final modifierGroups =
-            await productRepo.getProductModifiers(product.id);
-        if (modifierGroups.isNotEmpty && mounted) {
-          final selected = await ModifierSelectionDialog.show(
-            context,
-            productName: product.name,
-            modifierGroups: modifierGroups,
-          );
-          if (selected == null) return;
-
-          final extraPrice =
-              selected.fold<double>(0, (sum, m) => sum + m.extraPrice);
-          final modifierNote = selected.isNotEmpty
-              ? selected
-                  .map((m) {
-                    if (m.isOption) {
-                      final levelLabel = m.quantityLevel.label;
-                      final optionText = levelLabel.isNotEmpty
-                          ? '$levelLabel ${m.itemName}'
-                          : m.itemName;
-                      return '(${m.groupName}: $optionText)';
-                    }
-                    return '+${m.itemName}${m.extraPrice > 0 ? " (+${m.extraPrice.toStringAsFixed(0)} ${AppConstants.currencySymbolEn})" : ""}';
-                  })
-                  .join(' | ')
-              : null;
-
-          ref.read(cartControllerProvider.notifier).addItem(
-                product,
-                quantity: quantity,
-                customPrice:
-                    extraPrice > 0 ? product.salePrice + extraPrice : null,
-                note: modifierNote,
-              );
-          return;
-        }
-      }
-    } catch (e) {
-      debugPrint('[Modifiers] Check failed: $e');
+  /// اللمسُ والمسحُ يدخلان السلّةَ من المسار الموحَّد ([PosItemEntry]).
+  Future<void> _enterProduct(
+    ProductEntity product, {
+    double quantity = 1,
+    Future<double?> Function()? askQuantity,
+  }) async {
+    final result = await PosItemEntry(ref.read).add(
+      product,
+      quantity: quantity,
+      askQuantity: askQuantity,
+      configure: _configureLine,
+      baseUnitOnly: true,
+      offerOptional: true,
+    );
+    final message = result.outcome == PosEntryOutcome.outOfStock
+        ? tr('الصنف غير متوفر')
+        : result.message;
+    if (message != null && mounted) {
+      AppToast.show(context, message, type: ToastType.warning);
     }
-    ref
-        .read(cartControllerProvider.notifier)
-        .addItem(product, quantity: quantity);
+  }
+
+  /// `null` = لا صلاحيةَ أو ألغى الكاشير.
+  Future<double?> _askWeight(ProductEntity product) async {
+    if (!await ensurePosWeightDialogPermission(ref, context)) return null;
+    if (!mounted) return null;
+    final weight = await PosDialogs.showWeightInput(context, ref, product);
+    return weight == null || weight <= 0 ? null : weight;
+  }
+
+  Future<ModifierSelectionResult?> _configureLine(
+    ProductEntity product,
+    List<ModifierGroupWithItems> groups, {
+    required double unitPrice,
+    required double quantity,
+    String? unitName,
+  }) async {
+    if (!mounted) return null;
+    return ModifierSelectionDialog.showForEntry(
+      context,
+      productName: product.name,
+      modifierGroups: groups,
+      unitPrice: unitPrice,
+      quantity: quantity,
+      weighed: product.isSoldByWeight,
+    );
+  }
+
+  Future<PicposSearchState> _scan(String barcode) async {
+    final search = ref.read(picposSearchControllerProvider.notifier)
+      ..clearSearchResults()
+      ..askQuantity = null
+      ..configureLine = _configureLine
+      ..baseUnitOnly = true;
+    try {
+      await search.searchBarcode(barcode);
+    } finally {
+      search.baseUnitOnly = false;
+    }
+    return ref.read(picposSearchControllerProvider);
   }
 
   Future<void> _searchBarcode(String barcode) async {
-    final cartBefore = ref.read(cartControllerProvider);
-    final totalQtyBefore = cartBefore.items.fold<double>(0, (s, i) => s + i.quantity);
-
-    await ref
-        .read(posSearchControllerProvider.notifier)
-        .searchBarcode(barcode);
-
     // NOTE: No duplicate-weight warning here. Barcode scans (including
     // scale-label barcodes) must never raise the duplicate popup — that
     // guard is exclusive to the LIVE digital-scale flow.
+    final found = await _scan(barcode);
+    if (!mounted) return;
 
-    // If cart changed (product was added/merged), skip error dialog
-    final cartAfter = ref.read(cartControllerProvider);
-    final totalQtyAfter = cartAfter.items.fold<double>(0, (s, i) => s + i.quantity);
-    if (totalQtyAfter > totalQtyBefore) {
-      ref.read(posSearchControllerProvider.notifier).clearSearchResults();
-      barcodeFocus.requestFocus();
-      return;
-    }
-
-    // Check if barcode was not found → play alert sound + show quick-add dialog
-    final searchState = ref.read(posSearchControllerProvider);
-    if (searchState.error != null && mounted) {
+    final error = found.error;
+    if (error != null &&
+        found.errorKind != PicposBarcodeSearchErrorKind.notFound) {
+      AppToast.show(context, error, type: ToastType.error);
+    } else if (error != null) {
+      // Unknown barcode → offer the quick add.
       final shouldAdd = await showDialog<bool>(
         context: context,
         builder: (ctx) => Directionality(
@@ -206,7 +200,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       if (shouldAdd == true && mounted) {
         final newProductId = await QuickAddProductDialog.show(context, barcode);
         if (newProductId != null) {
-          await ref.read(posSearchControllerProvider.notifier).searchBarcode(barcode);
+          await _scan(barcode);
         }
       }
     }
@@ -261,17 +255,19 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     // ثمنَ ما رآه على الشاشة وتخرج الفاتورةُ (والمخزونُ) بدونه. لذلك يُوفَّق
     // الطلبُ مع السلّة أوّلاً (بالفرق لا بالجمع).
     final screenLines = _kitchenCartLinesOf(ref);
-    if (screenLines.isNotEmpty) {
-      try {
+    try {
+      if (screenLines.isEmpty) {
+        await ref.read(tableSessionServiceProvider).resolveLeftOvers(orderId);
+      } else {
         await ref
             .read(tableKitchenDispatchProvider)
             .syncOrderToCart(orderId, screenLines);
-      } on TableTransitionException catch (e) {
-        if (mounted) await showTableHostMessage(context, e.message);
-        return;
       }
-      if (!mounted) return;
+    } on TableTransitionException catch (e) {
+      if (mounted) await showTableHostMessage(context, e.message);
+      return;
     }
+    if (!mounted) return;
 
     final tableItems = await restaurantRepo.getTableOrderItems(orderId);
     if (!mounted) return;
@@ -281,52 +277,13 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       return;
     }
 
-    // ── السلّةُ تُبنى على صورة الطلب، لا على صورة المنتجات ────────────────
-    // المحرّكان (`CalculateInvoiceTotalsUseCase` هنا و`TableOrderTotals`
-    // هناك) صارا يحسبان بالقاعدة نفسِها، فلا يتطابقان إلّا إن تطابقت
-    // **مدخلاتُهما** كذلك. ولذلك تُنسَخ الضريبةُ ونسبتُها ونِسَبُ البنود
-    // وخصمُ الطلب من صفِّ الطلب لا من بطاقة المنتج: نسبةُ البند لقطةٌ أُخذت
-    // ساعةَ الطلب، وقراءتُها الآن من المنتج تُعطي رقماً آخر لو غُيّرت
-    // البطاقةُ في أثناء الوجبة — وهو الفارقُ الذي كان يوقف التحصيل.
+    // السلّةُ تُبنى على صورة الطلب، لا على صورة المنتجات: وإلا اختلف المحصَّلُ
+    // عن المسجَّل ووقف التحصيل.
     final order = await restaurantRepo.getActiveOrderForTable(widget.tableId);
-
     final cartNotifier = ref.read(cartControllerProvider.notifier);
     // العميلُ المختارُ من رأس الطلب يبقى للفاتورة.
     final chosen = ref.read(cartControllerProvider);
-    cartNotifier.clearCart();
-    await cartNotifier.refreshPricesIncludeTax();
-    cartNotifier.useOrderTax(
-        enabled: order?.taxEnabled ?? false,
-        rate: order?.taxRate ?? ref.read(cartControllerProvider).taxRate);
-    final productRepo = ref.read(productRepositoryProvider);
-    for (final item in tableItems) {
-      final product = await productRepo.getProductById(item.productId);
-      if (product != null) {
-        cartNotifier.addItem(
-          product,
-          quantity: item.quantity,
-          customPrice: item.unitPrice,
-          // صفرٌ ليس «معفىً» بل «يقع على نسبة الطلب» — وهي دلالةُ
-          // `item.taxRate > 0 ? item.taxRate : taxPercent` في المحرّكين معاً.
-          taxRate: item.taxRate,
-          // سطرٌ لكلّ بند: ضمُّ بندَين يغيّر تقريبَ الضريبة عمّا على الطلب.
-          forceNewEntry: true,
-        );
-      }
-    }
-
-    // خصمُ الطلب يُنقل إلى السلّة كذلك، وإلّا شُحن الزبونُ بلا خصمٍ ثبّته
-    // له الكاشير. و«المبلغُ المقطوع» يُعبَّر عنه نسبةً لأن السلّة لا تعرف
-    // إلّا النسبة؛ والحارسُ أسفلَه يبقى الفيصلَ إن بقي فرقُ كسرٍ.
-    if (order != null && order.discountValue > 0) {
-      final gross = tableItems.fold<double>(
-          0, (sum, i) => sum + i.quantity * i.unitPrice);
-      if (order.discountType == 'percent') {
-        cartNotifier.setDiscount(order.discountValue);
-      } else if (order.discountType == 'amount' && gross > 0) {
-        cartNotifier.setDiscount(order.discountValue / gross * 100);
-      }
-    }
+    await fillCartFromTableOrder(ref.read, order: order, rows: tableItems);
 
     cartNotifier
       ..setCustomer(chosen.selectedCustomerId, chosen.selectedCustomerName)

@@ -294,7 +294,8 @@ void main() {
       expect(watch.elapsedMilliseconds, lessThan(450),
           reason: 'dispatch returned at the window, not at the answer');
       await Future<void>.delayed(const Duration(milliseconds: 800));
-      expect(await outbox(), isEmpty,
+      // BUGS-1 (م-7): never queued for sending, but kept in sight as refused.
+      expect([for (final o in await outbox()) o.status], ['dead_letter'],
           reason: 'the late verdict is still a rejection: not queued');
     });
   });

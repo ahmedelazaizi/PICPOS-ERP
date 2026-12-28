@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/spacing.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
@@ -15,35 +14,36 @@ import '../../../data/providers/providers.dart';
 import '../../../data/providers/table_session_view_providers.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/models/line_config.dart';
 import '../../../domain/models/order_cart_rows.dart';
 import '../../../domain/models/table_charge_check.dart';
 import '../../../domain/models/table_order_totals.dart';
 import '../providers/pos_controller.dart';
 import '../providers/cart_controller.dart';
 import '../providers/checkout_controller.dart';
-import '../providers/pos_search_controller.dart';
 import '../providers/pos_notification_provider.dart';
+import '../providers/table_cart_loader.dart';
 import '../providers/table_cart_scope.dart';
 import '../widgets/catalog/pos_catalog.dart';
 import '../widgets/pos_product_selection_panel.dart';
 import '../widgets/payment_sheet.dart';
 import '../widgets/pos_dialogs.dart' hide PaymentResult;
-import '../widgets/modifier_selection_dialog.dart';
+import '../widgets/table_pos/table_held_payment.dart';
 import '../widgets/table_pos/table_pos_header.dart';
 import '../widgets/table_pos/table_pos_cart_panel.dart';
 import '../widgets/table_pos/table_pos_summary.dart';
 import '../dialogs/quick_add_product_dialog.dart';
 // `TableSettleStatus` / `TableSettleOutcome` — نتيجةُ حلقةِ حجز→ترحيل→تثبيت.
 import '../../../services/table_checkout_coordinator.dart';
-// `KitchenCartLine` / `KitchenPlan` — إرسالُ الجديدِ وحدَه إلى المطبخ.
+// `KitchenCartLine` — سطرُ السلّة كما يُحفَظ ويُرسَل.
 import '../../../services/table_kitchen_dispatch.dart';
-import '../../../services/invoice_generator.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../services/table_session_service.dart'
     show TableTransitionException;
 import '../../../services/tables_net/branch_table_gateway.dart';
 import '../../../services/tables_net/table_wire.dart' show TableErrorCode;
 import '../../picpos_shell/picpos_surface.dart';
+import '../../pos_picpos/providers/picpos_search_controller.dart';
 import '../../screens/tables/table_action_gate.dart';
 import '../../tables_picpos/widgets/restaurant_frame.dart';
 import '../../tables_picpos/widgets/restaurant_style.dart';
@@ -225,6 +225,10 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                if (session?.paymentPending ?? false)
+                                  TableHeldPaymentBar(
+                                      onResolve: () =>
+                                          _once(_resolveHeldPayment)),
                                 Expanded(child: _cartPanel(rows, session)),
                                 TablePosSummary(
                                   rows: rows,
@@ -278,8 +282,13 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
       onRemove: cart.removeFromCart,
       onAddNote: (index) async {
         if (!await ensurePosNoteAddPermission(ref, context)) return;
+        final row = rows
+            .where((r) =>
+                r.cartIndex == index && r.kind == OrderRowKind.fresh)
+            .firstOrNull;
         await _showNoteDialog(
-            index, ref.read(cartControllerProvider).items[index]);
+            index, ref.read(cartControllerProvider).items[index],
+            sentPart: row?.sentPart ?? 0);
       },
       onCorrectSent: (row) => _once(() => _correctSent(row)),
       onClearFresh: () => _once(() => _clearFresh(rows)),

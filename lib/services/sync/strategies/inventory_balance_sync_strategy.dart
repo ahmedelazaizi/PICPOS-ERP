@@ -92,7 +92,10 @@ class InventoryBalanceSyncStrategy extends SyncStrategy {
               warehouseId: Value(warehouseId),
               quantity: Value(serverQuantity),
               reservedQuantity: Value(parseDouble(balanceMap['reservedQuantity'])),
-              averageCost: Value(parseDouble(balanceMap['averageCost'])),
+              // SEC-SYNC: a host that withholds cost omits the key.
+              averageCost: balanceMap['averageCost'] == null
+                  ? const Value.absent()
+                  : Value(parseDouble(balanceMap['averageCost'])),
               lastUpdated: Value(DateTime.tryParse(balanceMap['lastUpdated'] as String? ?? '') ?? DateTime.now()),
             ),
           );

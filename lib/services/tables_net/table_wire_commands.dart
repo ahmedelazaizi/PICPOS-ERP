@@ -91,6 +91,11 @@ sealed class TableCommand {
                   _reqNum(r, 'quantity').toDouble(),
           },
           lines: _reqList(body, 'lines').map(TableCartLine.fromJson).toList(),
+          baseLines: body['baseLines'] == null
+              ? null
+              : _reqList(body, 'baseLines')
+                  .map(TableCartLine.fromJson)
+                  .toList(),
           sendToKitchen: _reqBool(body, 'sendToKitchen'),
           orderType: body['orderType'] as String?,
           orderNote: body['orderNote'] as String?,
@@ -159,6 +164,15 @@ sealed class TableCommand {
           approvalProof: a,
           paymentGid: p('paymentGid'),
           invoiceGlobalId: _reqString(body, 'invoiceGlobalId'),
+        ),
+      TableOp.resolvePayment => ResolvePaymentCommand(
+          idempotencyKey: k,
+          approvalProof: a,
+          paymentGid: p('paymentGid'),
+          reason: _reqString(body, 'reason'),
+          invoiceGlobalId: body['invoiceGlobalId'] == null
+              ? null
+              : _reqString(body, 'invoiceGlobalId'),
         ),
       TableOp.workOrderStatus => SetWorkOrderStatusCommand(
           idempotencyKey: k,
@@ -307,6 +321,7 @@ final class SubmitTableCartCommand extends TableOrderCommand {
     required super.orderGid,
     required this.base,
     required this.lines,
+    this.baseLines,
     required this.sendToKitchen,
     this.orderType,
     this.orderNote,
@@ -315,6 +330,11 @@ final class SubmitTableCartCommand extends TableOrderCommand {
   /// `productId → الكمّيةُ` على الطلب لحظةَ تحميل السلّة (فارغةٌ لطلبٍ جديد).
   final Map<int, double> base;
   final List<TableCartLine> lines;
+
+  /// سطورُ الطلب لحظةَ تحميل السلّة بأسعارها ونصوصها. وجودُها يقول إن الجهازَ
+  /// يعرف نصوصَ السطور، فيُطابَق بالسطر ويُكشَف تبدّلُ تكوينٍ بقيت كمّيّتُه.
+  /// وغيابُها (هاتفٌ أو فرعيٌّ من إصدارٍ سابق) يعني المطابقةَ بالصنف وحدَه.
+  final List<TableCartLine>? baseLines;
   final bool sendToKitchen;
 
   /// يُطبعان على تذكرة المطبخ.
@@ -330,6 +350,8 @@ final class SubmitTableCartCommand extends TableOrderCommand {
             {'productId': e.key, 'quantity': e.value},
         ],
         'lines': [for (final l in lines) l.toJson()],
+        if (baseLines != null)
+          'baseLines': [for (final l in baseLines!) l.toJson()],
         'sendToKitchen': sendToKitchen,
         'orderType': ?orderType,
         'orderNote': ?orderNote,
@@ -560,6 +582,25 @@ final class ConfirmPaymentCommand extends TablePaymentCommand {
   TableOp get op => TableOp.confirmPayment;
   @override
   Map<String, dynamic> toBody() => {'invoiceGlobalId': invoiceGlobalId};
+}
+
+/// حسمُ حجزٍ عالقٍ بيد مسؤول، ومعه بقيّةُ حصص فاتورته: تحريرٌ، أو ربطٌ
+/// بـ[invoiceGlobalId] إن كانت فاتورتُه قد صدرت.
+final class ResolvePaymentCommand extends TablePaymentCommand {
+  ResolvePaymentCommand({
+    required super.idempotencyKey,
+    super.approvalProof,
+    required super.paymentGid,
+    required this.reason,
+    this.invoiceGlobalId,
+  });
+  final String reason;
+  final String? invoiceGlobalId;
+  @override
+  TableOp get op => TableOp.resolvePayment;
+  @override
+  Map<String, dynamic> toBody() =>
+      {'reason': reason, 'invoiceGlobalId': ?invoiceGlobalId};
 }
 
 /// أمرٌ على تذكرة مطبخ.

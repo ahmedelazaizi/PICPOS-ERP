@@ -14,6 +14,7 @@ import '../../../services/split_settlement_runner.dart';
 import '../../../services/table_checkout_coordinator.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../pos/providers/checkout_controller.dart';
+import '../../pos/providers/table_cart_loader.dart';
 import '../../pos/widgets/payment_sheet.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
@@ -329,64 +330,28 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
     if (mounted) setState(() => _paidSoFar += amount);
   }
 
-  Future<ProductEntity?> _resolveProduct(int productId) async {
-    if (_productCache.containsKey(productId)) return _productCache[productId];
-    final p = await ref.read(productRepositoryProvider).getProductById(productId);
-    _productCache[productId] = p;
-    return p;
-  }
-
   /// يملأ السلّة بالأصناف الحيّة — لا المخبَّأة عند فتح الشاشة — ويعيد
   /// إجماليَّها كما سيُشحَن.
   Future<double> _fillCart(
     int orderId,
     Map<int, double>? itemQuantities,
   ) async {
-    final cartNotifier = ref.read(cartControllerProvider.notifier);
-    cartNotifier.clearCart();
-    await cartNotifier.refreshPricesIncludeTax();
-    // السلّةُ على صورة الطلب — ضريبتُه ونسبتُه ونِسَبُ بنوده — تماماً كما
-    // تفعل `_checkoutTable`. وإلّا شحنت الحصّةَ بلا ضريبةٍ بينما الخطّةُ
-    // تحسبها بها، فيرفض الحارسُ كلَّ حصّةٍ من طاولةٍ مضرَّبة.
-    final order =
-        await widget.restaurantRepo.getActiveOrderForTable(widget.sourceTable.id);
-    cartNotifier.useOrderTax(
-        enabled: order?.taxEnabled ?? false,
-        rate: order?.taxRate ?? ref.read(cartControllerProvider).taxRate);
-    final freshItems = await widget.restaurantRepo.getTableOrderItems(orderId);
-    for (final item in freshItems) {
-      if (itemQuantities != null && !itemQuantities.containsKey(item.id)) {
-        continue;
-      }
-      final qty = itemQuantities?[item.id] ?? item.quantity;
-      final product = await _resolveProduct(item.productId);
-      // صنفٌ محذوف يُتخطّى، فينقص إجماليُّ السلّة عن حصّة الخطّة —
-      // والفحصُ القبليُّ في الحلقة يوقف التحصيلَ قبل أيّ ترحيل.
-      if (product == null) continue;
-      cartNotifier.addItem(
-        product,
-        quantity: qty,
-        customPrice: item.unitPrice,
-        taxRate: item.taxRate,
-        forceNewEntry: true,
-      );
-    }
-    // خصمُ الطلب كذلك — الحصّةُ محسوبةٌ على الصافي بعده.
-    if (order != null && order.discountValue > 0) {
-      final gross = freshItems.fold<double>(
-          0, (sum, i) => sum + i.quantity * i.unitPrice);
-      if (order.discountType == 'percent') {
-        cartNotifier.setDiscount(order.discountValue);
-      } else if (order.discountType == 'amount' && gross > 0) {
-        cartNotifier.setDiscount(order.discountValue / gross * 100);
-      }
-    }
+    final order = await widget.restaurantRepo
+        .getActiveOrderForTable(widget.sourceTable.id);
+    await fillCartFromTableOrder(
+      ref.read,
+      order: order,
+      rows: await widget.restaurantRepo.getTableOrderItems(orderId),
+      quantities: itemQuantities,
+    );
     return ref.read(cartControllerProvider).total;
   }
 
   /// طريقةُ الدفع تُسأل، لا تُفترَض. كانت مثبَّتةً على `'cash'` فكان دافعٌ
   /// بالبطاقة يُقيَّد على خزنة النقد بصمت.
-  Future<int?> _payFilledCart(double chargeTotal) async {
+  ///
+  /// والترحيلُ في الدالّة العائدة: الحلقةُ تحجز بين الاثنين.
+  Future<SplitCharge?> _choosePayment(double chargeTotal) async {
     if (!mounted) return null;
     final cartState = ref.read(cartControllerProvider);
     final result = await showModalBottomSheet<PaymentResult>(
@@ -406,7 +371,11 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
       ),
     );
     if (result == null) return null;
+    return () => _chargeFilledCart(chargeTotal, result);
+  }
 
+  Future<int> _chargeFilledCart(double chargeTotal, PaymentResult result) async {
+    if (!mounted) throw SplitSaleRejected(tr('تعذّر إتمام التقسيم'));
     final checkoutCtrl = ref.read(checkoutControllerProvider.notifier);
     final success = await checkoutCtrl.processPayment(
       method: result.method,
@@ -680,7 +649,8 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
           subtitle: Text(
             '${item.quantity.toStringAsFixed(0)} × '
             '${item.unitPrice.toStringAsFixed(AppConstants.decimalPlaces)} = '
-            '${item.total.toStringAsFixed(AppConstants.decimalPlaces)}',
+            '${item.total.toStringAsFixed(AppConstants.decimalPlaces)}'
+            '${item.notes?.isNotEmpty ?? false ? '\n${item.notes}' : ''}',
           ),
           trailing: DropdownButton<int>(
             value: owner,

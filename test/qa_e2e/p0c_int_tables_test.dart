@@ -75,13 +75,15 @@ class _Port implements SplitSettlementPort {
     _qty = q;
     // إجماليُّ السلّة كما تحسبه السلّةُ الحقيقيّة غيرُ متاحٍ بلا Riverpod؛
     // المطابقةُ تُفحَص بعد الترحيل بمقارنة الفاتورة بالحصّة.
-    return plan.parts[_i].amount;
+    return plan.parts.firstWhere((p) => identical(p.itemQuantities, q)).amount;
   }
 
   @override
-  Future<int?> payFilledCart(double chargeTotal) async {
-    final pay = payments[_i];
-    if (pay == null) return null;
+  Future<SplitCharge?> choosePayment(double chargeTotal) async =>
+      payments[_i] == null ? null : () => _charge(chargeTotal);
+
+  Future<int> _charge(double chargeTotal) async {
+    final pay = payments[_i]!;
     final order = (await f.db.getActiveOrderForTable(tableId))!;
     final rows = await f.db.getTableOrderItems(orderId);
     final items = [
@@ -123,7 +125,7 @@ class _Port implements SplitSettlementPort {
     ));
     expect(r.isSuccess, isTrue, reason: r.errorMessage);
     invoices[plan.parts[_i].label] = r.invoiceId!;
-    return r.invoiceId;
+    return r.invoiceId!;
   }
 
   @override

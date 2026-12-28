@@ -92,8 +92,13 @@ class PosCustomerReceiptRules {
     } else if (safe.branchId != null && safe.branchId != open.branchId) {
       throw PosReceiptRejected(tr('الحساب المختار يتبع فرعاً آخر'));
     }
-    final branch = open.branchId;
-    final costCenter = open.drawer.costCenterId ??
+    return scopeOf(db, open.drawer, open.branchId);
+  }
+
+  /// فرعُ السند [branch] ومركزُ كلفته: مركزُ الدرج، وإلا مركزُ الفرع.
+  static Future<PosReceiptScope> scopeOf(
+      AppDatabase db, Safe drawer, int? branch) async {
+    final costCenter = drawer.costCenterId ??
         (branch == null
             ? null
             : (await (db.select(db.branches)

@@ -53,9 +53,9 @@ class NumericLayout extends ConsumerWidget {
                 digit('5'),
                 digit('6'),
                 TouchKeyboardKey(
-                  label: AppConstants.currencySymbolAr,
+                  label: AppConstants.currencySymbolEn,
                   onTap: () =>
-                      controller.pressCurrency(AppConstants.currencySymbolAr),
+                      controller.pressCurrency(AppConstants.currencySymbolEn),
                   fontSize: FontScale.title,
                 ),
               ],

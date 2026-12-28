@@ -31,7 +31,11 @@ enum TableErrorCode {
   orderChanged('table_order_changed', 409),
   paymentInProgress('table_payment_in_progress', 409),
   paymentNotReserved('table_payment_not_reserved', 409),
-  paymentRequired('table_payment_required', 409),
+
+  /// 422 لا 409: لا يصل إلا من جهازٍ بإصدارٍ قديم، وعاملُ مزامنته يعدّ كلَّ 409
+  /// «موجوداً على الرئيسي» فيعلّم البيعَ «تمت مزامنته» ويضيع. و422 يضعه في
+  /// المرفوضات بسببه.
+  paymentRequired('table_payment_required', 422),
   paymentAlreadySettled('table_payment_already_settled', 409),
   paymentExceedsDue('table_payment_exceeds_due', 409),
 
@@ -101,7 +105,11 @@ class TableApiException implements TableTransitionException {
 
   bool get _prefersServerMessage =>
       code == TableErrorCode.transitionRejected ||
-      code == TableErrorCode.validationFailed;
+      code == TableErrorCode.validationFailed ||
+      // أيُّ صلاحيةٍ نقصت داخل أمرٍ أُذن بمساره.
+      code == TableErrorCode.permissionDenied ||
+      // فيها من حجز الدفعةَ ومتى.
+      code == TableErrorCode.paymentInProgress;
 
   @override
   String get message =>

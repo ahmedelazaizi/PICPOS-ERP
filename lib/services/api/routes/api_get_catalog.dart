@@ -10,10 +10,13 @@ extension ApiHandlerCatalogGets on ApiHandler {
   /// CON-U: cost is hidden from callers without products_cost_view (the key is
   /// omitted, not zeroed; the sync strategies keep the local value when it is
   /// absent). System administrators pass userHasPermission's role bypass.
-  /// No verified session identity => hidden.
+  /// No verified session identity => hidden. SEC-SYNC: a mirror or a phone
+  /// never receives it.
   Future<bool> _canSeeCost(Request request) async {
     final userId = ApiUserCtx.userIdOf(request);
-    if (userId == null) return false;
+    if (userId == null || !ConfidentialReadPolicy.deviceMayHoldCost(request)) {
+      return false;
+    }
     return _db.userHasPermission(userId, PermissionCodes.productsCostView);
   }
 
@@ -442,6 +445,8 @@ extension ApiHandlerCatalogGets on ApiHandler {
         query.where((b) => b.warehouseId.isIn(warehouseIds));
       }
       final rows = await query.get();
+      final seeCost =
+          await ConfidentialReadPolicy.mayReceiveCost(request, _db);
       final jsonList = rows.map((b) => <String, dynamic>{
         'id': b.id,
         'productId': b.productId,
@@ -451,7 +456,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
         'expiryDate': b.expiryDate.toIso8601String(),
         'quantity': b.quantity,
         'initialQuantity': b.initialQuantity,
-        'unitCost': b.unitCost,
+        if (seeCost) 'unitCost': b.unitCost,
         'purchaseInvoiceId': b.purchaseInvoiceId,
         'status': b.status,
         'createdAt': b.createdAt.toIso8601String(),

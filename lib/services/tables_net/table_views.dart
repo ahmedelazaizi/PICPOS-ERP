@@ -135,7 +135,7 @@ class TableViewLoader {
         unitPrice: i.unitPrice,
         taxRate: i.taxRate,
         total: i.total,
-        notes: i.notes,
+        notes: (i.notes?.isEmpty ?? true) ? null : i.notes,
       ));
     }
     return byOrder;

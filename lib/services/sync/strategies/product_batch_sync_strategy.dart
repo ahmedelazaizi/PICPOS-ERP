@@ -28,7 +28,10 @@ class ProductBatchSyncStrategy extends SyncStrategy {
           expiryDate: Value(DateTime.tryParse(map['expiryDate']?.toString() ?? '') ?? DateTime.now()),
           quantity: Value(parseDouble(map['quantity'])),
           initialQuantity: Value(parseDouble(map['initialQuantity'])),
-          unitCost: Value(parseDouble(map['unitCost'])),
+          // SEC-SYNC: a host that withholds cost omits the key.
+          unitCost: map['unitCost'] == null
+              ? const Value.absent()
+              : Value(parseDouble(map['unitCost'])),
           purchaseInvoiceId: Value(parseIntNullable(map['purchaseInvoiceId'])),
           status: Value(map['status'] as String? ?? 'active'),
           createdAt: Value(DateTime.tryParse(map['createdAt']?.toString() ?? '') ?? DateTime.now()),

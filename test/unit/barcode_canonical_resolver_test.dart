@@ -77,12 +77,15 @@ void main() {
     expect((await db.getProductAnyStatusByBarcode('555'))!.id, id);
   });
 
-  test('soft-deleted holder conflicts and says محذوف', () async {
-    await prod('GONE', barcode: '556', deletedAt: DateTime(2026, 1, 1));
+  test('soft-deleted holder frees its barcode (DEL-1)', () async {
+    final gone =
+        await prod('GONE', barcode: '556', deletedAt: DateTime(2026, 1, 1));
     expect(await db.getProductByBarcode('556'), isNull);
-    final msg = await barcodeConflictMessage(db, '556');
-    expect(msg, contains('صنف GONE'));
-    expect(msg, contains('محذوف'));
+    expect(await barcodeConflictMessage(db, '556'), isNull);
+    // Still named by the scan diagnostic; a disabled holder outranks it.
+    expect((await db.getProductAnyStatusByBarcode('556'))!.id, gone);
+    final disabled = await prod('OFF', barcode: '556', active: false);
+    expect((await db.getProductAnyStatusByBarcode('556'))!.id, disabled);
   });
 
   test('live item wins over an inactive duplicate in lookup', () async {

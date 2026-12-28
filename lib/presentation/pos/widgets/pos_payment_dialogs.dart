@@ -13,10 +13,16 @@ class _PaymentDialog extends StatefulWidget {
   /// till's behaviour and the default, so that screen renders exactly as before.
   final Set<String>? allowedMethods;
 
+  /// العميلُ المختار سلفاً لـ«آجل».
+  final int? initialCustomerId;
+  final String? initialCustomerName;
+
   const _PaymentDialog({
     required this.totalAmount,
     this.initialMethod = 'cash',
     this.allowedMethods,
+    this.initialCustomerId,
+    this.initialCustomerName,
   });
 
   @override
@@ -31,8 +37,10 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   double _cardAmount = 0;
   double _clickAmount = 0;
   late String _selectedMethod;
-  int? _selectedCustomerId;
-  String? _selectedCustomerName;
+  late int? _selectedCustomerId = widget.initialCustomerId;
+  late String? _selectedCustomerName = widget.initialCustomerId == null
+      ? null
+      : widget.initialCustomerName;
 
   /// Display order — also the fallback order when [_PaymentDialog.allowedMethods]
   /// excludes the requested initial method.
@@ -167,7 +175,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                       style: const TextStyle(color: Colors.white, fontSize: FontScale.title),
                     ),
                     Text(
-                      '${widget.totalAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                      '${widget.totalAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,
@@ -243,7 +251,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                   decoration: InputDecoration(
                     labelText: tr('نقدي'),
                     prefixIcon: const Icon(PhosphorIconsBold.money, color: AppColors.success),
-                    suffixText: AppConstants.currencySymbol,
+                    suffixText: AppConstants.currencySymbolEn,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     filled: true,
                     fillColor: AppColors.success.withValues(alpha: 0.05),
@@ -260,7 +268,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                   decoration: InputDecoration(
                     labelText: tr('بطاقة (بنك)'),
                     prefixIcon: const Icon(PhosphorIconsBold.creditCard, color: AppColors.info),
-                    suffixText: AppConstants.currencySymbol,
+                    suffixText: AppConstants.currencySymbolEn,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     filled: true,
                     fillColor: AppColors.info.withValues(alpha: 0.05),
@@ -276,7 +284,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                   decoration: InputDecoration(
                     labelText: tr('كليك'),
                     prefixIcon: const Icon(PhosphorIconsBold.cursorClick, color: Color(0xFF7E57C2)),
-                    suffixText: AppConstants.currencySymbol,
+                    suffixText: AppConstants.currencySymbolEn,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     filled: true,
                     fillColor: const Color(0xFF7E57C2).withValues(alpha: 0.05),
@@ -294,7 +302,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     children: [
                        Text(tr('إجمالي المدفوع:')),
                       Text(
-                        '${paidTotal.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                        '${paidTotal.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title),
                       ),
                     ],
@@ -314,7 +322,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                       children: [
                          Text(tr('الباقي للعميل (فكة):'), style: const TextStyle(fontWeight: FontWeight.bold)),
                         Text(
-                          '${changeDue.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                          '${changeDue.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                           style: const TextStyle(fontSize: FontScale.metric, fontWeight: FontWeight.bold, color: AppColors.success),
                         ),
                       ],
@@ -335,7 +343,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                       children: [
                          Text(tr('المتبقي للدفع:'), style: const TextStyle(color: AppColors.error)),
                         Text(
-                          '${remaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                          '${remaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                           style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: FontScale.section),
                         ),
                       ],
@@ -543,7 +551,7 @@ class _WeightInputDialogState extends State<_WeightInputDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            tr('سعر الكيلو: {p0} {p1}', {'p0': widget.pricePerUnit.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}),
+            tr('سعر الكيلو: {p0} {p1}', {'p0': widget.pricePerUnit.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
           ),
           const SizedBox(height: 16),
 
@@ -576,7 +584,7 @@ class _WeightInputDialogState extends State<_WeightInputDialog> {
                         ),
                       ),
                       Text(
-                        '${(_liveWeight * widget.pricePerUnit).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                        '${(_liveWeight * widget.pricePerUnit).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                         style: TextStyle(
                           fontSize: FontScale.title,
                           color: context.picposMuted,
@@ -718,7 +726,7 @@ class _DeliveryOptionsDialogState extends State<_DeliveryOptionsDialog> {
                 controller: _feeController,
                 decoration: InputDecoration(
                   labelText: tr('رسوم التوصيل'),
-                  suffixText: AppConstants.currencySymbol,
+                  suffixText: AppConstants.currencySymbolEn,
                   prefixIcon: const Icon(PhosphorIconsBold.money),
                 ),
                 keyboardType: TextInputType.number,

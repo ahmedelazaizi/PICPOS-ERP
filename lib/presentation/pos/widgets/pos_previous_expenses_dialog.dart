@@ -166,7 +166,7 @@ class _PosPreviousExpensesDialogState
                           style: const TextStyle(color: AppColors.error),
                         ),
                       ),
-                      title: Text(tr('{p0} د.أ', {'p0': voucher.amount.toStringAsFixed(AppConstants.decimalPlaces)})),
+                      title: Text('${voucher.amount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}'),
                       subtitle: Text(
                         voucher.description ?? voucher.category,
                       ),
@@ -246,7 +246,7 @@ class _PosPreviousExpensesDialogState
     showPosToast(
       context,
       ref,
-      tr('جاري طباعة سند مصروف بقيمة {p0} د.أ', {'p0': voucher.amount.toStringAsFixed(AppConstants.decimalPlaces)}),
+      tr('جاري طباعة سند مصروف بقيمة {p0} {p1}', {'p0': voucher.amount.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
       type: PosNotificationType.info,
     );
     try {
@@ -288,16 +288,10 @@ class _PosPreviousExpensesDialogState
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
       final authState = ref.read(authProvider);
       try {
-        // Fire-and-forget server delete (interceptor queues offline).
-        // ALWAYS delete locally too — the interceptor returns `true` for
-        // both "server succeeded" and "queued for retry", so gating the
-        // local delete on its return value left the row in the local DB
-        // whenever the write was merely queued. Dialog reads only local
-        // rows, so the user saw the success toast but the entry stayed.
-        ClientWriteInterceptor.deleteExpense(voucher.id, reason: reason).catchError((e) {
-          debugPrint('[PosPreviousExpenses] background server delete failed: $e');
-          return false;
-        });
+        // The main answers first (PO-1): a delete it refused used to vanish
+        // from this device and read as «done». A refusal throws; success and
+        // "queued offline" both return, and the local row goes in both.
+        await ClientWriteInterceptor.deleteExpense(voucher.id, reason: reason);
         await treasuryRepo.deleteExpenseTransaction(voucher.id);
         final activityLogRepo = ref.read(activityLogRepositoryProvider);
         await activityLogRepo.logActivity(
@@ -323,7 +317,7 @@ class _PosPreviousExpensesDialogState
           showPosToast(
             context,
             ref,
-            tr('خطأ في الحذف: {e}', {'e': e}),
+            tr('خطأ في الحذف: {e}', {'e': serverRejectionOf(e)?.message ?? e}),
             type: PosNotificationType.error,
           );
         }

@@ -36,7 +36,7 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       final bad = await enforceServerOrderTotals(db, data, _docLine, priceKey: 'unitCost');
       if (bad != null) return bad;
       final gid = (incomingGid != null && incomingGid.isNotEmpty) ? incomingGid : UuidV7.generate();
-      final supplierId = await _resolveWarehouseId(parseInt(data['supplierId']));
+      final supplierId = await _resolvePoSupplierId(data);
       final warehouseId = await _resolveWarehouseId(
         parseInt(data['warehouseId']),
         branchId: parseIntNullable(data['branchId']),
@@ -89,6 +89,9 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
               quantity: parseDouble(itemMap['quantity']),
               unitCost: parseDouble(itemMap['unitCost']),
               total: parseDouble(itemMap['total']),
+              discount: Value(parseDouble(itemMap['discount'])),
+              taxRate: Value(parseDouble(itemMap['taxRate'])),
+              taxAmount: Value(parseDouble(itemMap['taxAmount'])),
               notes: Value(itemMap['notes'] as String?),
               globalId: Value(itemGid != null && itemGid.isNotEmpty ? itemGid : UuidV7.generate()),
             ),
@@ -103,42 +106,6 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
     } catch (e) {
       debugPrint('[API] postPurchaseOrder error: $e');
       return ApiErrors.fail(e, 'Failed to create purchase order');
-    }
-  }
-
-  Future<Response> putPurchaseOrderStatus(Request request, String id) async {
-    try {
-      // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.purchasesEdit);
-      if (perm != null) return perm;
-      final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
-      await (db.update(db.purchaseOrders)..where((o) => o.id.equals(int.parse(id)))).write(
-        PurchaseOrdersCompanion(status: Value(data['status'] as String)),
-      );
-      broadcast('purchase_orders');
-      return jsonResponse({'success': true});
-    } catch (e) {
-      return ApiErrors.fail(e, 'Failed to update purchase order status');
-    }
-  }
-
-  Future<Response> deletePurchaseOrder(Request request, String id) async {
-    try {
-      // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.purchasesDelete);
-      if (perm != null) return perm;
-      final oid = int.parse(id);
-      await db.transaction(() async {
-        await (db.delete(db.purchaseOrderItems)..where((i) => i.orderId.equals(oid))).go();
-        await (db.delete(db.purchaseOrders)..where((o) => o.id.equals(oid))).go();
-      });
-      broadcast('purchase_orders');
-      broadcastRecordDeleted('purchase_orders', oid);
-      return jsonResponse({'success': true});
-    } catch (e) {
-      return ApiErrors.fail(e, 'Failed to delete purchase order');
     }
   }
 
@@ -267,15 +234,16 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.salesDelete);
       if (perm != null) return perm;
-      final oid = int.tryParse(id);
-      if (oid == null) {
+      final gid = (await optionalJsonBody(request))['globalId'];
+      if (int.tryParse(id) == null && !hasGlobalId(gid)) {
         return jsonResponse({'success': false, 'error': 'invalid_id'}, statusCode: 400);
       }
       // P3-ج2 (أ-9): **المسودةُ فقط تُحذف مادياً** (المرسلُ والمعتمد والمفوتر
       // والملغى لا)، والمسودةُ المشتقّةُ من عرضٍ تُخفِّض `converted_qty` للعرض
       // المصدر في المعاملة نفسها.
-      final existing = await db.getSalesOrderById(oid);
-      if (existing == null) {
+      final oid = await resolveDocumentId(db, 'sales_orders', id, gid);
+      final existing = oid == null ? null : await db.getSalesOrderById(oid);
+      if (oid == null || existing == null) {
         return jsonResponse({'success': false, 'error': 'طلب بيع غير موجود'}, statusCode: 404);
       }
       if (existing.status != 'draft') {
@@ -432,8 +400,9 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.salesEdit);
       if (perm != null) return perm;
-      final qid = int.parse(id);
       final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final qid = await resolveDocumentId(db, 'quotations', id, data['globalId']);
+      if (qid == null) return documentNotFound('عرض السعر غير موجود');
       // QA بند ٣: عرضٌ محوَّلٌ للقراءة فقط (409).
       final cur = await (db.select(db.quotations)..where((q) => q.id.equals(qid))).getSingleOrNull();
       if (cur != null && cur.status == 'converted') {
@@ -529,7 +498,9 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.salesDelete);
       if (perm != null) return perm;
-      final qid = int.parse(id);
+      final qid = await resolveDocumentId(db, 'quotations', id,
+          (await optionalJsonBody(request))['globalId']);
+      if (qid == null) return documentNotFound('عرض السعر غير موجود');
       await db.transaction(() async {
         await (db.delete(db.quotationItems)..where((i) => i.quotationId.equals(qid))).go();
         await (db.delete(db.quotations)..where((q) => q.id.equals(qid))).go();

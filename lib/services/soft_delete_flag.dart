@@ -15,10 +15,20 @@ const Set<String> kIsDeletedTables = {
 };
 
 /// جملة SET للحذف الناعم: `deleted_at = ?` وتضيف `is_deleted = 1` للجداول التي فيها العمود.
-/// (متغيّر واحد `?` للـdeleted_at في الحالتين.)
-String softDeleteSetClause(AppDatabase db, String table) => kIsDeletedTables.contains(table)
-    ? 'deleted_at = ?, is_deleted = ${db.sqlBool(true)}'
-    : 'deleted_at = ?';
+/// والصنفُ المحذوف يُكتب معه `is_active = 0` كما يكتبه الرئيسي (DEL-1): قرّاءُ البيع والمنتقيات يفلترون
+/// عليه وحدَه، فبلا ذلك يبقى الصنفُ معروضاً على بقية الأجهزة.
+/// (متغيّر واحد `?` للـdeleted_at في كل الحالات.)
+String softDeleteSetClause(AppDatabase db, String table) {
+  if (kIsDeletedTables.contains(table)) return 'deleted_at = ?, is_deleted = ${db.sqlBool(true)}';
+  if (table == 'products') return 'deleted_at = ?, is_active = ${db.sqlBool(false)}';
+  return 'deleted_at = ?';
+}
+
+/// يُعلم الشاشات والذاكرة المؤقتة أن الصنف [localId] حُذف (الجملة الخام لا تُعلم أحداً).
+void announceProductSoftDelete(AppDatabase db, int? localId) {
+  db.invalidateProductCache(localId);
+  db.markTablesUpdated({db.products});
+}
 
 /// يطبّق حدث «سجل محذوف» الواصل من الخادم (WebSocket `record_deleted`) على [localId].
 ///
@@ -39,6 +49,7 @@ Future<void> applyServerRecordDeleted(
       'UPDATE $table SET ${softDeleteSetClause(db, table)} WHERE id = ? AND deleted_at IS NULL',
       [deletedAtEpochSeconds, localId],
     );
+    if (table == 'products') announceProductSoftDelete(db, localId);
     return;
   }
   Set<int> affectedAccounts = {};

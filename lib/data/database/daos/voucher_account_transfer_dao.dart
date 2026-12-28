@@ -135,6 +135,7 @@ extension VoucherAccountTransferDao on AppDatabase {
       if (other == null) {
         throw StateError('beneficiary account required for a transfer voucher');
       }
+      await guardTreasuryAccount(userId, other.id); // BUGS-1: الطرفُ الآخر كذلك
 
       Safe? docSafe;
       if (documentSafeId != null) {

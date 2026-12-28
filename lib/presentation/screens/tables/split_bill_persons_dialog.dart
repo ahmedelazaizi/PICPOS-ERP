@@ -14,6 +14,7 @@ import '../../../services/split_settlement_runner.dart';
 import '../../../services/table_bill_split_service.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../pos/providers/checkout_controller.dart';
+import '../../pos/providers/table_cart_loader.dart';
 import '../../pos/widgets/payment_sheet.dart';
 
 /// «تقسيم الفاتورة» بين أشخاص: عددُ الأشخاص (٢..١٢) وأسماؤهم الاختياريّة،
@@ -95,7 +96,10 @@ class _SplitBillPersonsDialogState
       final p = await productRepo.getProductById(i.productId);
       named.add((
         itemId: i.id,
-        name: p?.name ?? '#${i.productId}',
+        name: [
+          p?.name ?? '#${i.productId}',
+          if (i.notes?.isNotEmpty ?? false) i.notes!,
+        ].join(' — '),
         quantity: i.quantity,
         unitPrice: i.unitPrice,
       ));
@@ -533,7 +537,7 @@ class _SplitBillPersonsDialogState
 /// وورقةُ الدفع (طريقةُ دفعٍ **مستقلّةٌ لكلّ شخص**: نقد/بطاقة/…، وجزئيٌّ مع
 /// عميلٍ آجلٍ للمتبقّي) ثم ترحيلُ فاتورةٍ حقيقيّةٍ بمسار البيع نفسِه، وطباعةُ
 /// إيصال الشخص `sales_receipt` بعد تسويته. لا منطقَ قرارٍ هنا.
-class SplitBillCheckoutPort implements SplitSettlementPort {
+class SplitBillCheckoutPort implements SplitSettlementPort, SplitShareAligner {
   SplitBillCheckoutPort({
     required this.ref,
     required this.context,
@@ -590,42 +594,20 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
 
   @override
   Future<double> fillCart(Map<int, double>? itemQuantities) async {
-    final cart = ref.read(cartControllerProvider.notifier);
-    cart.clearCart();
-    await cart.refreshPricesIncludeTax();
-    final order = await restaurantRepo.getActiveOrderForTable(table.id);
-    cart.useOrderTax(
-        enabled: order?.taxEnabled ?? false,
-        rate: order?.taxRate ?? ref.read(cartControllerProvider).taxRate);
-    final items = await restaurantRepo.getTableOrderItems(orderId);
-    final productRepo = ref.read(productRepositoryProvider);
-    for (final item in items) {
-      if (itemQuantities != null && !itemQuantities.containsKey(item.id)) {
-        continue;
-      }
-      final qty = itemQuantities?[item.id] ?? item.quantity;
-      final product = await productRepo.getProductById(item.productId);
-      if (product == null) continue;
-      cart.addItem(product,
-          quantity: qty,
-          customPrice: item.unitPrice,
-          taxRate: item.taxRate,
-          forceNewEntry: true);
-    }
-    if (order != null && order.discountValue > 0) {
-      final gross = items.fold<double>(
-          0, (sum, i) => sum + i.quantity * i.unitPrice);
-      if (order.discountType == 'percent') {
-        cart.setDiscount(order.discountValue);
-      } else if (order.discountType == 'amount' && gross > 0) {
-        cart.setDiscount(order.discountValue / gross * 100);
-      }
-    }
+    await fillCartFromTableOrder(
+      ref.read,
+      order: await restaurantRepo.getActiveOrderForTable(table.id),
+      rows: await restaurantRepo.getTableOrderItems(orderId),
+      quantities: itemQuantities,
+    );
     return ref.read(cartControllerProvider).total;
   }
 
   @override
-  Future<int?> payFilledCart(double chargeTotal) async {
+  double alignCart(double share) => alignCartToShare(ref.read, share);
+
+  @override
+  Future<SplitCharge?> choosePayment(double chargeTotal) async {
     final ctx = context();
     if (!ctx.mounted) return null;
     final cartState = ref.read(cartControllerProvider);
@@ -645,8 +627,15 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
         ),
       ),
     );
-    // إلغاءُ الدفع قبل الترحيل ⇒ null ⇒ الحلقةُ تُحرِّر الحجزَ ولا يُرحَّل شيء.
+    // إلغاءُ الدفع ⇒ null ⇒ لا حجزَ ولا ترحيل.
     if (result == null) return null;
+    return () => _chargeFilledCart(chargeTotal, result);
+  }
+
+  Future<int> _chargeFilledCart(double chargeTotal, PaymentResult result) async {
+    if (!context().mounted) {
+      throw SplitSaleRejected(tr('تعذّر إتمام التقسيم'));
+    }
     final checkout = ref.read(checkoutControllerProvider.notifier);
     final ok = await checkout.processPayment(
       method: result.method,

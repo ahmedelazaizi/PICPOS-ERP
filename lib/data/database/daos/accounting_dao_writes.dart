@@ -1489,7 +1489,10 @@ extension AccountingDaoWritesExt on AppDatabase {
     final entries =
         await (select(journalEntries)..where(
               (e) =>
-                  e.referenceType.equals('sales_return') &
+                  // A damaged return has a second entry: its loss.
+                  e.referenceType.isIn(
+                    const ['sales_return', 'sales_return_damaged'],
+                  ) &
                   e.referenceId.equalsNullable(invoiceId),
             ))
             .get();

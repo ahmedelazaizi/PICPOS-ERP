@@ -106,10 +106,13 @@ extension OfflineSyncWorkerReplayAdmin on OfflineSyncWorker {
           await proxy.updatePurchaseOrderStatus(
             payload['id'] as int,
             payload['status'] as String,
+            globalId: payload['globalId'] as String?,
             idempotencyKey: idempotencyKey,
           );
         } else if (operation == 'delete') {
-          await proxy.deletePurchaseOrder(payload['id'] as int, idempotencyKey: idempotencyKey);
+          await proxy.deletePurchaseOrder(payload['id'] as int,
+              globalId: payload['globalId'] as String?,
+              idempotencyKey: idempotencyKey);
         }
         break;
 
@@ -121,10 +124,13 @@ extension OfflineSyncWorkerReplayAdmin on OfflineSyncWorker {
             payload['id'] as int,
             payload['status'] as String,
             reason: payload['reason'] as String?,
+            globalId: payload['globalId'] as String?,
             idempotencyKey: idempotencyKey,
           );
         } else if (operation == 'delete') {
-          await proxy.deleteSalesOrder(payload['id'] as int, idempotencyKey: idempotencyKey);
+          await proxy.deleteSalesOrder(payload['id'] as int,
+              globalId: payload['globalId'] as String?,
+              idempotencyKey: idempotencyKey);
         }
         break;
 

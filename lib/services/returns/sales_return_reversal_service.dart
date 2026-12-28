@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 
 import '../../core/permissions/permission_codes.dart';
+import '../../data/database/daos/sales_return_leg_posting.dart';
 import '../../data/database/daos/sales_return_value_cap.dart';
 import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
@@ -100,6 +101,7 @@ class SalesReturnReversalService {
     );
 
     final movementIds = <int>[];
+    await _reverseWriteOff(r, target, voucher, tag, movementIds);
     for (final m in target.movements) {
       movementIds.add(await _reverseMovement(r, original, voucher, gid, m));
     }
@@ -138,9 +140,55 @@ class SalesReturnReversalService {
     );
   }
 
+  /// التالفُ لم يصل الرفّ: هدرُه يعود قبل سحب المرتجع، ومعه قيدُ إتلافه.
+  Future<void> _reverseWriteOff(ReturnReversalRequest r, ReturnReversalTarget t,
+      String voucher, String reference, List<int> movementIds) async {
+    for (final m in t.wasted) {
+      final id = await _db.reverseReturnWaste(m,
+          userId: r.executedBy,
+          notes: 'عكس إتلاف مرتجع $voucher — السبب: ${r.reason.trim()}');
+      if (id != null) movementIds.add(id);
+    }
+    final loss = t.lossEntry;
+    if (loss == null) return;
+    final lines = await (_db.select(_db.journalEntryLines)
+          ..where((l) => l.entryId.equals(loss.id)))
+        .get();
+    await _postEntry(
+      r,
+      t,
+      source: loss,
+      gid: '${loss.globalId ?? 'return-loss-${loss.id}'}-rev',
+      reference: reference,
+      description: 'عكس إتلاف مرتجع $voucher (قيد ${loss.entryNumber})',
+      lines: [
+        for (final l in lines)
+          JournalLine(
+            accountId: l.accountId,
+            debit: l.credit,
+            credit: l.debit,
+            description: 'عكس: ${l.description ?? ''}',
+            costCenterId: l.costCenterId,
+          ),
+      ],
+    );
+    // الوجباتُ التالفةُ لا يقول أيُّ سطرٍ لأيِّ سند؛ فمع تالفٍ آخر يبقى الاستهلاكُ مغلقاً.
+    final losses = await (_db.select(_db.journalEntries)
+          ..where((e) =>
+              e.referenceType.equals('sales_return_damaged') &
+              e.referenceId.equals(r.originalInvoiceId) &
+              e.isDeleted.equals(false)))
+        .get();
+    if (losses.length == 1) {
+      await _db.reopenWrittenOffConsumption(r.originalInvoiceId);
+    }
+  }
+
+  /// [source]: القيدُ المعكوس، والافتراضيُّ قيدُ المرتجع.
   Future<int> _postEntry(
     ReturnReversalRequest r,
     ReturnReversalTarget t, {
+    JournalEntryData? source,
     required String gid,
     required String reference,
     required String description,
@@ -151,10 +199,10 @@ class SalesReturnReversalService {
       date: DateTime.now(),
       lines: lines,
       referenceType: 'reversal',
-      referenceId: t.entry.id,
+      referenceId: (source ?? t.entry).id,
       isAutoPosted: false,
-      costCenterId: t.entry.costCenterId,
-      branchId: t.entry.branchId,
+      costCenterId: (source ?? t.entry).costCenterId,
+      branchId: (source ?? t.entry).branchId,
       globalId: gid,
       createdBy: r.executedBy,
       reference: reference.length > 100 ? reference.substring(0, 100) : reference,

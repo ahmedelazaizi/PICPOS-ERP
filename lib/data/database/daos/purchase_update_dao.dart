@@ -405,9 +405,8 @@ extension PurchaseUpdateDao on AppDatabase {
         //
         // 🔴 **ومرّةً واحدةً بالضبط** — الصريحُ وحصّتُه من الباقي معاً في
         // [resolvePurchaseLineNets]، فلا ضربَ في معاملٍ هنا يُطبّقه ثانيةً.
-        final unitCost = quantity > 0
-            ? FinancialUtils.round(lineNets[lineAt] / quantity)
-            : 0.0;
+        // ACC-1: بلا تقريب كالإنشاء.
+        final unitCost = quantity > 0 ? lineNets[lineAt] / quantity : 0.0;
         // Spec 151 E-03 + قرارُ المالك 2026-11-20: ضريبةُ السطر على صافيه بعد
         // الخصم (`lineTaxes` أعلاه)؛ والمعفى صفرٌ فلا ضريبةَ وهميّةً.
         final taxAmount = lineTaxes[lineAt];

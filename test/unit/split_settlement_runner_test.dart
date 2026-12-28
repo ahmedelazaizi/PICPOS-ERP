@@ -35,6 +35,13 @@ class _FakePort implements SplitSettlementPort {
   /// ما يرميه الترحيلُ بدل أن يعيد رقماً.
   Object? paymentThrows;
 
+  /// ما يرميه ملءُ السلّة.
+  Object? fillThrows;
+
+  /// ترتيبُ ما وقع، وكم حجزاً كان قائماً والكاشيرُ أمام ورقة الدفع.
+  final List<String> events = [];
+  final List<int> heldWhileChoosing = [];
+
   final List<Map<int, double>?> fills = [];
   final List<double> charges = [];
   final List<({String label, int invoiceId})> settled = [];
@@ -63,6 +70,7 @@ class _FakePort implements SplitSettlementPort {
       throw StateError('الدفعةُ تتجاوز المتبقّي');
     }
     final id = _nextReservationId++;
+    events.add('hold');
     reserved[id] = part;
     return id;
   }
@@ -96,6 +104,8 @@ class _FakePort implements SplitSettlementPort {
 
   @override
   Future<double> fillCart(Map<int, double>? itemQuantities) async {
+    events.add('fill');
+    if (fillThrows case final error?) throw error;
     fills.add(itemQuantities);
     if (cartTotal != null) return cartTotal!;
     // السلوكُ السليم: السلّةُ تساوي ما ستُسجَّله الحصصُ الباقية.
@@ -110,11 +120,16 @@ class _FakePort implements SplitSettlementPort {
   }
 
   @override
-  Future<int?> payFilledCart(double chargeTotal) async {
+  Future<SplitCharge?> choosePayment(double chargeTotal) async {
+    events.add('choose');
+    heldWhileChoosing.add(reserved.length - settled.length);
     if (cancelPayment) return null;
-    if (paymentThrows case final error?) throw error;
-    charges.add(chargeTotal);
-    return invoiceId;
+    return () async {
+      events.add('post');
+      if (paymentThrows case final error?) throw error;
+      charges.add(chargeTotal);
+      return invoiceId;
+    };
   }
 
   @override
@@ -306,12 +321,15 @@ void main() {
           await SplitSettlementRunner(port).run(previewSum: _sum(plan));
 
       expect(result.status, SplitRunStatus.success);
-      expect(port.fills, hasLength(2));
+      // تُفحَص السلالُ كلُّها أوّلاً، ثم تُملأ كلٌّ لفاتورتها.
+      expect(port.fills, hasLength(4));
       expect(port.charges, [60, 40]);
       expect(port.settled.map((s) => s.label), ['ضيف 1', 'ضيف 2']);
     });
 
-    test('فرقٌ في حصّةٍ يوقف الحلقةَ عندها ويُبقي ما قبلها مسجَّلاً',
+    // BUGS-1 (م-4): كان الأوّلُ يدفع ثم تُرفض حصّةُ الثاني في كلّ محاولة، فلا
+    // تُكمَل الطاولةُ ولا تُحصَّل ولا تُلغى.
+    test('فرقٌ في حصّةٍ لاحقةٍ يُرفَض قبل أن يدفع أحد',
         () async {
       final plan = byItemsPlan();
       // السلّةُ تعود ٦٠ دوماً: الحصّةُ الأولى تطابق، والثانيةُ (٤٠) لا.
@@ -322,8 +340,8 @@ void main() {
           await SplitSettlementRunner(port).run(previewSum: _sum(plan));
 
       expect(result.status, SplitRunStatus.aborted);
-      expect(result.settledCount, 1);
-      expect(port.charges, [60], reason: 'الحصّةُ الثانية لم تُرحَّل');
+      expect(result.settledCount, 0);
+      expect(port.charges, isEmpty, reason: 'لم تصدر فاتورةٌ لأحد');
       expect(result.message, contains('ضيف 2'));
     });
   });
@@ -355,18 +373,59 @@ void main() {
       expect(port.reserved, isEmpty);
     });
 
-    test('تراجُعُ الكاشير بعد الحجز ⇒ تُحرَّر كلُّ الحجوز', () async {
-      final plan = SplitPlan.equal(total: 100, ways: 3);
-      final port = _FakePort(plan: plan, unsettled: plan.parts)
-        ..cancelPayment = true;
+    // م-3: كان الحجزُ يسبق ورقةَ الدفع، فتُقفل الطاولةُ على كلّ الأجهزة ما دام
+    // الزبونُ أمامها، ويبقى الحجزُ إن أُطفئ الجهاز أو فشل ملءُ السلّة.
+    for (final separate in [false, true]) {
+      final mode = separate ? 'بالأصناف' : 'بالتساوي';
+      SplitPlan planOf() => separate
+          ? SplitPlan.byItems(
+              items: const [
+                SplitItem(itemId: 1, quantity: 1, lineTotal: 30),
+                SplitItem(itemId: 2, quantity: 1, lineTotal: 70),
+              ],
+              assignment: const {1: 0, 2: 1},
+              ways: 2,
+            )
+          : SplitPlan.equal(total: 100, ways: 2);
 
-      final result =
-          await SplitSettlementRunner(port).run(previewSum: _sum(plan));
+      test('$mode: طريقةُ الدفع تُختار قبل الحجز لا تحته', () async {
+        final plan = planOf();
+        final port = _FakePort(plan: plan, unsettled: plan.parts);
 
-      expect(result.status, SplitRunStatus.aborted);
-      expect(port.released, hasLength(3));
-      expect(port.settled, isEmpty);
-    });
+        final result =
+            await SplitSettlementRunner(port).run(previewSum: _sum(plan));
+
+        expect(result.status, SplitRunStatus.success);
+        expect(port.heldWhileChoosing, everyElement(0));
+        expect(
+            port.events,
+            separate
+                ? [
+                    'fill', 'fill', // فحصُ الحصص كلِّها قبل أوّل فاتورة
+                    'fill', 'choose', 'hold', 'post',
+                    'fill', 'choose', 'hold', 'post',
+                  ]
+                : ['fill', 'choose', 'hold', 'hold', 'post']);
+      });
+
+      test('$mode: تراجُعُ الكاشير أو فشلُ ملء السلّة ⇒ لم يُحجَز شيءٌ أصلاً',
+          () async {
+        final plan = planOf();
+        final cancelled = _FakePort(plan: plan, unsettled: plan.parts)
+          ..cancelPayment = true;
+        final result =
+            await SplitSettlementRunner(cancelled).run(previewSum: _sum(plan));
+        expect(result.status, SplitRunStatus.aborted);
+        expect(cancelled.events, isNot(contains('hold')));
+
+        final broken = _FakePort(plan: plan, unsettled: plan.parts)
+          ..fillThrows = StateError('x');
+        await expectLater(
+            SplitSettlementRunner(broken).run(previewSum: _sum(plan)),
+            throwsStateError);
+        expect(broken.reserved, isEmpty);
+      });
+    }
 
     for (final error in [
       const SplitSaleRejected('رفض الجهاز الرئيسي'),

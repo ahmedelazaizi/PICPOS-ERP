@@ -15,6 +15,7 @@ import '../../core/tax/tax_rate_policy.dart';
 import '../../data/database/database.dart';
 import 'api_user_context.dart';
 import 'api_handler_base.dart';
+import 'api_product_deletion.dart';
 import 'api_product_extras.dart';
 import 'api_text_validation.dart';
 
@@ -98,7 +99,7 @@ class ApiProductHandler extends ApiHandlerBase {
       Product? existingByNaturalKey;
       if (incomingCode != null && incomingCode.isNotEmpty) {
         existingByNaturalKey = await (db.select(db.products)
-              ..where((p) => p.code.equals(incomingCode))
+              ..where((p) => p.code.equals(incomingCode) & p.deletedAt.isNull())
               ..limit(1))
             .getSingleOrNull();
       }
@@ -106,7 +107,8 @@ class ApiProductHandler extends ApiHandlerBase {
           incomingBarcode != null &&
           incomingBarcode.isNotEmpty) {
         existingByNaturalKey = await (db.select(db.products)
-              ..where((p) => p.barcode.equals(incomingBarcode))
+              ..where((p) =>
+                  p.barcode.equals(incomingBarcode) & p.deletedAt.isNull())
               ..limit(1))
             .getSingleOrNull();
       }
@@ -458,7 +460,7 @@ class ApiProductHandler extends ApiHandlerBase {
         final code = (data['code'] as String?)?.trim();
         if (code != null && code.isNotEmpty) {
           product = await (db.select(db.products)
-                ..where((p) => p.code.equals(code))
+                ..where((p) => p.code.equals(code) & p.deletedAt.isNull())
                 ..limit(1))
               .getSingleOrNull();
         }
@@ -476,16 +478,16 @@ class ApiProductHandler extends ApiHandlerBase {
         ));
       }
 
-      // Code / barcode uniqueness — when the client sends a new code or
-      // barcode in the update payload, reject if it already belongs to
-      // a different product. Without this guard a putProduct could
-      // silently overwrite the natural keys of an unrelated product
-      // sharing the new value (e.g. operator typo).
+      if (product.deletedAt != null) return productDeletedResponse();
+
+      // A new code or barcode that belongs to another product is rejected.
       final newCode = (data['code'] as String?)?.trim();
       if (newCode != null && newCode.isNotEmpty && newCode != product.code) {
         final clash = await (db.select(db.products)
               ..where((p) =>
-                  p.code.equals(newCode) & p.id.equals(product!.id).not())
+                  p.code.equals(newCode) &
+                  p.deletedAt.isNull() &
+                  p.id.equals(product!.id).not())
               ..limit(1))
             .getSingleOrNull();
         if (clash != null) {
@@ -505,7 +507,9 @@ class ApiProductHandler extends ApiHandlerBase {
           newBarcode != product.barcode) {
         final clash = await (db.select(db.products)
               ..where((p) =>
-                  p.barcode.equals(newBarcode) & p.id.equals(product!.id).not())
+                  p.barcode.equals(newBarcode) &
+                  p.deletedAt.isNull() &
+                  p.id.equals(product!.id).not())
               ..limit(1))
             .getSingleOrNull();
         if (clash != null) {
@@ -615,8 +619,8 @@ class ApiProductHandler extends ApiHandlerBase {
       if (perm != null) return perm;
 
       final productId = int.parse(id);
-      await db.deleteProduct(productId);
-      broadcast('products');
+      final refused = await deleteProductOnHost(db, productId);
+      if (refused != null) return refused;
       broadcastRecordDeleted('products', productId);
       return jsonResponse({'success': true});
     } catch (e) {

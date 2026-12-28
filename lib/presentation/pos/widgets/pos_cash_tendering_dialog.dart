@@ -135,7 +135,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodyLarge),
                     ),
                     Text(
-                      '${widget.totalAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                      '${widget.totalAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: FontScale.metric,
@@ -156,7 +156,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
                   labelText: tr('المبلغ المدفوع'),
-                  suffixText: AppConstants.currencySymbol,
+                  suffixText: AppConstants.currencySymbolEn,
                   prefixIcon: const Icon(PhosphorIconsBold.wallet, color: AppColors.success),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   focusedBorder: OutlineInputBorder(
@@ -217,7 +217,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                         ),
                         if (_isValid)
                           Text(
-                            '${_change.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                            '${_change.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: _change > 0 ? 24 : 18,
@@ -229,7 +229,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                     if (_change > 0) ...[
                       const SizedBox(height: 4),
                       Text(
-                        tr('أعط العميل {p0} {p1} فكة', {'p0': _change.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}),
+                        tr('أعط العميل {p0} {p1} فكة', {'p0': _change.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
                         style: TextStyle(
                           fontSize: FontScale.caption,
                           color: context.picposMuted,

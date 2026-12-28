@@ -24,6 +24,7 @@ const _paymentOps = {
   TableOp.paymentStatus,
   TableOp.releasePayment,
   TableOp.confirmPayment,
+  TableOp.resolvePayment,
 };
 const _kitchenOps = {TableOp.cart, TableOp.workOrderStatus, TableOp.reprint};
 
@@ -139,6 +140,8 @@ extension ApiHandlerTableRoutes on ApiHandler {
         (await _tablePayments!.release(actor, c)).toJson(),
       ConfirmPaymentCommand c =>
         (await _tablePayments!.confirm(actor, c)).toJson(),
+      ResolvePaymentCommand c =>
+        (await _tablePayments!.resolve(actor, c)).toJson(),
       SubmitTableCartCommand c =>
         (await _tableKitchen!.submitCart(actor, c)).toJson(),
       SetWorkOrderStatusCommand c =>
@@ -176,16 +179,17 @@ extension ApiHandlerTableRoutes on ApiHandler {
         .getSingle();
     final branchId = phoneBranchId ??
         (await ApiRequestBranch.resolve(request, _db, userId)).branchId;
-    final discount = await _db.userGrantMode(
-        userId, PermissionCodes.tablesDiscount,
-        branchId: branchId);
+    Future<bool> granted(String code) async =>
+        await _db.userGrantMode(userId, code, branchId: branchId) ==
+        PermissionCodes.grantAllow;
     return TableActor(
       userId: userId,
       userName: user.displayName,
       origin: phoneBranchId == null ? TableOrigin.branch : TableOrigin.phone,
       deviceId: request.context['lanDeviceId'] as String?,
       branchId: branchId,
-      canDiscount: discount == PermissionCodes.grantAllow,
+      canDiscount: await granted(PermissionCodes.tablesDiscount),
+      canCancelSent: await granted(PermissionCodes.tablesCancel),
     );
   }
 

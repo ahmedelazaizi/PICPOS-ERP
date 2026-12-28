@@ -182,8 +182,13 @@ class PurchaseSyncStrategy extends SyncStrategy {
             invoiceId: Value(serverId),
             productId: Value(productId),
             quantity: Value(quantity),
-            unitCost: Value(unitCost),
-            total: Value(parseDouble(itemMap['total'])),
+            // SEC-SYNC: an omitted cost keeps the local value.
+            unitCost: itemMap['unitCost'] == null
+                ? const Value.absent()
+                : Value(unitCost),
+            total: itemMap['total'] == null
+                ? const Value.absent()
+                : Value(parseDouble(itemMap['total'])),
             taxRate: Value(parseDouble(itemMap['taxRate'])),
             taxAmount: Value(parseDouble(itemMap['taxAmount'])),
             batchNumber: Value(itemMap['batchNumber'] as String?),

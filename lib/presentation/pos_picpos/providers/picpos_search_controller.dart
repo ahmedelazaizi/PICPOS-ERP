@@ -44,6 +44,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../pos/services/scale_barcode_handler.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../pos/providers/cart_offer_messages.dart';
+import '../../pos/services/pos_item_entry.dart';
+
+export '../../pos/services/pos_item_entry.dart';
 
 // Spec 116 — diagnostic breadcrumbs قبل كل عملية حساسة في barcode chain.
 // لو حدث crash native، آخر سطر [BARCODE-STEP] في diagnostic.log يُحدّد
@@ -169,23 +172,6 @@ class PicposSearchController extends Notifier<PicposSearchState> {
     _safePlay('audio/error_beep.wav', 'duplicate-weight-beep');
   }
 
-  /// يضيف صنفاً بباركود **وحدةِ تغليف** ويثبّت التحويلَ على السطر الذي تأثّر
-  /// فعلاً — لا على أوّل سطرٍ لنفس الصنف.
-  ///
-  /// كان الموضعان يناديان `addItem` ثم `indexWhere((i) => i.productId == …)`،
-  /// و`indexWhere` يرجّع **أوّل** مطابقة. و`AddToCartUseCase` لا يدمج حين
-  /// يختلف السعر (سعرُ الكرتونة ≠ سعرُ القطعة) فيُلحق سطراً جديداً — فينزل
-  /// التحويلُ والسعرُ على سطر القطعة القديم بدل المُلحَق.
-  ///
-  /// مقيس: امسح قطعة ← قطعة ← كرتونة ⇒ الإجمالي **١٥٠ بدل ٦٠** (زيادةُ ٩٠
-  /// على العميل) و**٢٥ وحدةً تُخصم بدل ١٤** (١١ وحدةً وهمية تخرج من المحل).
-  ///
-  /// ولـ`addItem` ثلاثةُ مآلات، والدالةُ تميّزها:
-  /// * أُلحق سطرٌ جديد ⇒ الهدفُ آخرُ سطر.
-  /// * اندمج في سطرٍ قائم ⇒ الهدفُ سطرُ الدمج (أوّلُ مطابقةٍ نمت كميّتُها).
-  /// * **رُفض صامتاً** (حارسُ المخزون في `addItem` يرجع بلا أثر) ⇒ لا سطرَ
-  ///   يُوسَم إطلاقاً. بدون هذا الفرق كان الرفضُ يَسِم سطراً قديماً بوحدةٍ
-  ///   وسعرٍ لم يطلبهما أحد.
   /// خطّافُ «سؤال عن الكمية قبل الإضافة» (§٤ `askqty`) على مسار المسح.
   ///
   /// ⚠️ **لماذا خطّافٌ لا قراءةُ سياسةٍ هنا**: هذا `Notifier` بلا
@@ -206,46 +192,44 @@ class PicposSearchController extends Notifier<PicposSearchState> {
     return ask(product);
   }
 
-  void _addItemWithUnit({
-    required ProductEntity product,
-    required int unitId,
-    required String unitName,
-    required double quantityInBase,
-    required double unitPrice,
-    required bool forceNewEntry,
-    required bool mergeWeight,
-    double quantity = 1,
-  }) {
-    final cart = ref.read(cartControllerProvider.notifier);
-    final before = ref.read(cartControllerProvider).items;
-    final firstIdx = before.indexWhere((i) => i.productId == product.id);
-    final beforeQty = firstIdx == -1 ? null : before[firstIdx].quantity;
+  /// نافذةُ تكوينِ الصنف على مسار المسح — تحقنها الشاشةُ كخطّاف الكمية.
+  PosConfigureLine? configureLine;
 
-    cart.addItem(
+  /// طلبُ الطاولة: تُرفض وحدةُ التغليف ([PosItemEntry.add]). تضبطه شاشتُها حول
+  /// كلّ مسحةٍ وتعيده، فالمتحكّمُ مشتركٌ مع البيع السريع.
+  bool baseUnitOnly = false;
+
+  /// المسحُ يدخل السلّةَ من مسار اللمس نفسِه ([PosItemEntry]). رفضُ المخزون
+  /// صامتٌ هنا: الشاشةُ تسأل عن السالب ثمّ تعيد المسح.
+  Future<void> _enter(
+    ProductEntity product, {
+    double quantity = 1,
+    PosEntryUnit? unit,
+    ({bool forceNewEntry, bool mergeWeight})? stacking,
+    Future<double?> Function()? askQuantity,
+  }) async {
+    final result = await PosItemEntry(ref.read).add(
       product,
       quantity: quantity,
-      customPrice: unitPrice,
-      forceNewEntry: forceNewEntry,
-      mergeWeight: mergeWeight,
+      unit: unit,
+      stacking: stacking,
+      askQuantity: askQuantity,
+      configure: configureLine,
+      baseUnitOnly: baseUnitOnly,
     );
-
-    final after = ref.read(cartControllerProvider).items;
-    final int target;
-    if (after.length > before.length) {
-      target = after.length - 1;
-    } else if (beforeQty != null && after[firstIdx].quantity > beforeQty) {
-      target = firstIdx;
-    } else {
-      return; // رفضٌ صامت — لا شيء أُضيف
+    state = state.copyWith(searchResults: [], clearError: true);
+    if (result.outcome == PosEntryOutcome.added) {
+      _playSuccessBeep();
+    } else if (result.message != null) {
+      _playErrorBeep();
+      state = state.copyWith(
+        error: result.message,
+        errorKind: result.outcome == PosEntryOutcome.inactive
+            ? PicposBarcodeSearchErrorKind.inactive
+            : PicposBarcodeSearchErrorKind.general,
+        isSearchActive: false,
+      );
     }
-
-    cart.updateItemUnit(
-      target,
-      unitId: unitId,
-      unitName: unitName,
-      quantityInBase: quantityInBase,
-      unitSalePrice: unitPrice,
-    );
   }
 
   /// Called by the UI after it has shown the duplicate-weight popup, to

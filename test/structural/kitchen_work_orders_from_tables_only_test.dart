@@ -29,6 +29,9 @@ const _orchestratorPath = 'lib/data/repositories/sales_transaction_orchestrator.
 const _kitchenServicePath = 'lib/services/kitchen_service.dart';
 const _tablePath = 'lib/presentation/pos/screens/table_pos_kitchen_send.dart';
 
+/// الشاشةُ ترسل أمراً واحداً على كلّ جهاز، والتذاكرُ تُنشأ هنا.
+const _commandsPath = 'lib/services/tables_net/table_kitchen_commands.dart';
+
 /// سطرُ نداءٍ فعليّ لا ذكرٌ في تعليق.
 bool _isCall(String line, String name) {
   final t = line.trimLeft();
@@ -87,7 +90,12 @@ void main() {
 
   test('مسارُ الطاولة ما زال يولّد أمرَ التحضير — المصدرُ الوحيدُ الباقي', () {
     expect(
-      _callLines(table, 'createWorkOrder'),
+      _callLines(table, 'submitCart'),
+      isNotEmpty,
+      reason: 'لو سقط هذا النداءُ لَما وصل المطبخَ شيءٌ إطلاقاً',
+    );
+    expect(
+      _callLines(File(_commandsPath), 'createWorkOrder'),
       isNotEmpty,
       reason: 'لو سقط هذا النداءُ لَما وصل المطبخَ شيءٌ إطلاقاً',
     );

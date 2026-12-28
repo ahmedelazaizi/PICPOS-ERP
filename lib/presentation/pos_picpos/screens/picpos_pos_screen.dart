@@ -9,6 +9,8 @@ import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_api_client/picpos_api_client.dart'
+    show normalizeScannedBarcode;
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/config/quick_sale_kitchen_print_policy.dart';
@@ -65,11 +67,17 @@ import '../../pos/widgets/pos_dialogs.dart' hide PaymentResult;
 import '../../pos/widgets/pos_edit_invoice_dialog.dart';
 import '../../pos/widgets/pos_previous_expenses_dialog.dart';
 import '../../pos/widgets/pos_previous_invoices_dialog.dart';
+import '../../pos/widgets/product_pricing_inquiry.dart';
 import '../../shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart';
 import '../widgets/picpos_cost_required_dialog.dart';
 import '../widgets/qs/qs_catalog_panel.dart';
 import '../widgets/qs/qs_center_panel.dart';
+import '../widgets/qs/qs_columns.dart';
 import '../widgets/qs/qs_side_panel.dart';
+import '../widgets/qs/qs_status_bar.dart';
+import '../widgets/customer/qs_new_customer.dart';
+import '../widgets/picpos_customer_receipt_button.dart'
+    show openPicPosCustomerReceipt;
 import '../widgets/picpos_last_invoice_dialog.dart';
 import '../widgets/picpos_numeric_keypad_dialog.dart';
 import '../widgets/picpos_cart_permissions.dart';
@@ -115,9 +123,8 @@ part 'picpos_pos_oversell_badge.dart';
 /// PicPos point-of-sale screen.
 ///
 /// Selected by BRAND, not by profile — see `app_main_screen.dart`. The layout
-/// is the one the product owner specified: invoice header, line table and
-/// totals down the main column; display board and operations down the side;
-/// keyboard shortcuts along the bottom.
+/// is the approved design document's: catalogue, cart, and the customer /
+/// operations / totals column, under the navy bar and above the status bar.
 ///
 /// It shares most of the engine: `cart_controller`, `checkout_controller`
 /// and every dialog are the same objects the UralCash screen uses. Nothing
@@ -184,12 +191,19 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
   /// في الديباج، مش بيبقى اختصار ميت بصمت في الإنتاج.
   Map<LogicalKeyboardKey, VoidCallback> _keyActions() {
     final actions = <LogicalKeyboardKey, VoidCallback>{
+      LogicalKeyboardKey.f1: _focusSearch,
       LogicalKeyboardKey.f2: _saveOnly,
       LogicalKeyboardKey.f3: _showLastInvoice,
       LogicalKeyboardKey.f4: _handleCheckout,
-      LogicalKeyboardKey.f6: _editSelected,
-      LogicalKeyboardKey.f8: _deleteSelected,
-      LogicalKeyboardKey.escape: _cancelInvoice,
+      LogicalKeyboardKey.f5: _pickCustomer,
+      LogicalKeyboardKey.f6: () => _unlessInMode(_holdOrder),
+      LogicalKeyboardKey.f7: () => _unlessInMode(_showHeldOrders),
+      LogicalKeyboardKey.f8: () => _unlessReturning(_editInvoiceDiscount),
+      LogicalKeyboardKey.f9: _openPriceInquiry,
+      LogicalKeyboardKey.f10: () => _unlessInMode(_quickReturnByKey),
+      LogicalKeyboardKey.enter: () => _onSelectedLine(_editSelected),
+      LogicalKeyboardKey.delete: () => _onSelectedLine(_deleteSelected),
+      LogicalKeyboardKey.escape: _leaveMode,
       LogicalKeyboardKey.arrowDown: () => _moveSelection(1),
       LogicalKeyboardKey.arrowUp: () => _moveSelection(-1),
     };
@@ -205,8 +219,98 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
 
   void _handleKey(KeyEvent event) {
     if (event is! KeyDownEvent) return;
-    if (!picposShortcutAllowed(ref, event.logicalKey)) return; // زرٌّ مخفيّ
-    _keyActions()[event.logicalKey]?.call();
+    final keys = HardwareKeyboard.instance;
+    if (keys.isAltPressed || keys.isControlPressed || keys.isMetaPressed) {
+      // المفتاحُ الفيزيائيّ: على اللوحة العربية V وZ حرفان آخران.
+      if (keys.isAltPressed && event.physicalKey == PhysicalKeyboardKey.keyV) {
+        _openCustomerVoucher();
+      } else if (keys.isControlPressed &&
+          event.physicalKey == PhysicalKeyboardKey.keyZ) {
+        _unlessTyping(_undoRemove);
+      }
+      return; // Alt+F4 يغلق البرنامج، لا «دفع».
+    }
+    final key = event.logicalKey == LogicalKeyboardKey.numpadEnter
+        ? LogicalKeyboardKey.enter
+        : event.logicalKey;
+    if (!picposShortcutAllowed(ref, key)) return; // زرٌّ مخفيّ
+    _keyActions()[key]?.call();
+  }
+
+  bool get _inReturnOrExchange =>
+      ref.read(posReturnModeProvider) != null ||
+      ref.read(posExchangeModeProvider) != null;
+
+  /// ما يعطّله وضعُ المرتجع أو الاستبدال في الأزرار يعطّله في المفاتيح.
+  void _unlessInMode(VoidCallback action) {
+    if (!_inReturnOrExchange) action();
+  }
+
+  void _unlessReturning(VoidCallback action) {
+    if (ref.read(posReturnModeProvider) == null) action();
+  }
+
+  /// Enter وDelete وCtrl+Z مفاتيحُ كتابةٍ أيضاً: تعمل على السلّة فقط حين لا
+  /// يُكتب شيء — حقلُ الباركود فارغٌ، أو لا حقلَ تحت المؤشّر. وEnter الذي
+  /// يُنهي به الماسحُ مسحتَه يصل والحقلُ فيه نصُّها فلا يفتح شيئاً؛ ومهلةُ
+  /// [_scanSuffix] لماسحٍ يُلحق بها سطراً ثانياً.
+  void _unlessTyping(VoidCallback action) {
+    final focus = FocusManager.instance.primaryFocus;
+    final onBarcode = focus == barcodeFocus && barcodeController.text.isEmpty;
+    if (!onBarcode && focus != _keyboardFocus) return;
+    final last = _lastScanAt;
+    if (last != null && DateTime.now().difference(last) < _scanSuffix) return;
+    action();
+  }
+
+  static const Duration _scanSuffix = Duration(milliseconds: 400);
+  DateTime? _lastScanAt;
+
+  Future<void> _scan(String barcode) {
+    if (barcode.trim().isNotEmpty) _lastScanAt = DateTime.now();
+    return _searchBarcode(barcode);
+  }
+
+  void _focusSearch() {
+    barcodeFocus.requestFocus();
+    barcodeController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: barcodeController.text.length,
+    );
+  }
+
+  void _quickReturnByKey() {
+    final perms =
+        ref.read(currentUserPermissionsProvider).asData?.value ??
+        const <String>[];
+    // الزرُّ مخفيٌّ عمّن لا يملك المنحة، فمفتاحُه كذلك.
+    if (showQuickReturnButtonCodes(perms)) _showQuickReturn();
+  }
+
+  /// Enter/Delete على السطر المحدَّد. بلا سطرٍ محدَّدٍ لا شيءَ ولا رسالة: هما
+  /// مفتاحان يُضغطان عرضاً. وفي المرتجع الجدولُ المعروضُ ليس سلّةَ البيع.
+  void _onSelectedLine(VoidCallback action) {
+    if (selectedIndex == null) return;
+    if (ref.read(posReturnModeProvider) == null) _unlessTyping(action);
+  }
+
+  /// Esc لا يمسح فاتورةَ بيع (قرارُ الوثيقة ١٦): يُنهي وضعَ المرتجع أو
+  /// الاستبدال بتأكيده، وفيما عداه يعيد المؤشّرَ إلى الباركود. والنوافذُ
+  /// المفتوحة تُغلقه بنفسها قبل أن يصل هنا.
+  void _leaveMode() =>
+      _inReturnOrExchange ? _cancelInvoice() : _refocusScanner();
+
+  /// اختيارُ سطرٍ يعيد المؤشّرَ إلى الباركود كي تعمل المفاتيحُ والماسحُ بعده؛
+  /// وحين تُطفئ السياسةُ ذلك تأخذه الشاشةُ نفسُها.
+  void _selectLine(int index) {
+    setState(() => selectedIndex = index);
+    _refocusScanner();
+    // طلبُ التركيز يُطبَّق بعد هذه الدالّة، فيُفحص أثرُه بعد الإطار لا هنا.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && FocusManager.instance.primaryFocus is FocusScopeNode) {
+        _keyboardFocus.requestFocus();
+      }
+    });
   }
 
   void _moveSelection(int delta) {
@@ -218,34 +322,22 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     });
   }
 
-  /// عرض عمود الفاتورة كنسبة من الشاشة. القيمة الافتراضية **0.4** — الشبكة
-  /// هي النص الأوسع.
+  /// نصيبُ العمود الأوسط (السلّة) من عرض الشاشة — انظر [QsColumns].
   ///
-  /// ── ليه حالة محلية ومش `posController.cartFlexRatio`؟ ─────────────────
-  /// قرأت `cartFlexRatio` مباشرة في أول تنفيذ، وطلعت الفاتورة ٦٠٪ والشبكة
-  /// ٤٠٪ — بالظبط عكس المطلوب. السبب إن `PosState.cartFlexRatio` افتراضيها
-  /// `0.6` وهي في شاشة UralCash معناها «**السلة** ٦٠٪»، ومفيش طريقة أفرّق
-  /// بيها بين «المستخدم اختار 0.6» و«ده الافتراضي»، فمقدرتش أعيد تفسيرها.
-  ///
-  /// ── ولا بنزرع من `pos_cart_ratio_value` كمان ─────────────────────────
-  /// المحاولة التانية زرعت منه، والفاتورة رجعت ٦٠٪ تاني: المفتاح ده كمان
-  /// افتراضيه `0.6` بنفس دلالة UralCash («**السلة** ٦٠٪»). المفتاحان
-  /// الاتنين بيحملوا نفس المعنى المعكوس عن اللي محتاجينه هنا.
-  ///
-  /// فالقاعدة بقت: **غير مقفولة** → نبدأ من 0.4 والسحب هو المصدر.
-  /// **مقفولة** → قيمة الإعداد هي المصدر، لأن المدير ساعتها ضبطها بنفسه
-  /// وهو شايف النتيجة، فدلالتها بقت اللي هو قصده.
-  double _invoiceRatio = 0.4;
+  /// غيرُ مقفولٍ ⇒ يبدأ من الافتراضيّ والسحبُ هو المصدر. ومقفولٌ من الإعدادات
+  /// ⇒ قيمةُ `pos_cart_ratio_value` هي المصدر (معناها هناك «السلّةُ كذا٪»)،
+  /// مقصوصةً إلى المدى الذي تتّسع له ثلاثةُ أعمدة.
+  double _centerShare = QsColumns.defaultCenterShare;
 
-  double get invoiceRatio {
+  double get centerShare {
     final locked = ref.watch(posCartRatioLockedProvider).value ?? false;
     if (locked) {
-      return (ref.watch(posCartRatioValueProvider).value ?? 0.4).clamp(
-        0.25,
-        0.65,
+      return QsColumns.clampShare(
+        ref.watch(posCartRatioValueProvider).value ??
+            QsColumns.defaultCenterShare,
       );
     }
-    return _invoiceRatio;
+    return _centerShare;
   }
 
   @override
@@ -287,6 +379,14 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
         ref.watch(posReturnModeProvider) != null ||
         ref.watch(posExchangeModeProvider) != null;
 
+    // تُبنى هنا لا داخل `LayoutBuilder`: قراءاتُ `ref.watch` فيها تخصّ `build`.
+    final share = centerShare;
+    final ratioLocked = ref.watch(posCartRatioLockedProvider).value ?? false;
+    final gridColumns = ref.watch(posGridColumnsProvider).value ?? 8;
+    final catalog = _buildBrowsePanel();
+    final center = _buildCenterPanel();
+    final side = _buildSidePanel();
+
     return Directionality(
       textDirection: Directionality.of(context),
       child: KeyboardListener(
@@ -317,35 +417,53 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
                     onCloseShift: () =>
                         PicposCashierClosingDialog.show(context),
                     onSwitchUser: _switchUser,
+                    onCustomers: _pickCustomer,
+                    onExpenses: _showExpenses,
                   ),
                   const QuickSaleShiftNotice(),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(6),
-                      // RTL: the first child renders on the RIGHT. Browsing is
-                      // the wide half and the invoice is the narrow one — same
-                      // split as the UralCash till, so a cashier moving between
-                      // the two products isn't relearning where things live.
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: ((1 - invoiceRatio) * 100).round(),
-                            child: _buildBrowsePanel(),
-                          ),
-                          _buildResizeHandle(),
-                          Expanded(
-                            flex: (invoiceRatio * 100).round(),
-                            child: _buildInvoiceColumn(),
-                          ),
-                        ],
+                      // RTL: the first child renders on the RIGHT —
+                      // catalogue, cart, then the customer/totals column.
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          final columns = QsColumns.of(
+                            box.maxWidth,
+                            centerShare: share,
+                          );
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                width: columns.catalog,
+                                // نطاقٌ محلّيّ: الإعدادُ مشتركٌ مع الطاولات
+                                // فلا يُمَسّ، ويُقصّ لهذا العمود وحدَه.
+                                child: ProviderScope(
+                                  overrides: [
+                                    posGridColumnsProvider.overrideWithValue(
+                                      AsyncData(
+                                        columns.gridColumns(gridColumns),
+                                      ),
+                                    ),
+                                  ],
+                                  child: catalog,
+                                ),
+                              ),
+                              _buildResizeHandle(
+                                box.maxWidth,
+                                locked: ratioLocked,
+                              ),
+                              SizedBox(width: columns.center, child: center),
+                              const SizedBox(width: QsColumns.gap),
+                              SizedBox(width: columns.side, child: side),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
-                  // ── الشريط السفلي اتشال (طلب ٤) ──────────────────────────
-                  // كان `PicPosShortcutBar` هنا بياكل ٤٠ بكسل ثابتة من كل
-                  // شاشة. الـ F-keys شغالة زي ما هي من `_keyActions()` —
-                  // الشريط كان عرضاً للاختصارات لا مصدراً لها.
+                  const QsStatusBar(),
                 ],
               ),
             ),
@@ -356,31 +474,32 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     );
   }
 
-  /// Divider between the two halves. Drag it to trade grid space for invoice
-  /// space; the ratio persists via `posController.setCartFlexRatio`.
+  /// Divider between the catalogue and the cart. Drag it to trade grid space
+  /// for cart space; double-tap restores the default split.
   ///
   /// Collapses to a plain gap when `pos_cart_ratio_locked` is on — an admin
   /// who pinned the split does not want a cashier's stray drag to move it, and
   /// a handle that silently does nothing is worse than no handle.
-  Widget _buildResizeHandle() {
-    final locked = ref.watch(posCartRatioLockedProvider).value ?? false;
-    if (locked) return const SizedBox(width: 6);
+  Widget _buildResizeHandle(double width, {required bool locked}) {
+    if (locked) return const SizedBox(width: QsColumns.handle);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onHorizontalDragUpdate: (details) {
-        // RTL: the invoice column is on the LEFT, so dragging left (negative
-        // dx) must GROW it.
-        final delta = -details.delta.dx / MediaQuery.of(context).size.width;
+        // The handle follows the pointer: in RTL the cart is LEFT of it, so
+        // dragging right widens the cart; mirrored in LTR.
+        final rtl = Directionality.of(context) == TextDirection.rtl;
+        final grow = rtl ? details.delta.dx : -details.delta.dx;
         setState(() {
-          _invoiceRatio = (_invoiceRatio + delta).clamp(0.25, 0.65);
+          _centerShare = QsColumns.clampShare(_centerShare + grow / width);
         });
       },
-      onDoubleTap: () => setState(() => _invoiceRatio = 0.4),
+      onDoubleTap: () =>
+          setState(() => _centerShare = QsColumns.defaultCenterShare),
       child: MouseRegion(
         cursor: SystemMouseCursors.resizeLeftRight,
         child: Container(
-          width: 12,
+          width: QsColumns.handle,
           margin: const EdgeInsets.symmetric(vertical: 2),
           alignment: Alignment.center,
           child: Container(
@@ -402,63 +521,63 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     );
   }
 
-  /// Browsing half — see [QsCatalogPanel].
+  /// Browsing column — see [QsCatalogPanel].
   Widget _buildBrowsePanel() {
     return QsCatalogPanel(
       barcodeController: barcodeController,
       barcodeFocus: barcodeFocus,
-      onSearchBarcode: _searchBarcode,
+      onSearchBarcode: _scan,
       onProductTap: _handleProductTap,
       onOffersClosed: _refocusScanner,
     );
   }
 
-  /// Invoice half — [QsCenterPanel] (header, lines) above [QsSidePanel]
-  /// (totals and the operation buttons).
-  Widget _buildInvoiceColumn() {
+  /// Cart column — [QsCenterPanel] (header, lines).
+  Widget _buildCenterPanel() {
     final returnMode = ref.watch(posReturnModeProvider);
 
-    return Column(
-      children: [
-        Expanded(
-          child: QsCenterPanel(
-            returnInvoiceNumber: _returnInvoiceNumber,
-            exchangeInvoiceNumber: _exchangeInvoiceNumber,
-            returnTable: returnMode != null
-                ? _buildQuickReturnTable(returnMode)
-                : null,
-            selectedIndex: selectedIndex,
-            onSelect: (i) => setState(() => selectedIndex = i),
-            onRemove: _removeAt,
-            onRefocusScanner: _refocusScanner,
-            onPickCustomer: _pickCustomer,
-            onShowLastInvoice: _showLastInvoice,
-            onCancelInvoice: _cancelInvoice,
-            sizeRatio: _invoiceRatio,
-            onSizeRatio: (r) => setState(() => _invoiceRatio = r),
-            oversellBadge: const _OversellBadge(),
-            returnEntryToggle: PicPosReturnEntryToggle(
-              onToggle: _toggleReturnEntryMode,
-            ),
-            clearCartButton: PicPosClearCartButton(onClear: _cancelInvoice),
-          ),
-        ),
-        const SizedBox(height: 6),
-        QsSidePanel(
-          onCheckout: _handleCheckout,
-          onSave: _saveOnly,
-          onLastInvoice: _showLastInvoice,
-          onEditDiscount: _editInvoiceDiscount,
-          onPickCustomer: _pickCustomer,
-          onPreviousInvoices: _showPreviousInvoices,
-          onOpenDrawer: _openDrawer,
-          onExpense: _showExpenses,
-          onHold: _holdOrder,
-          onHeldOrders: _showHeldOrders,
-          onQuickReturn: _showQuickReturn,
-          onExchange: _showExchange,
-        ),
-      ],
+    return QsCenterPanel(
+      returnInvoiceNumber: _returnInvoiceNumber,
+      exchangeInvoiceNumber: _exchangeInvoiceNumber,
+      returnTable: returnMode != null
+          ? _buildQuickReturnTable(returnMode)
+          : null,
+      selectedIndex: selectedIndex,
+      onSelect: _selectLine,
+      onRemove: _removeAt,
+      onRefocusScanner: _refocusScanner,
+      onShowLastInvoice: _showLastInvoice,
+      onCancelInvoice: _cancelInvoice,
+      sizeRatio: _centerShare,
+      onSizeRatio: (r) =>
+          setState(() => _centerShare = QsColumns.clampShare(r)),
+      oversellBadge: const _OversellBadge(),
+      returnEntryToggle: PicPosReturnEntryToggle(
+        onToggle: _toggleReturnEntryMode,
+      ),
+      clearCartButton: PicPosClearCartButton(onClear: _cancelInvoice),
+    );
+  }
+
+  /// Customer, operations, totals and payment — [QsSidePanel].
+  Widget _buildSidePanel() {
+    return QsSidePanel(
+      onCheckout: _handleCheckout,
+      onSave: _saveOnly,
+      onLastInvoice: _showLastInvoice,
+      onEditDiscount: _editInvoiceDiscount,
+      onPickCustomer: _pickCustomer,
+      onPreviousInvoices: _showPreviousInvoices,
+      onOpenDrawer: _openDrawer,
+      onExpense: _showExpenses,
+      onHold: _holdOrder,
+      onHeldOrders: _showHeldOrders,
+      onQuickReturn: _showQuickReturn,
+      onExchange: _showExchange,
+      onPayWith: _payWith,
+      onNewCustomer: _newCustomer,
+      onCustomerVoucher: _openCustomerVoucher,
+      onDialogClosed: _refocusScanner,
     );
   }
 

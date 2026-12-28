@@ -150,6 +150,13 @@ extension ApiDataCashRoutes on ApiDataHandler {
             userId: receiptUserId, safeId: resolvedSafeId);
       }
 
+      final otherAccountId =
+          await resolveClientAccountId(db, data['beneficiaryAccount']) ??
+              parseIntNullable(data['linkedAccountId']);
+      // BUGS-1: the session's own rule, whatever name the body carries.
+      if (otherAccountId != null && !receiptIsCheque) {
+        await db.guardTreasuryAccount(ApiUserCtx.userIdOf(request), otherAccountId);
+      }
       final (id, allocation) = await db.transaction(() async {
       final id = await db.createReceiptVoucher(
         amount: parseDouble(data['amount']),
@@ -166,8 +173,7 @@ extension ApiDataCashRoutes on ApiDataHandler {
         // the category-default account and diverges from what the local JE
         // posted on the client. Null means "no override" — the existing
         // category-derived behavior runs unchanged.
-        linkedAccountId: await resolveClientAccountId(db, data['beneficiaryAccount']) ??
-            parseIntNullable(data['linkedAccountId']),
+        linkedAccountId: otherAccountId,
         currencyId: await resolveClientCurrencyId(db, data),
         paymentRate: parseDoubleNullable(data['exchangeRate']),
         foreignAmount: parseDoubleNullable(data['foreignAmount']),

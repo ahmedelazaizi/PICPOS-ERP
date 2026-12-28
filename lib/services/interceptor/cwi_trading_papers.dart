@@ -11,6 +11,9 @@ part of '../client_write_interceptor.dart';
 class _CwiTradingPapers {
   _CwiTradingPapers._();
 
+  static Future<String?> _gid(int id) => localDocumentGlobalId(
+      ClientWriteInterceptor._db, 'commercial_papers', id);
+
   // ── Sales ─────────────────────────────────────────────────────────────────
 
 
@@ -214,17 +217,20 @@ class _CwiTradingPapers {
   }) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing paper renew to server');
+    final gid = await _gid(id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'commercial_papers',
       operation: 'renew',
       payload: {
         'id': id,
+        'globalId': ?gid,
         'newDueDate': newDueDate.toIso8601String(),
         'changedBy': changedBy,
         'notes': notes,
       },
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy.renewCommercialPaper(
         id,
+        globalId: gid,
         newDueDate: newDueDate.toIso8601String(),
         changedBy: changedBy,
         notes: notes,
@@ -240,11 +246,13 @@ class _CwiTradingPapers {
   }) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing paper endorse to server');
+    final gid = await _gid(id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'commercial_papers',
       operation: 'endorse',
       payload: {
         'id': id,
+        'globalId': ?gid,
         'status': 'endorsed',
         'endorsedToPartyId': toPartyId,
         'changedBy': changedBy,
@@ -252,6 +260,7 @@ class _CwiTradingPapers {
       },
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy.updateCommercialPaperStatus(
         id,
+        globalId: gid,
         status: 'endorsed',
         changedBy: changedBy,
         notes: notes,
@@ -268,12 +277,13 @@ class _CwiTradingPapers {
   }) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing deposit for collection to server');
+    final gid = await _gid(id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'commercial_papers',
       operation: 'deposit',
-      payload: {'id': id, 'bankSafeId': bankSafeId, 'changedBy': changedBy, 'notes': notes},
+      payload: {'id': id, 'globalId': ?gid, 'bankSafeId': bankSafeId, 'changedBy': changedBy, 'notes': notes},
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy.depositPaperForCollection(
-        id, bankSafeId: bankSafeId, changedBy: changedBy, notes: notes),
+        id, globalId: gid, bankSafeId: bankSafeId, changedBy: changedBy, notes: notes),
     );
   }
 
@@ -285,17 +295,19 @@ class _CwiTradingPapers {
   }) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing paper reissue to server');
+    final gid = await _gid(id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'commercial_papers',
       operation: 'reissue',
       payload: {
         'id': id,
+        'globalId': ?gid,
         'newPartyId': newPartyId,
         'changedBy': changedBy,
         'notes': notes,
       },
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy.reissuePaper(
-        id, newPartyId: newPartyId, changedBy: changedBy, notes: notes),
+        id, globalId: gid, newPartyId: newPartyId, changedBy: changedBy, notes: notes),
     );
   }
 }

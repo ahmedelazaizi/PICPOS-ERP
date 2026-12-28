@@ -361,6 +361,8 @@ class _CwiCoreSupport {
     Future<Object?> Function() submit, {
     required String tag,
     bool surfaceRejection = false,
+    // The document is already saved here: a refusal goes to the sync screen.
+    bool alreadySaved = false,
     Duration? verdictWindow,
   }) async {
     if (SyncInterceptor.isMirrorMode) {
@@ -406,7 +408,9 @@ class _CwiCoreSupport {
       // `.then<void>(…, onError:)` not `.catchError(… => null)`: submit() is a
       // `Future<bool>` at runtime and a null-returning handler would itself
       // throw (DEFECT-030 made tryOrQueue* able to reject, so it now fires).
-      unawaited(submit().then<void>((_) {}, onError: (Object error) {
+      final sent =
+          alreadySaved ? _LateRefusal.watch(submit, () => true) : submit();
+      unawaited(sent.then<void>((_) {}, onError: (Object error) {
         debugPrint('[$tag] Server sync failed: $error');
       }));
     } catch (error) {

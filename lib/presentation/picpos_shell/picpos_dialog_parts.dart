@@ -227,30 +227,32 @@ class PicPosDialogSummary extends StatelessWidget {
         children: [
           for (var i = 0; i < rows.length; i++)
             Container(
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 border: i == rows.length - 1
                     ? null
                     : Border(bottom: BorderSide(color: theme.dividerColor)),
               ),
-              child: Row(
+              // قيمةٌ لا يسعها السطرُ (بيانُ قيدٍ طويل) تنزل تحت مفتاحها.
+              child: Wrap(
+                spacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Flexible(
-                    child: Text(
-                      rows[i].label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: FontScale.micro,
-                        fontWeight: FontWeight.w600,
-                        color: muted,
-                      ),
+                  Text(
+                    rows[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: FontScale.micro,
+                      fontWeight: FontWeight.w600,
+                      color: muted,
                     ),
                   ),
-                  const SizedBox(width: 10),
                   Text(
                     rows[i].value,
-                    maxLines: 1,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: FontScale.compat125,
                       fontWeight: FontWeight.w800,

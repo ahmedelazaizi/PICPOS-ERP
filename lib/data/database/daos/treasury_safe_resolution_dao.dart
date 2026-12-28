@@ -115,6 +115,17 @@ extension UserCashDrawerDao on AppDatabase {
         'هذا حساب النقدية العام، وصندوقك المخصّص هو «${bound.name}».');
   }
 
+  /// SAFE-1: خزنةُ سندٍ نقديّ: المسمّاةُ إن جازت، ثم صندوقُه، ثم الافتراضي.
+  /// و[otherAccountId] (الطرفُ المقابل) محكومٌ بنفس القاعدة (BUGS-1).
+  Future<Safe?> _voucherSafe(
+      int? safeId, int? userId, int? otherAccountId) async {
+    if (otherAccountId != null) {
+      await guardTreasuryAccount(userId, otherAccountId);
+    }
+    return await cashMovementSafe(userId: userId, safeId: safeId) ??
+        (safeId == null ? await getDefaultSafe() : null);
+  }
+
   /// صندوقُ مستخدمٍ لا يُوقَف ولا يُحذف ولا يصير افتراضياً عاماً ما دام مخصَّصاً.
   Future<void> protectUserDrawer(int safeId) async {
     if (!(await cashDrawerOwners()).containsKey(safeId)) return;

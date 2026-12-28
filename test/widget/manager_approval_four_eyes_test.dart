@@ -83,6 +83,14 @@ void main() {
     test('system admin approves non-critical, not critical ops', () {
       expect(ok(1, ['system_admin']), isTrue);
       expect(ok(1, ['*']), isTrue);
+      expect(ok(1, ['system_admin'], code: 'void_paid_invoice'), isFalse);
+    });
+    test('customer_refund: the manager suffices (owner 28-12), not a plain user '
+        'nor the requester', () {
+      expect(ok(1, ['system_admin'], code: 'customer_refund'), isTrue);
+      expect(ok(11, ['customer_refund'], code: 'customer_refund'), isTrue);
+      expect(ok(11, ['pos_access'], code: 'customer_refund'), isFalse);
+      expect(ok(10, ['system_admin'], code: 'customer_refund'), isFalse);
     });
     test('holder without the code cannot approve', () {
       expect(ok(11, ['tables_split']), isFalse);

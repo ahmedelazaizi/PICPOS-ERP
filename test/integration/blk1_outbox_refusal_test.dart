@@ -441,6 +441,44 @@ void main() {
       expect(outboxReasonText(row.lastError!), said);
     });
 
+    // BUGS-1 (م-7): both are already saved on the device.
+    test('so does a return: the invoice is already marked returned here',
+        () async {
+      refusesLate['api/sales/return'] = refusal;
+      await ClientWriteInterceptor.dispatchWrite(
+          () => ClientWriteInterceptor.submitSalesReturn(
+              {'globalId': 'blk1-return', 'paid': 2.320, 'items': <Object>[]}),
+          tag: 'T',
+          surfaceRejection: true);
+      final row = await refused('sales_returns');
+      expect((row.status, row.operation), ('dead_letter', 'insert'));
+      expect(outboxReasonText(row.lastError!), said);
+    });
+
+    test('an exchange refused at once or late is never lost: the screen that '
+        'made it has gone on', () async {
+      for (final (n, paths) in [refuses, refusesLate].indexed) {
+        paths['api/sales/exchange'] = refusal;
+        await ClientWriteInterceptor.dispatchWrite(
+            () => ClientWriteInterceptor.submitExchange({
+                  'globalId': 'blk1-exchange-$n',
+                  'returnLegs': <Object>[],
+                  'sale': {'paid': 2.320, 'paymentMethod': 'cash'},
+                }),
+            tag: 'T',
+            alreadySaved: true);
+        for (var i = 0; i < 60; i++) {
+          if ((await rows('sales_exchanges')).length > n) break;
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        final all = await rows('sales_exchanges');
+        expect(all, hasLength(n + 1));
+        expect(all.map((r) => r.status).toSet(), {'dead_letter'});
+        expect(outboxReasonText(all.last.lastError!), said);
+        paths.clear();
+      }
+    });
+
     test('a refusal the till did wait for is told to the cashier and leaves '
         'no row', () async {
       refuses['api/sales'] = refusal;

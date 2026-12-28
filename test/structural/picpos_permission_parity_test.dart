@@ -435,7 +435,6 @@ const _absenceWitness = <String, List<String>>{
   // لمدخلٍ شُطب — الاختبارُ أدناه يُلزم ذلك.
   'pos_deleted_items': ['الأصناف المحذوفة', 'DeletedItems'],
   'tables_add_items': ['طاولة', 'TablePos', 'table_pos'],
-  'tables_cancel': ['طاولة', 'TablePos', 'table_pos'],
   'tables_checkout': ['طاولة', 'TablePos', 'table_pos'],
 
   // ── الفوركاتُ الخمسةُ الجديدة (2026-08-26) ────────────────────────────

@@ -114,7 +114,9 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
                 '(expense delete queued before the reason became mandatory)');
           }
           await proxy.deleteExpense(payload['id'] as int,
-              reason: reason, idempotencyKey: idempotencyKey);
+              reason: reason,
+              globalId: payload['globalId'] as String?,
+              idempotencyKey: idempotencyKey);
         }
         break;
 
@@ -268,7 +270,8 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
         } else if (operation == 'update') {
           await proxy.updatePurchase(payload['id'] as int, payload, idempotencyKey: idempotencyKey);
         } else if (operation == 'delete') {
-          await proxy.deletePurchase(payload['id'] as int);
+          await proxy.deletePurchase(payload['id'] as int,
+              globalId: payload['globalId'] as String?);
         } else if (operation == 'void') {
           // PR-2 (pre-deploy batch B6): void submit queued while the server
           // was unreachable. Without this branch the payload would silently
@@ -316,11 +319,16 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
               payload['id'] as int,
               payload['status'] as String? ?? 'draft',
               convertedInvoiceId: payload['convertedToInvoiceId'] as int?,
+              convertedInvoiceGlobalId:
+                  payload['convertedToInvoiceGlobalId'] as String?,
+              globalId: payload['globalId'] as String?,
               idempotencyKey: idempotencyKey,
             );
           }
         } else if (operation == 'delete') {
-          await proxy.deleteQuotation(payload['id'] as int, idempotencyKey: idempotencyKey);
+          await proxy.deleteQuotation(payload['id'] as int,
+              globalId: payload['globalId'] as String?,
+              idempotencyKey: idempotencyKey);
         }
         break;
 

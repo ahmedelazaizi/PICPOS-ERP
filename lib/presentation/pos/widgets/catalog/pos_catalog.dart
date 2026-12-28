@@ -28,7 +28,8 @@ import '../../providers/pos_controller.dart';
 import '../pos_empty_catalog.dart';
 import 'pos_catalog_card.dart';
 
-export 'pos_catalog_card.dart' show PosCatalogCard, PosCatalogColors;
+export 'pos_catalog_card.dart'
+    show PosCatalogCard, PosCatalogColors, posCatalogGridDelegate;
 
 class PosCatalog extends ConsumerStatefulWidget {
   const PosCatalog({
@@ -38,6 +39,9 @@ class PosCatalog extends ConsumerStatefulWidget {
     required this.defaultGroupKey,
     this.groupCaptions = const {},
     this.priceOf,
+    this.unitOf,
+    this.stockOf,
+    this.cornerOf,
   });
 
   final void Function(ProductEntity) onProductTap;
@@ -51,6 +55,12 @@ class PosCatalog extends ConsumerStatefulWidget {
 
   /// السعرُ المعروض؛ وإلا سعرُ بيع الصنف.
   final double Function(ProductEntity)? priceOf;
+
+  /// إضافاتُ البطاقة الاختياريّة: اسمُ الوحدة، والكمّيةُ المتوفّرة (`null` = لا
+  /// سطر)، وزرٌّ في الزاوية. بلا تمريرها تبقى البطاقةُ كما هي.
+  final String? Function(ProductEntity)? unitOf;
+  final double? Function(ProductEntity)? stockOf;
+  final Widget? Function(ProductEntity)? cornerOf;
 
   @override
   ConsumerState<PosCatalog> createState() => _PosCatalogState();
@@ -76,8 +86,15 @@ class _PosCatalogState extends ConsumerState<PosCatalog> {
   }
 
   Future<void> _restoreDefault() async {
-    final id = (await SharedPreferences.getInstance())
-        .getInt(widget.defaultGroupKey);
+    final int? id;
+    try {
+      id = (await SharedPreferences.getInstance())
+          .getInt(widget.defaultGroupKey);
+    } catch (e) {
+      // تعذّرُ قراءة تفضيل الجهاز لا يعطّل الكتالوج: تبقى أوّلُ مجموعة.
+      debugPrint('[PosCatalog] default group: $e');
+      return;
+    }
     if (mounted && id != null) {
       setState(() {
         _defaultGroupId = id;
@@ -107,6 +124,9 @@ class _PosCatalogState extends ConsumerState<PosCatalog> {
         colors: widget.colors,
         icon: icon ?? PhosphorIconsBold.package,
         caption: caption,
+        unit: widget.unitOf?.call(product),
+        stock: widget.stockOf?.call(product),
+        corner: widget.cornerOf?.call(product),
         onTap: () {
           widget.onProductTap(product);
           ref.read(posControllerProvider.notifier).setSearchQuery('');
@@ -135,6 +155,7 @@ class _PosCatalogState extends ConsumerState<PosCatalog> {
           groups: groups,
           caption: widget.groupCaptions[groups[index].id],
           card: _card,
+          grid: posCatalogGridDelegate(withStock: widget.stockOf != null),
         );
 
     return Column(
@@ -213,7 +234,7 @@ class _PosCatalogState extends ConsumerState<PosCatalog> {
           textStyle: GoogleFonts.cairo(
               fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700),
         ),
-        child: Text(group.name),
+        child: Text(trData(group.name)),
       );
 
   Widget _results(String query) {
@@ -241,20 +262,19 @@ class _PosCatalogState extends ConsumerState<PosCatalog> {
     return GridView.builder(
       key: const Key('catalog_search_results'),
       padding: const EdgeInsets.all(Spacing.md),
-      gridDelegate: _cards,
+      gridDelegate:
+          posCatalogGridDelegate(withStock: widget.stockOf != null),
       itemCount: products.length,
-      itemBuilder: (_, i) =>
-          _card(products[i], caption: names[products[i].categoryId]),
+      itemBuilder: (_, i) {
+        final group = names[products[i].categoryId];
+        return _card(
+          products[i],
+          caption: group == null ? null : trData(group),
+        );
+      },
     );
   }
 }
-
-const _cards = SliverGridDelegateWithMaxCrossAxisExtent(
-  maxCrossAxisExtent: 190,
-  mainAxisExtent: 108,
-  mainAxisSpacing: 8,
-  crossAxisSpacing: 8,
-);
 
 class _GroupSection extends ConsumerStatefulWidget {
   const _GroupSection({
@@ -263,12 +283,14 @@ class _GroupSection extends ConsumerStatefulWidget {
     required this.groups,
     required this.caption,
     required this.card,
+    required this.grid,
   });
 
   final Category group;
   final List<Category> groups;
   final String? caption;
   final Widget Function(ProductEntity, {IconData? icon, String? caption}) card;
+  final SliverGridDelegate grid;
 
   @override
   ConsumerState<_GroupSection> createState() => _GroupSectionState();
@@ -302,7 +324,7 @@ class _GroupSectionState extends ConsumerState<_GroupSection> {
           Row(
             children: [
               Text(
-                widget.group.name,
+                trData(widget.group.name),
                 style: TextStyle(
                   fontSize: FontScale.body,
                   fontWeight: FontWeight.w800,
@@ -324,7 +346,7 @@ class _GroupSectionState extends ConsumerState<_GroupSection> {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: _cards,
+            gridDelegate: widget.grid,
             itemCount: shown.length,
             itemBuilder: (_, i) =>
                 widget.card(shown[i], icon: icon, caption: widget.caption),

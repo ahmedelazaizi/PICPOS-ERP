@@ -18,6 +18,7 @@ class TableActor {
     this.deviceId,
     this.branchId,
     this.canDiscount = false,
+    this.canCancelSent = false,
   });
   final int userId;
   final String userName;
@@ -27,6 +28,11 @@ class TableActor {
 
   /// صلاحيةُ `tables_discount`؛ تحكم نقلَ خصم المصدر عند الدمج.
   final bool canDiscount;
+
+  /// صلاحيةُ `tables_cancel`: تحكم إنقاصَ ما وصل المطبخ من جهازٍ آخر. وعلى
+  /// الرئيسي نفسِه تسألها الشاشةُ (أو موافقةَ المدير) قبل الأمر.
+  final bool canCancelSent;
+  bool get mayReduceSent => origin == TableOrigin.host || canCancelSent;
 
   /// أسعارُ الهاتف تُهمَل ويُعاد تسعيرُها على الرئيسي.
   bool get repricesOnHost => origin == TableOrigin.phone;
@@ -104,6 +110,12 @@ abstract interface class TablePaymentApi {
   /// نفسِها نجاح.
   Future<TablePaymentResult> confirm(
       TableActor actor, ConfirmPaymentCommand command);
+
+  /// حسمُ حجزٍ عالقٍ ومعه كلُّ المعلّق على طلبه. الغائبُ نجاحٌ (`notFound`)؛
+  /// المثبَّتُ `table_payment_already_settled`. والتحريرُ يُرفَض إن وُجدت فاتورةٌ
+  /// بمبلغه لم تُربط: يُعاد الأمرُ بها.
+  Future<TablePaymentResult> resolve(
+      TableActor actor, ResolvePaymentCommand command);
 }
 
 /// خطّافُ الرئيسي داخل معاملة الفاتورة (`api_sales_handler`). لا ينفّذه الفرعي.

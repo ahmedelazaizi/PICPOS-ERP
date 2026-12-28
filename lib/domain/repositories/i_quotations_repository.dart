@@ -15,9 +15,12 @@ abstract class IQuotationsRepository {
   /// Fetch a single quotation with all items
   Future<QuotationEntity?> getQuotationWithDetails(int id);
 
-  /// Save a new quotation
+  /// Save a new quotation. [lineTotals] (one per item) replaces
+  /// `CartItemEntity.total`, which ignores tax-inclusive prices and the
+  /// header discount.
   Future<int> saveQuotation({
     required List<CartItemEntity> items,
+    List<double>? lineTotals,
     required int? customerId,
     int? warehouseId,
     required int userId,
@@ -45,6 +48,7 @@ abstract class IQuotationsRepository {
   Future<void> updateFullQuotation({
     required int id,
     required List<CartItemEntity> items,
+    List<double>? lineTotals,
     required int? customerId,
     required int userId,
     required double subtotal,

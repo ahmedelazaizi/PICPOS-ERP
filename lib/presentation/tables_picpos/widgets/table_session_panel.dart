@@ -17,6 +17,7 @@ import '../../../data/providers/table_session_view_providers.dart';
 import '../../../domain/models/table_actions.dart';
 import '../../../domain/models/table_status.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../pos/widgets/table_pos/table_held_payment.dart';
 import '../../screens/tables/table_action_gate.dart';
 import '../../screens/tables_screen.dart' show TableActionsRunner;
 import 'kitchen_reprint_dialog.dart';
@@ -75,6 +76,11 @@ class TableSessionPanel extends ConsumerWidget {
                 : _details(context, ref, table, session),
           ),
           Divider(height: 1, color: context.picposHairline),
+          if (session != null && session.paymentPending)
+            TableHeldPaymentBar(
+              onResolve: () => resolveHeldPayment(context, ref,
+                  orderId: session.orderId, tableName: table.name),
+            ),
           Padding(
             padding: const EdgeInsets.all(Spacing.md),
             child: session == null
@@ -354,6 +360,15 @@ class TableSessionPanel extends ConsumerWidget {
                         fontWeight: FontWeight.w700,
                         color: context.picposText),
                   ),
+                  if (line.note != null)
+                    Text(
+                      line.note!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: FontScale.micro,
+                          color: context.picposMuted),
+                    ),
                   Text(
                     line.partlySent
                         ? tr('{p0} · أُرسل {p1} من {p2}', {
@@ -531,7 +546,7 @@ class TableSessionPanel extends ConsumerWidget {
   /// والمشروطةُ يطلب `run` موافقتَها، ويعيد فحصَ الباقي.
   Widget _action(WidgetRef ref, RestaurantTable table, TableAction action,
       String label, _ButtonBuilder build) {
-    final code = permissionForAction(action);
+    final code = permissionForActionOn(action, table.status);
     final permissions =
         ref.watch(currentUserPermissionsProvider).value ?? const <String>[];
     final enabled = _allowed(table, action) &&

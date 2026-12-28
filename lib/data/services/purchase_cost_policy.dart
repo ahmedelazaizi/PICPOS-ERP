@@ -6,6 +6,17 @@ import '../database/database.dart';
 import 'purchase_zero_cost_policy.dart' show assertPurchaseCostsAllowed;
 
 typedef PurchaseCostLine = ({int productId, double unitCost});
+typedef PurchaseEditCostLine = ({
+  int productId,
+  double quantity,
+  double unitCost,
+});
+typedef _HeldCost = ({
+  int productId,
+  double quantity,
+  double stored,
+  double shown,
+});
 
 class PurchaseCostEditForbidden implements Exception {
   const PurchaseCostEditForbidden();
@@ -59,11 +70,9 @@ class PurchaseCostPolicy {
     return costs;
   }
 
-  /// The costs [invoiceId] already carries: as stored (net of discounts, rounded
-  /// per unit), and as the edit screen shows and sends them back, before
-  /// discounts and from the exact line net. 3 pieces at 10.000 are 3.333 and
-  /// 3.333333.
-  Future<List<PurchaseCostLine>> _invoiceCosts(int invoiceId) async {
+  /// The costs [invoiceId] already carries, one entry per line: `stored` is net
+  /// of discounts, `shown` is before them, as the edit screen shows and sends it.
+  Future<List<_HeldCost>> _invoiceCosts(int invoiceId) async {
     final items =
         await (db.select(db.purchaseInvoiceItems)
               ..where((i) => i.invoiceId.equals(invoiceId))
@@ -84,12 +93,63 @@ class PurchaseCostPolicy {
       documentDiscount: invoice?.discount ?? 0,
     );
     return [
-      for (var n = 0; n < items.length; n++) ...[
-        (productId: items[n].productId, unitCost: items[n].unitCost),
-        if (items[n].quantity > 0)
-          (productId: items[n].productId, unitCost: shown[n] / items[n].quantity),
-      ],
+      for (final (n, i) in items.indexed)
+        (
+          productId: i.productId,
+          quantity: i.quantity,
+          stored: i.unitCost,
+          shown: i.quantity > 0 ? shown[n] / i.quantity : i.unitCost,
+        ),
     ];
+  }
+
+  /// The unit costs an edit of [invoiceId] must post for [lines], in order.
+  ///
+  /// A cost that only repeats what the invoice holds comes back exact: 3 pieces
+  /// at 10.000 are held at 3.33333… and shown as 3.333, and posting 3.333 would
+  /// turn 10.000 into 9.999. Any other cost comes back as sent, for [enforce].
+  ///
+  /// [priced]: the sender stated the total its costs add up to. From someone who
+  /// may edit costs that is a price (0.012 typed over 0.0124 means 120, not 124).
+  Future<List<double>> keepStoredCosts(
+    int? actorId,
+    List<PurchaseEditCostLine> lines, {
+    required int invoiceId,
+    required bool priced,
+  }) async {
+    final mayEdit = actorId == null ||
+        await db.userHasPermission(actorId, PermissionCodes.purchasesCostEdit);
+    if (mayEdit && priced) return [for (final l in lines) l.unitCost];
+    final held = await _invoiceCosts(invoiceId);
+    final taken = <int>{};
+    final kept = <double>[];
+    for (final line in lines) {
+      final same = [
+        for (final (n, h) in held.indexed)
+          if (h.productId == line.productId &&
+              (repeatsPurchaseCost(line.unitCost, h.shown) ||
+                  (!mayEdit && repeatsPurchaseCost(line.unitCost, h.stored))))
+            n,
+      ];
+      if (same.isEmpty) {
+        kept.add(line.unitCost);
+        continue;
+      }
+      // One product on two lines may show one cost for two: the line of the same
+      // quantity first, then the exact cost.
+      final free = same.where((n) => !taken.contains(n)).toList();
+      final pool = free.isEmpty ? same : free;
+      final match = pool.firstWhere(
+        (n) => (held[n].quantity - line.quantity).abs() < 1e-9,
+        orElse: () => pool.firstWhere(
+          (n) => (held[n].shown - line.unitCost).abs() <= 0.000001,
+          orElse: () => pool.first,
+        ),
+      );
+      taken.add(match);
+      kept.add(held[match].shown);
+    }
+    return kept;
   }
 
   Future<void> enforce(
@@ -110,18 +170,18 @@ class PurchaseCostPolicy {
       sourceOrderId: sourceOrderId,
     );
     final original = invoiceId == null
-        ? const <PurchaseCostLine>[]
+        ? const <_HeldCost>[]
         : await _invoiceCosts(invoiceId);
     for (final line in lines) {
       final oldCosts = original
           .where((i) => i.productId == line.productId)
-          .map((i) => i.unitCost)
+          .expand((i) => [i.stored, i.shown])
           .toList();
       final allowed = oldCosts.isEmpty ? [expected[line.productId] ?? 0.0] : oldCosts;
       // Nothing known yet (first purchase, no last cost / PO price): any cost.
       if (oldCosts.isEmpty && allowed.first <= 0 && line.unitCost.isFinite) continue;
       if (!line.unitCost.isFinite ||
-          !allowed.any((cost) => (line.unitCost - cost).abs() <= 0.000001)) {
+          !allowed.any((cost) => repeatsPurchaseCost(line.unitCost, cost))) {
         throw const PurchaseCostEditForbidden();
       }
     }

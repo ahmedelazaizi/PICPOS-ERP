@@ -155,7 +155,7 @@ void main() {
     expect(
       PermissionEnforcementRegistry.knownUnenforced,
       {
-        'tables_discount',
+        // ‏`tables_discount` خرج: مساراتُ الطاولات تفرضه.
         'sales_orders_create',
         'sales_orders_edit',
         'sales_orders_delete',

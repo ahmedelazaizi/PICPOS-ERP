@@ -209,7 +209,7 @@ void main() {
     await scenario(host, client, () async {
       // توست الخطأ السابق يختفي قبل المحاولة التالية.
       await tester.pump(const Duration(seconds: 8));
-      await tester.tap(find.text('حفظ'));
+      await tester.tap(find.text('اعتماد السند'));
       await beat(100);
     });
 

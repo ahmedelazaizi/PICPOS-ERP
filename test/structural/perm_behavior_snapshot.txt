@@ -614,23 +614,24 @@ category	transactions	name=المبيعات والمشتريات	icon=58348/Phos
 37	quotes_edit_prices	تعديل أسعار عرض معتمد
 38	sales_invoice_correct_payment	تصحيح طريقة دفع فاتورة بعد الترحيل
 category	delivery	name=التوصيل والطاولات	icon=59428/PhosphorBold/phosphor_flutter	color=4280468830
-## category[delivery].permissions (16)
+## category[delivery].permissions (17)
 0	delivery_view	عرض طلبات التوصيل
 1	delivery_manage	إدارة شركات ومناديب التوصيل
 2	tables_view	عرض الطاولات (مطاعم)
 3	tables_manage	إدارة الطاولات
-4	tables_add_items	إضافة أصناف للطاولة
-5	tables_checkout	تسوية حساب الطاولة
-6	tables_transfer	نقل طلب بين الطاولات
-7	tables_merge	دمج طلبات الطاولات
-8	tables_split_bill	تقسيم حساب الطاولة
-9	tables_print_bill	طباعة فاتورة الطاولة
-10	tables_cancel	إلغاء/مسح طلب الطاولة
-11	kitchen_view	عرض شاشة المطبخ
-12	delivery_notes_view	عرض أذون التسليم
-13	delivery_notes_issue	إصدار إذن تسليم من فاتورة
-14	delivery_notes_confirm	تأكيد تسليم إذن
-15	delivery_notes_cancel	إلغاء إذن تسليم غير مسلَّم
+4	tables_pos_access	الوصول لنقطة بيع الطاولات
+5	tables_add_items	إضافة أصناف للطاولة
+6	tables_checkout	تسوية حساب الطاولة
+7	tables_transfer	نقل طلب بين الطاولات
+8	tables_merge	دمج طلبات الطاولات
+9	tables_split_bill	تقسيم حساب الطاولة
+10	tables_print_bill	طباعة فاتورة الطاولة
+11	tables_cancel	إلغاء/مسح طلب الطاولة
+12	kitchen_view	عرض شاشة المطبخ
+13	delivery_notes_view	عرض أذون التسليم
+14	delivery_notes_issue	إصدار إذن تسليم من فاتورة
+15	delivery_notes_confirm	تأكيد تسليم إذن
+16	delivery_notes_cancel	إلغاء إذن تسليم غير مسلَّم
 category	treasury	name=الخزينة والمالية	icon=59018/PhosphorBold/phosphor_flutter	color=4284704497
 ## category[treasury].permissions (8)
 0	treasury_view	عرض الخزينة
@@ -733,11 +734,10 @@ category	warehouse_mobile	name=تطبيق المخازن والأجهزة	icon=5
 11	sales_orders_attach
 12	quotes_edit_prices
 13	sales_invoice_correct_payment
-## picposParityGaps (4)
+## picposParityGaps (3)
 0	pos_deleted_items
 1	tables_add_items
-2	tables_cancel
-3	tables_checkout
+2	tables_checkout
 ## kV201UnenforcedPermissionCodes (7)
 0	sales_orders_create
 1	sales_orders_edit

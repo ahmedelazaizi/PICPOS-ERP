@@ -96,11 +96,11 @@ class PosInvoiceItemsView extends ConsumerWidget {
                       subtitle: Text(
                         '${plainQuantity(row.item.quantity)} × '
                         '${row.item.unitPrice.toStringAsFixed(AppConstants.decimalPlaces)} '
-                        '${AppConstants.currencySymbol}',
+                        '${AppConstants.currencySymbolEn}',
                       ),
                       trailing: Text(
                         '${row.item.total.toStringAsFixed(AppConstants.decimalPlaces)} '
-                        '${AppConstants.currencySymbol}',
+                        '${AppConstants.currencySymbolEn}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     );
@@ -119,7 +119,7 @@ class PosInvoiceItemsView extends ConsumerWidget {
                   ),
                   Text(
                     '${invoiceTotal.toStringAsFixed(AppConstants.decimalPlaces)} '
-                    '${AppConstants.currencySymbol}',
+                    '${AppConstants.currencySymbolEn}',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: AppColors.success,

@@ -218,6 +218,10 @@ abstract class IAccountingRepository {
     required String invNumber,
   });
 
+  /// Take back the stock write-off of a damaged return (document or original
+  /// invoice [returnId]). A sound return has none: nothing is written.
+  Future<void> undoReturnWriteOff(int returnId, {required String notes, int? userId});
+
   /// Generically reverse any accounting transaction
   Future<void> reverseTransaction({
     required String referenceType,

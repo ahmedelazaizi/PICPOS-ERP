@@ -8,7 +8,8 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
   // S01: DAO methods — extracted from UI layer (security hardening)
   // ═══════════════════════════════════════════════════════════════════════════
 
-  /// Ensure modifier tables exist (fallback for pre-v70 DBs).
+  /// Ensure modifier tables exist. Runs on every open on both engines: they
+  /// have no Drift class, and adding any item to the cart queries them.
   Future<void> ensureModifierTables() async {
     // Cluster 030 / Bug C: PostgreSQL doesn't accept SQLite's
     // `INTEGER PRIMARY KEY AUTOINCREMENT` syntax. The previous version
@@ -86,7 +87,7 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
 
     await addV203ModifierColumns();
     await _ensureModifierSyncColumns();
-    // INT-03 v198: these tables are created lazily (not by onCreate), so they
+    // INT-03 v198: these tables are not created by onCreate, so they
     // get their SQLite sync-stamp triggers here, not only at the next boot.
     await ensureSqliteSyncStampTriggers();
   }

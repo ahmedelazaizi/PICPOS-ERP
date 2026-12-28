@@ -98,6 +98,9 @@ Future<_Seed> _seedCatalog(AppDatabase db) async {
 
   s.deleted = await idOf('P30');
   await setBarcode(s.deleted, 'GONE-1');
+  // Only an item without stock can be deleted.
+  await (db.update(db.products)..where((p) => p.id.equals(s.deleted)))
+      .write(const ProductsCompanion(currentStock: Value(0)));
   await db.deleteProduct(s.deleted);
 
   s.barcodeOwner = await idOf('P40');

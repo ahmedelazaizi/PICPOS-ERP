@@ -70,15 +70,22 @@ class PurchaseOrderSyncStrategy extends SyncStrategy {
               parseInt(itemMap['productId']),
               context: 'purchase_order_items order=$serverId (update path)',
             );
+            // SEC-SYNC: a host that withholds cost omits unitCost/total; the
+            // columns are required, so carry the local values over.
+            final held = await (db.select(db.purchaseOrderItems)
+                  ..where((i) => i.id.equals(itemId)))
+                .getSingleOrNull();
             await db.into(db.purchaseOrderItems).insertOnConflictUpdate(
               PurchaseOrderItemsCompanion(
                 id: Value(itemId),
                 orderId: Value(serverId),
                 productId: Value(localProductId),
                 quantity: Value(parseDouble(itemMap['quantity'])),
-                unitCost: Value(parseDouble(itemMap['unitCost'])),
+                unitCost: Value(parseDouble(
+                    itemMap['unitCost'], held?.unitCost ?? 0.0)),
                 discount: Value(parseDouble(itemMap['discount'])),
-                total: Value(parseDouble(itemMap['total'])),
+                total:
+                    Value(parseDouble(itemMap['total'], held?.total ?? 0.0)),
                 receivedQuantity: Value(parseDouble(itemMap['receivedQuantity'])),
                 taxRate: Value(parseDouble(itemMap['taxRate'])),
                 taxAmount: Value(parseDouble(itemMap['taxAmount'])),
