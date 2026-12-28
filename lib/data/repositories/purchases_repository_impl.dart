@@ -13,6 +13,7 @@ import '../../domain/repositories/purchases_repository.dart';
 import '../../domain/models/purchase_return_settlement.dart';
 import '../database/database.dart';
 import '../database/daos/purchase_return_reversal.dart';
+import '../database/daos/purchase_return_values.dart';
 import '../../domain/entities/invoice_entity.dart';
 import '../../services/accounting_service.dart';
 import '../../services/client_write_interceptor.dart';
@@ -581,11 +582,8 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     /// 2026-09-18)، واختيارٌ هنا لأنّ مساراتٍ أخرى قديمةً تناديها.
     String? reason,
   }) async {
-    double totalReturnAmount = 0;
-    for (final item in returnItems) {
-      if (item.returnQuantity <= 0) continue;
-      totalReturnAmount += item.returnQuantity * item.unitCost;
-    }
+    var totalReturnAmount =
+        _returnNet(await _valuedReturnItems(invoice.id, returnItems));
 
     // Feature 014 / Issue 1 — refuse to post a purchase return when the
     // invoice's date falls inside a CLOSED fiscal year or monthly
@@ -899,9 +897,11 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       () => _db.transaction(() async {
         await _lockPurchaseInvoiceRow(invoice.id);
         await _validatePurchaseReturnQuantities(invoice.id, returnItems);
+        final valued = await _valuedReturnItems(invoice.id, returnItems);
+        totalReturnAmount = _returnNet(valued);
         await _processPurchaseReturnBody(
           invoice: invoice,
-          returnItems: returnItems,
+          returnItems: valued,
           totalReturnAmount: totalReturnAmount,
           reason: reason,
         );
@@ -1157,10 +1157,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // (purchase_return + purchase_return_reverse). This is what we need to
     // reverse before re-posting the new values.
     final oldReturnItems = await _computeCurrentReturnedItems(invoice);
-    final oldTotalReturnAmount = oldReturnItems.fold<double>(
-      0.0,
-      (sum, item) => sum + item.returnQuantity * item.unitCost,
-    );
+    final oldTotalReturnAmount = _returnNet(oldReturnItems);
 
     // No-op detection: identical (productId, qty, cost) tuples.
     if (_returnItemsEqual(oldReturnItems, newReturnItems)) {
@@ -1173,12 +1170,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       return oldTotalReturnAmount;
     }
 
-    final newTotalReturnAmount = newReturnItems.fold<double>(
-      0.0,
-      (sum, item) =>
-          sum +
-          (item.returnQuantity > 0 ? item.returnQuantity * item.unitCost : 0.0),
-    );
+    var newTotalReturnAmount = _returnNet(newReturnItems);
 
     // ── Mirror/Client mode (Spec 015 FR-007 + R4 SSoT) ──
     // Route the edit through ClientWriteInterceptor.submitPurchaseReturnEdit.
@@ -1253,9 +1245,11 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       // وتمريرُ بنودٍ صفريّةٍ إلى الجسم كان يُرجع الحالةَ `partial_return`
       // ويُرسل قيداً بصفر.
       if (newReturnItems.any((i) => i.returnQuantity > 0)) {
+        final valued = await _valuedReturnItems(invoice.id, newReturnItems);
+        newTotalReturnAmount = _returnNet(valued);
         await _processPurchaseReturnBody(
           invoice: invoice,
-          returnItems: newReturnItems,
+          returnItems: valued,
           totalReturnAmount: newTotalReturnAmount,
         );
       }
@@ -1301,6 +1295,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         type: 'purchase_return_reverse',
         referenceType: 'purchase_return_reverse',
         referenceId: invoice.id,
+        unitCost: item.unitCost,
       );
       await _db.recalculateProductWAC(item.productId);
     }

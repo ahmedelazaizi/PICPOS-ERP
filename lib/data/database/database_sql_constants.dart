@@ -60,6 +60,9 @@ const Set<String> kMultiJeReferenceTypes = {
   // الحتميِّ لا على `(refType, refId)`.
   'sales_return',
   'purchase_return',
+  // ACC-1: قيدُ إتلافٍ لكلِّ مرتجعٍ تالف، ومفتاحُه الفاتورةُ كقيد المرتجع. كان
+  // الثاني يُبتلَع: المخزونُ ينقص والأستاذُ لا. تفرّدُه بـ`globalId` من سنده.
+  'sales_return_damaged',
   // قيدُ البيع قد يتعدّد عبر عمر الفاتورة: الأصلي ثمّ إعادةُ الترحيل بعد
   // عكسه عند تعديلٍ مُجاز. وتفرّدُ كلّ حدثٍ مضمونٌ بـ`globalId` الحتميِّ،
   // كما في المردودات، بينما حارسُ `hasAutoPostEntry` يحمي الترحيلَ الأوّل.
@@ -137,7 +140,27 @@ const String kCreateJeAutopostDedupIndexSql =
     "AND reference_type NOT IN "
     "('sales_return', 'purchase_return', 'sale', 'commercial_paper', "
     "'partial_collection', 'asset_depreciation', "
-    "'asset_transfer', 'asset_revaluation')";
+    "'asset_transfer', 'asset_revaluation', 'sales_return_damaged')";
+
+extension JeAutopostDedupIndexHeal on AppDatabase {
+  /// يستبدل فهرسَ SQLite القائمَ حين تنقصه إعفاءاتٌ من [kMultiJeReferenceTypes]:
+  /// `IF NOT EXISTS` لا يبدّل شكلَ فهرسٍ قائم، فيبقى رافضاً للقيد الثاني. وإعادةُ
+  /// إنشائه لا تفشل على البيانات (إعفاءٌ أكثر = صفوفٌ أقلّ)، ولو انقطعت بعد
+  /// الحذف أنشأته حلقةُ [DatabaseStartup.ensureSchemaDefaults].
+  Future<void> healJeAutopostDedupIndex() async {
+    if (isPostgres) return;
+    final row = await customSelect(
+      "SELECT sql FROM sqlite_master WHERE type = 'index' "
+      "AND name = '$kJeAutopostDedupIndexName'",
+    ).getSingleOrNull();
+    final sql = row?.data['sql'] as String?;
+    if (sql == null || kMultiJeReferenceTypes.every((t) => sql.contains("'$t'"))) {
+      return;
+    }
+    await customStatement('DROP INDEX IF EXISTS $kJeAutopostDedupIndexName');
+    await customStatement(kCreateJeAutopostDedupIndexSql);
+  }
+}
 
 /// أنواعُ المراجع التي تُصنَّف **أنشطةً استثماريّةً** في قائمة التدفّقات
 /// النقديّة (‏IAS 7.16) — وهي عينُ ما يكتبه محرّكُ الأصول الثابتة.

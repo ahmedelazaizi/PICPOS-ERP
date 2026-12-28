@@ -36,7 +36,11 @@ extension _PurchaseReturnDiff on PurchasesRepositoryImpl {
           itemId: pi.item.id,
           productId: pi.item.productId,
           returnQuantity: currentReturnedQty,
-          unitCost: pi.item.unitCost,
+          unitCost: purchaseReturnLineAmount(
+                unitCost: pi.item.unitCost,
+                quantity: currentReturnedQty,
+              ) /
+              currentReturnedQty,
           taxAmount: pi.item.taxAmount,
           originalQuantity: pi.item.quantity,
           quantityInBase: 1.0,
@@ -45,6 +49,40 @@ extension _PurchaseReturnDiff on PurchasesRepositoryImpl {
     }
     return result;
   }
+
+  /// [items] وتكلفةُ كلٍّ منها قيمتُه المقرَّبة ÷ كمّيّته، فتتساوى الحركةُ والمتوسّطُ
+  /// والقيدُ والمبلغُ المردود. انظر [purchaseReturnLineAmount].
+  Future<List<PurchaseReturnItem>> _valuedReturnItems(
+    int invoiceId,
+    List<PurchaseReturnItem> items,
+  ) async {
+    final before = await _db.purchaseReturnedByLine(invoiceId);
+    return [
+      for (final i in items)
+        if (i.returnQuantity > 0)
+          PurchaseReturnItem(
+            itemId: i.itemId,
+            productId: i.productId,
+            returnQuantity: i.returnQuantity,
+            unitCost: purchaseReturnLineAmount(
+                  unitCost: i.unitCost,
+                  quantity: i.returnQuantity,
+                  returnedBefore: before[i.itemId] ?? 0,
+                ) /
+                i.returnQuantity,
+            taxAmount: i.taxAmount,
+            originalQuantity: i.originalQuantity,
+            quantityInBase: i.quantityInBase,
+          )
+        else
+          i,
+    ];
+  }
+
+  double _returnNet(List<PurchaseReturnItem> items) => purchaseReturnNet([
+        for (final i in items)
+          if (i.returnQuantity > 0) i.returnQuantity * i.unitCost,
+      ]);
 
   /// True iff [a] and [b] describe the same set of (productId, qty, cost)
   /// tuples — used to short-circuit no-op edits.
@@ -62,7 +100,10 @@ extension _PurchaseReturnDiff on PurchasesRepositoryImpl {
       final x = am[y.productId];
       if (x == null) return false;
       if ((x.returnQuantity - y.returnQuantity).abs() > 0.001) return false;
-      if ((x.unitCost - y.unitCost).abs() > 0.001) return false;
+      // بالقيمة: تكلفةُ المردود مقرَّبةُ القيمة، وفرقُها يكبر مع الكسور.
+      if ((x.unitCost - y.unitCost).abs() * y.returnQuantity > 0.001) {
+        return false;
+      }
     }
     return true;
   }

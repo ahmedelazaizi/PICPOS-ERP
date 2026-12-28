@@ -531,6 +531,8 @@ extension SalePostDispatchDao on AppDatabase {
   Future<void> postSalesReturnDamagedJournal(
     SalesInvoiceData invoice,
     double totalDamagedCogs, {
+    /// سندُ `SRET-N` لهذا المرتجع: هويّةُ قيد الإتلاف.
+    required String returnEventId,
     // DEFECT-096 (B): the credit goes to each item type's own inventory
     // account (ordinary lines by [byPurpose], recipe materials by their
     // CogsLine account). Omitted ⇒ the generic `inventory` account (legacy).
@@ -547,6 +549,13 @@ extension SalePostDispatchDao on AppDatabase {
       extra: materials,
     );
     if (shrinkageAccount == null || credits.byAccount.isEmpty) return;
+    // الفاتورةُ تحمل مرتجعاتٍ تالفةً متعدّدة: التفرّدُ بالسند كقيد المرتجع نفسِه.
+    final jeGid = JournalEntryGid.compute(
+      sourceType: JournalEntryGid.sourceSalesReturn,
+      sourceGid: _salesReturnSourceGid(invoice, returnEventId),
+      verb: 'damaged',
+    );
+    if (await _hasAutoPostEntryByGlobalId(jeGid)) return;
     final warehouse = await getWarehouseById(invoice.warehouseId);
     await createJournalEntry(
       description: 'إتلاف مباشر لمرتجع مبيعات فاتورة ${invoice.invoiceNumber}',
@@ -569,6 +578,7 @@ extension SalePostDispatchDao on AppDatabase {
       isAutoPosted: true,
       costCenterId: invoice.costCenterId,
       branchId: warehouse?.branchId,
+      globalId: jeGid,
     );
   }
 

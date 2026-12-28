@@ -314,9 +314,10 @@ extension PurchaseDao on AppDatabase {
         // 🔴 **ومرّةً واحدةً بالضبط**: الصافي مطروحٌ منه الخصمُ الصريحُ
         // وحصّتُه من الباقي معاً في [resolvePurchaseLineNets]، فلا ضربَ
         // في معاملٍ هنا يُطبّقه ثانيةً.
-        final unitCost = quantity > 0
-            ? FinancialUtils.round(lineNets[lineAt] / quantity)
-            : 0.0;
+        //
+        // ACC-1: بلا تقريب، فالكمّيّةُ × التكلفةِ = صافي السطر الذي في القيد
+        // (كرتونةُ 12 بـ10.000 كانت تدخل 9.996). والشاشاتُ تقرّب عند العرض.
+        final unitCost = quantity > 0 ? lineNets[lineAt] / quantity : 0.0;
         // Spec 151 E-03 + قرارُ المالك 2026-11-20: ضريبةُ السطر على صافيه بعد
         // الخصم (`lineTaxes` أعلاه)، والمعفى (taxAmount=0) يبقى صفراً — فلا
         // ضريبةَ وهميّةً يعكسها مرتجعٌ لاحقٌ، ومجموعُ ضرائب السطور = ضريبةُ الترويسة.
@@ -699,49 +700,6 @@ extension PurchaseDao on AppDatabase {
           );
         }
       }
-
-      // ═══════════════════════════════════════════════════════════════════════
-      // SYNC ENGINE: Add to outbox (#Phase7)
-      //
-      // NO try/catch here. An outbox failure MUST fail the whole transaction
-      // so stock/WAC/GL/invoice roll back together. The previous swallow-and-
-      // continue masked real errors as Postgres 25P02 ("transaction aborted")
-      // because the swallowed exception already poisoned the tx at the DB
-      // layer, then later COMMIT would fail with 25P02 and the original cause
-      // was lost.
-      // ═══════════════════════════════════════════════════════════════════════
-      await addToSyncOutbox(
-        tableName: 'purchase_invoices',
-        recordId: invoiceId.toString(),
-        operation: 'insert',
-        payload: {
-          'invoice_number': invoiceNumber,
-          'supplier_id': supplierId,
-          'warehouse_id': warehouseId,
-          'invoice_date': DateTime.now().toIso8601String(),
-          'subtotal': subtotalSum,
-          'tax': taxTotal,
-          'total': total,
-          'paid': paid,
-          'payment_method': paymentMethod,
-          'status': status,
-          'notes': notes,
-          'items': items
-              .map(
-                (e) => {
-                  'product_id': e.productId.value,
-                  'quantity': e.quantity.value,
-                  'unit_cost': e.unitCost.value,
-                  'tax_rate': e.taxRate.present ? e.taxRate.value : 0.0,
-                  'batch_number': e.batchNumber.present
-                      ? e.batchNumber.value
-                      : null,
-                  'expiry_date': e.expiryDate.value?.toIso8601String(),
-                },
-              )
-              .toList(),
-        },
-      );
 
       // وختمُ الأمر **آخرُ ما يقع داخلَ المعاملة**: فلو أخفق
       // شيءٌ قبلَه رجع الختمُ مع الفاتورة، ولا يبقى أمرٌ مستهلَكٌ بلا
