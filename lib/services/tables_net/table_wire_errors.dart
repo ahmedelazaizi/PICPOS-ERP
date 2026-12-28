@@ -106,6 +106,8 @@ class TableApiException implements TableTransitionException {
   bool get _prefersServerMessage =>
       code == TableErrorCode.transitionRejected ||
       code == TableErrorCode.validationFailed ||
+      // أيُّ صلاحيةٍ نقصت داخل أمرٍ أُذن بمساره.
+      code == TableErrorCode.permissionDenied ||
       // فيها من حجز الدفعةَ ومتى.
       code == TableErrorCode.paymentInProgress;
 

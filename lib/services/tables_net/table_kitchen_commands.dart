@@ -8,13 +8,15 @@
 // التذكرةُ تلتزم قبل طباعتها وتُخزَّن `printed: false`: انقطاعٌ بينهما يترك
 // تذكرةً على شاشة المطبخ وتحذيراً على الجهاز، لا ورقةً بلا تذكرة.
 //
-// ⚠️ لا يفحص صلاحيةً: المسارُ يفحص `TableOp.permission` قبل النداء.
+// ⚠️ لا يفحص صلاحيةً: المسارُ يفحص `TableOp.permission` قبل النداء. ويُستثنى
+// إنقاصُ ما وصل المطبخ: لا يُعرَف إلا من الطلب المقفول ([TableActor.mayReduceSent]).
 import 'dart:async';
 
 import 'package:drift/drift.dart';
 
 import '../../core/i18n/tr.dart';
 import '../../core/logging/diagnostic_logger.dart';
+import '../../core/permissions/permission_codes.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/line_config.dart';
@@ -130,6 +132,7 @@ class TableKitchenCommands implements TableKitchenApi {
     int onHost(int id) => resolved.hostIds[id] ?? id;
     final itemsBefore = await _dispatch.savedLines(order.id);
     _requireBase(itemsBefore, command, onHost);
+    await _requireMayReduceSent(actor, order.id, itemsBefore, resolved.lines);
     // حارسُ `tables_dao` يرفض الحجزَ المعلّقَ أيضاً؛ وهنا يأخذ كودَه على السلك.
     final held = (await _session.pendingReservations(order.id)).firstOrNull;
     if (held != null) throw await _db.tablePaymentInProgress(held);
@@ -222,6 +225,26 @@ class TableKitchenCommands implements TableKitchenApi {
                 ),
             ]));
     if (!unchanged) throw TableApiException(TableErrorCode.orderChanged);
+  }
+
+  /// ما وصل المطبخَ لا ينقص إلا بصلاحية الإلغاء: وإلا أفرغت سلّةٌ فارغةٌ الطلبَ
+  /// بتذاكر إلغاءٍ ثم مُسح كأنه لم يكن. وما أُنقص بإذنٍ وبقي تصحيحُه غيرَ مرسَلٍ
+  /// لا يحبس من يضيف بعده: المقياسُ ما يُنقصه **هذا** الأمر.
+  Future<void> _requireMayReduceSent(TableActor actor, int orderId,
+      List<KitchenCartLine> saved, List<KitchenCartLine> cart) async {
+    if (actor.mayReduceSent) return;
+    Map<int, double> byProduct(List<KitchenCartLine> of) =>
+        sumLines([for (final l in of) (l.productId, l.quantity)]);
+    final (before, after) = (byProduct(saved), byProduct(cart));
+    for (final sent in (await _dispatch.sentQuantities(orderId)).entries) {
+      final had = before[sent.key] ?? 0;
+      final floor = had < sent.value ? had : sent.value;
+      if ((after[sent.key] ?? 0) >= floor - 1e-9) continue;
+      throw TableApiException(TableErrorCode.permissionDenied,
+          permission: PermissionCodes.tablesCancel,
+          serverMessage: tr(
+              'إنقاص صنف وصل المطبخ يحتاج صلاحية «إلغاء طلب الطاولة».'));
+    }
   }
 
   static Map<OrderLineKey, double> _byLine(List<KitchenCartLine> lines) =>

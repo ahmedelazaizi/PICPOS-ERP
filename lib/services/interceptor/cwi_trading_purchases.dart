@@ -140,6 +140,8 @@ class _CwiTradingPurchases {
     int? purchaseAccountId,
     // WH-001: the pulled purchase order, by GLOBAL id; the HOST consumes it.
     String? sourceOrderGlobalId,
+    // BUGS-1: the date picked in the form; without it the main used its own day.
+    DateTime? date,
   }) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing purchase to server');
@@ -174,6 +176,7 @@ class _CwiTradingPurchases {
       // J1b (v188): the server's JE must debit the invoice's chosen account.
       'purchaseAccountId': ?purchaseAccountId,
       'sourceOrderGlobalId': ?sourceOrderGlobalId,
+      kPurchaseDateField: ?date?.toIso8601String(),
     };
     if (importDetails != null) {
       // ⚠️ **ورقمُ وكيلِ التخليص لا يسافر — معرِّفُه العالميُّ يسافر.**

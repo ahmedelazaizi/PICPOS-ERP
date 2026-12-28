@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shelf/shelf.dart';
 import 'api_errors.dart';
 import 'api_server_error_log.dart';
+import 'client_purchase_date.dart';
 import 'package:drift/drift.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
@@ -197,6 +198,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       // DEFECT-071: derived money is the server's; a wrong figure is refused.
       final bad = await enforceServerPurchaseTotals(db, data, rawItems, items);
       if (bad != null) return bad;
+      final day = await resolveClientPurchaseDate(db, data);
+      if (day.refused != null) return day.refused!;
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
       ], sourceOrderId: sourceOrderId);
@@ -219,6 +222,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         paid: parseDoubleNullable(data['paid']) ?? 0,
         paymentMethod: data['paymentMethod'] as String? ?? 'cash',
         supplierInvoiceNumber: sr.number,
+        invoiceDate: day.date,
         notes: data['notes'] as String?,
         globalId: incomingPurchaseGid, // UUID-First
         // ح-1: without this the server stored the GROSS total for a discounted

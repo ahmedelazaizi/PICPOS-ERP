@@ -41,6 +41,7 @@ import '../data/database/sync_interceptor.dart';
 import '../domain/models/exchange_sync_payload.dart';
 import '../domain/models/loyalty_redeem_rules.dart' show loyaltyOnlineOnlyMessage;
 import '../domain/models/import_purchase_plan.dart';
+import '../domain/repositories/purchases_repository.dart' show kPurchaseDateField;
 
 /// Intercepts write operations in client mode and routes them through
 /// ServerProxy to the server's API.

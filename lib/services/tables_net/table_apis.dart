@@ -18,6 +18,7 @@ class TableActor {
     this.deviceId,
     this.branchId,
     this.canDiscount = false,
+    this.canCancelSent = false,
   });
   final int userId;
   final String userName;
@@ -27,6 +28,11 @@ class TableActor {
 
   /// صلاحيةُ `tables_discount`؛ تحكم نقلَ خصم المصدر عند الدمج.
   final bool canDiscount;
+
+  /// صلاحيةُ `tables_cancel`: تحكم إنقاصَ ما وصل المطبخ من جهازٍ آخر. وعلى
+  /// الرئيسي نفسِه تسألها الشاشةُ (أو موافقةَ المدير) قبل الأمر.
+  final bool canCancelSent;
+  bool get mayReduceSent => origin == TableOrigin.host || canCancelSent;
 
   /// أسعارُ الهاتف تُهمَل ويُعاد تسعيرُها على الرئيسي.
   bool get repricesOnHost => origin == TableOrigin.phone;

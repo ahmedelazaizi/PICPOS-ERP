@@ -442,6 +442,7 @@ class ExchangeRepositoryImpl {
           originalInvoiceNumber: originalInvoice.invoiceNumber,
         )),
         tag: 'EXCHANGE-SYNC',
+        alreadySaved: true,
       );
     }
 

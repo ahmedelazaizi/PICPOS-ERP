@@ -79,6 +79,11 @@ abstract class PurchasesRepository {
   Future<PurchaseInvoiceData?> getRawInvoiceById(int id);
 }
 
+/// The wire field of [CreatePurchaseInvoiceParams.date]. Not `invoiceDate`: the
+/// shift-close guard reads that one as the moment cash moved
+/// (`UnsentVoucher.precede`), and a document date may be months old.
+const String kPurchaseDateField = 'purchaseDate';
+
 /// Parameters for creating a purchase invoice
 class CreatePurchaseInvoiceParams {
   final int supplierId;

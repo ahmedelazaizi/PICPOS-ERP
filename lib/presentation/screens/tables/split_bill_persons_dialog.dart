@@ -537,7 +537,7 @@ class _SplitBillPersonsDialogState
 /// وورقةُ الدفع (طريقةُ دفعٍ **مستقلّةٌ لكلّ شخص**: نقد/بطاقة/…، وجزئيٌّ مع
 /// عميلٍ آجلٍ للمتبقّي) ثم ترحيلُ فاتورةٍ حقيقيّةٍ بمسار البيع نفسِه، وطباعةُ
 /// إيصال الشخص `sales_receipt` بعد تسويته. لا منطقَ قرارٍ هنا.
-class SplitBillCheckoutPort implements SplitSettlementPort {
+class SplitBillCheckoutPort implements SplitSettlementPort, SplitShareAligner {
   SplitBillCheckoutPort({
     required this.ref,
     required this.context,
@@ -602,6 +602,9 @@ class SplitBillCheckoutPort implements SplitSettlementPort {
     );
     return ref.read(cartControllerProvider).total;
   }
+
+  @override
+  double alignCart(double share) => alignCartToShare(ref.read, share);
 
   @override
   Future<SplitCharge?> choosePayment(double chargeTotal) async {

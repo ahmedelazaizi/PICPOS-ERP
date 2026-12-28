@@ -69,6 +69,7 @@ extension PurchaseVoidDao on AppDatabase {
                 t.referenceType.equals('purchase_invoice') &
                 t.referenceId.equals(invoiceId),
           )).get();
+      await guardCashReversal(deletedBy, treasuryTxns); // SAFE-1
 
       final txnSafeIds = treasuryTxns.map((t) => t.safeId).toSet().toList();
       final safeList = await (select(safes)..where((s) => s.id.isIn(txnSafeIds))).get();

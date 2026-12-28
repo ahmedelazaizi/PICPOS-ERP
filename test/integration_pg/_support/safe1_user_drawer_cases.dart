@@ -9,7 +9,9 @@ import 'package:picpos_erp/core/errors/app_exceptions.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/repositories/treasury_repository_impl.dart';
+import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
+import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/presentation/screens/coa/coa_rollup.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/api/api_data_handler.dart';
@@ -482,6 +484,190 @@ void defineUserDrawerCases({
     expect(await posted([bank]), closeTo(-1, 1e-6));
   });
 
+  test('purchases: voiding one paid from a colleague\'s drawer is refused, and '
+      'a cost centre never lends it', () async {
+    await drawerFor(aId);
+    final b = await drawerFor(bId);
+    final supplier = await db.insertParty(PartiesCompanion.insert(
+        name: 's1 void supplier',
+        isCustomer: const Value(false),
+        isSupplier: const Value(true)));
+    Future<int> buy(int? userId, {int? costCenterId}) =>
+        db.createPurchaseInvoice(
+          supplierId: supplier,
+          warehouseId: warehouseId,
+          userId: userId,
+          costCenterId: costCenterId,
+          paid: 30,
+          items: [
+            PurchaseInvoiceItemsCompanion.insert(
+                invoiceId: 0,
+                productId: productId,
+                quantity: 6,
+                unitCost: 5,
+                total: 30),
+          ],
+        );
+    final bought = await buy(bId);
+    await expectDrawer(b, -30, 'paid by its owner');
+    final before = await footprint();
+    await expectLater(db.voidPurchaseInvoice(bought, deletedBy: aId),
+        _drawerError('cash_drawer_not_yours'));
+    expect(await footprint(), before, reason: 'a refusal left a trace');
+    expect((await db.getPurchaseInvoiceById(bought))!.status, isNot('voided'));
+
+    final centre = await db.into(db.costCenters).insert(
+        CostCentersCompanion.insert(code: 'S1-CC', name: 's1 centre'));
+    await (db.update(db.safes)..where((s) => s.id.equals(b)))
+        .write(SafesCompanion(costCenterId: Value(centre)));
+    final shared = await balance(sharedId);
+    await buy(managerId, costCenterId: centre);
+    expect((await balance(b), await balance(sharedId)), (-30, shared - 30));
+  });
+
+  test('a rep\'s van sale posted by a user with a drawer stays in the rep\'s '
+      'custody', () async {
+    final drawer = await drawerFor(managerId);
+    final custody = await db.into(db.safes).insert(SafesCompanion.insert(
+        name: 's1 custody', safeType: const Value('cash')));
+    await db.linkUnlinkedSafesToSubAccounts();
+    SaleRequest sale({required bool rep}) => SaleRequest(
+          items: [
+            CartItemEntity(
+                productId: productId,
+                productName: 'S1',
+                productCode: 'S1-P',
+                quantity: 10,
+                unitPrice: 10),
+          ],
+          customerId: customerId,
+          warehouseId: warehouseId,
+          userId: managerId,
+          paymentMethod: 'cash',
+          paidAmount: 100,
+          cashAmount: 100,
+          cashSafeId: custody,
+          taxEnabled: false,
+          cashOutsideDrawer: rep,
+          permissionsPreVerified: true,
+        );
+    final useCase = container.read(completeSaleUseCaseProvider);
+    final posted_ = await useCase.execute(sale(rep: true));
+    expect(posted_.isSuccess, isTrue, reason: posted_.errorMessage);
+    await expectDrawer(custody, 100, 'custody');
+    await expectDrawer(drawer, 0, 'the posting user');
+
+    // His own sale still lands in his drawer, whatever safe the device names.
+    await db.openShift(managerId, 0, branchId: branchId);
+    final own = await useCase.execute(sale(rep: false));
+    expect(own.isSuccess, isTrue, reason: own.errorMessage);
+    await expectDrawer(custody, 100, 'custody');
+    await expectDrawer(drawer, 100, 'his own sale');
+  });
+
+  test('a voucher cannot name a colleague\'s drawer as the other side', () async {
+    final a = await drawerFor(aId);
+    final b = await drawerFor(bId);
+    await db.openShift(aId, 0, branchId: branchId);
+    await db.openShift(bId, 0, branchId: branchId);
+    await sell(bId, 5);
+    final bank = (await db.getDefaultSafeByType('bank'))!;
+    final central = (await db.getCentralSafe())!.id;
+    final expense = (await db.getAccountByCode('6214'))!;
+    final treasury = container.read(treasuryRepositoryProvider);
+    Map<String, dynamic> ref(Account x) => {'id': x.id, 'code': x.code};
+    final before = await footprint();
+
+    for (final (what, account) in [
+      ('colleague', (await db.getAccountById(await accountOf(b)))!),
+      ('main safe', (await db.getAccountById(await accountOf(central)))!),
+      ('general cash', (await db.getAccountByCode('1111'))!),
+    ]) {
+      for (final isReceipt in [true, false]) {
+        await expectLater(
+            db.createAccountTransferVoucher(
+                isReceipt: isReceipt,
+                amount: 1,
+                treasuryAccountId: bank.linkedAccountId!,
+                category: 'other_expense',
+                beneficiaryAccountId: account.id,
+                userId: aId),
+            _drawerError('cash_drawer_not_yours'),
+            reason: 'transfer voucher, $what, receipt=$isReceipt');
+      }
+      // The same through a cash voucher on the cashier's own drawer.
+      await expectLater(
+          treasury.createPaymentVoucher(
+              amount: 1,
+              category: 'other_expense',
+              safeId: a,
+              userId: aId,
+              linkedAccountId: account.id),
+          _drawerError('cash_drawer_not_yours'),
+          reason: 'cash payment, $what');
+      await expectLater(
+          treasury.createReceiptVoucher(
+              amount: 1,
+              category: 'other_income',
+              safeId: a,
+              userId: aId,
+              linkedAccountId: account.id),
+          _drawerError('cash_drawer_not_yours'),
+          reason: 'cash receipt, $what');
+      for (final (route, _Route call_, extra) in [
+        ('transfer', vouchers.postPaymentVoucher, <String, dynamic>{
+          'mode': 'transfer',
+          'treasuryAccount': ref((await db.getAccountById(bank.linkedAccountId!))!),
+          'beneficiaryAccount': ref(account),
+        }),
+        ('payment', vouchers.postPaymentVoucher, <String, dynamic>{
+          'safeId': a,
+          'beneficiaryAccount': ref(account),
+        }),
+        ('receipt', data.postReceipt, <String, dynamic>{
+          'safeId': a,
+          'userId': aId,
+          'linkedAccountId': account.id,
+        }),
+        // Another name in the body does not open the account either.
+        ('receipt as the manager', data.postReceipt, <String, dynamic>{
+          'safeId': a,
+          'userId': managerId,
+          'linkedAccountId': account.id,
+        }),
+      ]) {
+        final (status, json) = await call(
+            aId, call_, voucherBody(1, {'partyId': null, ...extra}));
+        expect(status, 422, reason: '$route, $what: $json');
+        expect(json['code'], 'cash_drawer_not_yours', reason: '$route, $what');
+      }
+    }
+    expect(await footprint(), before, reason: 'a refusal left a trace');
+
+    // What is not a cash drawer stays open, and the permission still decides.
+    await db.createAccountTransferVoucher(
+        isReceipt: false,
+        amount: 1,
+        treasuryAccountId: bank.linkedAccountId!,
+        category: 'other_expense',
+        beneficiaryAccountId: expense.id,
+        userId: aId);
+    await treasury.createPaymentVoucher(
+        amount: 2,
+        category: 'other_expense',
+        safeId: a,
+        userId: aId,
+        linkedAccountId: expense.id);
+    await expectDrawer(a, -2, 'own drawer, expense account');
+    await db.createAccountTransferVoucher(
+        isReceipt: false,
+        amount: 3,
+        treasuryAccountId: bank.linkedAccountId!,
+        category: 'other_expense',
+        beneficiaryAccountId: await accountOf(b),
+        userId: managerId);
+    expect(await posted([await accountOf(b)]), closeTo(53, 1e-6));
+  });
   test('supplier payment, expense, collection and exchange use the drawer',
       () async {
     final a = await drawerFor(aId);

@@ -275,7 +275,11 @@ extension SalesNettingDao on AppDatabase {
         $live${SalesAnalyticsDao(this)._saleReturnExclusion('inv')} $filters
       UNION ALL
       SELECT si.product_id, -si.quantity, -(si.total - si.tax_amount),
-             -(si.quantity * si.quantity_in_base * si.cost_price)
+             CASE WHEN EXISTS (SELECT 1 FROM stock_movements w
+                 WHERE w.reference_type = 'sales_return_damaged'
+                   AND w.reference_id = inv.id
+                   AND w.product_id = si.product_id) THEN 0
+                  ELSE -(si.quantity * si.quantity_in_base * si.cost_price) END
       FROM sales_invoice_items si
       JOIN sales_invoices inv ON si.invoice_id = inv.id
       WHERE inv.invoice_date BETWEEN ? AND ? $live
