@@ -12,6 +12,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/database/permission_grant_mode.dart';
 import 'api_user_context.dart';
 import 'web_session_guard.dart';
 
@@ -66,7 +67,8 @@ class ConfidentialReadPolicy {
     final userId = ApiUserCtx.userIdOf(request);
     if (userId == null || !deviceMayHoldCost(request)) return false;
     if (!WebSessionGuard.isWebRequest(request)) return true;
-    return db.userHasPermission(userId, PermissionCodes.productsCostView);
+    return db.userHasUnconditionalPermission(
+        userId, PermissionCodes.productsCostView);
   }
 
   /// Cost columns that are nullable or have a default, so they can be omitted.
@@ -137,7 +139,7 @@ class ConfidentialReadPolicy {
       AppDatabase db, int? userId, Iterable<String> codes) async {
     if (userId == null) return false;
     for (final code in codes) {
-      if (await db.userHasPermission(userId, code)) return true;
+      if (await db.userHasUnconditionalPermission(userId, code)) return true;
     }
     return false;
   }

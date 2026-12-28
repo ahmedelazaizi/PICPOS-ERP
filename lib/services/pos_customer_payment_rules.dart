@@ -4,6 +4,7 @@ import '../core/i18n/tr.dart';
 import '../core/permissions/permission_codes.dart';
 import '../core/utils/financial_utils.dart';
 import '../data/database/database.dart';
+import '../data/database/permission_grant_mode.dart';
 import 'permission_enforcer.dart';
 import 'pos_customer_receipt_rules.dart';
 
@@ -63,7 +64,9 @@ class PosCustomerPaymentRules {
       db.transaction(() async {
         final open =
             r.userId == null ? null : await openDrawer(db, r.userId!);
-        await PermissionEnforcer((id, code) => db.userHasPermission(id, code,
+        // ‏المشروطُ لا يصرف: لا موافقةَ في هذا المسار.
+        await PermissionEnforcer((id, code) => db.userHasUnconditionalPermission(
+            id, code,
             branchId: open?.branchId)).requireCode(
           userId: r.userId,
           code: PermissionCodes.customerRefund,
