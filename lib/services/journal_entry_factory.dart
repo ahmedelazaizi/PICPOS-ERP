@@ -15,6 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import 'package:flutter/foundation.dart';
+import '../data/database/daos/sales_return_value_cap.dart' show ReturnInvoiceLock;
 import '../data/database/database.dart'; // Drift data classes (SalesInvoiceItem, etc.)
 import '../domain/repositories/accounting_repository.dart';
 import '../domain/repositories/parties_repository.dart';
@@ -27,6 +28,7 @@ import '../core/logging/diagnostic_logger.dart';
 // FinancialUtils' own UnbalancedJournalException (this file declares its own).
 import '../core/utils/financial_utils.dart' show FinancialUtils;
 import '../domain/models/loyalty_redeem_rules.dart' show splitSalesDiscountLegs;
+import 'returns/return_cancel_host_only.dart';
 import 'sale_receiving_safe_accounts.dart';
 
 part 'journal_entry_factory/inventory_legs.dart';

@@ -114,7 +114,7 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
         CAST($noCust AS INTEGER)          AS no_customer,
         COUNT(*)                                       AS cnt,
         SUM(ABS(paid))                                AS total_paid,
-        SUM(total)                                    AS total_amount,
+        SUM(CASE WHEN is_deleted = 0 THEN total ELSE paid END) AS total_amount,
         SUM(ABS(COALESCE(cash_paid,  0)))             AS total_cash,
         SUM(ABS(COALESCE(bank_paid,  0)))             AS total_bank,
         SUM(ABS(COALESCE(click_paid, 0)))             AS total_click,
@@ -160,7 +160,10 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
         )                                             AS mixed_credit
       FROM sales_invoices
       WHERE invoice_date >= ? AND invoice_date <= ?
-        AND is_deleted = 0
+        -- A cancelled return document did pay out: what came back is its own
+        -- `return_cancel` receipt below. Only its paid part counts.
+        AND (is_deleted = 0 OR (sale_type = 'return' AND status = 'voided'
+             AND deleted_at IS NOT NULL AND paid <> 0))
         $userWhere
         $branchWhere
       GROUP BY payment_method,
@@ -207,8 +210,9 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
           case 'bank':
             returnsBank += totalPaid;
           case 'credit':
-            // No money moved — AR credited back. Use total for AR movement.
-            returnsCredit += totalAmount.abs();
+            // AR credited back, except what was paid out of the drawer.
+            returnsCash += totalPaid;
+            returnsCredit += totalAmount.abs() - totalPaid;
           case 'mixed':
           case 'multiple':
             returnsCash += totalCash;

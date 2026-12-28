@@ -98,3 +98,281 @@ extension SalesReturnCapDao on AppDatabase {
   Future<Map<int, double>> getReturnedQuantitiesForInvoice(int invoiceId) =>
       getReturnedBaseQtyByProduct(invoiceId);
 }
+
+// ── إلغاءُ مرتجع بيع: ما كتبه ولم يُلغَ بعد، وأثرُ إلغائه في الكشوف والتقارير ──
+
+/// ما كتبه مرتجعٌ ولم يأخذه إلغاءٌ ولا «عكس» بعد: وحدَه ما يُعكَس.
+///
+/// مرتجعاتُ شاشة المرتجعات تُكتب كلُّها بمرجع الفاتورة الأصل، فبعد «مرتجع ثم
+/// إلغاء ثم مرتجع» تبقى صفوفُ الأول بجانب صفوف الثاني.
+class LiveSalesReturn {
+  const LiveSalesReturn({
+    required this.movements,
+    required this.refunds,
+    required this.entries,
+  });
+
+  /// حركاتُ `return` التي أعادت بضاعةً إلى الرفّ.
+  final List<StockMovement> movements;
+
+  /// ما خرج من الخزائن رداً.
+  final List<SafeTransactionData> refunds;
+
+  /// قيودُ المرتجع (بلا قيد الإتلاف).
+  final List<JournalEntryData> entries;
+
+  bool get isEmpty => movements.isEmpty && refunds.isEmpty && entries.isEmpty;
+}
+
+extension SalesReturnCancelDao on AppDatabase {
+  /// الفاتورةُ كما هي الآن في القاعدة، وصفُّها مقفولٌ على PostgreSQL حتى نهاية
+  /// المعاملة: الشاشةُ قد تحمل حالةً قديمة، وإلغاءان متزامنان يعكسان مرتين.
+  Future<SalesInvoiceData?> lockInvoiceForReturnCancel(int invoiceId) async {
+    if (isPostgres) {
+      await customSelect('SELECT id FROM sales_invoices WHERE id = ? FOR UPDATE',
+          variables: [Variable<int>(invoiceId)]).get();
+    }
+    return getSalesInvoiceById(invoiceId);
+  }
+
+  /// [event]: مستندُ مرتجعٍ، أو الفاتورةُ الأصلُ لمرتجعات شاشة المرتجعات.
+  Future<LiveSalesReturn> liveSalesReturn(SalesInvoiceData event) async {
+    final posted = await (select(journalEntries)
+          ..where((e) =>
+              e.referenceType.equals('sales_return') &
+              e.referenceId.equals(event.id) &
+              e.isDeleted.equals(false)))
+        .get();
+    String reversalOf(JournalEntryData e) => (e.globalId ?? '').isEmpty
+        ? 'return-cancel-${e.id}-rev'
+        : '${e.globalId}-rev';
+    final reversals = {
+      for (final e in await (select(journalEntries)
+            ..where((e) => e.globalId.isIn(posted.map(reversalOf))))
+          .get())
+        e.globalId,
+    };
+    final entries = [
+      for (final e in posted)
+        if (!reversals.contains(reversalOf(e))) e,
+    ];
+
+    // نقدُ المستند يكتبه مسارُ البيع: `sales_invoice` بفئة `return`.
+    final isDocument = event.saleType == 'return';
+    final cash = await (select(safeTransactions)
+          ..where((t) =>
+              t.referenceId.equals(event.id) &
+              t.deletedAt.isNull() &
+              ((t.referenceType.equals('sales_return') &
+                      t.category.equals('sales_return')) |
+                  (Constant(isDocument) &
+                      t.referenceType.equals('sales_invoice') &
+                      t.category.equals('return')) |
+                  (t.referenceType.equals('return_cancel') &
+                      t.category.equals('return_cancel')))))
+        .get();
+    final lastGivenBack = cash
+        .where((t) => t.referenceType == 'return_cancel')
+        .fold<int>(0, (last, t) => t.id > last ? t.id : last);
+    final entryOf = {for (final e in posted) e.globalId: e};
+    bool isLive(SafeTransactionData t) {
+      // السندُ يقول قيدَه بعينه؛ وما لا قيدَ له بسنده يشمله كلُّ إلغاءٍ بعده.
+      final entry = entryOf[JournalEntryGid.compute(
+        sourceType: JournalEntryGid.sourceSalesReturn,
+        sourceGid: _salesReturnSourceGid(event, t.voucherNumber),
+        verb: 'post',
+      )];
+      return entry == null ? t.id > lastGivenBack : entries.contains(entry);
+    }
+
+    return LiveSalesReturn(
+      movements: await _liveReturnMovements(
+        event.id,
+        (m) =>
+            m.referenceType.isIn(const ['sales_return', 'sales_invoice']) &
+            m.movementType.equals('return'),
+        undoneAs: 'return_cancel',
+      ),
+      refunds: [
+        for (final t in cash)
+          if (t.referenceType != 'return_cancel' && isLive(t)) t,
+      ],
+      entries: entries,
+    );
+  }
+
+  /// هدرُ المرتجع التالف الذي لم يُؤخذ بعد.
+  Future<List<StockMovement>> liveReturnWaste(int returnId) =>
+      _liveReturnMovements(
+        returnId,
+        (m) => m.referenceType.equals('sales_return_damaged'),
+        undoneAs: 'waste',
+      );
+
+  /// الحركةُ المأخوذة تشير إليها حركةُ إلغائها بمعرّفها. والإلغاءاتُ الأقدم بلا
+  /// هذه الإشارة أخذت كلَّ ما سبقها على المرجع نفسه.
+  Future<List<StockMovement>> _liveReturnMovements(
+    int returnId,
+    Expression<bool> Function($StockMovementsTable) written, {
+    required String undoneAs,
+  }) async {
+    Future<List<StockMovement>> read(
+            Expression<bool> Function($StockMovementsTable) which) =>
+        (select(stockMovements)
+              ..where((m) =>
+                  m.referenceId.equals(returnId) &
+                  m.deletedAt.isNull() &
+                  which(m))
+              ..orderBy([(m) => OrderingTerm.asc(m.id)]))
+            .get();
+    final undone = await read((m) =>
+        m.referenceType.equals('return_cancel') &
+        m.movementType.equals(undoneAs));
+    final taken = {for (final m in undone) m.reversesMovementGlobalId};
+    final lastUnlinked = undone
+        .where((m) => m.reversesMovementGlobalId == null)
+        .fold<int>(0, (last, m) => m.id > last ? m.id : last);
+    return [
+      for (final m in await read(written))
+        if (m.id > lastUnlinked &&
+            (m.globalId == null || !taken.contains(m.globalId)))
+          m,
+    ];
+  }
+
+  /// يكتب لكلّ صفِّ مرتجعِ بيعٍ أُلغي أو عُكس على [invoiceId] صفّاً معاكساً، على
+  /// نمط `purchase_return_reverse`. يعيد عددَ ما كُتب.
+  ///
+  /// الإلغاءُ لا يحذف صفوفَ المرتجع، والدليلُ عليه قيدُ `return_cancel` أو
+  /// `reversal` (زرّ «عكس»): معرّفُه مشتقٌّ من سند المرتجع بعينه، فمرتجعٌ لاحقٌ
+  /// على الفاتورة نفسِها لا يُعكَس. والقيودُ الأقدمُ من ذلك المعرّف تُطابَق
+  /// بالوقت: الإلغاءُ يشمل كلَّ ما سبقه.
+  ///
+  /// لا يحرّك مالاً (`memo`)، ومعرّفُ الصفّ حتميٌّ فالإعادةُ لا تكرّره.
+  Future<int> recordCancelledSalesReturns(int invoiceId) async {
+    final invoice = await (select(salesInvoices)
+          ..where((i) => i.id.equals(invoiceId)))
+        .getSingleOrNull();
+    if (invoice == null) return 0;
+    final entries = await (select(journalEntries)
+          ..where((e) =>
+              e.referenceType.isIn(const ['sales_return', 'return_cancel']) &
+              e.referenceId.equals(invoiceId) &
+              e.isDeleted.equals(false))
+          ..orderBy([(e) => OrderingTerm.asc(e.id)]))
+        .get();
+    final mirrors = await (select(journalEntries)
+          ..where((e) =>
+              e.referenceType.equals('reversal') &
+              e.referenceId.isIn([
+                for (final e in entries)
+                  if (e.referenceType == 'sales_return') e.id,
+              ]) &
+              e.isDeleted.equals(false)))
+        .get();
+    final byGid = {for (final e in [...entries, ...mirrors]) e.globalId: e};
+    final cancels =
+        entries.where((e) => e.referenceType == 'return_cancel').toList();
+    if (cancels.isEmpty && mirrors.isEmpty) return 0;
+
+    final rows = await (select(safeTransactions)
+          ..where((t) =>
+              t.referenceType
+                  .isIn(const ['sales_return', 'sales_return_reverse']) &
+              t.referenceId.equals(invoiceId) &
+              t.deletedAt.isNull()))
+        .get();
+    final written = {for (final t in rows) t.globalId};
+    var count = 0;
+    for (final t in rows.where((t) => t.referenceType == 'sales_return')) {
+      final gid =
+          'sret-rev-${invoice.globalId ?? 'invid$invoiceId'}-${t.id}';
+      if (written.contains(gid)) continue;
+      final posted = JournalEntryGid.compute(
+        sourceType: JournalEntryGid.sourceSalesReturn,
+        sourceGid: _salesReturnSourceGid(invoice, t.voucherNumber),
+        verb: 'post',
+      );
+      final cancel = byGid.containsKey(posted)
+          ? byGid['$posted-rev']
+          : cancels
+              .where((e) => !e.createdAt.isBefore(t.createdAt))
+              .firstOrNull;
+      if (cancel == null) continue;
+      await into(safeTransactions).insert(SafeTransactionsCompanion.insert(
+        voucherNumber: 'CAN-${t.voucherNumber}',
+        safeId: t.safeId,
+        transactionType: 'memo',
+        category: '${t.category}_reverse',
+        amount: t.amount,
+        balanceAfter: (await getSafeById(t.safeId))?.balance ?? 0,
+        referenceType: const Value('sales_return_reverse'),
+        referenceId: Value(invoiceId),
+        partyId: Value(t.partyId ?? invoice.customerId),
+        description: Value('إلغاء مرتجع فاتورة ${invoice.invoiceNumber}'),
+        userId: Value(t.userId),
+        createdAt: Value(cancel.createdAt),
+        globalId: Value(gid),
+      ));
+      count++;
+    }
+    return count;
+  }
+
+  /// يعالج الإلغاءاتِ التي سجّلتها نسخٌ أقدم قبل [recordCancelledSalesReturns].
+  /// يعمل عند كلّ إقلاعٍ للمضيف والمستقلّ، والتشغيلُ الثاني لا يكتب شيئاً.
+  Future<int> backfillCancelledSalesReturns() => transaction(() async {
+        final ids = await customSelect(
+          'SELECT DISTINCT t.reference_id AS id FROM safe_transactions t '
+          "JOIN journal_entries e ON e.reference_type = 'return_cancel' "
+          'AND e.reference_id = t.reference_id '
+          "WHERE t.reference_type = 'sales_return' AND t.deleted_at IS NULL",
+        ).get();
+        var count = 0;
+        for (final r in ids) {
+          count += await recordCancelledSalesReturns(
+              (r.data['id'] as num).toInt());
+        }
+        return count;
+      });
+}
+
+// ── ما تقرؤه التقارير ────────────────────────────────────────────────────────
+
+/// صفوفُ خزنة مرتجع الشاشة وصفوفُ إلغائها، وصافيها: الإلغاءُ يُطرح بتاريخه.
+const String _formRefundTypesSql = "('sales_return', 'sales_return_reverse')";
+String _formRefundNetSql([String p = '']) =>
+    "CASE WHEN ${p}reference_type = 'sales_return' "
+    'THEN ${p}amount ELSE -${p}amount END';
+
+/// مستنداتُ المرتجع أحداثاً: المستندُ بتاريخه (`event_sign = 1`)، والملغى مرةً
+/// ثانيةً سالباً بتاريخ إلغائه، فتبقى فترةُ المرتجع كما كانت.
+const String _returnDocEventsSql = '''
+SELECT r.*, 1 AS event_sign, r.invoice_date AS event_at FROM sales_invoices r
+WHERE r.sale_type = 'return' AND ((r.is_deleted = 0
+        AND r.status NOT IN ('cancelled', 'voided'))
+    OR (r.status = 'voided' AND r.deleted_at IS NOT NULL))
+UNION ALL
+SELECT r.*, -1, r.deleted_at FROM sales_invoices r
+WHERE r.sale_type = 'return' AND r.status = 'voided'
+  AND r.deleted_at IS NOT NULL''';
+
+/// قيودُ المرتجعات وقيودُ إلغائها وعكسها: `(id, entry_date, kind, invoice_id)`.
+/// قيدُ الإلغاء يأخذ نوعَ القيد الذي عكسه ومرجعَه، فمجموعُهما صفر.
+const String _returnEntriesSql = '''
+SELECT je.id, je.entry_date, je.is_posted, je.is_deleted,
+       COALESCE(o.reference_type, CASE je.reference_type
+         WHEN 'return_cancel' THEN 'sales_return'
+         ELSE je.reference_type END) AS kind,
+       COALESCE(o.reference_id, je.reference_id) AS invoice_id
+FROM journal_entries je
+LEFT JOIN journal_entries o
+  ON o.reference_type IN ('sales_return', 'sales_return_damaged')
+ AND o.id = CASE je.reference_type
+       WHEN 'reversal' THEN je.reference_id
+       WHEN 'return_cancel' THEN (SELECT x.id FROM journal_entries x
+         WHERE x.global_id = SUBSTR(je.global_id, 1, LENGTH(je.global_id) - 4))
+     END
+WHERE je.reference_type IN
+        ('sales_return', 'sales_return_damaged', 'return_cancel', 'reversal')
+  AND (je.reference_type <> 'reversal' OR o.id IS NOT NULL)''';

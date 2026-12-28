@@ -222,6 +222,16 @@ abstract class IAccountingRepository {
   /// invoice [returnId]). A sound return has none: nothing is written.
   Future<void> undoReturnWriteOff(int returnId, {required String notes, int? userId});
 
+  /// The invoice as stored now, its row locked until the transaction ends.
+  Future<SalesInvoiceData?> lockInvoiceForReturnCancel(int invoiceId);
+
+  /// What the return [event] (document or original invoice) wrote and no
+  /// cancellation has taken back yet.
+  Future<LiveSalesReturn> liveSalesReturn(SalesInvoiceData event);
+
+  /// Take the goods of [movements] off the shelf again.
+  Future<void> undoReturnStock(List<StockMovement> movements, {required String notes, int? userId});
+
   /// Generically reverse any accounting transaction
   Future<void> reverseTransaction({
     required String referenceType,

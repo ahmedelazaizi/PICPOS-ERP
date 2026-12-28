@@ -1117,9 +1117,9 @@ extension SalesDao on AppDatabase {
 
     // ── المصدر ١: مستنداتُ المرتجع (الشكل ب) ────────────────────────────────
     final returns = await customSelect(
-      'SELECT COALESCE(SUM(total), 0) AS total FROM sales_invoices '
-      "WHERE sale_type = 'return' AND is_deleted = $boolFalse "
-      'AND invoice_date >= ? AND invoice_date < ?$retWh',
+      'SELECT COALESCE(SUM(d.event_sign * d.total), 0) AS total '
+      'FROM ($_returnDocEventsSql) d '
+      'WHERE d.event_at >= ? AND d.event_at < ?$retWh',
       variables: returnVars,
       readsFrom: {salesInvoices},
     ).getSingle();
@@ -1164,10 +1164,10 @@ extension SalesDao on AppDatabase {
     }
 
     final safeReturns = await customSelect(
-      'SELECT COALESCE(SUM(st.amount), 0) AS total '
+      'SELECT COALESCE(SUM(${_formRefundNetSql('st.')}), 0) AS total '
       'FROM safe_transactions st '
       'JOIN sales_invoices si ON si.id = st.reference_id '
-      "WHERE st.reference_type = 'sales_return' "
+      'WHERE st.reference_type IN $_formRefundTypesSql '
       'AND st.deleted_at IS NULL '
       "AND si.is_deleted = $boolFalse "
       'AND st.created_at >= ? AND st.created_at < ?'
@@ -1219,9 +1219,9 @@ extension SalesDao on AppDatabase {
     // أمّا فرعُ `sales_invoices` أدناه فيرشّح `is_deleted = 0` منذ البداية —
     // العمودان مختلفان بين الجدولين، فلا يُنسَخ الشرطُ حرفيّاً.
     final stRows = await customSelect(
-      'SELECT reference_id, COALESCE(SUM(amount), 0) AS total '
+      'SELECT reference_id, COALESCE(SUM(${_formRefundNetSql()}), 0) AS total '
       'FROM safe_transactions '
-      "WHERE reference_type = 'sales_return' "
+      'WHERE reference_type IN $_formRefundTypesSql '
       'AND deleted_at IS NULL '
       'AND reference_id IN ($placeholders) '
       'GROUP BY reference_id',

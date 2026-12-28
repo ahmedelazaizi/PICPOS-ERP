@@ -76,6 +76,7 @@ extension SalesReturnsLedgerDao on AppDatabase {
   /// فيكون الربحُ = (إيراد المبيعات − `revenue`) − (تكلفتها − `cogs` + `damaged`)،
   /// وهو ما تقوله قائمةُ الدخل. [invoiceScopeSql] شرطٌ على `sales_invoices inv`
   /// (فلاترُ المستخدم/المخزن/الدفع/الفرع) تُقيَّد به الفواتيرُ المرجعيةُ للقيود.
+  /// والإلغاءُ و«العكس» يُنقصان كلَّ رقمٍ بتاريخهما؛ فالمستندُ الملغى يبقى هنا.
   Future<({double revenue, double cogs, double damaged})>
       getReturnsLedgerForPeriod({
     required DateTime start,
@@ -97,21 +98,21 @@ extension SalesReturnsLedgerDao on AppDatabase {
     );
     final scope = invoiceScopeSql.isEmpty
         ? ''
-        : 'AND je.reference_id IN (SELECT inv.id FROM sales_invoices inv '
-            'WHERE inv.is_deleted = ${sqlBool(false)} $invoiceScopeSql)';
+        : 'AND je.invoice_id IN (SELECT inv.id FROM sales_invoices inv '
+            "WHERE (inv.is_deleted = ${sqlBool(false)} OR inv.sale_type = 'return') "
+            '$invoiceScopeSql)';
     final row = await customSelect(
       'SELECT '
-      "COALESCE(SUM(CASE WHEN je.reference_type = 'sales_return' AND a.code = ? "
+      "COALESCE(SUM(CASE WHEN je.kind = 'sales_return' AND a.code = ? "
       'THEN jel.debit - jel.credit ELSE 0 END), 0) AS revenue, '
-      "COALESCE(SUM(CASE WHEN je.reference_type = 'sales_return' AND a.code = ? "
+      "COALESCE(SUM(CASE WHEN je.kind = 'sales_return' AND a.code = ? "
       'THEN jel.credit - jel.debit ELSE 0 END), 0) AS cogs, '
-      "COALESCE(SUM(CASE WHEN je.reference_type = 'sales_return_damaged' "
+      "COALESCE(SUM(CASE WHEN je.kind = 'sales_return_damaged' "
       'AND a.code = ? THEN jel.debit - jel.credit ELSE 0 END), 0) AS damaged '
-      'FROM journal_entries je '
+      'FROM ($_returnEntriesSql) je '
       'JOIN journal_entry_lines jel ON jel.entry_id = je.id '
       'JOIN accounts a ON a.id = jel.account_id '
-      "WHERE je.reference_type IN ('sales_return', 'sales_return_damaged') "
-      'AND je.is_deleted = ${sqlBool(false)} AND je.is_posted = ${sqlBool(true)} '
+      'WHERE je.is_deleted = ${sqlBool(false)} AND je.is_posted = ${sqlBool(true)} '
       'AND je.entry_date >= ? AND je.entry_date < ? $scope',
       variables: [
         Variable<String>(returnsCode),
@@ -136,9 +137,9 @@ extension SalesReturnsLedgerDao on AppDatabase {
   ///   * مستندُ `sale_type='return'`: القيدُ مربوطٌ بالمستند، والمستندُ
   ///     بالأصل عبر [_salesReturnDocLinkSql].
   ///
-  /// ولا يُحسم قيدُ الإلغاء (`return_cancel`) هنا عمداً: الطرفُ المقابلُ
-  /// [getReturnedAmountsForInvoices] لا يحسمه أيضاً في الشكل المستقلّ،
-  /// والتقريرُ يجب أن يطرح التكلفةَ والإيرادَ **لنفس الأحداث**. فاتورةٌ رُدّ
+  /// والمرتجعُ الملغى أو المعكوس محسومٌ هنا كما في
+  /// [getReturnedAmountsForInvoices]: التقريرُ يطرح التكلفةَ والإيرادَ
+  /// **لنفس الأحداث**. فاتورةٌ رُدّ
   /// عليها ولا قيدَ لها هنا (نسخةُ العميل قبل وصول القيد) تغيب عن الخريطة،
   /// فيعلّمها التقريرُ تقديريّةً بدل اختلاق رقم.
   Future<Map<int, ({double cogs, double vat})>>
@@ -160,22 +161,22 @@ extension SalesReturnsLedgerDao on AppDatabase {
         'THEN jel.debit - jel.credit ELSE 0 END), 0) AS vat';
     final lineJoin = 'JOIN journal_entry_lines jel ON jel.entry_id = je.id '
         'JOIN accounts a ON a.id = jel.account_id '
-        "WHERE je.reference_type = 'sales_return' "
+        "WHERE je.kind = 'sales_return' "
         'AND je.is_deleted = ${sqlBool(false)} '
         'AND je.is_posted = ${sqlBool(true)}';
     final codes = [Variable<String>(cogsCode), Variable<String>(vatCode)];
 
     final direct = await customSelect(
-      'SELECT je.reference_id AS orig_id, $sums '
-      'FROM journal_entries je $lineJoin '
-      'AND je.reference_id IN ($ph) GROUP BY je.reference_id',
+      'SELECT je.invoice_id AS orig_id, $sums '
+      'FROM ($_returnEntriesSql) je $lineJoin '
+      'AND je.invoice_id IN ($ph) GROUP BY je.invoice_id',
       variables: [...codes, ...ids],
       readsFrom: {journalEntries, journalEntryLines, accounts},
     ).get();
     final viaDocs = await customSelect(
       'SELECT link.orig_id AS orig_id, $sums '
       'FROM ($_salesReturnDocLinkSql) link '
-      'JOIN journal_entries je ON je.reference_id = link.doc_id $lineJoin '
+      'JOIN ($_returnEntriesSql) je ON je.invoice_id = link.doc_id $lineJoin '
       'AND link.orig_id IN ($ph) GROUP BY link.orig_id',
       variables: [...codes, ...ids],
       readsFrom: {salesInvoices, journalEntries, journalEntryLines, accounts},
@@ -226,23 +227,24 @@ extension SalesReturnsLedgerDao on AppDatabase {
 /// السلاسلُ والمجاميعُ **الصافيةُ** من المرتجعات بتاريخها.
 extension SalesNettingDao on AppDatabase {
   /// مرتجعاتُ الفترة: ما رُدّ من الخزينة بلا مستند، ومستنداتُ
-  /// `sale_type='return'`. [scope] شرطٌ على `sales_invoices inv`.
+  /// `sale_type='return'`؛ والملغى منها سالبٌ بتاريخ إلغائه. [scope] شرطٌ على
+  /// `sales_invoices inv`.
   Future<List<({Object? at, double gross, double exTax})>> _returnEvents(
       DateTime from, DateTime to, String scope, List<Variable> vars) async {
     final live = 'AND inv.is_deleted = 0'
         "${SalesAnalyticsDao(this)._voidedExclusion('inv')}";
     final rows = await customSelect(
-      'SELECT st.created_at AS happened_at, st.amount AS gross, '
-      'st.amount * CASE WHEN inv.total > 0 '
+      'SELECT st.created_at AS happened_at, ${_formRefundNetSql('st.')} AS gross, '
+      '(${_formRefundNetSql('st.')}) * CASE WHEN inv.total > 0 '
       'THEN (inv.total - inv.tax) / inv.total ELSE 1 END AS ex_tax '
       'FROM safe_transactions st '
       'JOIN sales_invoices inv ON inv.id = st.reference_id '
-      "WHERE st.reference_type = 'sales_return' AND st.deleted_at IS NULL "
+      'WHERE st.reference_type IN $_formRefundTypesSql AND st.deleted_at IS NULL '
       'AND st.created_at BETWEEN ? AND ? $live $scope '
       'UNION ALL '
-      'SELECT inv.invoice_date, inv.total, inv.total - inv.tax '
-      "FROM sales_invoices inv WHERE inv.sale_type = 'return' "
-      'AND inv.invoice_date BETWEEN ? AND ? $live $scope',
+      'SELECT inv.event_at, inv.event_sign * inv.total, '
+      'inv.event_sign * (inv.total - inv.tax) FROM ($_returnDocEventsSql) inv '
+      'WHERE inv.event_at BETWEEN ? AND ? $scope',
       variables: [
         dateVar(from), dateVar(to), ...vars, //
         dateVar(from), dateVar(to), ...vars,
@@ -260,11 +262,14 @@ extension SalesNettingDao on AppDatabase {
   }
 
   /// سطورُ البيع (`product_id, qty, net, cost`) ناقصَ سطورِ المرتجعات: مستنداتٍ
-  /// مربوطةً بأصلها، أو حركاتِ مخزونٍ لمرتجعٍ بلا مستند. كلُّ فرعٍ من الثلاثة
+  /// مربوطةً بأصلها، أو حركاتِ مخزونٍ لمرتجعٍ بلا مستند؛ والإلغاءُ يعيد ما طرحه
+  /// المرتجعُ بتاريخ الإلغاء. كلُّ فرعٍ من الثلاثة
   /// يربط `من، إلى` ثم متغيّراتِ [filters].
   String _netSaleLines(String filters) {
     final live = "AND inv.is_deleted = 0${SalesAnalyticsDao(this)._voidedExclusion('inv')}";
     const share = 'ABS(m.quantity) / s.qty_base';
+    // الإلغاءُ عكسُ المرتجع، وإعادةُ الهدر عكسُ الهدر.
+    const sign = "(CASE WHEN m.reference_type = 'return_cancel' THEN 1 ELSE -1 END)";
     return '''
       SELECT si.product_id AS product_id, si.quantity AS qty,
              (si.total - si.tax_amount) * $_headerDiscountFactorSql AS net,
@@ -274,27 +279,30 @@ extension SalesNettingDao on AppDatabase {
       WHERE inv.invoice_date BETWEEN ? AND ?
         $live${SalesAnalyticsDao(this)._saleReturnExclusion('inv')} $filters
       UNION ALL
-      SELECT si.product_id, -si.quantity, -(si.total - si.tax_amount),
+      SELECT si.product_id, -inv.event_sign * si.quantity,
+             -inv.event_sign * (si.total - si.tax_amount),
              CASE WHEN EXISTS (SELECT 1 FROM stock_movements w
                  WHERE w.reference_type = 'sales_return_damaged'
                    AND w.reference_id = inv.id
                    AND w.product_id = si.product_id) THEN 0
-                  ELSE -(si.quantity * si.quantity_in_base * si.cost_price) END
+                  ELSE -inv.event_sign * si.quantity * si.quantity_in_base
+                    * si.cost_price END
       FROM sales_invoice_items si
-      JOIN sales_invoices inv ON si.invoice_id = inv.id
-      WHERE inv.invoice_date BETWEEN ? AND ? $live
-        AND inv.sale_type = 'return'
-        AND inv.id IN (SELECT link.doc_id FROM ($_salesReturnDocLinkSql) link)
+      JOIN ($_returnDocEventsSql) inv ON si.invoice_id = inv.id
+      WHERE inv.event_at BETWEEN ? AND ?
+        AND (inv.original_invoice_id IS NOT NULL
+             OR inv.notes LIKE 'Return for invoice #%')
         $filters
       UNION ALL
       SELECT m.product_id,
-             CASE WHEN m.movement_type = 'return'
-                  THEN -($share) * s.qty ELSE 0 END,
-             CASE WHEN m.movement_type = 'return'
-                  THEN -($share) * s.net ELSE 0 END,
-             CASE WHEN m.movement_type = 'return'
-                  THEN -ABS(m.quantity) * COALESCE(m.unit_cost, s.cost / s.qty_base)
-                  ELSE ($share) * s.cost END
+             CASE WHEN m.movement_type IN ('return', 'return_cancel')
+                  THEN $sign * ($share) * s.qty ELSE 0 END,
+             CASE WHEN m.movement_type IN ('return', 'return_cancel')
+                  THEN $sign * ($share) * s.net ELSE 0 END,
+             CASE WHEN m.movement_type IN ('return', 'return_cancel')
+                  THEN $sign * ABS(m.quantity)
+                    * COALESCE(m.unit_cost, s.cost / s.qty_base)
+                  ELSE -$sign * ($share) * s.cost END
       FROM stock_movements m
       JOIN sales_invoices inv ON inv.id = m.reference_id
       JOIN (SELECT si.invoice_id, si.product_id, SUM(si.quantity) AS qty,
@@ -308,7 +316,9 @@ extension SalesNettingDao on AppDatabase {
             GROUP BY si.invoice_id, si.product_id) s
         ON s.invoice_id = m.reference_id AND s.product_id = m.product_id
       WHERE ((m.reference_type = 'sales_return' AND m.movement_type = 'return')
-             OR m.reference_type = 'sales_return_damaged')
+             OR m.reference_type = 'sales_return_damaged'
+             OR (m.reference_type = 'return_cancel'
+                 AND m.movement_type IN ('return_cancel', 'waste')))
         AND s.qty_base > 0 AND m.created_at BETWEEN ? AND ?
         $live${SalesAnalyticsDao(this)._saleReturnExclusion('inv')}
         AND inv.id NOT IN (SELECT link.orig_id FROM ($_salesReturnDocLinkSql) link

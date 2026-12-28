@@ -29,6 +29,7 @@ import '../../../data/providers/return_reversal_providers.dart';
 import '../../../data/providers/sales_return_details_providers.dart';
 import '../../../domain/models/sales_return_filter.dart';
 import '../../../domain/models/return_draft.dart';
+import '../../../services/returns/return_cancel_host_only.dart';
 import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
@@ -354,7 +355,7 @@ class _SalesReturnRecordsPicPosScreenState
 
   Future<void> _cancel(SalesReturnRecordEntry e) async {
     final invoice = e.originalInvoice;
-    if (invoice == null) return;
+    if (invoice == null || _refusedOnThisDevice()) return;
     final cancelled = await cancelPostedReturn(
       originalInvoiceNumber:
           e.row.originalInvoiceNumber ?? invoice.invoiceNumber,
@@ -370,6 +371,14 @@ class _SalesReturnRecordsPicPosScreenState
     if (!mounted) return;
     setState(() => _selectedKey = null);
     _refresh();
+  }
+
+  /// على جهازٍ فرعيّ: الرسالةُ قبل حوار السبب، لا بعد كتابته.
+  bool _refusedOnThisDevice() {
+    final refusal = returnCancelRefusal();
+    if (refusal == null) return false;
+    AppToast.show(context, refusal, type: ToastType.warning);
+    return true;
   }
 
   /// سندُ `SRET-N` لصفٍّ من الشكل (أ): ما ليس مستندَ مرتجعٍ (`documentId`)
@@ -397,6 +406,7 @@ class _SalesReturnRecordsPicPosScreenState
   }
 
   Future<void> _reverse(ReturnRecordRow r, String voucher) async {
+    if (_refusedOnThisDevice()) return;
     final result = await showReturnReversalDialog(
       context,
       ReturnReversalSubject(

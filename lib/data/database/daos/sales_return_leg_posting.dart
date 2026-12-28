@@ -149,43 +149,39 @@ extension SalesReturnLegPosting on AppDatabase {
     required String notes,
     int? userId,
   }) async {
-    final wasted = await (select(stockMovements)
-          ..where((m) =>
-              m.referenceType.equals('sales_return_damaged') &
-              m.referenceId.equals(returnId) &
-              m.deletedAt.isNull()))
-        .get();
-    for (final m in wasted) {
-      await reverseReturnWaste(m, notes: notes, userId: userId);
+    for (final m in await liveReturnWaste(returnId)) {
+      await undoReturnMovement(m, type: 'waste', notes: notes, userId: userId);
     }
     await reopenWrittenOffConsumption(returnId);
   }
 
-  /// One waste movement of a damaged return, back at the cost it left with.
-  /// Stays of type 'waste': 'return_cancel' would count as a cancelled return
-  /// in the returned-quantity caps. Returns the new movement's id.
-  Future<int?> reverseReturnWaste(
-    StockMovement wasted, {
+  /// Takes back one movement of a return at the cost it was written with, and
+  /// points at it, so no later cancellation takes it back again. Returned goods
+  /// go out as 'return_cancel'; a waste stays 'waste', which the
+  /// returned-quantity caps do not count. Returns the new movement's id.
+  Future<int?> undoReturnMovement(
+    StockMovement written, {
+    required String type,
     required String notes,
     int? userId,
   }) async {
     final gid = UuidV7.generate();
     await adjustStock(
-      productId: wasted.productId,
-      warehouseId: wasted.warehouseId,
-      quantity: wasted.quantity.abs(),
-      type: 'waste',
-      postAdjustmentJournal: false, // the loss entry is reversed as an entry
-      unitCost: wasted.unitCost,
+      productId: written.productId,
+      warehouseId: written.warehouseId,
+      quantity: -written.quantity,
+      type: type,
+      postAdjustmentJournal: false, // the return's entries are reversed as entries
+      unitCost: written.unitCost,
       referenceType: 'return_cancel',
-      referenceId: wasted.referenceId,
+      referenceId: written.referenceId,
       userId: userId,
       notes: notes,
       adjustmentEventGid: gid,
     );
     await (update(stockMovements)..where((m) => m.globalId.equals(gid))).write(
         StockMovementsCompanion(
-            reversesMovementGlobalId: Value(wasted.globalId)));
+            reversesMovementGlobalId: Value(written.globalId)));
     return (await (select(stockMovements)..where((m) => m.globalId.equals(gid)))
             .getSingleOrNull())
         ?.id;

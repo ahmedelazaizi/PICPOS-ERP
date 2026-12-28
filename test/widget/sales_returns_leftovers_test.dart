@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
+import 'package:picpos_erp/data/database/sync_interceptor.dart';
 import 'package:picpos_erp/data/providers/document_record_providers.dart';
 import 'package:picpos_erp/data/providers/manufacturing_providers.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
@@ -101,6 +102,15 @@ final _rows = <ReturnRecordRow>[
   _row('d2', ReturnRecordStatus.draft, 'D-2',
       partyId: 6, party: 'Salma', inv: 'INV-0301', userId: 1, branchId: 2),
 ];
+
+class _BranchDevice implements SyncInterceptor {
+  @override
+  bool get isClientModeImpl => true;
+  @override
+  bool get isMirrorModeImpl => false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
 
 List<String> _numbers(SalesReturnFilter f) => [
   for (final r in _rows)
@@ -345,6 +355,27 @@ void main() {
           find.byKey(const Key('cancel_return_reason')), 'خطأ');
       await tester.pump();
       expect(tester.widget<ElevatedButton>(confirm).onPressed, isNotNull);
+    });
+
+    testWidgets('on a branch device cancel and reverse are refused at once',
+        (tester) async {
+      SyncInterceptor.instance = _BranchDevice();
+      addTearDown(() => SyncInterceptor.instance = null);
+      await _pumpScreen(tester);
+      for (final (number, button) in [
+        ('SRET-2', find.byTooltip(tr('إلغاء المرتجع'))),
+        ('SRET-1', find.byKey(const Key('return_row_reverse'))),
+      ]) {
+        await tester.tap(find.text(number));
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text(tr('المرتجع يُلغى من الجهاز الرئيسي. لم يتغيّر شيء.')),
+            findsOneWidget, reason: number);
+        expect(find.byType(AlertDialog), findsNothing);
+        await tester.pump(const Duration(seconds: 10));
+        await tester.pumpAndSettle();
+      }
     });
   });
 

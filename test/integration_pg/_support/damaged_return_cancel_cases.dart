@@ -9,7 +9,6 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
-import 'package:picpos_erp/core/utils/financial_utils.dart';
 import 'package:picpos_erp/domain/models/return_reversal_request.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
 import 'package:picpos_erp/services/api/api_sales_handler.dart';
@@ -21,6 +20,7 @@ import '../../pg_e2e/pg_world.dart';
 import '../../support/cert/cert_check.dart';
 import '../../support/cert/cert_day.dart';
 import '../../support/cert/cert_drift_db.dart';
+import 'return_cancel_books.dart';
 
 void defineDamagedReturnCancelCases({
   required Future<AppDatabase> Function() open,
@@ -43,28 +43,7 @@ void defineDamagedReturnCancelCases({
     await close();
   });
 
-  Future<Map<String, int>> minor(String sql) async => {
-        for (final r in await cert.select(sql))
-          '${r['k']}': FinancialUtils.toMinorUnits((r['v']! as num).toDouble()),
-      };
-
-  /// كلُّ ما يجب أن يرجع، بالفلس: كلُّ حساب، وكمية كلِّ صنف ومتوسطُه وقيمة
-  /// حركاته، والخزائن والأطراف.
-  Future<Map<String, int>> books() async => {
-        ...await minor("SELECT 'account ' || a.code AS k, SUM(l.debit - l.credit) AS v "
-            'FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.entry_id '
-            'JOIN accounts a ON a.id = l.account_id '
-            'WHERE e.is_posted AND NOT e.is_deleted GROUP BY a.code '
-            'HAVING ABS(SUM(l.debit - l.credit)) > 0.0001'),
-        ...await minor("SELECT 'shelf ' || product_id AS k, quantity AS v FROM inventory_balances"),
-        ...await minor("SELECT 'average ' || product_id AS k, average_cost AS v FROM inventory_balances"),
-        ...await minor("SELECT 'stock ' || id AS k, current_stock AS v FROM products"),
-        ...await minor("SELECT 'cost ' || id AS k, cost_price AS v FROM products"),
-        ...await minor("SELECT 'movements ' || product_id AS k, SUM(quantity * unit_cost) AS v "
-            'FROM stock_movements WHERE deleted_at IS NULL GROUP BY product_id'),
-        ...await minor("SELECT 'safe ' || id AS k, balance AS v FROM safes"),
-        ...await minor("SELECT 'party ' || id AS k, balance AS v FROM parties"),
-      };
+  Future<Map<String, int>> books() => returnCancelBooks(cert);
 
   Future<int> account(String purpose) async {
     final code = (await db.getLeafAccountByPurpose(purpose))!.code;
@@ -128,13 +107,12 @@ void defineDamagedReturnCancelCases({
   /// شراءٌ بعد البيع: متوسط اليوم 7.500 وتكلفة البيع 6.000.
   Future<void> dearerPurchase() async => buy(item, (await db.getProductById(item))!.currentStock, 9);
 
-  /// [cashAside]: إلغاء مستند مرتجع وصل من جهاز لا يعيد نقده إلى الخزنة، سليماً
-  /// كان أو تالفاً؛ عيبٌ قائم خارج هذا الاختبار (.agents/qa/pregate_report.md).
-  Future<void> expectSameAs(Map<String, int> before, String what, {bool cashAside = false}) async {
+  Future<void> expectSameAs(Map<String, int> before, String what) async {
+
     final now = await books();
     final changed = {
       for (final k in {...before.keys, ...now.keys})
-        if (!(cashAside && k.startsWith('safe ')) && (before[k] ?? 0) != (now[k] ?? 0))
+        if ((before[k] ?? 0) != (now[k] ?? 0))
           k: '${before[k] ?? 0} -> ${now[k] ?? 0}',
     };
     expect(changed, isEmpty, reason: what);
@@ -214,7 +192,7 @@ void defineDamagedReturnCancelCases({
       await stockEqualsLedger();
 
       await cancel(sale);
-      await expectSameAs(before, 'بعد إلغاء التالف', cashAside: true);
+      await expectSameAs(before, 'بعد إلغاء التالف');
       expect((await db.getSalesInvoiceById(sale))!.status, 'completed');
     });
 
@@ -224,7 +202,7 @@ void defineDamagedReturnCancelCases({
       final before = await books();
       await returnFromDevice(sale, item, 1, 11.600, damaged: true, gid: 'spoiled');
       await cancel(sale);
-      await expectSameAs(before, 'السليم باقٍ', cashAside: true);
+      await expectSameAs(before, 'السليم باقٍ');
       expect((await db.getSalesInvoiceById(sale))!.status, 'partial_return');
     });
   });
