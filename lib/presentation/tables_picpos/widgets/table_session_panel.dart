@@ -546,7 +546,7 @@ class TableSessionPanel extends ConsumerWidget {
   /// والمشروطةُ يطلب `run` موافقتَها، ويعيد فحصَ الباقي.
   Widget _action(WidgetRef ref, RestaurantTable table, TableAction action,
       String label, _ButtonBuilder build) {
-    final code = permissionForAction(action);
+    final code = permissionForActionOn(action, table.status);
     final permissions =
         ref.watch(currentUserPermissionsProvider).value ?? const <String>[];
     final enabled = _allowed(table, action) &&

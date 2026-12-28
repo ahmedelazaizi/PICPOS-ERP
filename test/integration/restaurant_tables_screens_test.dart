@@ -355,6 +355,51 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('a waiter holding tables_pos_access opens a table and ends a '
+        'paid one; taking it out of service stays with tables_manage',
+        (tester) async {
+      const waiter = [
+        PermissionCodes.tablesView,
+        PermissionCodes.tablesPosAccess,
+      ];
+      final order = await _serve(0, {0: 1});
+      await (db.update(db.tableOrders)..where((o) => o.id.equals(order)))
+          .write(const TableOrdersCompanion(paidAmount: Value(10)));
+      await db.updateTableStatus(seed.tableIds[0], 'paid');
+      await _pump(tester, const TablesPicposScreen(), permissions: waiter);
+
+      await _tap(tester, _card(0));
+      await _tap(tester, _action(TableAction.closeTable));
+      expect(await _status(0), 'available');
+
+      await _tap(tester, _card(3));
+      expect(_enabled(tester, _action(TableAction.changeStatus)), isFalse);
+      await _tap(tester, _action(TableAction.open));
+      await _tap(tester, find.widgetWithText(ElevatedButton, 'فتح'));
+      await _until(tester, find.byType(TablePosScreen));
+      expect(await _status(3), 'occupied');
+      await _unmount(tester);
+    });
+
+    testWidgets('a new order on a paid table is an opening: tables_add_items '
+        'alone does not start it, as on the main', (tester) async {
+      final order = await _serve(0, {0: 1});
+      await (db.update(db.tableOrders)..where((o) => o.id.equals(order)))
+          .write(const TableOrdersCompanion(paidAmount: Value(10)));
+      await db.updateTableStatus(seed.tableIds[0], 'paid');
+      for (final (code, allowed) in const [
+        (PermissionCodes.tablesAddItems, false),
+        (PermissionCodes.tablesPosAccess, true),
+      ]) {
+        await _pump(tester, const TablesPicposScreen(),
+            permissions: [PermissionCodes.tablesView, code]);
+        await _tap(tester, _card(0));
+        expect(_enabled(tester, _action(TableAction.addItems)), allowed,
+            reason: code);
+      }
+      await _unmount(tester);
+    });
+
     testWidgets('the status bar says what was checked, never «connected» by '
         'default', (tester) async {
       await _pump(tester, const TablesPicposScreen());

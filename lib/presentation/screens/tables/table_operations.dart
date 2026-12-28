@@ -30,7 +30,7 @@ enum TableTapBlock {
 /// ── فئةُ العطب التي أغلقتها ──────────────────────────────────────────────
 /// نقرةُ الطاولة في `TablesPicposScreen` كانت تصل إلى `_confirmOpenTable`
 /// **بلا فحصٍ إطلاقاً**، بينما زرُّ «فتح طاولة» المجاور في شريط الأفعال
-/// محروسٌ بـ`tables_manage` عبر [permissionForAction]. فمن لا يملك الصلاحيّةَ
+/// محروسٌ عبر [permissionForAction]. فمن لا يملك الصلاحيّةَ
 /// يرى الزرَّ معطَّلاً ثم يفتح الطلبَ بنقرةٍ على الطاولة نفسِها — وذلك يُبطل
 /// حراسةً بُنيت أصلاً لتعويض موضعَي إنفاذٍ زالا مع اللوحة اليمنى.
 /// وكانت تفتح كذلك لطاولةٍ ⚪ خارج الخدمة، والشاشةُ القديمةُ لا تفتح إلا 🟢.
@@ -763,7 +763,7 @@ class _TableActionsHostState extends ConsumerState<TableActionsHost>
     unawaited(DiagnosticLogger.log(
         tag, '1/ ضغطةُ الشريط action=${action.name} table=${table.id}'));
     // الفحصُ الدفاعيُّ — انظر ترويسةَ [TableActionsRunner.run].
-    final code = permissionForAction(action);
+    final code = permissionForActionOn(action, table.status);
     unawaited(DiagnosticLogger.log(tag, '2/ كودُ الصلاحية=$code'));
     if (code != null &&
         !await _ensureTablePermission(

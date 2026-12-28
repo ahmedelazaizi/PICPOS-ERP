@@ -251,7 +251,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    tr('{p0} د.أ', {'p0': c.balance.toStringAsFixed(AppConstants.decimalPlaces)}),
+                    '${c.balance.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                     style: TextStyle(
                       color: hasDebt ? AppColors.error : AppColors.success,
                       fontWeight: FontWeight.bold,

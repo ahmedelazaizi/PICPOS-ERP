@@ -13,6 +13,8 @@ import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
 import 'package:picpos_erp/presentation/pos/widgets/pos_customer_selection_dialog.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/customer/qs_new_customer.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_customer_receipt_button.dart';
+import 'package:picpos_erp/services/login_rate_limiter.dart';
+import 'package:picpos_erp/services/manager_approval_cache.dart';
 
 import '../helpers/pump_live.dart';
 import '../scenarios/scenario_world.dart';
@@ -119,6 +121,12 @@ Future<void> _run(
         c != 'system_admin' &&
         !c.startsWith(PermissionCodes.conditionalPrefix))) {
       await world.grant(code);
+      if (PermissionCodes.isConditionalIn(permissions, code)) {
+        await world.db.customStatement(
+            "UPDATE role_permissions SET grant_mode = 'conditional' WHERE "
+            'permission_id = (SELECT id FROM permissions WHERE code = ?)',
+            [code]);
+      }
     }
     customer = await world.db.insertParty(PartiesCompanion.insert(
         name: 'شركة النور',
@@ -317,14 +325,65 @@ void main() {
     });
   });
 
-  testWidgets('a conditional customer_refund shows no payment tab: the write '
-      'takes no approval', (tester) async {
+  testWidgets('a conditional customer_refund shows the payment tab and pays '
+      'after the approval of a holder, asked for every voucher',
+      (tester) async {
     final conditional = PermissionCodes.conditionalMarker(_pay);
-    expect(showPicPosCustomerVoucher([_pay, conditional]), isFalse);
-    await _run(tester, [_pay, conditional, _receive], -25, (s) async {
-      await _openFor(s);
-      expect(find.byKey(const Key('qs_voucher_tab_pay')), findsNothing);
-      expect(find.byKey(const Key('qs_voucher_tab_receive')), findsOneWidget);
+    expect(showPicPosCustomerVoucher([_pay, conditional]), isTrue);
+    LoginRateLimiter.reset();
+    ManagerApprovalCache.instance.clear();
+    addTearDown(ManagerApprovalCache.instance.clear);
+    await _run(tester, [_pay, conditional], -25, (s) async {
+      final manager = await s.db((w) async {
+        Future<int> user(String name, String code) async {
+          final id = await w.db.createUser(
+              username: name,
+              password: '$name-pw-1',
+              displayName: name,
+              roleId: await w.db.insertRole(name: 'role $name'));
+          await w.grant(code, forUser: id);
+          return id;
+        }
+
+        await user('clerk', PermissionCodes.posAccess);
+        return user('manager', _pay);
+      });
+      Future<void> ask() async {
+        await _openFor(s);
+        await s.type('qs_voucher_amount', '10');
+        await s.type('qs_voucher_reason', 'تسوية رصيد');
+        await s.tap('qs_voucher_confirm');
+        expect(find.text('تصريح المسؤول مطلوب'), findsOneWidget);
+      }
+
+      Future<void> approveWith(String password) async {
+        await tester.enterText(
+            find.byKey(const ValueKey('managerApprovalPassword')), password);
+        await tester.tap(find.text('تأكيد'));
+        await s.beat(100);
+      }
+
+      await ask();
+      await approveWith('clerk-pw-1');
+      expect(find.text('المستخدم "clerk" ليس لديه صلاحية لهذا الإجراء'),
+          findsOneWidget);
+      expect(await s.vouchers(), 0);
+
+      await approveWith('manager-pw-1');
+      expect(find.byKey(const Key('qs_voucher_confirm')), findsNothing);
+      expect(await s.vouchers(), 1);
+      expect(await s.db((w) => w.partyBalance(s.customer)),
+          closeTo(-15, 0.0005));
+      final approvers = await s.db((w) async => [
+            for (final l in await (w.db.select(w.db.fieldAuditLogs)
+                  ..where((l) => l.fieldKey.equals('approved_by')))
+                .get())
+              l.newValue,
+          ]);
+      expect(approvers, [contains('#$manager')]);
+
+      await ask();
+      expect(await s.vouchers(), 1);
     });
   });
 

@@ -206,6 +206,7 @@ Map<String, PermissionCategory> get permissionCategories => {
       PermissionCodes.deliveryManage: tr('إدارة شركات ومناديب التوصيل'),
       PermissionCodes.tablesView: tr('عرض الطاولات (مطاعم)'),
       PermissionCodes.tablesManage: tr('إدارة الطاولات'),
+      PermissionCodes.tablesPosAccess: tr('الوصول لنقطة بيع الطاولات'),
       // الأفعالُ الدقيقةُ للطاولة. هذه الخريطةُ **هي** مصدرُ شاشة «الأدوار
       // والصلاحيّات» (لا القاعدة)، فكودٌ غائبٌ عنها لا مربّعَ له ⇒ يستحيل
       // منحُه لأيِّ دور. تُبقي الأسماءُ مطابقةً لـ`PermissionCodes.masterList`.

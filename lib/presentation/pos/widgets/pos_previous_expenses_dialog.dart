@@ -166,7 +166,7 @@ class _PosPreviousExpensesDialogState
                           style: const TextStyle(color: AppColors.error),
                         ),
                       ),
-                      title: Text(tr('{p0} د.أ', {'p0': voucher.amount.toStringAsFixed(AppConstants.decimalPlaces)})),
+                      title: Text('${voucher.amount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}'),
                       subtitle: Text(
                         voucher.description ?? voucher.category,
                       ),
@@ -246,7 +246,7 @@ class _PosPreviousExpensesDialogState
     showPosToast(
       context,
       ref,
-      tr('جاري طباعة سند مصروف بقيمة {p0} د.أ', {'p0': voucher.amount.toStringAsFixed(AppConstants.decimalPlaces)}),
+      tr('جاري طباعة سند مصروف بقيمة {p0} {p1}', {'p0': voucher.amount.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
       type: PosNotificationType.info,
     );
     try {

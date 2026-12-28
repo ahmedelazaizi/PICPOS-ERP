@@ -8,7 +8,8 @@
 // فقط ولا يكتب قيداً ولا رصيداً ولا خزنة.
 //
 // ═══ الضوابطُ (م12، بنصّ المحاسب) ═══
-//  ١) صلاحيةٌ مستقلّة `customer_refund` **بفرع المستند**، بلا موافقةٍ بديلة.
+//  ١) صلاحيةٌ مستقلّة `customer_refund` **بفرع المستند**؛ والمشروطةُ بموافقةٍ
+//     تُسجَّل (`customer_refund_approval.dart`).
 //  ٢) السببُ إلزاميٌّ ويُسجَّل في `field_audit_logs`.
 //  ٣) السقفُ = `availableForRefund` (م11) على مستوى الشركة (كلّ الفروع) لحظةَ
 //     التنفيذ: المبلغُ الأكبرُ مرفوضٌ **بلا استثناء — حتى مدير النظام وحتى
@@ -38,10 +39,13 @@
 
 import 'package:drift/drift.dart';
 
+import '../core/i18n/tr.dart';
 import '../core/permissions/permission_codes.dart';
 import '../core/utils/uuid_v7.dart';
 import '../data/database/database.dart';
 import '../domain/models/party_balance_breakdown.dart';
+import 'customer_refund_approval.dart';
+import 'manager_approval_ledger.dart';
 
 /// فئةُ السند (قيمةُ `safe_transactions.category`).
 const String kCustomerRefundCategory = 'customer_refund';
@@ -59,13 +63,16 @@ class CustomerRefundException implements Exception {
 /// ما حُسب لحظةَ التنفيذ (يُستعمل لتدقيق السند).
 class CustomerRefundCheck {
   const CustomerRefundCheck._(this._db, this.partyId, this.amount,
-      this.available, this.reason, this.userId);
+      this.available, this.reason, this.userId, this.approval);
   final AppDatabase _db;
   final int partyId;
   final double amount;
   final double available;
   final String reason;
   final int userId;
+
+  /// من وافق على سندِ صاحبِ منحةٍ مشروطة.
+  final CustomerRefundApproval? approval;
 
   /// يكتب السببَ والمبلغَ والمتاحَ لحظةَ الصرف في `field_audit_logs` (نفسُ نمط
   /// `updateSalesInvoicePayment`) — **داخل معاملة السند**.
@@ -98,8 +105,24 @@ class CustomerRefundCheck {
             fieldKey: 'party_id',
             oldValue: null,
             newValue: '$partyId'),
+        if (approval case final a?)
+          FieldChange(
+              fieldName: 'وافق عليه',
+              fieldKey: 'approved_by',
+              oldValue: null,
+              newValue: '${a.name} (#${a.id})'),
       ],
     );
+    // الموافقةُ لسندٍ واحد: سندان متزامنان بها، يتراجع ثانيهما.
+    if (approval?.fromLedger ?? false) {
+      const code = PermissionCodes.customerRefund;
+      final ledger = ManagerApprovalLedger.instance;
+      if (ledger.approverFor(code, requesterId: userId) == null) {
+        throw PermissionDeniedException(
+            code, tr('سند الصرف يحتاج موافقة المدير'));
+      }
+      ledger.revoke(code, requesterId: userId);
+    }
   }
 }
 
@@ -141,6 +164,7 @@ extension CustomerRefundGuard on AppDatabase {
     required int? currencyId,
     required double? foreignAmount,
     required bool viaCheque,
+    int? approverUserId,
   }) async {
     if (category != kCustomerRefundCategory) return null;
 
@@ -168,7 +192,7 @@ extension CustomerRefundGuard on AppDatabase {
           'refund_reason_required', 'سبب الاسترداد إلزامي.');
     }
 
-    // ── الصلاحية بفرع المستند (بلا موافقة بديلة) ─────────────────────────
+    // ── الصلاحية بفرع المستند ────────────────────────────────────────────
     final actor = userId ?? 0;
     int? docBranch = branchId;
     if (docBranch == null && safeId != null) {
@@ -178,15 +202,8 @@ extension CustomerRefundGuard on AppDatabase {
               .getSingleOrNull())
           ?.branchId;
     }
-    if (actor <= 0 ||
-        !await userHasPermission(actor, PermissionCodes.customerRefund,
-            branchId: docBranch)) {
-      throw PermissionDeniedException(
-        PermissionCodes.customerRefund,
-        'permission_denied:${PermissionCodes.customerRefund} — ليس لديك '
-        'صلاحية سند صرف للعميل (استرداد العربون) (${PermissionCodes.customerRefund})',
-      );
-    }
+    final approval = await requireCustomerRefundAuthority(
+        userId: actor, branchId: docBranch, approverUserId: approverUserId);
 
     // ── العملةُ الأساسيّةُ فقط ───────────────────────────────────────────
     if ((foreignAmount ?? 0) != 0) {
@@ -233,6 +250,6 @@ extension CustomerRefundGuard on AppDatabase {
       );
     }
     return CustomerRefundCheck._(
-        this, partyId, amount, b.availableForRefund, why, actor);
+        this, partyId, amount, b.availableForRefund, why, actor, approval);
   }
 }

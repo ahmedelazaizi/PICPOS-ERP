@@ -35,7 +35,6 @@ const _looseAllowed = <String, (int, String)>{
   'lib/services/api/m1_wh/wh_receipts_inbox.dart': (1, 'ثانوي خلف مسار الاستلام (مؤجَّل)'),
   'lib/services/api/routes/api_routes_m1_pos_holds.dart': (1, 'تعليق: إدارة/تثبيت سعر (مؤجَّل)؛ فحصا keepOldPrice صارا صارمَين (DEFECT-306)'),
   // طبقةُ خدمةٍ مشتركةٌ مع الواجهة (الواجهة تعالج cond: بنفسها):
-  'lib/services/customer_refund_service.dart': (1, 'خدمة مشتركة'),
   'lib/services/purchase_return_cancel_service.dart': (1, 'خدمة مشتركة'),
   'lib/services/admin/inventory_reclass_gateway.dart': (1, 'خدمة مشتركة'),
   'lib/services/admin_commands/admin_command_executor.dart': (2, 'أوامر إدارة موقَّعة: الدخولُ بالقراءة؛ والتنفيذُ صار بـuserGrantMode (DEFECT-306)'),
@@ -49,6 +48,7 @@ const _strictRequired = <String>[
   'lib/services/api/server_return_exchange_guard.dart',
   'lib/services/api/m1_wh/wh_doc_approval.dart',
   'lib/services/api/data/api_data_system.dart',
+  'lib/services/customer_refund_approval.dart',
 ];
 
 int _code(String path, Pattern p) {

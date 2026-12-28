@@ -2,6 +2,7 @@
 // refuses an expense cancel / reversal without one (S-EXP).
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -47,8 +48,11 @@ class _ReasonDialogState extends State<_ReasonDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(tr(
-              'هل أنت متأكد من حذف سند مصروف {p0} د.أ؟\nسيتم إرجاع المبلغ للخزنة.',
-              {'p0': widget.amountText},
+              'هل أنت متأكد من حذف سند مصروف {p0} {p1}؟\nسيتم إرجاع المبلغ للخزنة.',
+              {
+                'p0': widget.amountText,
+                'p1': AppConstants.currencySymbolEn,
+              },
             )),
             const SizedBox(height: 12),
             TextField(

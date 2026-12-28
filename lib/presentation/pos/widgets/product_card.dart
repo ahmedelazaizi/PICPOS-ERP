@@ -462,7 +462,7 @@ class _ProductCardState extends ConsumerState<ProductCard>
                             ),
                           ),
                           TextSpan(
-                            text: tr(' د.أ'),
+                            text: ' ${AppConstants.currencySymbolEn}',
                             style: TextStyle(
                               fontSize: 11 * scaleFactor,
                               fontWeight: FontWeight.bold,

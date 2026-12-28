@@ -28,6 +28,7 @@ import '../../../pos/providers/cart_controller.dart';
 import '../../../treasury_picpos/voucher_safe_choices.dart';
 import '../../../treasury_picpos/widgets/receipt_dialog_allocations.dart';
 import '../../../treasury_picpos/widgets/receipt_dialog_print.dart';
+import '../../../widgets/customer_refund_approval_gate.dart';
 import '../../../widgets/permission_guard.dart';
 import '../customer/pos_customer_search.dart';
 import 'qs_voucher_view.dart';
@@ -240,8 +241,7 @@ class _QsCustomerVoucherDialogState
 
   /// المنحُ المشروط يطلب موافقةَ المدير عند الاعتماد لا عند الفتح.
   Future<bool> _permitted() async => _paying
-      ? ensurePermission(ref, context, PermissionCodes.customerRefund,
-          actionName: tr('سند صرف للعميل'))
+      ? ensureCustomerRefundApproval(ref, context)
       : widget.receiptApproved ||
           await ensurePermission(
               ref, context, PermissionCodes.posCustomerReceipt,

@@ -3,7 +3,7 @@
 //        reports_picpos_kpi_currency_test.dart);
 //   052: the shift-close dialog follows the theme (no white card in dark mode,
 //        a visible title) in RTL/LTR x light/dark;
-//   053: one money/quantity format (symbol follows the UI language, quantity
+//   053: one money/quantity format (the currency code in every POS window, quantity
 //        «1» not «1.0», Latin digits);
 //   059: no raw `**`, no doubled required marker, invoice reference isolated
 //        as ONE LTR unit.
@@ -158,10 +158,10 @@ void main() {
           home: const Scaffold(body: PosCashTenderingDialog(totalAmount: 5.75)),
         ));
         await tester.pump();
-        final symbol = AppConstants.currencySymbol;
-        expect(symbol, isNot('JOD'), reason: 'Arabic UI shows «د.أ» everywhere');
-        expect(find.textContaining('JOD'), findsNothing);
-        expect(find.textContaining(symbol), findsWidgets);
+        // قرارُ المالك 28-12: `JOD` لا «د.أ» في نوافذ البيع.
+        expect(AppConstants.currencySymbolEn, 'JOD');
+        expect(find.textContaining('JOD'), findsWidgets);
+        expect(find.textContaining('د.أ'), findsNothing);
       });
     }
   });

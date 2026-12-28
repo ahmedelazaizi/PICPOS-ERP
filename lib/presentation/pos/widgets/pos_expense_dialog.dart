@@ -243,7 +243,7 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
                   prefixIcon: const Icon(
                     PhosphorIconsBold.currencyCircleDollar,
                   ),
-                  suffixText: AppConstants.currencySymbolAr,
+                  suffixText: AppConstants.currencySymbolEn,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -473,7 +473,7 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
         showPosToast(
           context,
           ref,
-          tr('تم إنشاء سند مصروف {p0} د.أ', {'p0': amount.toStringAsFixed(AppConstants.decimalPlaces)}),
+          tr('تم إنشاء سند مصروف {p0} {p1}', {'p0': amount.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
           type: PosNotificationType.success,
         );
       }

@@ -113,7 +113,7 @@ class _SearchableUnitSelectionDialogState extends State<SearchableUnitSelectionD
                           ),
                           subtitle: Text(tr('معامل التحويل: ×{p0}', {'p0': unit.quantityInBase.toStringAsFixed(0)})),
                           trailing: Text(
-                            '${unit.salePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                            '${unit.salePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                             style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.success),
                           ),
                         );

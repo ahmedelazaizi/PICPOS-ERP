@@ -341,7 +341,7 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
                         fontSize: FontScale.caption, color: context.picposMuted),
                   ),
                   trailing: Text(
-                    '${product.salePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                    '${product.salePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                     style: const TextStyle(
                       fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.bold,
@@ -444,7 +444,7 @@ class _ProductPricingDialogState extends ConsumerState<_ProductPricingDialog> {
               ),
               const SizedBox(width: 12),
               Text(
-                '${product.salePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
+                '${product.salePrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
