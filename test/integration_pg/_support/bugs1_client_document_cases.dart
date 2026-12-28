@@ -30,7 +30,7 @@ void bugs1ClientDocumentCases({AppDatabase? Function()? mainDb}) {
   setUpAll(() => HttpOverrides.global = null);
 
   late Fleet fleet;
-  late int productId, supplierId, warehouseId;
+  late int productId, supplierId, warehouseId, signedIn;
 
   /// A path the main answers with a refusal instead of serving it.
   String? refused;
@@ -246,7 +246,8 @@ void bugs1ClientDocumentCases({AppDatabase? Function()? mainDb}) {
     await fleet.deltaPull(fleet.accountant,
         ['products', 'sales_invoices', 'sales_invoice_items']);
     await fleet.settle();
-    final user = SyncInterceptor.currentUserId!;
+    // ‏الرئيسي في العملية نفسها يبدّل هذا الساكن أثناء خدمة الطلبات.
+    final user = signedIn = SyncInterceptor.currentUserId!;
     await giveTill(device(), user);
     await device().openShift(user, 0, branchId: fleet.branch1);
     return (device().select(device().salesInvoices)
@@ -262,7 +263,7 @@ void bugs1ClientDocumentCases({AppDatabase? Function()? mainDb}) {
       invoice: sale,
       returnQuantities: {line.id: units},
       productCache: const {},
-      userId: SyncInterceptor.currentUserId!,
+      userId: signedIn,
       userName: 'accountant',
       isDamaged: damaged,
       isFullReturn: full,
@@ -315,7 +316,7 @@ void bugs1ClientDocumentCases({AppDatabase? Function()? mainDb}) {
       'invoiceNumber': 'BUGS1-X',
       'globalId': 'bugs1-x-sale',
       'warehouseId': warehouseId,
-      'userId': SyncInterceptor.currentUserId,
+      'userId': signedIn,
       'subtotal': 30,
       'total': 30,
       'paid': 30,
@@ -367,7 +368,7 @@ void bugs1ClientDocumentCases({AppDatabase? Function()? mainDb}) {
             unitPrice: 30),
       ],
       warehouseId: warehouseId,
-      userId: SyncInterceptor.currentUserId!,
+      userId: signedIn,
       userName: 'accountant',
       taxEnabled: false,
     );
