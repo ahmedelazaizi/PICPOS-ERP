@@ -9,6 +9,8 @@ import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_api_client/picpos_api_client.dart'
+    show normalizeScannedBarcode;
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/config/quick_sale_kitchen_print_policy.dart';
@@ -364,7 +366,6 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     ref.watch(preventItemStackingProvider);
 
     watchPicposShortcuts(ref);
-    ref.listen(cartControllerProvider, _rememberRemoval);
     final isProcessing = ref.watch(
       posControllerProvider.select((s) => s.isProcessing),
     );

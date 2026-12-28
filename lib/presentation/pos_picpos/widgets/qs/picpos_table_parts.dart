@@ -34,11 +34,13 @@ class _TableFooter extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   foregroundColor: context.picposText,
-                  textStyle: PicPosText.v(context, 11),
                 ),
                 icon: const Icon(PhosphorIconsBold.arrowUUpLeft, size: IconScale.micro),
                 label: Text(tr('التراجع عن حذف سطر'),
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PicPosText.v(context, 11,
+                        color: onUndo == null ? context.picposMuted : null)),
               ),
             ),
           ),
@@ -50,12 +52,23 @@ class _TableFooter extends StatelessWidget {
 
 // Column widths are shared by the header and every row so they stay locked
 // together. Flex values, not pixels — the panel is resizable.
-const _kFlexIndex = 5;
-const _kFlexName = 29;
-const _kFlexQty = 22;
-const _kFlexPrice = 13;
-const _kFlexDiscount = 11;
-const _kFlexTotal = 14;
+class _Cols {
+  const _Cols._(
+      this.index, this.name, this.qty, this.price, this.discount, this.total);
+
+  /// العمودُ الضيّق (نافذةُ 1100 داخل الغلاف) يأخذ من الاسم للسعر والمجموع:
+  /// الاسمُ ينتهي بـ«…»، والرقمُ المقصوصُ يُقرأ رقماً آخر.
+  factory _Cols.of(double width) => width < 480
+      ? const _Cols._(5, 21, 22, 15, 10, 16)
+      : const _Cols._(5, 29, 22, 13, 11, 14);
+
+  final int index;
+  final int name;
+  final int qty;
+  final int price;
+  final int discount;
+  final int total;
+}
 
 /// عمودُ «الإضافات والخيارات» — يظهر فقط لما `modifiersEnabled` مفتوحة.
 /// عمودٌ ثابتُ الوجود كان يسرق عرضاً من تجزئةٍ لا مطبخَ فيها.
@@ -79,6 +92,7 @@ class _AutoScrollItemList extends StatefulWidget {
   final List<CartItemEntity> items;
   final int? selectedIndex;
   final double scale;
+  final _Cols cols;
   final bool showOptions;
   final ValueChanged<int> onSelect;
   final ValueChanged<int> onRemove;
@@ -91,6 +105,7 @@ class _AutoScrollItemList extends StatefulWidget {
     required this.items,
     required this.selectedIndex,
     required this.scale,
+    required this.cols,
     required this.showOptions,
     required this.onSelect,
     required this.onRemove,
@@ -172,6 +187,7 @@ class _AutoScrollItemListState extends State<_AutoScrollItemList> {
           item: widget.items[i],
           isSelected: widget.selectedIndex == i,
           scale: widget.scale,
+          cols: widget.cols,
           showOptions: widget.showOptions,
           onSelect: () => widget.onSelect(i),
           onRemove: () => widget.onRemove(i),
@@ -187,11 +203,13 @@ class _AutoScrollItemListState extends State<_AutoScrollItemList> {
 
 class _TableHeader extends StatelessWidget {
   final double scale;
+  final _Cols cols;
   final bool showOptions;
   final bool showEdit;
 
   const _TableHeader(
       {required this.scale,
+      required this.cols,
       required this.showOptions,
       required this.showEdit});
 
@@ -202,13 +220,13 @@ class _TableHeader extends StatelessWidget {
       color: AppColors.primaryDark,
       child: Row(
         children: [
-          _HeaderCell(tr('م'), _kFlexIndex, scale: scale),
-          _HeaderCell(tr('المادة'), _kFlexName,
+          _HeaderCell(tr('م'), cols.index, scale: scale),
+          _HeaderCell(tr('المادة'), cols.name,
               align: TextAlign.start, scale: scale),
-          _HeaderCell(tr('الكمية'), _kFlexQty, scale: scale),
-          _HeaderCell(tr('السعر'), _kFlexPrice, scale: scale),
-          _HeaderCell(tr('الخصم %'), _kFlexDiscount, scale: scale),
-          _HeaderCell(tr('المجموع'), _kFlexTotal, scale: scale),
+          _HeaderCell(tr('الكمية'), cols.qty, scale: scale),
+          _HeaderCell(tr('السعر'), cols.price, scale: scale),
+          _HeaderCell(tr('الخصم %'), cols.discount, scale: scale),
+          _HeaderCell(tr('المجموع'), cols.total, scale: scale),
           if (showOptions) _HeaderCell('', _kFlexOptions, scale: scale),
           _HeaderCell(showEdit ? tr('إجراء') : '',
               showEdit ? _kFlexActions : _kFlexRemove,

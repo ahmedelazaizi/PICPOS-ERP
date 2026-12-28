@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/usecases/sales/sales_usecases.dart';
@@ -796,7 +797,7 @@ class CartController extends Notifier<CartState> with _CartUndo {
   void _logInvoiceDiscount() {
     final amount = state.invoiceDiscountAmount;
     _logAction(
-      'pos_discount',
+      PermissionCodes.posDiscount,
       0,
       amount != null
           ? tr('خصم على الفاتورة: مبلغ {p0}', {'p0': amount})

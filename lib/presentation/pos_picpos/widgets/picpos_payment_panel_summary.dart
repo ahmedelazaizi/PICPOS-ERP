@@ -7,8 +7,9 @@ const double _kTotalFont = 44;
 /// ثم الإجمالي في كتلةٍ كحليّة. كلُّ رقمٍ من `CartState.totals`.
 class _SummarySection extends ConsumerWidget {
   final double scale;
+  final bool compact;
 
-  const _SummarySection({required this.scale});
+  const _SummarySection({required this.scale, required this.compact});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,7 +64,10 @@ class _SummarySection extends ConsumerWidget {
           SizedBox(height: 3 * scale),
         ],
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4 * scale),
+          padding: EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: (compact ? 2 : 4) * scale,
+          ),
           decoration: BoxDecoration(
             // ردٌّ للعميل (مرتجع أو صافٍ سالب) يُميَّز عن البيع.
             color: returnMode != null || cart.signedTotal < 0 ? t.red : t.navy,
@@ -114,7 +118,7 @@ class _SummarySection extends ConsumerWidget {
                         _kTotalFont * scale,
                         color: QsTokens.onFill,
                       ).copyWith(
-                        height: 1.15,
+                        height: compact ? 1 : 1.15,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -182,6 +186,7 @@ class _PaySection extends ConsumerWidget {
   final double btnHeight;
   final double btnFont;
   final bool isEmpty;
+  final bool compact;
 
   const _PaySection({
     required this.panel,
@@ -189,6 +194,7 @@ class _PaySection extends ConsumerWidget {
     required this.btnHeight,
     required this.btnFont,
     required this.isEmpty,
+    required this.compact,
   });
 
   @override
@@ -203,7 +209,7 @@ class _PaySection extends ConsumerWidget {
               ? '${tr('حفظ الفاتورة وطباعتها وفتح الدرج')} · F4'
               : tr('حفظ المرتجع وردّ المبلغ'),
           child: SizedBox(
-            height: btnHeight + 14,
+            height: btnHeight + (compact ? 12 : 14),
             child: ElevatedButton(
               key: const Key('qs_pay'),
               onPressed: isEmpty ? null : panel.onCheckout,
@@ -291,7 +297,7 @@ class _PaySection extends ConsumerWidget {
     if (methods.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: EdgeInsets.only(top: 5 * scale),
+      padding: EdgeInsets.only(top: (compact ? 3 : 5) * scale),
       child: Row(
         children: [
           for (final (index, (id, label, icon, hint)) in methods.indexed) ...[
@@ -305,7 +311,7 @@ class _PaySection extends ConsumerWidget {
                 onTap: blocked || (id == 'credit' && !registered)
                     ? null
                     : () => payWith(id),
-                height: btnHeight + 12,
+                height: btnHeight + (compact ? 6 : 12),
                 font: btnFont - 1,
               ),
             ),

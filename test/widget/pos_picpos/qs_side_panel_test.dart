@@ -48,6 +48,7 @@ List<Override> _overrides(
   CartState cart, {
   List<String> permissions = const ['system_admin'],
   Set<String>? methods,
+  double buttonHeight = 32,
 }) => [
   cartControllerProvider.overrideWith(() => _Cart(cart)),
   databaseProvider.overrideWith((ref) => throw UnimplementedError()),
@@ -56,7 +57,7 @@ List<Override> _overrides(
     p.overrideWith((ref) async => true),
   showSubtotalInPOSProvider.overrideWith((ref) async => true),
   posBottomPanelScaleProvider.overrideWith((ref) async => 1.0),
-  posButtonHeightProvider.overrideWith((ref) async => 32.0),
+  posButtonHeightProvider.overrideWith((ref) async => buttonHeight),
   posButtonFontSizeProvider.overrideWith((ref) async => 12.0),
   heldOrdersProvider.overrideWith((ref) => Stream.value(const [])),
   allCustomersProvider.overrideWith((ref) => Stream.value(const [])),
@@ -235,6 +236,69 @@ void main() {
           expect(r.paid, ['checkout']);
         });
       }
+    }
+  });
+
+  group('عملياتُ الفاتورة ظاهرةٌ دون تمرير', () {
+    // ارتفاعُ العمود المقيس داخل الغلاف عند 1100×700 و1366×768 و1600×900.
+    for (final size in const [
+      Size(244, 502),
+      Size(252, 570),
+      Size(304, 702),
+    ]) {
+      testWidgets('${size.width.toInt()}×${size.height.toInt()}', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(1000, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final r = await pump(
+          tester,
+          _overrides(
+            CartState(items: _basket, taxEnabled: true),
+            buttonHeight: 40, // الافتراضيُّ في لقطات الغلاف
+          ),
+          size: size,
+        );
+        expect(r.overflows, isEmpty, reason: r.overflows.join('\n---\n'));
+        final fold = tester.getRect(find.byKey(const Key('qs_side_scroll')));
+        for (final label in [
+          'حفظ الفاتورة',
+          'الفاتورة السابقة',
+          'تعليق الفاتورة',
+          'المعلقة (0)',
+          // عند 1100×700 ينزل آخرُ صفٍّ وحدَه تحت الطيّة.
+          if (size.height > 502) 'فتح الدرج',
+        ]) {
+          final rect = tester.getRect(
+            find.ancestor(
+              of: find.text(label),
+              matching: find.byType(InkWell),
+            ),
+          );
+          expect(rect.bottom, lessThanOrEqualTo(fold.bottom), reason: label);
+          expect(rect.height, greaterThanOrEqualTo(26), reason: label);
+        }
+      });
+    }
+  });
+
+  testWidgets('«سند مالي» لمن يملك القبضَ أو الصرف، لا لغيرهما', (tester) async {
+    for (final (code, shown) in const [
+      ('customer_refund', true),
+      ('pos_customer_receipt', true),
+      ('pos_access', false),
+    ]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pump(
+        tester,
+        _overrides(CartState(items: _basket), permissions: [code]),
+      );
+      expect(
+        find.byKey(const Key('qs_customer_voucher')),
+        shown ? findsOneWidget : findsNothing,
+        reason: code,
+      );
     }
   });
 

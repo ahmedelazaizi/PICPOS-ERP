@@ -33,6 +33,10 @@ class PosBarcodeInput extends ConsumerStatefulWidget {
   /// الحشوُ الرأسيُّ للشريط الحاوي.
   final double rowPaddingV;
 
+  /// نصٌّ مكتوبٌ يصل كما هو بمسافاته (اسمُ صنف)؛ وغيرُه رمزٌ تُحذف مسافاتُه.
+  /// `null` ⇒ كلُّ نصٍّ رمز.
+  final bool Function(String)? isName;
+
   const PosBarcodeInput({
     super.key,
     required this.controller,
@@ -40,6 +44,7 @@ class PosBarcodeInput extends ConsumerStatefulWidget {
     required this.onSubmitted,
     this.contentPaddingV = 16,
     this.rowPaddingV = 12,
+    this.isName,
   });
 
   @override
@@ -191,7 +196,9 @@ class _PosBarcodeInputState extends ConsumerState<PosBarcodeInput> {
 
   // Async lookup completion must never clear a newer scanner prefix.
   void _queueBarcode(String barcode) {
-    final text = normalizeScannedBarcode(barcode);
+    final text = widget.isName?.call(barcode) ?? false
+        ? barcode.trim()
+        : normalizeScannedBarcode(barcode);
     if (text.isEmpty) return;
 
     unawaited(

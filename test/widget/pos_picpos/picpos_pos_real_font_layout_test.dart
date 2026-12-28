@@ -6,6 +6,7 @@
 //     table header column ORDER follows the ambient direction and labels are
 //     never broken mid-word, «المستودع» is translated through the i18n catalog.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -295,6 +296,32 @@ void main() {
         await _dispose(tester);
       });
     }
+  });
+
+  // عمودُ الوسط داخل الغلاف عند 1100×700 عرضُه 376: السعرُ كان يظهر «0.95».
+  testWidgets('narrow cart: every number is shown whole', (tester) async {
+    final o = await _pump(
+      tester,
+      PicPosItemsTable(
+          selectedIndex: 0,
+          onSelect: (_) {},
+          onRemove: (_) {},
+          onEdit: (_) {}),
+      brightness: Brightness.light,
+      dir: TextDirection.rtl,
+      size: const Size(1100, 700),
+      width: 376,
+      height: 260,
+    );
+    expect(o, isEmpty, reason: o.join('\n'));
+    final fields = tester.allRenderObjects.whereType<RenderEditable>().toList();
+    expect(fields, hasLength(6), reason: 'كميةٌ وسعرٌ وخصمٌ لسطرين');
+    for (final f in fields) {
+      final text = f.text!.toPlainText();
+      expect(f.maxScrollExtent, 0, reason: '«$text» مقصوص');
+      expect(f.text!.style!.fontSize, greaterThanOrEqualTo(10), reason: text);
+    }
+    await _dispose(tester);
   });
 
   group('DEFECT-053 — unit price uses the same 3 decimals as the totals', () {

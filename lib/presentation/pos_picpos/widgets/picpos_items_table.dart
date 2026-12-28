@@ -91,10 +91,12 @@ class PicPosItemsTable extends ConsumerWidget {
         color: context.picposCard,
         border: Border.all(color: context.picposHairline),
       ),
-      child: Column(
-        children: [
+      child: LayoutBuilder(builder: (context, box) {
+        final cols = _Cols.of(box.maxWidth);
+        return Column(children: [
           _TableHeader(
               scale: scale,
+              cols: cols,
               showOptions: showOptions,
               showEdit: onEdit != null),
           Expanded(
@@ -104,6 +106,7 @@ class PicPosItemsTable extends ConsumerWidget {
                     items: items,
                     selectedIndex: selectedIndex,
                     scale: scale,
+                    cols: cols,
                     showOptions: showOptions,
                     onSelect: onSelect,
                     onRemove: onRemove,
@@ -125,8 +128,8 @@ class PicPosItemsTable extends ConsumerWidget {
                   }
                 : null,
           ),
-        ],
-      ),
+        ]);
+      }),
     );
   }
 }
@@ -136,6 +139,7 @@ class _ItemRow extends ConsumerWidget {
   final CartItemEntity item;
   final bool isSelected;
   final double scale;
+  final _Cols cols;
   final bool showOptions;
   final VoidCallback onSelect;
   final VoidCallback onRemove;
@@ -149,6 +153,7 @@ class _ItemRow extends ConsumerWidget {
     required this.item,
     required this.isSelected,
     required this.scale,
+    required this.cols,
     required this.showOptions,
     required this.onSelect,
     required this.onRemove,
@@ -266,13 +271,13 @@ class _ItemRow extends ConsumerWidget {
         child: Row(
           children: [
             Expanded(
-              flex: _kFlexIndex,
+              flex: cols.index,
               child: Text('${index + 1}',
                   textAlign: TextAlign.center,
                   style: PicPosText.l(context, 13 * scale)),
             ),
             Expanded(
-              flex: _kFlexName,
+              flex: cols.name,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: PicPosLineName(
@@ -286,7 +291,7 @@ class _ItemRow extends ConsumerWidget {
               ),
             ),
             Expanded(
-              flex: _kFlexQty,
+              flex: cols.qty,
               child: PicPosQtyStepper(
                 index: index,
                 quantity: item.quantity,
@@ -325,7 +330,7 @@ class _ItemRow extends ConsumerWidget {
               ),
             ),
             Expanded(
-              flex: _kFlexPrice,
+              flex: cols.price,
               child: PicPosNumberCell(
                 key: ValueKey('price-$index-${item.effectivePrice}'),
                 value: item.effectivePrice,
@@ -358,7 +363,7 @@ class _ItemRow extends ConsumerWidget {
               ),
             ),
             Expanded(
-              flex: _kFlexDiscount,
+              flex: cols.discount,
               child: PicPosNumberCell(
                 key: ValueKey('disc-$index-${item.discountPercent}'),
                 value: item.discountPercent,
@@ -403,8 +408,10 @@ class _ItemRow extends ConsumerWidget {
               ),
             ),
             Expanded(
-              flex: _kFlexTotal,
-              child: Text(
+              flex: cols.total,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
                 // ── ليه `totalBeforeTax` مش `total` ──────────────────────
                 // `CartItemEntity.total` بيضيف ضريبة الصف **بلا شرط**،
                 // بينما حساب الفاتورة بيتجاهل ضريبة الصف المخزّنة عن قصد
@@ -427,6 +434,7 @@ class _ItemRow extends ConsumerWidget {
                 // بيكبّر كل الأعمدة إلا المجموع.
                 style: PicPosText.v(context, 13 * scale,
                     color: PicPosText.brandOf(context)),
+                ),
               ),
             ),
             if (showOptions)

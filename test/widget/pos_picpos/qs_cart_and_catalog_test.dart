@@ -324,13 +324,23 @@ void main() {
           home: Scaffold(
               body: QsFavoriteStar(productId: 7, favorite: false))),
     ));
-    await tester.tap(find.byKey(const Key('qs_favorite_7')));
-    await tester.pumpAndSettle();
-
     final mine = first.listen(qsFavoritesProvider, (_, _) {});
-    final other = userContainer(2).listen(qsFavoritesProvider, (_, _) {});
-    await tester.pumpAndSettle();
+    // قراءةُ القاعدة وكتابتُها على الساعة الحقيقية، و`pumpAndSettle` لا ينتظرها.
+    Future<void> until(bool Function() ready) async {
+      for (var i = 0; i < 500 && !ready(); i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+    }
+
+    await until(() => mine.read().hasValue);
+    expect(mine.read().value, isEmpty);
+    await tester.tap(find.byKey(const Key('qs_favorite_7')));
+    await until(() => mine.read().value?.isNotEmpty ?? false);
     expect(mine.read().value, {7});
+    final other = userContainer(2).listen(qsFavoritesProvider, (_, _) {});
+    await until(() => other.read().hasValue);
     expect(other.read().value, isEmpty);
   });
 

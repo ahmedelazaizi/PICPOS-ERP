@@ -48,6 +48,7 @@ void main() {
   Future<void> mount(
     WidgetTester tester, {
     Future<void> Function(String)? lookup,
+    bool Function(String)? isName,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -62,6 +63,7 @@ void main() {
                 PosBarcodeInput(
                   controller: scannerText,
                   focusNode: scannerFocus,
+                  isName: isName,
                   onSubmitted:
                       lookup ??
                       (String barcode) {
@@ -256,6 +258,20 @@ void main() {
     await tester.pump();
     expect(scans, ['001234']);
     expect(scannerText.text, 'next');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a typed name keeps its spaces, a code loses them', (
+    tester,
+  ) async {
+    await mount(tester, isName: (text) => text.contains('A'));
+    final field = find.byType(TextField).first;
+    for (final text in ['item A2', '12 34']) {
+      await tester.enterText(field, text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+    }
+    expect(scans, ['item A2', '1234']);
     await tester.pumpWidget(const SizedBox());
   });
 

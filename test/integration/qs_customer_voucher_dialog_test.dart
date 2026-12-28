@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
@@ -13,6 +14,7 @@ import 'package:picpos_erp/presentation/pos/widgets/pos_customer_selection_dialo
 import 'package:picpos_erp/presentation/pos_picpos/widgets/customer/qs_new_customer.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_customer_receipt_button.dart';
 
+import '../helpers/pump_live.dart';
 import '../scenarios/scenario_world.dart';
 
 class _SignedIn extends AuthNotifier {
@@ -90,8 +92,8 @@ class _Screen {
   bool enabled(String key) =>
       tester.widget<ButtonStyleButton>(find.byKey(Key(key))).enabled;
 
-  Future<T> db<T>(Future<T> Function(ScenarioWorld w) read) async =>
-      (await tester.runAsync(() => read(world))) as T;
+  Future<T> db<T>(Future<T> Function(ScenarioWorld w) read) =>
+      pumpLive(tester, 'قراءة القاعدة', () => read(world));
 
   Future<int> vouchers() => db((w) async =>
       (await w.db.select(w.db.safeTransactions).get()).length);
@@ -110,7 +112,7 @@ Future<void> _run(
   addTearDown(tester.view.reset);
   late ScenarioWorld world;
   late int customer;
-  await tester.runAsync(() async {
+  await pumpLive(tester, 'بذر القاعدة', () async {
     world = await ScenarioWorld.create();
     // «system_admin» علامةٌ لا صفَّ صلاحية.
     for (final code in permissions.where((c) => c != 'system_admin')) {
@@ -133,6 +135,14 @@ Future<void> _run(
     branchScopeProvider.overrideWith((ref) async => const BranchScope.fullAccess()),
     currentUserPermissionsProvider.overrideWith((ref) async => permissions),
   ]);
+  // الإغلاقُ يجري ولو أخفق الجسم، وإلّا أسقط قاعدتَه المفتوحةَ على ما بعده.
+  Future<void> close() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await pumpLive(tester, 'إغلاق القاعدة', world.dispose);
+    await tester.pump(const Duration(seconds: 30));
+  }
+
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
     child: MaterialApp(
@@ -168,15 +178,18 @@ Future<void> _run(
   final cart = container.read(cartControllerProvider.notifier);
   cart.state = cart.state.copyWith(items: _cart, taxEnabled: false);
 
-  await body(s);
-
-  await tester.pumpWidget(const SizedBox.shrink());
-  container.dispose();
-  // drift يغلق كلَّ بثٍّ بمؤقتٍ على ساعة الاختبار، و`db.close()` ينتظره على الساعة
-  // الحقيقية: بلا هذه النبضة يعلق الإغلاقُ حين ينتهي الاختبارُ والنافذةُ مفتوحة.
-  await tester.pump(const Duration(milliseconds: 1));
-  await tester.runAsync(world.dispose);
-  await tester.pump(const Duration(seconds: 30));
+  try {
+    await body(s);
+  } catch (_) {
+    // خطأُ الجسم هو المطلوبُ إظهارُه، لا ما قد يتبعه من الإغلاق.
+    try {
+      await close();
+    } catch (e) {
+      debugPrint('close after failure: $e');
+    }
+    rethrow;
+  }
+  await close();
 }
 
 Future<void> _openFor(_Screen s) async {
@@ -187,6 +200,9 @@ Future<void> _openFor(_Screen s) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // كتابةُ السجلّ سلسلةٌ واحدةٌ للعملية: حلقةٌ بدأت بساعة حالةٍ انتهت لا تكتمل،
+  // فيعلق بذرُ كلّ حالةٍ بعدها عند أوّل سطرِ سجلّ.
+  setUpAll(DiagnosticLogger.enableTestMode);
 
   testWidgets('pay 10.000 of a 25.000 credit: balances before and after, a '
       'double press books one voucher, the 15.110 cart is untouched',

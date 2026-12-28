@@ -11,7 +11,7 @@ part of 'picpos_pos_screen.dart';
   return (
     controller: screen.barcodeController,
     focusNode: screen.barcodeFocus,
-    onSubmitted: screen._searchBarcode,
+    onSubmitted: screen._scan,
   );
 }
 
@@ -92,9 +92,12 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
   /// `false` إن كان [text] رمزاً مسجَّلاً بعينه فيسلك مسارَ المسح.
   Future<bool> _searchByName(String text) async {
     final products = ref.read(productRepositoryProvider);
-    if (await products.getProductByBarcode(text) != null ||
-        await products.getProductByCode(text) != null) {
-      return false;
+    // الرمزُ المسجَّل قد يصل بمسافةٍ من الماسح («ABC 123») ومسارُ المسح يحذفها.
+    for (final code in {text, normalizeScannedBarcode(text)}) {
+      if (await products.getProductByBarcode(code) != null ||
+          await products.getProductByCode(code) != null) {
+        return false;
+      }
     }
     final found = [
       for (final p in await products.watchPosProducts(search: text).first)

@@ -9,7 +9,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
-import '../../data/database/sync_interceptor.dart';
 import '../../data/providers/providers.dart';
 import '../../data/providers/user_cash_drawer_providers.dart';
 import '../../services/manager_approval_cache.dart';
@@ -116,7 +115,7 @@ class _ShiftDrawerMissingDialogState
 
   @override
   Widget build(BuildContext context) {
-    final onClient = SyncInterceptor.isClientMode;
+    final onClient = ref.watch(isClientModeProvider);
     return PicPosDialog(
       icon: PhosphorIconsBold.wallet,
       accent: AppColors.warning,

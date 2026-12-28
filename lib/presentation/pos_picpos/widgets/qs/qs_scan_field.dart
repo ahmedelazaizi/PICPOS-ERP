@@ -21,6 +21,10 @@ bool qsLooksLikeName(String input) {
       RegExp(r'^[A-Za-z]{2,}$').hasMatch(text);
 }
 
+/// نصٌّ تُحفظ مسافاتُه: اسمٌ فيه حرف. «123 456» رمزٌ مطبوعٌ بمسافةٍ لا اسم.
+bool _keepsSpaces(String input) =>
+    qsLooksLikeName(input) && RegExp(r'\p{L}', unicode: true).hasMatch(input);
+
 class QsScanField extends ConsumerStatefulWidget {
   const QsScanField({
     super.key,
@@ -88,6 +92,7 @@ class _QsScanFieldState extends ConsumerState<QsScanField> {
               controller: widget.controller,
               focusNode: widget.focusNode,
               onSubmitted: widget.onSubmitted,
+              isName: _keepsSpaces,
               contentPaddingV: 12,
               rowPaddingV: 4,
             ),

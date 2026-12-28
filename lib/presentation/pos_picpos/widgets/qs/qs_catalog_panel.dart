@@ -169,10 +169,13 @@ class _QsCatalogPanelState extends ConsumerState<QsCatalogPanel> {
         side: BorderSide(color: selected ? qs.blue : context.picposHairline),
         minimumSize: const Size(0, 34),
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        textStyle: PicPosText.v(context, 11),
       ),
       icon: Icon(icon, size: IconScale.compact),
-      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      // على النصّ لا على نمط الزرّ: هناك يحلّ محلَّ نمط السمة فيضيع خطُّها.
+      label: Text(label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: PicPosText.v(context, 11)),
     );
   }
 

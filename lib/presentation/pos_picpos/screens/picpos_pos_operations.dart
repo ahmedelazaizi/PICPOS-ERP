@@ -50,9 +50,6 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
   /// محاولةُ دفعٍ أو حفظٍ جارية — انظر `_payOnce`.
   bool _payInProgress = false;
 
-  /// موضعُ كلِّ سطرٍ محذوفٍ قبل حذفه (بهويّة الكائن، كما يقبله `restoreLine`).
-  final Map<CartItemEntity, int> _removedAt = Map.identity();
-
   // ── وضعُ المرتجع (المهمّة ٧) ──────────────────────────────────────────
   //
   // `PosReturnMode` (‏`posReturnModeProvider`) خالصةٌ عمداً: تحمل `invoiceId`
@@ -350,34 +347,17 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
 
   // ── Removing a line and undoing it ─────────────────────────────────────
 
-  /// يسجّل موضعَ السطر لحظةَ حذفه — من أيّ بابٍ حُذف — كي يعيده Ctrl+Z مكانَه.
-  void _rememberRemoval(CartState? before, CartState after) {
-    if (before == null ||
-        after.deletedItems.length <= before.deletedItems.length) {
-      return;
-    }
-    final item = after.deletedItems.last;
-    final at = before.items.indexWhere((i) => identical(i, item));
-    if (at != -1) _removedAt[item] = at;
-  }
-
   /// Ctrl+Z — يعيد آخرَ سطرٍ حُذف من **هذه** الفاتورة. المحذوفاتُ تُمسح مع
   /// السلّة (حفظ، تعليق، مسح الكل) فلا يعود سطرٌ إلى فاتورةٍ أخرى.
   void _undoRemove() {
     if (blocksCartMutation(ref.read(posReturnModeProvider))) return;
-    final cart = ref.read(cartControllerProvider);
-    if (cart.deletedItems.isEmpty) {
-      _removedAt.clear();
+    final at = ref.read(cartControllerProvider.notifier).restoreLastRemoved();
+    if (at == null) {
       showPosToast(context, ref, tr('لا يوجد سطر محذوف للتراجع عنه'),
           type: PosNotificationType.info);
       return;
     }
-    final item = cart.deletedItems.last;
-    final at = (_removedAt.remove(item) ?? cart.items.length)
-        .clamp(0, cart.items.length);
-    if (ref.read(cartControllerProvider.notifier).restoreLine(at, item)) {
-      setState(() => selectedIndex = at);
-    }
+    setState(() => selectedIndex = at);
     _refocusScanner();
   }
 
@@ -394,22 +374,10 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
     _refocusScanner();
   }
 
-  /// F9 — يضغط زرَّ «استعلام السعر» المعروض. الحوارُ خاصٌّ بملفّه، وإخفاءُ
-  /// الزرّ من الإعدادات يُخرجه من الشجرة فيتعطّل المفتاحُ معه.
-  void _openPriceInquiry() {
-    VoidCallback? open;
-    void visit(Element e) {
-      if (open != null) return;
-      final w = e.widget;
-      if (w is ButtonStyleButton &&
-          e.findAncestorWidgetOfExactType<ProductPricingInquiry>() != null) {
-        open = w.onPressed;
-        return;
-      }
-      e.visitChildren(visit);
-    }
-
-    (context as Element).visitChildren(visit);
-    open?.call();
+  /// F9 — «استعلام السعر». الزرُّ المخفيُّ من الإعدادات مفتاحُه معطَّل.
+  Future<void> _openPriceInquiry() async {
+    if (!(ref.read(showPricingInquiryInPOSProvider).value ?? true)) return;
+    await showProductPricingInquiry(context);
+    _refocusScanner();
   }
 }

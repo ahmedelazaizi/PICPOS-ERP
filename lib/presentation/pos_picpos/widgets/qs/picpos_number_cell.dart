@@ -210,8 +210,32 @@ class _PicPosNumberCellState extends State<PicPosNumberCell> {
     widget.onEditComplete?.call();
   }
 
+  /// الهامشُ الخارجيُّ وهامشُ الحقل وفجوةُ إطاره ومكانُ المؤشّر.
+  static const double _insets = 20;
+
+  /// الخطُّ يصغر حتى يظهر الرقمُ كاملاً: `0.950` المقصوصُ يُقرأ `0.95`.
+  TextStyle _fitted(TextStyle style, double width) {
+    final painter = TextPainter(
+      text: TextSpan(
+          text: _format(widget.value),
+          // الحقلُ يدمج نمطَه في نمط السمة، ومنه عائلةُ الخط.
+          style: Theme.of(context).textTheme.bodyLarge?.merge(style) ?? style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final needed = painter.width;
+    painter.dispose();
+    final room = width - _insets;
+    if (needed <= room || room <= 0) return style;
+    return style.copyWith(fontSize: style.fontSize! * room / needed);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _field(context, box.maxWidth));
+
+  Widget _field(BuildContext context, double width) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
       child: TextField(
@@ -222,8 +246,10 @@ class _PicPosNumberCellState extends State<PicPosNumberCell> {
         inputFormatters: [
           FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,٫،]')),
         ],
-        style: PicPosText.v(context, 13 * widget.scale,
-            color: widget.canEdit ? null : context.picposMuted),
+        style: _fitted(
+            PicPosText.v(context, 13 * widget.scale,
+                color: widget.canEdit ? null : context.picposMuted),
+            width),
         // `readOnly` لا `enabled: false`: المعطَّلُ لا يستقبل `onTap` أصلاً،
         // فيضيع بابُ موافقة المسؤول. والقراءةُ فقط تمنع الكتابةَ المباشرة
         // (‏كيبورد فيزيائيّ) وتُبقي اللمسَ يستأذن.

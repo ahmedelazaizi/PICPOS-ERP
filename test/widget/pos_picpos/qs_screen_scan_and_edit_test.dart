@@ -5,12 +5,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
 import 'package:picpos_erp/data/database/database.dart' as dbm;
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_controller.dart';
 import 'package:picpos_erp/presentation/pos_picpos/screens/picpos_pos_screen.dart';
 
+import '../../helpers/pump_live.dart';
 import '../../scenarios/scenario_world.dart';
 
 class _Auth extends AuthNotifier {
@@ -39,6 +41,7 @@ class _Auth extends AuthNotifier {
 }
 
 void main() {
+  setUpAll(DiagnosticLogger.enableTestMode);
   testWidgets('الاسمُ الملتبس يرشّح، والوحيدُ يُضاف، والقلمُ يفتح السطر',
       (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
@@ -46,7 +49,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     late ScenarioWorld w;
-    await tester.runAsync(() async {
+    await pumpLive(tester, 'بذر القاعدة', () async {
       w = await ScenarioWorld.create();
       // `addProduct` يسمّي الصنف «صنف <الرمز>».
       await w.addProduct('A1', price: 10, cost: 4, stock: 50);
@@ -60,11 +63,6 @@ void main() {
       currentUserPermissionsProvider
           .overrideWith((ref) async => const ['system_admin']),
     ]);
-    addTearDown(container.dispose);
-
-    // محرّرُ السطر يتلف متحكّماته أثناء حركة الخروج (DEFECT-199).
-    final previous = FlutterError.onError;
-    FlutterError.onError = (_) {};
 
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -88,32 +86,29 @@ void main() {
       await beat(30);
     }
 
-    await submit('صنف A');
-    final ambiguousLines =
-        container.read(cartControllerProvider).items.length;
-    final ambiguousQuery = container.read(posControllerProvider).searchQuery;
+    // `finally`: إخفاقٌ بلا إغلاق القاعدة كان يعلّق الاختبار ويخفي سببه.
+    try {
+      await submit('صنف A');
+      expect(container.read(cartControllerProvider).items, isEmpty);
+      expect(container.read(posControllerProvider).searchQuery, 'صنف A');
 
-    await submit('صنف A2');
-    final names = [
-      for (final i in container.read(cartControllerProvider).items)
-        i.productName,
-    ];
-    final clearedQuery = container.read(posControllerProvider).searchQuery;
+      await submit('صنف A2');
+      expect([
+        for (final i in container.read(cartControllerProvider).items)
+          i.productName,
+      ], ['صنف A2']);
+      expect(container.read(posControllerProvider).searchQuery, '');
 
-    await tester.tap(find.byKey(const ValueKey('qs-edit-0')));
-    await beat();
-    final editors = find.byType(AlertDialog).evaluate().length;
-    await tester.tap(find.text('إلغاء').last);
-    await beat();
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await beat(30);
-    FlutterError.onError = previous;
-
-    expect(ambiguousLines, 0);
-    expect(ambiguousQuery, 'صنف A');
-    expect(names, ['صنف A2']);
-    expect(clearedQuery, '');
-    expect(editors, 1);
+      await tester.tap(find.byKey(const ValueKey('qs-edit-0')));
+      await beat();
+      expect(find.byType(AlertDialog), findsOneWidget);
+    } finally {
+      // والمحرّرُ مفتوح: إغلاقُه يتلف متحكّماته أثناء حركة الخروج (DEFECT-199).
+      await tester.pumpWidget(const SizedBox.shrink());
+      await beat(30);
+      container.dispose();
+      await pumpLive(tester, 'إغلاق القاعدة', w.dispose);
+      await tester.pump(const Duration(seconds: 30));
+    }
   });
 }
