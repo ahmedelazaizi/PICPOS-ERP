@@ -70,6 +70,7 @@ Future<void> _applyGenericSoftDelete(
       'UPDATE $table SET ${softDeleteSetClause(db, table)} WHERE id = ?',
       [deletedAtWire, localId],
     );
+    if (table == 'products') announceProductSoftDelete(db, localId);
   } catch (error, stack) {
     await DiagnosticLogger.logError(
       'SYNC-PULL',

@@ -353,6 +353,8 @@ extension ApiHandlerDirectoryGets on ApiHandler {
             c.branchId.isIn(scope) | c.saleInvoiceId.isInQuery(parentSales));
       }
       final rows = await query.get();
+      final seeCost =
+          await ConfidentialReadPolicy.mayReceiveCost(request, _db);
       final jsonList = rows
           .map((c) => <String, dynamic>{
                 'id': c.id,
@@ -362,7 +364,7 @@ extension ApiHandlerDirectoryGets on ApiHandler {
                 'bomId': c.bomId,
                 'rawMaterialId': c.rawMaterialId,
                 'consumedQty': c.consumedQty,
-                'unitCostAtSale': c.unitCostAtSale,
+                if (seeCost) 'unitCostAtSale': c.unitCostAtSale,
                 'wastageApplied': c.wastageApplied,
                 'warehouseId': c.warehouseId,
                 'branchId': c.branchId,

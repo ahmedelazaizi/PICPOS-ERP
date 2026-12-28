@@ -14,9 +14,13 @@ extension ProductBarcodeUnitsDao on AppDatabase {
   Future<Product?> getProductByBarcode(String barcode) async =>
       (await resolveBarcode(barcode))?.product;
 
-  /// Diagnostic method: same resolver, any product status (inactive/deleted).
+  /// Diagnostic method for a scan that found nothing to sell: also names a
+  /// disabled or deleted holder, so the till says «غير نشط», not «غير موجود».
+  /// Never a sales or uniqueness lookup.
   Future<Product?> getProductAnyStatusByBarcode(String barcode) async =>
-      (await resolveBarcode(barcode, includeInactive: true))?.product;
+      (await resolveBarcode(barcode,
+              includeInactive: true, includeDeleted: true))
+          ?.product;
   /// Insert a product barcode
   Future<int> insertProductBarcode(
     int productId,
@@ -65,9 +69,9 @@ extension ProductBarcodeUnitsDao on AppDatabase {
 
   /// Check if barcode exists (optionally exclude a product ID for edit
   /// scenarios). Consults EXACTLY the sources the lookup uses (primary,
-  /// alternates, unit barcodes, normalised) but in every product state, so a
-  /// soft-deleted/inactive holder still conflicts — see [findBarcodeConflict]
-  /// for the conflicting product.
+  /// alternates, unit barcodes, normalised) and also disabled products; a
+  /// deleted product frees its barcode — see [findBarcodeConflict] for the
+  /// conflicting product.
   Future<bool> barcodeExists(String barcode, {int? excludeProductId}) async =>
       (await findBarcodeConflict(barcode, excludeProductId: excludeProductId)) !=
       null;
@@ -84,9 +88,10 @@ extension ProductBarcodeUnitsDao on AppDatabase {
 
   /// Get product by internal code (for weighted barcodes)
   Future<Product?> getProductByCode(String code) async {
-    return (select(products)..where((p) => p.code.equals(code))).get().then(
-      (list) => list.isEmpty ? null : list.first,
-    );
+    return (select(products)
+          ..where((p) => p.code.equals(code) & p.deletedAt.isNull()))
+        .get()
+        .then((list) => list.isEmpty ? null : list.first);
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -95,7 +100,9 @@ extension ProductBarcodeUnitsDao on AppDatabase {
 
   /// Get product by scale PLU number (for scale barcode parsing)
   Future<Product?> getProductByScalePlu(int pluNumber) async {
-    return (select(products)..where((p) => p.scalePluNumber.equals(pluNumber)))
+    return (select(products)
+          ..where((p) =>
+              p.scalePluNumber.equals(pluNumber) & p.deletedAt.isNull()))
         .get()
         .then((list) => list.isEmpty ? null : list.first);
   }
@@ -198,10 +205,7 @@ extension ProductBarcodeUnitsDao on AppDatabase {
 
   /// Get product by unit barcode (any unit) - checks units then falls back to barcodes
   Future<Product?> getProductByUnitBarcode(String barcode) async {
-    final unit =
-        await (select(productUnits)..where((u) => u.barcode.equals(barcode)))
-            .get()
-            .then((list) => list.isEmpty ? null : list.first);
+    final unit = await getUnitByBarcode(barcode);
     if (unit != null) {
       return (select(
         products,
@@ -211,11 +215,17 @@ extension ProductBarcodeUnitsDao on AppDatabase {
     return getProductByBarcode(barcode);
   }
 
-  /// Get unit by barcode
+  /// Get unit by barcode (never a removed unit or a unit of a deleted product)
   Future<ProductUnit?> getUnitByBarcode(String barcode) async {
-    return (select(
-      productUnits,
-    )..where((u) => u.barcode.equals(barcode))..limit(1)).getSingleOrNull();
+    final row = await (select(productUnits).join([
+      innerJoin(products, products.id.equalsExp(productUnits.productId)),
+    ])
+          ..where(productUnits.barcode.equals(barcode) &
+              productUnits.deletedAt.isNull() &
+              products.deletedAt.isNull())
+          ..limit(1))
+        .getSingleOrNull();
+    return row?.readTable(productUnits);
   }
 
   // ═══════════════════════════════════════════════════════════════════════

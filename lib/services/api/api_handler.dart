@@ -71,6 +71,7 @@ import 'mirror_console_guard.dart';
 import 'server_login_throttle.dart';
 import 'api_session_revocation_store.dart';
 import 'api_web_session_handler.dart';
+import 'confidential_read_policy.dart';
 import 'm1_wh/wh_apis.dart';
 import 'web_static_handler.dart';
 import 'web_session_guard.dart';
