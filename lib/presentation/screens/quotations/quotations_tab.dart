@@ -10,6 +10,7 @@ import 'quotations_controller.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/invoice_generator.dart';
+import '../../../services/server_rejected_exception.dart' show serverRejectionOf;
 import '../../../domain/entities/quotation_entity.dart';
 import '../../picpos_shell/b/picpos_b.dart';
 import '../../sales_invoices_picpos/quotation_panel.dart';
@@ -107,9 +108,20 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
       ),
     );
     if (confirm == true) {
-      await ref
-          .read(quotationsRepositoryProvider)
-          .deleteQuotationAndItems(loaded.id);
+      try {
+        await ref
+            .read(quotationsRepositoryProvider)
+            .deleteQuotationAndItems(loaded.id);
+      } catch (e) {
+        if (mounted) {
+          AppToast.show(
+            context,
+            tr('خطأ: {e}', {'e': serverRejectionOf(e)?.message ?? e}),
+            type: ToastType.error,
+          );
+        }
+        return;
+      }
       if (!mounted) return;
       ref
           .read(quotationsControllerProvider.notifier)

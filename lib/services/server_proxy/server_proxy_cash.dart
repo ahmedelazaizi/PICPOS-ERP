@@ -53,9 +53,10 @@ extension ServerProxyCashWrites on ServerProxy {
   /// FIX 3.4: idempotencyKey added so outbox replay prevents double-deletes
   /// S-EXP: the host requires a non-empty reason (sent as the DELETE body).
   Future<void> deleteExpense(int id,
-      {required String reason, String? idempotencyKey}) async {
+      {required String reason, String? globalId, String? idempotencyKey}) async {
     await delete('/api/expenses/$id',
-        idempotencyKey: idempotencyKey, data: {'reason': reason});
+        idempotencyKey: idempotencyKey,
+        data: {'reason': reason, 'globalId': ?globalId});
   }
 
   Future<int?> submitReceipt({
@@ -344,11 +345,13 @@ extension ServerProxyCashWrites on ServerProxy {
   Future<void> renewCommercialPaper(
     int id, {
     required String newDueDate,
+    String? globalId,
     int? changedBy,
     String? notes,
   }) async {
     await post('/api/commercial-papers/$id/renew', {
       'newDueDate': newDueDate,
+      'globalId': ?globalId,
       'changedBy': changedBy,
       'notes': notes,
     });
@@ -357,11 +360,13 @@ extension ServerProxyCashWrites on ServerProxy {
   Future<void> depositPaperForCollection(
     int id, {
     required int bankSafeId,
+    String? globalId,
     int? changedBy,
     String? notes,
   }) async {
     await post('/api/commercial-papers/$id/deposit', {
       'bankSafeId': bankSafeId,
+      'globalId': ?globalId,
       'changedBy': changedBy,
       'notes': notes,
     });
@@ -370,11 +375,13 @@ extension ServerProxyCashWrites on ServerProxy {
   Future<void> reissuePaper(
     int id, {
     required int newPartyId,
+    String? globalId,
     int? changedBy,
     String? notes,
   }) async {
     await post('/api/commercial-papers/$id/reissue', {
       'newPartyId': newPartyId,
+      'globalId': ?globalId,
       'changedBy': changedBy,
       'notes': notes,
     });

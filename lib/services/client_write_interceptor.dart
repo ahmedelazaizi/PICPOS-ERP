@@ -20,6 +20,7 @@ import 'customer_refund_service.dart'
 export 'server_rejected_exception.dart';
 import 'interceptor/pre_init_write_buffer.dart';
 import 'delta_pull_service.dart';
+import 'document_global_id.dart';
 import 'offline_sync_worker.dart';
 import 'tables_net/table_replica_sync.dart';
 import 'tables_net/table_sale_outcome.dart';

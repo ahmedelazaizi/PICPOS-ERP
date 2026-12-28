@@ -41,8 +41,6 @@ import 'package:flutter_test/flutter_test.dart';
 ///     للطرفين عشان قيدَي اليومية يتقاربوا على globalId حتمي بدل تصادم 23505.
 ///   • excel_service — استيراد جماعي محروس بـ`hasOpeningStockMovement`
 ///     (إعادة الاستيراد idempotent)، والاستناء لكل صف بيخنق الاستيراد.
-///   • pos_previous_expenses_dialog — قرار موثَّق: الربط على القيمة المرجَّعة
-///     كان بيسيب الصف محلياً لأن المُعترِض بيرجّع true لـ«نجح» و«اتحجز» معاً.
 ///
 /// ⚠️ صيغة `unawaited(` مستثناة أصلاً في الماسح فوق — دي مسؤولية
 /// mirror_write_dispatch_test وليها خط أساسها هناك.
@@ -51,7 +49,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// آلية تقارب، الصح هو علاج v128: استنِّ في وضع العميل وأجهض الكتابة المحلية.
 const Map<String, int> _baseline = {
   'lib/presentation/pos/widgets/pos_expense_dialog.dart': 1,
-  'lib/presentation/pos/widgets/pos_previous_expenses_dialog.dart': 1,
   'lib/presentation/screens/inventory/inventory_notifier.dart': 1,
   'lib/data/services/excel_service.dart': 1,
 };

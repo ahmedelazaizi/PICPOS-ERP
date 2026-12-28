@@ -26,6 +26,7 @@ import '../../data/database/expense_reversal_dao.dart';
 import '../audit_log.dart';
 import 'api_user_context.dart';
 import 'approval_proof.dart';
+import 'document_identity.dart';
 
 enum ExpenseDeleteMode { cancel, reverse }
 
@@ -154,18 +155,22 @@ Future<ExpenseDeletePlan> planExpenseDelete(
 /// row disappeared (cancel) or stayed (reversal).
 class ExpenseDeleteOutcome {
   const ExpenseDeleteOutcome(this.response,
-      {this.changed = false, this.cancelled = false});
+      {this.changed = false, this.cancelled = false, this.txId});
   final Response response;
   final bool changed;
   final bool cancelled;
+
+  /// The main's id of the voucher (the path may carry a device's own number).
+  final int? txId;
 }
 
-/// Runs the whole policy for expense [txId]: look up, plan, cancel or reverse,
+/// Runs the whole policy for the expense the request names ([pathId], or the
+/// body's `globalId`: `resolveDocumentId`): look up, plan, cancel or reverse,
 /// audit. Permission (`pos_expense_delete`) is checked by the caller.
 Future<ExpenseDeleteOutcome> executeExpenseDelete(
   Request request,
   AppDatabase db,
-  int txId,
+  String pathId,
 ) async {
   Response ok([Map<String, dynamic> extra = const {}]) => Response.ok(
       jsonEncode({'success': true, ...extra}),
@@ -176,11 +181,15 @@ Future<ExpenseDeleteOutcome> executeExpenseDelete(
         expenseDeleteFailure(401, 'no_session', 'Missing session'));
   }
   final body = await request.readAsString();
-  final row = await (db.select(db.safeTransactions)
-        ..where((t) => t.id.equals(txId))
-        ..limit(1))
-      .getSingleOrNull();
-  if (row == null) {
+  final txId = await resolveDocumentId(
+      db, 'safe_transactions', pathId, _globalIdOf(body));
+  final row = txId == null
+      ? null
+      : await (db.select(db.safeTransactions)
+            ..where((t) => t.id.equals(txId))
+            ..limit(1))
+          .getSingleOrNull();
+  if (txId == null || row == null) {
     return ExpenseDeleteOutcome(
         expenseDeleteFailure(404, 'not_found', 'الحركة غير موجودة'));
   }
@@ -199,7 +208,8 @@ Future<ExpenseDeleteOutcome> executeExpenseDelete(
           original: row,
           actorId: actor,
           reason: reason!);
-      return ExpenseDeleteOutcome(ok(), changed: true, cancelled: true);
+      return ExpenseDeleteOutcome(ok(),
+          changed: true, cancelled: true, txId: txId);
     }
     final reversalId = await db.reverseExpenseTransaction(
         transactionId: txId, reason: reason!, actorUserId: actor);
@@ -214,6 +224,15 @@ Future<ExpenseDeleteOutcome> executeExpenseDelete(
         changed: true);
   } on ExpenseReversalRejected catch (e) {
     return ExpenseDeleteOutcome(expenseDeleteFailure(409, e.code, e.message));
+  }
+}
+
+Object? _globalIdOf(String body) {
+  try {
+    final j = jsonDecode(body);
+    return j is Map ? j['globalId'] : null;
+  } on FormatException {
+    return null; // no body: the reason may be in the query
   }
 }
 

@@ -35,6 +35,8 @@ const _linesPath =
     'lib/presentation/invoice_form_picpos/picpos_invoice_lines.dart';
 const _crudPath =
     'lib/presentation/purchases_picpos/screens/purchases_picpos_crud.dart';
+const _linkPath =
+    'lib/presentation/purchases_picpos/screens/purchase_order_link.dart';
 const _paramsPath = 'lib/domain/repositories/purchases_repository.dart';
 const _repoPath = 'lib/data/repositories/purchases_repository_impl.dart';
 const _ordersDaoPath = 'lib/data/database/daos/purchase_orders_dao.dart';
@@ -192,10 +194,16 @@ void main() {
       isTrue,
       reason: 'أوامرُ الشراء تُحمَّل في نطاقٍ لا شاشةَ لها ولا مستند',
     );
-    expect(code.contains('if (o.convertedToInvoiceId != null) continue'), isTrue,
+    // الترشيحُ في ملفّ الربط، والشاشةُ لا تبني قائمتَها إلّا منه.
+    expect(code.contains('openOrders = await loadLinkablePurchaseOrders('), isTrue,
+        reason: 'الشاشةُ تبني قائمةَ الربط بلا مرشِّحها');
+    final link = _code(_linkPath);
+    expect(link.contains('if (o.convertedToInvoiceId != null) continue'), isTrue,
         reason: 'أمرٌ مستهلَكٌ يُعرَض للربط — وعدٌ بسحبٍ يرفضه المحرّكُ عند '
             'الحفظ');
-    expect(code.contains("if (o.status == 'cancelled') continue"), isTrue,
+    expect(link.contains("if (o.status == 'cancelled') continue"), isTrue,
         reason: 'أمرٌ ملغىً يُعرَض للربط');
+    expect(link.contains('if (received.contains(o.id)) continue'), isTrue,
+        reason: 'أمرٌ عليه استلامٌ مخزنيٌّ يُعرَض للربط');
   });
 }

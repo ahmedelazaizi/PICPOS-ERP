@@ -232,6 +232,8 @@ class PicPosPurchaseOrderOption {
     required this.supplierName,
     required this.orderDate,
     required this.total,
+    this.warehouseId,
+    this.costCenterId,
   });
 
   final int id;
@@ -240,6 +242,10 @@ class PicPosPurchaseOrderOption {
   final String supplierName;
   final DateTime orderDate;
   final double total;
+
+  /// الفاتورةُ تتبع مخزنَ الأمرِ ومركزَ تكلفته.
+  final int? warehouseId;
+  final int? costCenterId;
 
   /// السطرُ الخافتُ في المنتقي — المورّدُ والتاريخُ والإجماليّ.
   String get subtitle =>

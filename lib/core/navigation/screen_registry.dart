@@ -363,6 +363,7 @@ class ScreenRegistry {
     ...lite,
     ScreenId.scalePlu,
     ScreenId.offers,
+    ScreenId.purchaseOrders, // «لايت» + أمر الشراء (قرارُ المالك 27-12)
   ];
 
   /// PicPos-only widening of `restaurant` (و`cafe` لأنه اسمٌ آخرُ له).
