@@ -308,10 +308,8 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
         existingNumber: widget.editQuotation?.quotationNumber,
         customerId: _selectedCustomerId,
         notes: _notes,
-        // The tax switch is the form's, not the line's.
         invoiceItems: [
-          for (final item in _invoiceItems)
-            {...item, 'taxEnabled': _taxEnabled},
+          for (final i in _invoiceItems) {...i, 'taxEnabled': _taxEnabled},
         ],
         subtotal: _subtotal,
         discount: _discount,
