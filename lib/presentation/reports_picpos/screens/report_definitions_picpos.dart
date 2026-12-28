@@ -84,7 +84,7 @@ Color _marginTint(double margin) =>
 PicPosReportDefinition profitMarginReport() => PicPosReportDefinition(
       id: 'profit_margin',
       title: tr('هامش الربح'),
-      subtitle: tr('تكلفةُ المبيعات وصافي الربح — تصنيفاً وصنفاً'),
+      subtitle: tr('تكلفةُ المبيعات ومجمل الربح — تصنيفاً وصنفاً'),
       icon: PhosphorIconsBold.percent,
       tabs: [
         PicPosReportTabDef(
@@ -117,7 +117,7 @@ PicPosReportDefinition profitMarginReport() => PicPosReportDefinition(
                 ),
                 PicPosHubKpi(
                   icon: PhosphorIconsBold.trendUp,
-                  label: tr('صافي الربح'),
+                  label: tr('مجمل الربح'),
                   value: _money(profit),
                   tint: profit >= 0 ? _tintOk : _tintErr,
                   vs: tr('المبيعات ناقص التكلفة'),
