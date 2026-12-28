@@ -26,6 +26,7 @@ import '../../domain/entities/accounting_entities.dart';
 import '../offline_sync_worker.dart' show kDuplicateSupplierInvoiceNoCode;
 import 'api_user_context.dart';
 import 'api_handler_base.dart';
+import 'document_identity.dart';
 import 'host_cash_drawer.dart';
 import 'server_purchase_totals.dart';
 import 'server_purchase_return_totals.dart';
@@ -199,6 +200,15 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
       ], sourceOrderId: sourceOrderId);
       final sr = await _supplierRef(data, resolvedSupplierId);
+      // PO-1: the client's cost centre was dropped here. One this main does not
+      // have (made offline on the device) is left out, as before, instead of
+      // failing the invoice.
+      final costCenterId = await resolveDocumentId(
+          db, 'cost_centers', '${data['costCenterId']}', null);
+      if (costCenterId == null && data['costCenterId'] != null) {
+        await DiagnosticLogger.log('API-PURCHASE',
+            '⚠ unknown costCenterId=${data['costCenterId']} — saved without it');
+      }
       // PERM-1: two sends of one globalId at once — the loser of the race
       // answers with the original, as sales do (H7).
       Future<int> create() => db.createPurchaseInvoice(
@@ -214,6 +224,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         // client invoice, so the supplier kept a payable for the discount that
         // could never be settled.
         discount: parseDoubleNullable(data['discount']) ?? 0,
+        costCenterId: costCenterId,
         currencyId: parseIntNullable(data['currencyId']),
         exchangeRate: parseDoubleNullable(data['exchangeRate']),
         importDetails: importDetails,
@@ -339,9 +350,12 @@ class ApiPurchaseHandler extends ApiHandlerBase {
               ..where((p) => p.invoiceNumber.equals(invoiceNumber)))
             .getSingleOrNull();
       }
-      lookup ??= await (db.select(db.purchaseInvoices)
-            ..where((p) => p.id.equals(purchaseId)))
-          .getSingleOrNull();
+      // Never the device's own number when it named the invoice (PO-1).
+      if (!hasGlobalId(purchaseGlobalId)) {
+        lookup ??= await (db.select(db.purchaseInvoices)
+              ..where((p) => p.id.equals(purchaseId)))
+            .getSingleOrNull();
+      }
       if (lookup == null) {
         return errorResponse(
           'Purchase invoice not found (id=$purchaseId, globalId=$purchaseGlobalId, num=$invoiceNumber)',
@@ -675,9 +689,12 @@ class ApiPurchaseHandler extends ApiHandlerBase {
               ..where((p) => p.invoiceNumber.equals(invoiceNumber)))
             .getSingleOrNull();
       }
-      lookup ??= await (db.select(db.purchaseInvoices)
-            ..where((p) => p.id.equals(purchaseId)))
-          .getSingleOrNull();
+      // Never the device's own number when it named the invoice (PO-1).
+      if (!hasGlobalId(purchaseGlobalId)) {
+        lookup ??= await (db.select(db.purchaseInvoices)
+              ..where((p) => p.id.equals(purchaseId)))
+            .getSingleOrNull();
+      }
       if (lookup == null) {
         return errorResponse(
           'Purchase invoice not found (id=$purchaseId, globalId=$purchaseGlobalId, num=$invoiceNumber)',
@@ -1121,9 +1138,12 @@ class ApiPurchaseHandler extends ApiHandlerBase {
                   ..where((p) => p.invoiceNumber.equals(invoiceNumber)))
                 .getSingleOrNull();
           }
-          lookup ??= await (db.select(db.purchaseInvoices)
-                ..where((p) => p.id.equals(purchaseId)))
-              .getSingleOrNull();
+          // Never the device's own number when it named the invoice (PO-1).
+          if (!hasGlobalId(purchaseGlobalId)) {
+            lookup ??= await (db.select(db.purchaseInvoices)
+                  ..where((p) => p.id.equals(purchaseId)))
+                .getSingleOrNull();
+          }
           if (lookup == null) {
             return errorResponse(
               'Purchase invoice not found (id=$purchaseId, globalId=$purchaseGlobalId, num=$invoiceNumber)',
@@ -1258,9 +1278,12 @@ class ApiPurchaseHandler extends ApiHandlerBase {
                   ..where((p) => p.invoiceNumber.equals(invoiceNumber)))
                 .getSingleOrNull();
           }
-          lookup ??= await (db.select(db.purchaseInvoices)
-                ..where((p) => p.id.equals(purchaseId)))
-              .getSingleOrNull();
+          // Never the device's own number when it named the invoice (PO-1).
+          if (!hasGlobalId(purchaseGlobalId)) {
+            lookup ??= await (db.select(db.purchaseInvoices)
+                  ..where((p) => p.id.equals(purchaseId)))
+                .getSingleOrNull();
+          }
           if (lookup == null) {
             return errorResponse(
               'Purchase invoice not found (id=$purchaseId, globalId=$purchaseGlobalId, num=$invoiceNumber)',
@@ -1312,6 +1335,11 @@ class ApiPurchaseHandler extends ApiHandlerBase {
 
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final invoiceIdUp = await resolveDocumentId(
+          db, 'purchase_invoices', id, data['globalId']);
+      if (invoiceIdUp == null) {
+        return documentNotFound('Purchase invoice not found (id=$id)');
+      }
       final rawItems = (data['items'] as List);
       final items = <PurchaseInvoiceItemsCompanion>[];
       for (final item in rawItems) {
@@ -1348,7 +1376,6 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         ));
       }
 
-      final invoiceIdUp = int.parse(id);
       final sr = await _supplierRef(data, parseInt(data['supplierId']), invoiceIdUp);
 
       // warehouseId is optional on an EDIT: a client that only changed lines
@@ -1427,7 +1454,11 @@ class ApiPurchaseHandler extends ApiHandlerBase {
           request, db, PermissionCodes.purchasesDelete);
       if (perm != null) return perm;
 
-      final invoiceId = int.parse(id);
+      final invoiceId = await resolveDocumentId(db, 'purchase_invoices', id,
+          (await optionalJsonBody(request))['globalId']);
+      if (invoiceId == null) {
+        return documentNotFound('Purchase invoice not found (id=$id)');
+      }
       await db.deletePurchaseInvoice(invoiceId,
           deletedBy: ApiUserCtx.userIdOf(request));
       broadcast('purchases');

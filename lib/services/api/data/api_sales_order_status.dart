@@ -13,6 +13,7 @@ import '../../../data/database/database.dart';
 import '../../../domain/models/sales_conversion_rules.dart';
 import '../../../domain/models/sales_order_flow.dart';
 import '../api_errors.dart';
+import '../document_identity.dart';
 
 /// صلاحية اعتماد طلب البيع (الانتقال إلى confirmed أو مغادرته) على المضيف.
 ///
@@ -32,13 +33,16 @@ Response _json(int status, Map<String, dynamic> body) => Response(status,
 Future<Response> changeSalesOrderStatusOnHost(
     AppDatabase db, String id, Map<String, dynamic> data,
     {int? userId}) async {
-  final orderId = int.tryParse(id);
   final target = data['status'];
-  if (orderId == null || target is! String || !_kStatuses.contains(target)) {
+  if ((int.tryParse(id) == null && !hasGlobalId(data['globalId'])) ||
+      target is! String ||
+      !_kStatuses.contains(target)) {
     return _json(400, {'success': false, 'error': 'invalid_status'});
   }
-  final order = await db.getSalesOrderById(orderId);
-  if (order == null) {
+  final orderId =
+      await resolveDocumentId(db, 'sales_orders', id, data['globalId']);
+  final order = orderId == null ? null : await db.getSalesOrderById(orderId);
+  if (orderId == null || order == null) {
     return _json(404, {'success': false, 'error': 'طلب بيع غير موجود'});
   }
   if (!salesOrderTransitionAllowed(order.status, target)) {

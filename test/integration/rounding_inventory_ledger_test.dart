@@ -14,6 +14,7 @@ import 'package:picpos_erp/core/utils/financial_utils.dart';
 import 'package:picpos_erp/domain/models/expense_allocation.dart';
 
 import '../helpers/rounding_inventory_probe.dart';
+import '../helpers/shift_drawer_fixture.dart';
 import '../scenarios/scenario_world.dart';
 
 void main() {
@@ -26,6 +27,8 @@ void main() {
     world = await ScenarioWorld.create();
     db = world.db;
     probe = RoundingProbe(db);
+    // سند التحويل هنا على حساب النقدية العام 1111، وهو لصاحب «إدارة الخزائن».
+    await letManageTreasury(db, world.userId);
   });
   tearDown(() async => world.dispose());
 

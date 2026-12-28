@@ -264,23 +264,16 @@ extension SalesAnalyticsDao on AppDatabase {
       SELECT
           c.id as category_id,
           COALESCE(c.name, 'بدون تصنيف') as category_name,
-          -- Revenue must be TAX-EXCLUSIVE to compare against the tax-exclusive
-          -- cost below; si.total is tax-inclusive, so strip the line VAT
-          -- (si.tax_amount). Without this the margin was inflated by the VAT
-          -- rate on every category. NOTE: invoice-level (header) discounts are
-          -- not distributed to si rows, so they are still not reflected here —
-          -- use the GL income statement for the fully net-of-discount figure.
-          SUM(si.total - si.tax_amount) as total_sales,
-          SUM(si.quantity * si.quantity_in_base * si.cost_price) as total_cost
-      FROM sales_invoice_items si
-      JOIN products p ON si.product_id = p.id
+          -- صافٍ بلا ضريبة، بعد خصم الرأس والمرتجعات (انظر `_netSaleLines`).
+          SUM(l.net) as total_sales,
+          SUM(l.cost) as total_cost
+      FROM (${_netSaleLines('$warehouseFilter${az.filter} ${cc.filter}')}) l
+      JOIN products p ON l.product_id = p.id
       LEFT JOIN categories c ON p.category_id = c.id
-      JOIN sales_invoices inv ON si.invoice_id = inv.id
-      WHERE inv.invoice_date BETWEEN ? AND ? AND inv.is_deleted = 0${_voidedExclusion('inv')}${_saleReturnExclusion('inv')} $warehouseFilter${az.filter} ${cc.filter}
       GROUP BY c.id, c.name
       ORDER BY total_sales DESC
       ''',
-      variables: vars,
+      variables: [...vars, ...vars, ...vars],
       readsFrom: {salesInvoiceItems, products, categories, salesInvoices},
     ).get();
 
@@ -375,229 +368,6 @@ extension SalesAnalyticsDao on AppDatabase {
     final end = DateTime.now();
     return getDailySalesForRange(
         from: end.subtract(Duration(days: days)), to: end);
-  }
-
-  /// Optimized daily sales for a specific date range (PIR PER-01)
-  /// P2-03: Returns typed [DailySalesSummaryRow] instead of Map.
-  Future<List<DailySalesSummaryRow>> getDailySalesForRange({
-    required DateTime from,
-    required DateTime to,
-    int? costCenterId,
-    List<int>? warehouseIds,
-    Set<int>? allowedBranchIds,
-  }) async {
-    final cc = await _buildCostCenterFilter(costCenterId, tableAlias: 'sales_invoices');
-    final az = _buildAuthScopeFilter(allowedBranchIds, tableAlias: 'sales_invoices');
-
-    String whFilter = '';
-    final whVars = <Variable>[];
-    if (warehouseIds != null) {
-      if (warehouseIds.isEmpty) {
-        whFilter = 'AND 1 = 0';
-      } else {
-        whFilter = 'AND sales_invoices.warehouse_id IN (${warehouseIds.map((_) => '?').join(', ')})';
-        whVars.addAll(warehouseIds.map((id) => Variable<int>(id)));
-      }
-    }
-
-    final dateExpr = isPostgres
-        ? "to_char(to_timestamp(invoice_date), 'YYYY-MM-DD')"
-        : "date(invoice_date, 'unixepoch', 'localtime')";
-    final results = await customSelect(
-      '''
-      SELECT $dateExpr as sale_date, SUM(total) as daily_total
-      FROM sales_invoices
-      WHERE invoice_date BETWEEN ? AND ?
-        AND is_deleted = 0${_voidedExclusion()}${_saleReturnExclusion()}
-        ${cc.filter} $whFilter${az.filter}
-      GROUP BY sale_date
-      ORDER BY sale_date ASC
-      ''',
-      variables: [dateVar(from), dateVar(to), ...cc.vars, ...whVars, ...az.vars],
-      readsFrom: {salesInvoices},
-    ).get();
-
-    return results
-        .map(
-          (row) => DailySalesSummaryRow(
-            date: row.data['sale_date'] as String? ?? '',
-            total: (row.data['daily_total'] as num?)?.toDouble() ?? 0.0,
-          ),
-        )
-        .toList();
-  }
-
-  /// السلسلةُ الشهريّةُ لمؤشّرات الأداء — أساسُ شاشة التحليلات.
-  ///
-  /// تعيد صفّاً لكلّ شهرٍ فيه حركةٌ بالمفاتيح:
-  /// `ym` · `net_sales` · `net_sales_ex_tax` · `invoice_count` · `cogs` ·
-  /// `expenses`
-  ///
-  /// ── 🔴 ولماذا إيرادان لا واحد ────────────────────────────────────────
-  ///
-  /// `net_sales` = ‏`SUM(total)` **شاملَ الضريبة** — وهو عينُ ما يعرضه تقريرُ
-  /// المبيعات و[getDailySalesForRange] على نفس المدى، فيبقى الرقمان
-  /// متطابقَين ولا يُسأل المالكُ لماذا تختلف شاشتان.
-  ///
-  /// و`net_sales_ex_tax` = ‏`SUM(total - tax)` **خالياً منها** — وهو وحدَه
-  /// الصالحُ لقسمةِ الهامش: `cost_price` تكلفةٌ خالصةٌ بلا ضريبة، فقسمةُ
-  /// إيرادٍ شاملِ الضريبةِ عليها تنفخ الهامشَ بنسبةِ الضريبة. مقيس: تكلفةٌ
-  /// ١٠٠ وبيعٌ ١٢٥ + ضريبةُ ١٦٪ ⇒ الهامشُ الصحيحُ ٢٠٪ والمعطوبُ ٣١٪.
-  ///
-  /// وهذا **نفسُ علاجِ** [getCategoryProfitReport] في هذا الملفّ
-  /// (`SUM(si.total - si.tax_amount)`) — كان قد نزل هناك ولم ينزل هنا.
-  ///
-  /// ── ⚠️ ثلاثةُ استعلاماتٍ لا واحدٌ موصول ──────────────────────────────
-  ///
-  /// ضمُّ `sales_invoice_items` إلى `sales_invoices` في استعلامٍ واحدٍ
-  /// **يُفسد المبيعاتِ والعدّ معاً**: الصفُّ يتكرّر بعدد بنود الفاتورة،
-  /// فـ`SUM(total)` تجمع الإجماليَّ مرّةً لكلّ بند و`COUNT` تعدّ البنودَ لا
-  /// الفواتير. فالمبيعاتُ والعدُّ من جدول الفواتير، والتكلفةُ من جدول البنود،
-  /// والمصروفُ من جدوله — وتُدمَج بالشهر في Dart.
-  ///
-  /// ── ⚠️ وصيغةُ الشهر تختلف بالخلفيّة ─────────────────────────────────
-  ///
-  /// `strftime` دالّةُ SQLite وحدَها، والمستودعُ يعمل على PostgreSQL كذلك —
-  /// فالتعبيرُ يُفرَّع كما في [getDailySalesForRange] تماماً. ونمطُ الناتج
-  /// `YYYY-MM` في الحالتين فيصلح مفتاحَ دمج.
-  Future<List<Map<String, dynamic>>> getMonthlyPerformanceSeries({
-    required DateTime from,
-    required DateTime to,
-    int? costCenterId,
-    List<int>? warehouseIds,
-    Set<int>? allowedBranchIds,
-  }) async {
-    final cc =
-        await _buildCostCenterFilter(costCenterId, tableAlias: 'sales_invoices');
-    final az = _buildAuthScopeFilter(allowedBranchIds, tableAlias: 'sales_invoices');
-
-    String whFilter = '';
-    final whVars = <Variable>[];
-    if (warehouseIds != null) {
-      if (warehouseIds.isEmpty) {
-        whFilter = 'AND 1 = 0';
-      } else {
-        whFilter =
-            'AND sales_invoices.warehouse_id IN (${warehouseIds.map((_) => '?').join(', ')})';
-        whVars.addAll(warehouseIds.map((id) => Variable<int>(id)));
-      }
-    }
-
-    String monthOf(String col) => isPostgres
-        ? "to_char(to_timestamp($col), 'YYYY-MM')"
-        : "strftime('%Y-%m', $col, 'unixepoch', 'localtime')";
-
-    // نفسُ مرشِّحات [getDailySalesForRange] حرفاً بحرف — المحذوفُ والمرتجعُ
-    // خارجَ الحساب، وإلّا خالفت التحليلاتُ تقريرَ المبيعات على نفس المدى.
-    final invoiceScope = '        AND is_deleted = 0'
-        '${_voidedExclusion()}${_saleReturnExclusion()}';
-
-    final salesRows = await customSelect(
-      '''
-      SELECT ${monthOf('invoice_date')} as ym,
-             SUM(total)       as net_sales,
-             SUM(total - tax) as net_sales_ex_tax,
-             COUNT(id)        as invoice_count
-      FROM sales_invoices
-      WHERE invoice_date BETWEEN ? AND ?$invoiceScope
-        ${cc.filter} $whFilter${az.filter}
-      GROUP BY ym
-      ''',
-      variables: [dateVar(from), dateVar(to), ...cc.vars, ...whVars, ...az.vars],
-      readsFrom: {salesInvoices},
-    ).get();
-
-    // SAL-1: الكمّيّةُ بوحدةِ البيع و`cost_price` بالوحدةِ الأساس (WAC)،
-    // فـ`quantity_in_base` هي التي تحوّل بينهما — وبدونها تنقص التكلفةُ على
-    // كلّ بيعةِ كرتونة. نفسُ الصيغةِ المستعملةِ في ترحيل COGS إلى الأستاذ
-    // (`accounting_autopost_dao.dart`) وفي :264 و:906 و:1298 من هذا الملفّ،
-    // وإلّا خالفت شاشةُ التحليلاتِ الأستاذَ على الفاتورةِ نفسِها.
-    final cogsRows = await customSelect(
-      '''
-      SELECT ${monthOf('sales_invoices.invoice_date')} as ym,
-             SUM(sales_invoice_items.quantity
-                 * sales_invoice_items.quantity_in_base
-                 * sales_invoice_items.cost_price) as cogs
-      FROM sales_invoice_items
-      JOIN sales_invoices ON sales_invoices.id = sales_invoice_items.invoice_id
-      WHERE sales_invoices.invoice_date BETWEEN ? AND ?$invoiceScope
-        ${cc.filter} $whFilter${az.filter}
-      GROUP BY ym
-      ''',
-      variables: [dateVar(from), dateVar(to), ...cc.vars, ...whVars, ...az.vars],
-      readsFrom: {salesInvoices, salesInvoiceItems},
-    ).get();
-
-    // 🔴 §٣‑٢ — المصروفُ يُحصَر بنفس نطاق المبيعات.
-    //
-    // كان استعلامُ المصروف بلا حصرِ فرعٍ ولا مركزِ تكلفة بينما المبيعاتُ
-    // والتكلفةُ فوقَه محصورتان بهما. فمديرُ فرعٍ يرى **مبيعاتِ فرعِه مقابلَ
-    // مصروفاتِ الشركة كلِّها** — رقمان من نطاقَين على بطاقةٍ واحدة، والفرقُ
-    // يُقرأ خسارةً ليست له.
-    //
-    // ⚠️ **ولا يُرشَّح `status`.** ذلك كان مقترحاً في الخارطة، وهو خطأ:
-    // `status` **أثرُ مراجعةٍ لا حدثٌ محاسبيّ** — القيدُ يُرحَّل للأستاذ عند
-    // التسجيل (`recordAndPostOperationalExpense`) و`updateExpenseStatus`
-    // يكتب العمودَ وحدَه. وافتراضُ العمود `draft`، فترشيحُ المسوّدات كان
-    // سيحذف المصروفاتِ **الحقيقيّةَ كلَّها** ويخالف الأستاذ.
-    //
-    // ⚠️ **ولا `deleted_at IS NULL`**: `deleteExpense` و`manufacturing_dao`
-    // يحذفان الصفَّ حذفاً صلباً، ولا كاتبَ لـ`deleted_at` على هذا الجدول —
-    // فالمرشِّحُ يحرس حالةً لا تقع.
-    //
-    // والمخزنُ لا يُرشَّح لأنّ المصروفَ التشغيليَّ لا يُنسَب لمخزن.
-    final ccExp = await _buildCostCenterFilter(costCenterId,
-        tableAlias: 'op_expenses');
-    final azExp =
-        _buildAuthScopeFilter(allowedBranchIds, tableAlias: 'op_expenses');
-    final expenseRows = await customSelect(
-      '''
-      SELECT ${monthOf('expense_date')} as ym,
-             COALESCE(SUM(amount), 0) as expenses
-      FROM op_expenses
-      WHERE expense_date BETWEEN ? AND ?
-        ${ccExp.filter}${azExp.filter}
-      GROUP BY ym
-      ''',
-      variables: [dateVar(from), dateVar(to), ...ccExp.vars, ...azExp.vars],
-      readsFrom: {opExpenses},
-    ).get();
-
-    final byMonth = <String, Map<String, dynamic>>{};
-    Map<String, dynamic> slot(String ym) => byMonth.putIfAbsent(
-        ym,
-        () => <String, dynamic>{
-              'ym': ym,
-              'net_sales': 0.0,
-              'net_sales_ex_tax': 0.0,
-              'invoice_count': 0,
-              'cogs': 0.0,
-              'expenses': 0.0,
-            });
-
-    for (final r in salesRows) {
-      final ym = r.data['ym'] as String?;
-      if (ym == null) continue;
-      final s = slot(ym);
-      s['net_sales'] = (r.data['net_sales'] as num?)?.toDouble() ?? 0.0;
-      s['net_sales_ex_tax'] =
-          (r.data['net_sales_ex_tax'] as num?)?.toDouble() ?? 0.0;
-      s['invoice_count'] = (r.data['invoice_count'] as num?)?.toInt() ?? 0;
-    }
-    for (final r in cogsRows) {
-      final ym = r.data['ym'] as String?;
-      if (ym == null) continue;
-      slot(ym)['cogs'] = (r.data['cogs'] as num?)?.toDouble() ?? 0.0;
-    }
-    for (final r in expenseRows) {
-      final ym = r.data['ym'] as String?;
-      if (ym == null) continue;
-      slot(ym)['expenses'] = (r.data['expenses'] as num?)?.toDouble() ?? 0.0;
-    }
-
-    final out = byMonth.values.toList()
-      ..sort((a, b) => (a['ym'] as String).compareTo(b['ym'] as String));
-    return out;
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -972,7 +742,7 @@ extension SalesAnalyticsDao on AppDatabase {
     // keeps gross profit consistent.
     final cogsResult = await customSelect(
       '''
-      SELECT COALESCE(SUM(si.quantity * si.quantity_in_base * si.cost_price), 0) as total_cogs
+      SELECT COALESCE(SUM($_saleLineCostSql), 0) as total_cogs
       FROM sales_invoice_items si
       JOIN sales_invoices inv ON si.invoice_id = inv.id
       -- H7 · نفسُ المدى نصفِ المفتوح كالبطاقة فوقها بالضبط، وإلا اختلفت
@@ -1372,7 +1142,6 @@ extension SalesAnalyticsDao on AppDatabase {
     }
     vars.addAll(az.vars);
     vars.addAll(cc.vars);
-    vars.add(Variable(limit));
 
     final results = await customSelect(
       '''
@@ -1380,23 +1149,18 @@ extension SalesAnalyticsDao on AppDatabase {
           p.id,
           p.name,
           COALESCE(c.name, 'بدون تصنيف') as category_name,
-          SUM(si.quantity) as total_qty,
-          SUM(si.total - si.tax_amount) as total_sales,
-          SUM(si.quantity * si.quantity_in_base * si.cost_price) as total_cost,
+          SUM(l.qty) as total_qty,
+          SUM(l.net) as total_sales,
+          SUM(l.cost) as total_cost,
           p.current_stock as current_stock
-      FROM sales_invoice_items si
-      JOIN products p ON si.product_id = p.id
+      FROM (${_netSaleLines('$warehouseFilter${az.filter} ${cc.filter}')}) l
+      JOIN products p ON l.product_id = p.id
       LEFT JOIN categories c ON p.category_id = c.id
-      JOIN sales_invoices inv ON si.invoice_id = inv.id
-      WHERE inv.invoice_date BETWEEN ? AND ?
-        AND inv.is_deleted = 0
-        ${_voidedExclusion('inv')}${_saleReturnExclusion('inv')}
-        $warehouseFilter${az.filter} ${cc.filter}
       GROUP BY p.id, p.name, c.name, p.current_stock
       ORDER BY total_sales DESC
       LIMIT ?
       ''',
-      variables: vars,
+      variables: [...vars, ...vars, ...vars, Variable(limit)],
       readsFrom: {salesInvoiceItems, products, categories, salesInvoices},
     ).get();
 

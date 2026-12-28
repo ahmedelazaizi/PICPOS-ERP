@@ -65,6 +65,7 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
         } else if (operation == 'renew') {
           await proxy.renewCommercialPaper(
             payload['id'] as int,
+            globalId: payload['globalId'] as String?,
             newDueDate: payload['newDueDate'] as String,
             changedBy: payload['changedBy'] as int?,
             notes: payload['notes'] as String?,
@@ -79,6 +80,7 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
         } else if (operation == 'endorse') {
           await proxy.updateCommercialPaperStatus(
             payload['id'] as int,
+            globalId: payload['globalId'] as String?,
             status: 'endorsed',
             changedBy: payload['changedBy'] as int?,
             notes: payload['notes'] as String?,
@@ -87,6 +89,7 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
         } else if (operation == 'deposit') {
           await proxy.depositPaperForCollection(
             payload['id'] as int,
+            globalId: payload['globalId'] as String?,
             bankSafeId: payload['bankSafeId'] as int,
             changedBy: payload['changedBy'] as int?,
             notes: payload['notes'] as String?,
@@ -94,6 +97,7 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
         } else if (operation == 'reissue') {
           await proxy.reissuePaper(
             payload['id'] as int,
+            globalId: payload['globalId'] as String?,
             newPartyId: payload['newPartyId'] as int,
             changedBy: payload['changedBy'] as int?,
             notes: payload['notes'] as String?,

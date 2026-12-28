@@ -10,6 +10,37 @@
 
 part of '../database.dart';
 
+/// تكلفةُ سطر البيع `si` كما قيّدها الأستاذ (`saleCogsByPurpose`): موادُّ
+/// الوصفة من `sale_bom_consumptions` إن وُجدت، وإلا تكلفةُ السطر المجمَّدة.
+/// صفوفُ الاستهلاك المعكوسةُ بمرتجعٍ تبقى: المرتجعُ يُطرح مستقلاً بتاريخه.
+const String _saleLineCostSql = 'COALESCE((SELECT SUM(bc.consumed_qty * '
+    'bc.unit_cost_at_sale) FROM sale_bom_consumptions bc '
+    'WHERE bc.sale_invoice_id = si.invoice_id '
+    'AND bc.sale_invoice_item_id = si.id), '
+    'si.quantity * si.quantity_in_base * si.cost_price)';
+
+/// معاملُ توزيع خصم رأس الفاتورة `inv` على سطورها بنسبة صافي كلِّ سطر.
+const String _headerDiscountFactorSql = 'CASE WHEN inv.discount > 0 THEN '
+    'COALESCE((SELECT CASE WHEN SUM(x.total - x.tax_amount) > 0 AND '
+    'SUM(x.total - x.tax_amount) > inv.total - inv.tax - inv.delivery_fee '
+    'THEN (inv.total - inv.tax - inv.delivery_fee) '
+    '/ SUM(x.total - x.tax_amount) ELSE 1 END '
+    'FROM sales_invoice_items x WHERE x.invoice_id = inv.id), 1) ELSE 1 END';
+
+/// ربعُ الساعة (أصغرُ وحدةِ إزاحةٍ زمنية): يُجمَّع به في SQL ثم يُنسب اليومُ
+/// والشهرُ في Dart بتوقيت الجهاز. `to_timestamp` على PostgreSQL يقرأ بـUTC
+/// فينسب بيعَ 01:30 لليوم السابق.
+String _quarterHourSql(String col) => '($col - ($col % 900))';
+
+String _localDayKey(Object? epochSeconds) {
+  final d = DateTime.fromMillisecondsSinceEpoch(
+      (epochSeconds as num).toInt() * 1000);
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${d.year}-${two(d.month)}-${two(d.day)}';
+}
+
+double _num(Object? v) => (v as num?)?.toDouble() ?? 0.0;
+
 /// الجزءُ المشترَك الوحيدُ الذي يربط مستندَ المرتجع (‏`sale_type='return'`)
 /// بفاتورته الأصلية: `(doc_id, doc_total, doc_on_account, orig_id)`؛ عبر `original_invoice_id`
 /// المحلّي أو رابط الملاحظة القديم (global ID أولاً ثمّ الرقم).
@@ -189,5 +220,318 @@ extension SalesReturnsLedgerDao on AppDatabase {
       }
     }
     return FinancialUtils.round(sum);
+  }
+}
+
+/// السلاسلُ والمجاميعُ **الصافيةُ** من المرتجعات بتاريخها.
+extension SalesNettingDao on AppDatabase {
+  /// مرتجعاتُ الفترة: ما رُدّ من الخزينة بلا مستند، ومستنداتُ
+  /// `sale_type='return'`. [scope] شرطٌ على `sales_invoices inv`.
+  Future<List<({Object? at, double gross, double exTax})>> _returnEvents(
+      DateTime from, DateTime to, String scope, List<Variable> vars) async {
+    final live = 'AND inv.is_deleted = 0'
+        "${SalesAnalyticsDao(this)._voidedExclusion('inv')}";
+    final rows = await customSelect(
+      'SELECT st.created_at AS happened_at, st.amount AS gross, '
+      'st.amount * CASE WHEN inv.total > 0 '
+      'THEN (inv.total - inv.tax) / inv.total ELSE 1 END AS ex_tax '
+      'FROM safe_transactions st '
+      'JOIN sales_invoices inv ON inv.id = st.reference_id '
+      "WHERE st.reference_type = 'sales_return' AND st.deleted_at IS NULL "
+      'AND st.created_at BETWEEN ? AND ? $live $scope '
+      'UNION ALL '
+      'SELECT inv.invoice_date, inv.total, inv.total - inv.tax '
+      "FROM sales_invoices inv WHERE inv.sale_type = 'return' "
+      'AND inv.invoice_date BETWEEN ? AND ? $live $scope',
+      variables: [
+        dateVar(from), dateVar(to), ...vars, //
+        dateVar(from), dateVar(to), ...vars,
+      ],
+      readsFrom: {safeTransactions, salesInvoices},
+    ).get();
+    return [
+      for (final r in rows)
+        (
+          at: r.data['happened_at'],
+          gross: _num(r.data['gross']),
+          exTax: _num(r.data['ex_tax']),
+        ),
+    ];
+  }
+
+  /// سطورُ البيع (`product_id, qty, net, cost`) ناقصَ سطورِ المرتجعات: مستنداتٍ
+  /// مربوطةً بأصلها، أو حركاتِ مخزونٍ لمرتجعٍ بلا مستند. كلُّ فرعٍ من الثلاثة
+  /// يربط `من، إلى` ثم متغيّراتِ [filters].
+  String _netSaleLines(String filters) {
+    final live = "AND inv.is_deleted = 0${SalesAnalyticsDao(this)._voidedExclusion('inv')}";
+    const share = 'ABS(m.quantity) / s.qty_base';
+    return '''
+      SELECT si.product_id AS product_id, si.quantity AS qty,
+             (si.total - si.tax_amount) * $_headerDiscountFactorSql AS net,
+             $_saleLineCostSql AS cost
+      FROM sales_invoice_items si
+      JOIN sales_invoices inv ON si.invoice_id = inv.id
+      WHERE inv.invoice_date BETWEEN ? AND ?
+        $live${SalesAnalyticsDao(this)._saleReturnExclusion('inv')} $filters
+      UNION ALL
+      SELECT si.product_id, -si.quantity, -(si.total - si.tax_amount),
+             -(si.quantity * si.quantity_in_base * si.cost_price)
+      FROM sales_invoice_items si
+      JOIN sales_invoices inv ON si.invoice_id = inv.id
+      WHERE inv.invoice_date BETWEEN ? AND ? $live
+        AND inv.sale_type = 'return'
+        AND inv.id IN (SELECT link.doc_id FROM ($_salesReturnDocLinkSql) link)
+        $filters
+      UNION ALL
+      SELECT m.product_id,
+             CASE WHEN m.movement_type = 'return'
+                  THEN -($share) * s.qty ELSE 0 END,
+             CASE WHEN m.movement_type = 'return'
+                  THEN -($share) * s.net ELSE 0 END,
+             CASE WHEN m.movement_type = 'return'
+                  THEN -ABS(m.quantity) * COALESCE(m.unit_cost, s.cost / s.qty_base)
+                  ELSE ($share) * s.cost END
+      FROM stock_movements m
+      JOIN sales_invoices inv ON inv.id = m.reference_id
+      JOIN (SELECT si.invoice_id, si.product_id, SUM(si.quantity) AS qty,
+                   SUM(si.quantity * si.quantity_in_base) AS qty_base,
+                   SUM((si.total - si.tax_amount) * $_headerDiscountFactorSql) AS net,
+                   SUM($_saleLineCostSql) AS cost
+            FROM sales_invoice_items si
+            JOIN sales_invoices inv ON si.invoice_id = inv.id
+            WHERE si.invoice_id IN (SELECT reference_id FROM stock_movements
+                WHERE reference_type = 'sales_return')
+            GROUP BY si.invoice_id, si.product_id) s
+        ON s.invoice_id = m.reference_id AND s.product_id = m.product_id
+      WHERE ((m.reference_type = 'sales_return' AND m.movement_type = 'return')
+             OR m.reference_type = 'sales_return_damaged')
+        AND s.qty_base > 0 AND m.created_at BETWEEN ? AND ?
+        $live${SalesAnalyticsDao(this)._saleReturnExclusion('inv')}
+        AND inv.id NOT IN (SELECT link.orig_id FROM ($_salesReturnDocLinkSql) link
+            WHERE link.orig_id IS NOT NULL)
+        $filters
+    ''';
+  }
+
+  /// مبيعاتُ الفرع صافيةً من مرتجعات الفترة. الفرعُ من صفّ الفاتورة، ولصفٍّ بلا
+  /// فرعٍ من مخزنه (كلِّ مخازن الفرع لا الافتراضيِّ وحدَه). الطرفان شاملان.
+  Future<BranchSalesSummary> getBranchSalesSummary(
+    int branchId, {
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final start = from ?? DateTime(2000);
+    final end = to ?? DateTime.now().add(const Duration(days: 1));
+    const scope = 'AND (inv.branch_id = ? OR (inv.branch_id IS NULL AND '
+        'inv.warehouse_id IN (SELECT id FROM warehouses WHERE branch_id = ?)))';
+    final vars = <Variable>[
+      Variable<int>(branchId),
+      Variable<int>(branchId),
+    ];
+    final where = 'inv.invoice_date BETWEEN ? AND ? AND inv.is_deleted = 0'
+        "${SalesAnalyticsDao(this)._voidedExclusion('inv')}${SalesAnalyticsDao(this)._saleReturnExclusion('inv')} "
+        '$scope';
+    final bound = [dateVar(start), dateVar(end), ...vars];
+    final head = await customSelect(
+      'SELECT COUNT(*) AS cnt, COALESCE(SUM(inv.total), 0) AS gross, '
+      'COALESCE(SUM(inv.total - inv.tax), 0) AS ex_tax '
+      'FROM sales_invoices inv WHERE $where',
+      variables: bound,
+      readsFrom: {salesInvoices, warehouses},
+    ).getSingle();
+    final cost = await customSelect(
+      'SELECT COALESCE(SUM($_saleLineCostSql), 0) AS cost '
+      'FROM sales_invoice_items si '
+      'JOIN sales_invoices inv ON inv.id = si.invoice_id WHERE $where',
+      variables: bound,
+      readsFrom: {salesInvoiceItems, salesInvoices, saleBomConsumptions},
+    ).getSingle();
+    var returned = 0.0;
+    var returnedExTax = 0.0;
+    for (final r in await _returnEvents(start, end, scope, vars)) {
+      returned += r.gross;
+      returnedExTax += r.exTax;
+    }
+    final ledger = await getReturnsLedgerForPeriod(
+      start: start,
+      endExclusive: end.add(const Duration(seconds: 1)),
+      invoiceScopeSql: scope,
+      scopeVars: vars,
+    );
+    final gross = _num(head.data['gross']);
+    final netCost = _num(cost.data['cost']) - ledger.cogs + ledger.damaged;
+    return BranchSalesSummary(
+      branchId: branchId,
+      grossSales: FinancialUtils.round(gross),
+      totalSales: FinancialUtils.round(gross - returned),
+      totalProfit: FinancialUtils.round(
+          _num(head.data['ex_tax']) - returnedExTax - netCost),
+      invoiceCount: (head.data['cnt'] as num?)?.toInt() ?? 0,
+      period: from != null && to != null
+          ? BranchDateRange(start: from, end: to)
+          : null,
+    );
+  }
+
+  /// Daily gross sales for a date range, keyed by the **local** day.
+  Future<List<DailySalesSummaryRow>> getDailySalesForRange({
+    required DateTime from,
+    required DateTime to,
+    int? costCenterId,
+    List<int>? warehouseIds,
+    Set<int>? allowedBranchIds,
+  }) async {
+    final s = await _periodScope(costCenterId, warehouseIds, allowedBranchIds);
+    final rows = await customSelect(
+      'SELECT ${_quarterHourSql('inv.invoice_date')} AS bucket, '
+      'SUM(inv.total) AS daily_total FROM sales_invoices inv '
+      'WHERE inv.invoice_date BETWEEN ? AND ? AND inv.is_deleted = 0'
+      "${SalesAnalyticsDao(this)._voidedExclusion('inv')}${SalesAnalyticsDao(this)._saleReturnExclusion('inv')} "
+      '${s.filter} GROUP BY bucket ORDER BY bucket',
+      variables: [dateVar(from), dateVar(to), ...s.vars],
+      readsFrom: {salesInvoices},
+    ).get();
+    final days = <String, double>{};
+    for (final r in rows) {
+      final day = _localDayKey(r.data['bucket']);
+      days[day] = (days[day] ?? 0) + _num(r.data['daily_total']);
+    }
+    return [
+      for (final e in days.entries)
+        DailySalesSummaryRow(date: e.key, total: e.value),
+    ];
+  }
+
+  /// حصرُ مركز التكلفة والمخزن والفرع على الاسم المستعار `inv`.
+  Future<({String filter, List<Variable> vars})> _periodScope(int? costCenterId,
+      List<int>? warehouseIds, Set<int>? allowedBranchIds) async {
+    final cc =
+        await SalesAnalyticsDao(this)._buildCostCenterFilter(costCenterId, tableAlias: 'inv');
+    final az = SalesAnalyticsDao(this)._buildAuthScopeFilter(allowedBranchIds, tableAlias: 'inv');
+    var wh = '';
+    final whVars = <Variable>[];
+    if (warehouseIds != null) {
+      if (warehouseIds.isEmpty) {
+        wh = 'AND 1 = 0';
+      } else {
+        wh = 'AND inv.warehouse_id IN '
+            '(${warehouseIds.map((_) => '?').join(', ')})';
+        whVars.addAll(warehouseIds.map((id) => Variable<int>(id)));
+      }
+    }
+    return (
+      filter: '${cc.filter} $wh${az.filter}',
+      vars: [...cc.vars, ...whVars, ...az.vars],
+    );
+  }
+
+  /// السلسلةُ الشهريّةُ لمؤشّرات الأداء، مفاتيحُها: `ym` · `net_sales` (شاملَ
+  /// الضريبة) · `net_sales_ex_tax` (أساسُ الهامش) · `invoice_count` · `cogs` ·
+  /// `expenses`.
+  ///
+  /// المبيعاتُ والتكلفةُ **صافيتان من مرتجعات الشهر** كبطاقة المؤشّر. وتُقرأ
+  /// المبيعاتُ من رأس الفاتورة والتكلفةُ من سطورها باستعلامَين: ضمُّهما يكرّر
+  /// الإجماليَّ بعدد البنود. والمصروفُ بنطاق الفرع ومركز التكلفة نفسِه، بلا
+  /// ترشيحِ `status` (أثرُ مراجعةٍ؛ القيدُ مرحَّلٌ عند التسجيل).
+  Future<List<Map<String, dynamic>>> getMonthlyPerformanceSeries({
+    required DateTime from,
+    required DateTime to,
+    int? costCenterId,
+    List<int>? warehouseIds,
+    Set<int>? allowedBranchIds,
+  }) async {
+    final s = await _periodScope(costCenterId, warehouseIds, allowedBranchIds);
+    final where = 'inv.invoice_date BETWEEN ? AND ? AND inv.is_deleted = 0'
+        "${SalesAnalyticsDao(this)._voidedExclusion('inv')}${SalesAnalyticsDao(this)._saleReturnExclusion('inv')} "
+        '${s.filter}';
+    final bound = [dateVar(from), dateVar(to), ...s.vars];
+
+    final byMonth = <String, Map<String, dynamic>>{};
+    void add(String ym, String key, double value) {
+      final slot = byMonth.putIfAbsent(
+          ym,
+          () => <String, dynamic>{
+                'ym': ym,
+                'net_sales': 0.0,
+                'net_sales_ex_tax': 0.0,
+                'invoice_count': 0,
+                'cogs': 0.0,
+                'expenses': 0.0,
+              });
+      slot[key] = key == 'invoice_count'
+          ? (slot[key] as int) + value.toInt()
+          : (slot[key] as double) + value;
+    }
+
+    String monthOf(Object? at) => _localDayKey(at).substring(0, 7);
+
+    final heads = await customSelect(
+      'SELECT ${_quarterHourSql('inv.invoice_date')} AS bucket, '
+      'SUM(inv.total) AS net_sales, SUM(inv.total - inv.tax) AS ex_tax, '
+      'COUNT(inv.id) AS cnt FROM sales_invoices inv WHERE $where '
+      'GROUP BY bucket',
+      variables: bound,
+      readsFrom: {salesInvoices},
+    ).get();
+    for (final r in heads) {
+      final ym = monthOf(r.data['bucket']);
+      add(ym, 'net_sales', _num(r.data['net_sales']));
+      add(ym, 'net_sales_ex_tax', _num(r.data['ex_tax']));
+      add(ym, 'invoice_count', _num(r.data['cnt']));
+    }
+
+    final costs = await customSelect(
+      'SELECT ${_quarterHourSql('inv.invoice_date')} AS bucket, '
+      'SUM($_saleLineCostSql) AS cogs FROM sales_invoice_items si '
+      'JOIN sales_invoices inv ON inv.id = si.invoice_id WHERE $where '
+      'GROUP BY bucket',
+      variables: bound,
+      readsFrom: {salesInvoices, salesInvoiceItems, saleBomConsumptions},
+    ).get();
+    for (final r in costs) {
+      add(monthOf(r.data['bucket']), 'cogs', _num(r.data['cogs']));
+    }
+
+    for (final r in await _returnEvents(from, to, s.filter, s.vars)) {
+      final ym = monthOf(r.at);
+      add(ym, 'net_sales', -r.gross);
+      add(ym, 'net_sales_ex_tax', -r.exTax);
+    }
+    for (var m = DateTime(from.year, from.month);
+        !m.isAfter(to);
+        m = DateTime(m.year, m.month + 1)) {
+      final next = DateTime(m.year, m.month + 1);
+      final ledger = await getReturnsLedgerForPeriod(
+        start: m.isBefore(from) ? from : m,
+        endExclusive:
+            next.isAfter(to) ? to.add(const Duration(seconds: 1)) : next,
+        invoiceScopeSql: s.filter,
+        scopeVars: s.vars,
+      );
+      final back = ledger.cogs - ledger.damaged;
+      if (back != 0) {
+        add(_localDayKey(m.millisecondsSinceEpoch ~/ 1000).substring(0, 7),
+            'cogs', -back);
+      }
+    }
+
+    final ccExp = await SalesAnalyticsDao(this)._buildCostCenterFilter(costCenterId,
+        tableAlias: 'op_expenses');
+    final azExp = SalesAnalyticsDao(this)._buildAuthScopeFilter(allowedBranchIds,
+        tableAlias: 'op_expenses');
+    final expenses = await customSelect(
+      'SELECT ${_quarterHourSql('expense_date')} AS bucket, '
+      'COALESCE(SUM(amount), 0) AS expenses FROM op_expenses '
+      'WHERE expense_date BETWEEN ? AND ? ${ccExp.filter}${azExp.filter} '
+      'GROUP BY bucket',
+      variables: [dateVar(from), dateVar(to), ...ccExp.vars, ...azExp.vars],
+      readsFrom: {opExpenses},
+    ).get();
+    for (final r in expenses) {
+      add(monthOf(r.data['bucket']), 'expenses', _num(r.data['expenses']));
+    }
+
+    return byMonth.values.toList()
+      ..sort((a, b) => (a['ym'] as String).compareTo(b['ym'] as String));
   }
 }

@@ -389,7 +389,8 @@ extension ModifiersDao on AppDatabase {
   /// Check if a product has any modifiers
   Future<bool> productHasModifiers(int productId) async {
     final result = await customSelect(
-      'SELECT COUNT(*) as cnt FROM product_modifier_groups WHERE product_id = ?',
+      'SELECT COUNT(*) as cnt FROM product_modifier_groups WHERE product_id = ? '
+      'AND deleted_at IS NULL',
       variables: [Variable.withInt(productId)],
     ).getSingle();
     return (result.data['cnt'] as int) > 0;
@@ -398,7 +399,8 @@ extension ModifiersDao on AppDatabase {
   /// Get product IDs linked to a specific modifier group (reverse lookup)
   Future<List<int>> getLinkedProductIdsForGroup(int groupId) async {
     final rows = await customSelect(
-      'SELECT product_id FROM product_modifier_groups WHERE modifier_group_id = ?',
+      'SELECT product_id FROM product_modifier_groups '
+      'WHERE modifier_group_id = ? AND deleted_at IS NULL',
       variables: [Variable.withInt(groupId)],
     ).get();
     return rows.map((r) => r.data['product_id'] as int).toList();

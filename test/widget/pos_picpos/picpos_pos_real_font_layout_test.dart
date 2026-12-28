@@ -6,6 +6,7 @@
 //     table header column ORDER follows the ambient direction and labels are
 //     never broken mid-word, «المستودع» is translated through the i18n catalog.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,7 @@ import 'package:picpos_erp/presentation/pos_picpos/providers/picpos_last_invoice
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_invoice_header.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_items_table.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_one_time_customer.dart';
+import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_payment_methods.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_payment_panel.dart';
 
 import '../../helpers/real_cairo_font.dart';
@@ -93,6 +95,7 @@ final _overrides = <Override>[
   branchCashSafesProvider.overrideWith((ref) async => []),
   branchBankSafesProvider.overrideWith((ref) async => []),
   posCashCustomerIdProvider.overrideWith((ref) async => null),
+  posEnabledPaymentMethodsProvider.overrideWith((ref) async => null),
   picposLastInvoiceProvider.overrideWith((ref) => Stream.value(null)),
   allWarehousesProvider.overrideWith((ref) => Stream.value(const [])),
   allCustomersProvider.overrideWith((ref) => Stream.value(const [])),
@@ -111,6 +114,9 @@ Widget _panel() => PicPosPaymentPanel(
       onHeldOrders: () {},
       onQuickReturn: () {},
       onExchange: () {},
+      onPayWith: (_) {},
+      onNewCustomer: () {},
+      onCustomerVoucher: () {},
     );
 
 /// Pumps [child] under the real PicPos theme and returns the overflow reports.
@@ -185,9 +191,9 @@ void main() {
   });
 
   group('DEFECT-048 — payment panel mini actions + bottom buttons fit', () {
-    // 1366px POS: the panel column is ~456px wide; 1920px: ~660px.
+    // The side column is 22%: 244px (its floor) at 1100, ~400px at 1920.
     for (final size in const [Size(1366, 768), Size(1920, 1080)]) {
-      final w = size.width < 1500 ? 456.0 : 662.0;
+      final w = size.width < 1500 ? 244.0 : 400.0;
       for (final dir in TextDirection.values) {
         for (final b in Brightness.values) {
           testWidgets('${size.width.toInt()}x${size.height.toInt()} '
@@ -281,7 +287,7 @@ void main() {
             brightness: b,
             dir: TextDirection.ltr,
             size: const Size(1366, 768),
-            width: 456);
+            width: 244);
         expect(o, isEmpty, reason: o.join('\n'));
         // The labels are scaled to fit, never cut with a leading «…».
         for (final label in ['Exchange', 'Quick Return']) {
@@ -290,6 +296,32 @@ void main() {
         await _dispose(tester);
       });
     }
+  });
+
+  // عمودُ الوسط داخل الغلاف عند 1100×700 عرضُه 376: السعرُ كان يظهر «0.95».
+  testWidgets('narrow cart: every number is shown whole', (tester) async {
+    final o = await _pump(
+      tester,
+      PicPosItemsTable(
+          selectedIndex: 0,
+          onSelect: (_) {},
+          onRemove: (_) {},
+          onEdit: (_) {}),
+      brightness: Brightness.light,
+      dir: TextDirection.rtl,
+      size: const Size(1100, 700),
+      width: 376,
+      height: 260,
+    );
+    expect(o, isEmpty, reason: o.join('\n'));
+    final fields = tester.allRenderObjects.whereType<RenderEditable>().toList();
+    expect(fields, hasLength(6), reason: 'كميةٌ وسعرٌ وخصمٌ لسطرين');
+    for (final f in fields) {
+      final text = f.text!.toPlainText();
+      expect(f.maxScrollExtent, 0, reason: '«$text» مقصوص');
+      expect(f.text!.style!.fontSize, greaterThanOrEqualTo(10), reason: text);
+    }
+    await _dispose(tester);
   });
 
   group('DEFECT-053 — unit price uses the same 3 decimals as the totals', () {

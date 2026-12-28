@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// أدوات تصفير البيانات — التحقق من الحُرّاس والعدّادات والتراجع
+// أداة الصيانة — الحُرّاس والمفاتيح الأجنبية والنسخة الاحتياطية الحقيقية
+// (أثر العمليات على يوم عمل كامل في maintenance_tool_test.dart)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // `DataWipeService` عمليات **بلا رجعة** على قاعدة البيانات، فالتحقق منها على
@@ -189,17 +190,6 @@ void main() {
             ),
           );
 
-  Future<int> seedPurchaseInvoice(String number, {double total = 50}) async =>
-      db.into(db.purchaseInvoices).insert(
-            PurchaseInvoicesCompanion.insert(
-              invoiceNumber: number,
-              supplierId: await seedParty('مورد الفاتورة', supplier: true),
-              warehouseId: whId,
-              invoiceDate: DateTime(2026, 7, 27),
-              total: Value(total),
-            ),
-          );
-
   Future<int> seedJournalEntry(String number) =>
       db.into(db.journalEntries).insert(
             JournalEntriesCompanion.insert(
@@ -237,113 +227,16 @@ void main() {
   // ═══════════════════════════════════════════════════════════════════════
 
   group('الحُرّاس', () {
-    test('حذف الأصناف يُرفض لما يكون فيه بنود فواتير مبيعات', () async {
-      final pid = await seedProduct('صنف مرتبط');
-      final invId = await seedSalesInvoice('S-G1');
-      await db.into(db.salesInvoiceItems).insert(
-            SalesInvoiceItemsCompanion.insert(
-              invoiceId: invId,
-              productId: pid,
-              quantity: 1,
-              unitPrice: 10,
-              total: 10,
-            ),
-          );
-
-      final res = await svc.wipeProducts();
-
-      expect(res.ok, isFalse);
-      expect(res.error, contains('بند فاتورة'));
-      // الأهم: الرفض حصل **قبل** أي حذف.
-      expect(await countOf('products'), 1);
-      expect(await countOf('sales_invoice_items'), 1);
-    });
-
-    test('حذف الأصناف يُرفض لما يكون فيه بنود فواتير مشتريات', () async {
-      final pid = await seedProduct('صنف مشتريات');
-      final invId = await seedPurchaseInvoice('P-G1');
-      await db.into(db.purchaseInvoiceItems).insert(
-            PurchaseInvoiceItemsCompanion.insert(
-              invoiceId: invId,
-              productId: pid,
-              quantity: 1,
-              unitCost: 5,
-              total: 5,
-            ),
-          );
-
-      final res = await svc.wipeProducts();
-
-      expect(res.ok, isFalse);
-      expect(await countOf('products'), 1);
-    });
-
-    test('حذف العملاء يُرفض لما يكون فيه فواتير مبيعات', () async {
-      await seedParty('عميل', customer: true);
-      await seedSalesInvoice('S-1');
-      final before = await baselineOf(['parties', 'sales_invoices']);
-
-      final res = await svc.wipeParties(customers: true);
-
-      expect(res.ok, isFalse);
-      expect(res.error, contains('العملاء'));
-      await expectUnchanged(before);
-    });
-
-    test('حذف الموردين يُرفض لما يكون فيه فواتير مشتريات', () async {
-      await seedParty('مورد', supplier: true);
-      await seedPurchaseInvoice('P-1');
-      final before = await baselineOf(['parties', 'purchase_invoices']);
-
-      final res = await svc.wipeParties(customers: false);
-
-      expect(res.ok, isFalse);
-      expect(res.error, contains('الموردين'));
-      await expectUnchanged(before);
-    });
-
-    test('حذف الحسابات يُرفض لما يكون فيه بنود يومية', () async {
-      final aid = await seedAccount('1010', 'الصندوق');
-      final jeId = await seedJournalEntry('JE-1');
-      await db.into(db.journalEntryLines).insert(
-            JournalEntryLinesCompanion.insert(
-              entryId: jeId,
-              accountId: aid,
-              debit: const Value(100),
-              credit: const Value(0),
-            ),
-          );
-
-      final before =
-          await baselineOf(['accounts', 'journal_entry_lines', 'journal_entries']);
-
-      final res = await svc.wipeChartOfAccounts();
-
-      expect(res.ok, isFalse);
-      expect(res.error, contains('بند يومية'));
-      await expectUnchanged(before);
-    });
-
-    test('وضع العميل يرفض العمليات السبعة كلها', () async {
+    test('وضع العميل يرفض العمليات كلها', () async {
       SyncInterceptor.instance = _ClientModeInterceptor();
       await seedProduct('صنف');
       await seedParty('طرف', customer: true, supplier: true);
-      await seedAccount('1020', 'البنك');
       final before = await baselineOf(['products', 'parties', 'accounts']);
 
-      final results = <WipeResult>[
-        await svc.wipeSalesInvoices(),
-        await svc.wipePurchaseInvoices(),
-        await svc.wipeProducts(),
-        await svc.wipeParties(customers: true),
-        await svc.wipeParties(customers: false),
-        await svc.wipeChartOfAccounts(),
-        await svc.wipeAllTransactionalData(),
-      ];
-
-      for (final r in results) {
+      for (final op in MaintenanceOperation.values) {
+        final r = await svc.runMaintenance(op);
         expect(r.ok, isFalse);
-        expect(r.error, contains('وضع العميل'));
+        expect(r.error, contains('جهاز فرعي'));
       }
       // ولا صف اتلمس.
       await expectUnchanged(before);
@@ -354,13 +247,14 @@ void main() {
       // null — وهي الحالة اللي المفروض توقف الحذف.
       File('${docsDir.path}${Platform.pathSeparator}${getDatabaseFileName()}')
           .deleteSync();
-      await seedProduct('صنف محمي');
+      await seedSalesInvoice('S-محمية');
 
-      final res = await svc.wipeProducts();
-
-      expect(res.ok, isFalse);
-      expect(res.error, contains('نسخة احتياطية'));
-      expect(await countOf('products'), 1);
+      for (final op in MaintenanceOperation.values) {
+        final res = await svc.runMaintenance(op);
+        expect(res.ok, isFalse);
+        expect(res.error, contains('نسخة احتياطية'));
+      }
+      expect(await countOf('sales_invoices'), 1);
     });
   });
 
@@ -369,7 +263,7 @@ void main() {
   // ═══════════════════════════════════════════════════════════════════════
 
   group('المسارات الناجحة', () {
-    test('حذف فواتير المبيعات بيشيل القيود وحركات المخزون معاها', () async {
+    test('حذف فواتير المبيعات يحذف ما لها ويترك قيداً وحركةً ليسا لها', () async {
       final pid = await seedProduct('صنف');
       final invId = await seedSalesInvoice('S-9', total: 200);
       await db.into(db.salesInvoiceItems).insert(
@@ -381,130 +275,50 @@ void main() {
               total: 200,
             ),
           );
-      final jeId = await seedJournalEntry('JE-9');
       final aid = await seedAccount('4010', 'المبيعات');
-      await db.into(db.journalEntryLines).insert(
-            JournalEntryLinesCompanion.insert(
-              entryId: jeId,
-              accountId: aid,
-              debit: const Value(0),
-              credit: const Value(200),
-            ),
-          );
-      await db.into(db.stockMovements).insert(
-            StockMovementsCompanion.insert(
-              productId: pid,
-              warehouseId: whId,
-              movementType: 'sale',
-              quantity: -2,
-              balanceAfter: 0,
-            ),
-          );
+      for (final (number, type) in [('JE-9', 'sale'), ('JE-10', 'manual')]) {
+        final jeId = await seedJournalEntry(number);
+        await (db.update(db.journalEntries)..where((e) => e.id.equals(jeId)))
+            .write(JournalEntriesCompanion(
+                referenceType: Value(type), referenceId: Value(invId)));
+        await db.into(db.journalEntryLines).insert(
+              JournalEntryLinesCompanion.insert(
+                entryId: jeId,
+                accountId: aid,
+                debit: const Value(0),
+                credit: const Value(200),
+              ),
+            );
+      }
+      for (final (type, quantity) in [('sale', -2.0), ('adjustment', 5.0)]) {
+        await db.into(db.stockMovements).insert(
+              StockMovementsCompanion.insert(
+                productId: pid,
+                warehouseId: whId,
+                movementType: type,
+                quantity: quantity,
+                balanceAfter: 0,
+              ),
+            );
+      }
 
-      final res = await svc.wipeSalesInvoices();
+      final res = await svc.runMaintenance(MaintenanceOperation.deleteSales);
 
       expect(res.ok, isTrue, reason: res.error);
       expect(await countOf('sales_invoices'), 0);
       expect(await countOf('sales_invoice_items'), 0);
-      expect(await countOf('journal_entries'), 0);
-      expect(await countOf('journal_entry_lines'), 0);
-      expect(await countOf('stock_movements'), 0);
-      // الصنف نفسه مش من شغل العملية دي.
+      expect(
+          (await db.select(db.journalEntries).get()).map((e) => e.entryNumber),
+          ['JE-10']);
+      expect((await db.select(db.stockMovements).get()).map((m) => m.movementType),
+          ['adjustment']);
       expect(await countOf('products'), 1);
 
-      // العدّاد لكل جدول هو اللي الواجهة بتعرضه — لازم يطابق الواقع.
-      expect(res.deleted['الفواتير'], 1);
-      expect(res.deleted['بنود الفواتير'], 1);
-      expect(res.deleted['قيود اليومية'], 1);
-      expect(res.deleted['بنود اليومية'], 1);
-      expect(res.deleted['حركات المخزون'], 1);
-      expect(res.backupPath, isNotNull);
+      expect(res.deleted['sales_invoices'], 1);
+      expect(res.deleted['sales_invoice_items'], 1);
+      expect(res.deleted['journal_entries'], 1);
+      expect(res.deleted['stock_movements'], 1);
       expect(File(res.backupPath!).existsSync(), isTrue);
-    });
-
-    test('حذف الأصناف بيوصل للباركودات والوحدات والأرصدة', () async {
-      final pid = await seedProduct('صنف بأبناء');
-      await db.into(db.productBarcodes).insert(
-            ProductBarcodesCompanion.insert(productId: pid, barcode: '123456'),
-          );
-      await db.into(db.inventoryBalances).insert(
-            InventoryBalancesCompanion.insert(
-              productId: pid,
-              warehouseId: whId,
-              quantity: const Value(5),
-            ),
-          );
-
-      final res = await svc.wipeProducts();
-
-      expect(res.ok, isTrue, reason: res.error);
-      expect(await countOf('products'), 0);
-      expect(await countOf('product_barcodes'), 0);
-      expect(await countOf('inventory_balances'), 0);
-      expect(res.deleted['الأصناف'], 1);
-      expect(res.deleted['باركودات الأصناف'], 1);
-      expect(res.deleted['أرصدة المخزون'], 1);
-    });
-
-    test('الطرف المزدوج تُلغى صفته ولا يُحذف', () async {
-      final both = await seedParty('طرف مزدوج', customer: true, supplier: true);
-      await seedParty('عميل خالص', customer: true);
-      await seedParty('مورد خالص', supplier: true);
-
-      final res = await svc.wipeParties(customers: true);
-
-      expect(res.ok, isTrue, reason: res.error);
-      // المزدوج لسه موجود، بس بقى مورد بس.
-      final survivor = await (db.select(db.parties)
-            ..where((p) => p.id.equals(both)))
-          .getSingle();
-      expect(survivor.isCustomer, isFalse);
-      expect(survivor.isSupplier, isTrue);
-
-      // العميل الخالص اتحذف، والمورد الخالص ما اتلمسش.
-      final rest = await db.select(db.parties).get();
-      expect(rest.map((p) => p.name), containsAll(['طرف مزدوج', 'مورد خالص']));
-      expect(rest.map((p) => p.name), isNot(contains('عميل خالص')));
-
-      // العدد المطلق بيختلف حسب الأطراف الافتراضية المزروعة، فالمهم إن
-      // العمليتين حصلوا: إلغاء صفة + حذف.
-      expect(res.deleted['أطراف مزدوجة (أُلغيت الصفة فقط)'], greaterThan(0));
-      expect(res.deleted['العملاء'], greaterThan(0));
-    });
-
-    test('التصفير الكامل بيسيب المستخدمين والفروع والمستودعات والإعدادات',
-        () async {
-      final roleId = await db.into(db.roles).insert(
-            RolesCompanion.insert(name: 'مدير', isSystemRole: const Value(true)),
-          );
-      await db.createUser(
-        username: 'admin_test',
-        password: 'pass1234',
-        displayName: 'مدير الاختبار',
-        roleId: roleId,
-      );
-      await db.into(db.warehouses).insert(
-            WarehousesCompanion.insert(name: 'المستودع الرئيسي'),
-          );
-      await seedProduct('صنف للتصفير');
-      await seedParty('طرف للتصفير', customer: true);
-      await seedSalesInvoice('S-Z', total: 1);
-
-      final usersBefore = await countOf('users');
-      final warehousesBefore = await countOf('warehouses');
-      final rolesBefore = await countOf('roles');
-
-      final res = await svc.wipeAllTransactionalData();
-
-      expect(res.ok, isTrue, reason: res.error);
-      // البيانات الحركية راحت.
-      expect(await countOf('sales_invoices'), 0);
-      expect(await countOf('products'), 0);
-      expect(await countOf('parties'), 0);
-      // والتركيب فضل شغّال — تركيب بلا مستخدمين مش «مصفّر»، ده مكسور.
-      expect(await countOf('users'), usersBefore);
-      expect(await countOf('warehouses'), warehousesBefore);
-      expect(await countOf('roles'), rolesBefore);
     });
   });
 
@@ -518,62 +332,10 @@ void main() {
   //   SqliteException(787): FOREIGN KEY constraint failed
   //   Causing statement: DELETE FROM "sales_invoices"
   //
-  // الاختبارات دي بتزرع صف في **كل** جدول تابع بيقدر يوقّع الحذف، وبتتأكد
-  // إن العملية بتخلص. ولإن التنظيف مولَّد من `PRAGMA foreign_key_list`، أي
-  // جدول جديد في السكيما بيتغطّى من غير تعديل هنا.
+  // الاختبارات دي بتزرع صف في جدول تابع إجباري وآخر اختياري، وبتتأكد إن
+  // العملية بتخلص. والروابط تُقرأ من السكيما نفسها (`MaintenanceTx.open`).
 
   group('قيود المفاتيح الأجنبية', () {
-    /// كل الأعمدة اللي بتشاور على [target] — نفس استعلام الخدمة.
-    Future<List<({String table, String column, bool nullable})>> dependentsOf(
-      String target,
-    ) async {
-      final tables = await db
-          .customSelect(
-            "SELECT name FROM sqlite_master WHERE type='table' "
-            "AND name NOT LIKE 'sqlite_%'",
-          )
-          .get();
-
-      final out = <({String table, String column, bool nullable})>[];
-      for (final row in tables) {
-        final name = row.data['name'] as String;
-        if (name == target) continue;
-        final fks =
-            await db.customSelect('PRAGMA foreign_key_list("$name")').get();
-        for (final fk in fks) {
-          if (fk.data['table'] != target) continue;
-          final column = fk.data['from'] as String;
-          final cols =
-              await db.customSelect('PRAGMA table_info("$name")').get();
-          final col = cols.where((c) => c.data['name'] == column).firstOrNull;
-          out.add((
-            table: name,
-            column: column,
-            nullable: (col?.data['notnull'] as int? ?? 0) == 0,
-          ));
-        }
-      }
-      return out;
-    }
-
-    test('السكيما فعلاً فيها تبعيات على كل هدف — الاختبار مش فاضي', () async {
-      // لو ده فشل يبقى الاستعلام اتكسر، والاختبارات اللي تحت بتعدّي
-      // على الفاضي وهي مش بتختبر حاجة.
-      for (final target in [
-        'sales_invoices',
-        'purchase_invoices',
-        'products',
-        'parties',
-        'accounts',
-      ]) {
-        expect(
-          (await dependentsOf(target)).length,
-          greaterThan(0),
-          reason: 'مفيش تبعيات على $target — الاستعلام غلط',
-        );
-      }
-    });
-
     test('قيود الـ FK مفعّلة في الاختبار زي التطبيق', () async {
       // من غير ده الاختبارات دي بتعدّي غلط: الحذف بينجح في الاختبار
       // وبيفشل عند العميل، وهي بالظبط الحالة اللي حصلت.
@@ -596,7 +358,7 @@ void main() {
         "VALUES ($invId, 'test')",
       );
 
-      final res = await svc.wipeSalesInvoices();
+      final res = await svc.runMaintenance(MaintenanceOperation.deleteSales);
 
       expect(res.ok, isTrue, reason: res.error);
       expect(await countOf('sales_invoices'), 0);
@@ -610,42 +372,6 @@ void main() {
       expect(await countOf('e_invoice_submissions'), 0);
     });
 
-    test('حذف الأصناف بينجح مع بنود مستندات مرتبطة', () async {
-      final pid = await seedProduct('صنف مرتبط بكل حاجة');
-
-      await db.customUpdate('INSERT INTO stock_audits DEFAULT VALUES');
-      final auditId = (await db
-              .customSelect('SELECT id FROM stock_audits LIMIT 1')
-              .getSingle())
-          .data['id'] as int;
-      await db.customUpdate(
-        'INSERT INTO inventory_bonds (bond_number, warehouse_id) '
-        "VALUES ('B-1', $whId)",
-      );
-      final bondId = (await db
-              .customSelect('SELECT id FROM inventory_bonds LIMIT 1')
-              .getSingle())
-          .data['id'] as int;
-
-      // بنود مستندات كانت **كلها** ناقصة من التعداد اليدوي.
-      await db.customUpdate(
-        'INSERT INTO stock_audit_items (audit_id, product_id, '
-        'expected_quantity, actual_quantity, difference) '
-        'VALUES ($auditId, $pid, 0, 0, 0)',
-      );
-      await db.customUpdate(
-        'INSERT INTO inventory_bond_items (bond_id, product_id, quantity) '
-        'VALUES ($bondId, $pid, 1)',
-      );
-
-      final res = await svc.wipeProducts();
-
-      expect(res.ok, isTrue, reason: res.error);
-      expect(await countOf('products'), 0);
-      expect(await countOf('stock_audit_items'), 0);
-      expect(await countOf('inventory_bond_items'), 0);
-    });
-
     test('الروابط الاختيارية تتفصل ولا تُحذف مستنداتها', () async {
       // عرض سعر اتحوّل لفاتورة: حذف الفاتورة **مش** المفروض يمسح عرض
       // السعر — ده مستند تاني ما حدش طلب مسحه.
@@ -656,7 +382,7 @@ void main() {
         "VALUES ('Q-1', $whId, $userId, 0, $invId)",
       );
 
-      final res = await svc.wipeSalesInvoices();
+      final res = await svc.runMaintenance(MaintenanceOperation.deleteSales);
 
       expect(res.ok, isTrue, reason: res.error);
       expect(await countOf('quotations'), 1);
@@ -675,7 +401,7 @@ void main() {
     test('بتتاخد قبل الحذف وبترجع مسار موجود فعلاً', () async {
       await seedProduct('صنف');
 
-      final res = await svc.wipeProducts();
+      final res = await svc.runMaintenance(MaintenanceOperation.zeroData);
 
       expect(res.ok, isTrue, reason: res.error);
       expect(res.backupPath, isNotNull);
@@ -764,11 +490,11 @@ void main() {
       // من غير فض التصادم كانت أي عمليتين ورا بعض (أو عملية بعد نسخة الإقلاع
       // التلقائية) بتتلغي برسالة «تعذّر إنشاء نسخة احتياطية».
       await seedProduct('صنف أول');
-      final first = await svc.wipeProducts();
+      final first = await svc.runMaintenance(MaintenanceOperation.zeroData);
       expect(first.ok, isTrue, reason: first.error);
 
       await seedProduct('صنف تاني');
-      final second = await svc.wipeProducts();
+      final second = await svc.runMaintenance(MaintenanceOperation.zeroData);
 
       expect(second.ok, isTrue, reason: second.error);
       expect(second.backupPath, isNotNull);
@@ -790,7 +516,7 @@ void main() {
       }
 
       await seedProduct('صنف');
-      final res = await svc.wipeProducts();
+      final res = await svc.runMaintenance(MaintenanceOperation.zeroData);
       expect(res.ok, isTrue, reason: res.error);
 
       final survivors = backupsDir

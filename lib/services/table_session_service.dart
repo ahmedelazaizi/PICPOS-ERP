@@ -12,6 +12,7 @@ import '../domain/models/table_order_totals.dart';
 import '../domain/models/table_status.dart';
 import '../domain/models/tax_rate_bounds.dart';
 import 'table_merge_discount.dart';
+import 'tables_net/table_hold_info.dart';
 import 'tables_net/table_locks.dart';
 
 export 'table_merge_discount.dart' show MergeDiscountPlan, MergeOutcome;
@@ -891,21 +892,29 @@ class TableSessionService {
             parts: parts,
             userId: userId,
             userName: userName,
-            action: 'table_payment_reserved',
+            action: kTablePaymentReservedAction,
             describe: (part) => part.splitLabel != null
                 ? 'حجزُ دفعةِ ${part.splitLabel} — بانتظار الفاتورة'
                 : 'حجزُ دفعةٍ — بانتظار الفاتورة',
           ));
 
-  /// معرّفاتُ الحجوز التي تثبّتها فاتورةٌ نوعُها [saleType] **داخل معاملتها** على
-  /// الرئيسي. فارغةٌ حيث القاعدةُ هنا: التثبيتُ خطوةٌ تلي الفاتورة.
+  /// معرّفاتُ الحجوز التي تثبّتها فاتورةٌ نوعُها [saleType] **داخل معاملتها**.
+  /// يعرفها `RemoteTableSessionService` (خدمةُ الشاشات على كلّ جهاز) وحدَه.
   List<String> takeHeldPaymentGids(String saleType) => const [];
+
+  /// يحسم حجوزاً تركتها محاولةٌ سابقةٌ من هذا الجهاز على الطلب: أوّلَ التحصيل
+  /// والتقسيم وقبل إرسال السلّة، فالطلبُ المحجوزُ لا يقبل سلّة. يرمي إن صدرت
+  /// فاتورتُها. لا شيءَ هنا: الحجوزُ عند `RemoteTableSessionService`.
+  Future<void> resolveLeftOvers(int orderId,
+      {int? userId, String? userName}) async {}
 
   /// يكتب رقمَ الفاتورة على حجزٍ قائمٍ فيصير مثبَّتاً.
   ///
   /// **لا حسابَ مالٍ فيها**: المبلغُ سُجِّل عند الحجز و`paidAmount` رُفع
   /// هناك. فلا قاعدةَ عملٍ تردّ هذه الخطوة — وهذا هو بيتُ القصيد: ما يقع
   /// بعد الترحيل لا يمكن أن يُرفض، فلا تتباعد الدفاترُ عن الطاولة.
+  ///
+  /// وحجزٌ ثبّتته الفاتورةُ نفسُها في معاملتها نجاحٌ بلا أثر.
   Future<void> confirmPayment({
     required int reservationId,
     required int invoiceId,
@@ -913,6 +922,7 @@ class TableSessionService {
     String? userName,
   }) =>
       _db.transaction(() async {
+        if (await _isSettledOn(reservationId, invoiceId)) return;
         final payment =
             await _confirm(reservationId: reservationId, invoiceId: invoiceId);
         await _log(

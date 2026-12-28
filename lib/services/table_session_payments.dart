@@ -116,9 +116,16 @@ extension _TablePaymentWrites on TableSessionService {
     final pending = (await pendingReservations(orderId)).firstOrNull;
     if (pending == null) return;
     throw TableTransitionException(
-        'على هذا الطلب حجزٌ معلّقٌ (#${pending.id} بمبلغ ${pending.amount}) — '
-        'ثبّته أو حرّره أوّلاً');
+        'على هذا الطلب حجزٌ معلّقٌ (#${pending.id}) — '
+        '${await _db.describeTableHold(pending)} — ثبّته أو حرّره أوّلاً');
   }
+
+  Future<bool> _isSettledOn(int reservationId, int invoiceId) async =>
+      await (_db.select(_db.tableOrderPayments)
+            ..where((p) =>
+                p.id.equals(reservationId) & p.invoiceId.equals(invoiceId)))
+          .getSingleOrNull() !=
+      null;
 
   Future<TableOrderPayment> _confirm({
     required int reservationId,

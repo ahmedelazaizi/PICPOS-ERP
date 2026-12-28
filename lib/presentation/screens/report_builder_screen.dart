@@ -161,7 +161,15 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
         icon: const Icon(Icons.more_vert, size: IconScale.action),
         onSelected: (action) async {
           if (action == 'delete') {
-            await repo.deleteCustomReport(report.id);
+            try {
+              await repo.deleteCustomReport(report.id);
+            } catch (e) {
+              if (mounted) {
+                AppToast.show(context, tr('تعذّر الحذف: {e}', {'e': e}),
+                    type: ToastType.error);
+              }
+              return;
+            }
             _loadReports();
             if (_selectedReport?.id == report.id) {
               setState(() { _selectedReport = null; _results = []; });

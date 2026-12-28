@@ -28,6 +28,7 @@ import '../../services/pos_terminal_registration_service.dart';
 import '../../services/stock_shortage_policy_service.dart';
 import '../../services/sync/mirror_cache_divergence_exception.dart';
 import '../../services/sync/mirror_divergence_handler.dart';
+import '../../services/tables_net/table_sale_link.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../database/sync_interceptor.dart';
 import '../database/database.dart';
@@ -1222,7 +1223,8 @@ class SalesTransactionOrchestrator {
               rate: perLineRate[i],
             ),
         ];
-        invoiceId = await createSalesInvoice(
+        invoiceId = await issueSettlingHolds(_db, request, () async {
+          final invoiceId = await createSalesInvoice(
           customerId: request.customerId,
           warehouseId: request.warehouseId,
           userId: request.userId,
@@ -1260,7 +1262,9 @@ class SalesTransactionOrchestrator {
           provisionalCosts: request.provisionalCosts,
           loyaltyRedeemValue: request.loyaltyRedeemValue,
           source: request.source,
-        );
+          );
+          return invoiceId;
+        });
       }
 
       unawaited(DiagnosticLogger.log('SALE-LOCAL',

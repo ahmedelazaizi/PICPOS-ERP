@@ -330,7 +330,11 @@ void main() {
         expect(first.status, TableSettleStatus.success,
             reason: '${first.message} / ${a.saleError}');
         expect(second!.status, TableSettleStatus.rejected);
-        expect(second!.message, TableErrorCode.paymentInProgress.message);
+        // Who holds it is named: the cashier of A.
+        expect(
+            second!.message,
+            allOf(startsWith(TableErrorCode.paymentInProgress.message),
+                contains('الكاشير')));
         expect((await collectOnB()).status, TableSettleStatus.rejected);
         expect(await tableInvoices(), hasLength(before + 1));
       });
@@ -774,8 +778,10 @@ void main() {
     expect(await session.amountDue(order), 8);
 
     final held = await session.reservePayment(orderId: order, amount: 8);
-    expect(session.takeHeldPaymentGids(kTableSaleType), isEmpty);
-    expect((await session.pendingReservations(order)).single.id, held);
+    final row = (await session.pendingReservations(order)).single;
+    expect(row.id, held);
+    // Its own invoice settles the hold in its transaction, as on a branch.
+    expect(session.takeHeldPaymentGids(kTableSaleType), [row.globalId]);
     await session.releaseReservation(reservationId: held, reason: 'x');
     expect(await session.amountDue(order), 8);
   });

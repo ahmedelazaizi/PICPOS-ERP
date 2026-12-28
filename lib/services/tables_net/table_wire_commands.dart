@@ -160,6 +160,15 @@ sealed class TableCommand {
           paymentGid: p('paymentGid'),
           invoiceGlobalId: _reqString(body, 'invoiceGlobalId'),
         ),
+      TableOp.resolvePayment => ResolvePaymentCommand(
+          idempotencyKey: k,
+          approvalProof: a,
+          paymentGid: p('paymentGid'),
+          reason: _reqString(body, 'reason'),
+          invoiceGlobalId: body['invoiceGlobalId'] == null
+              ? null
+              : _reqString(body, 'invoiceGlobalId'),
+        ),
       TableOp.workOrderStatus => SetWorkOrderStatusCommand(
           idempotencyKey: k,
           approvalProof: a,
@@ -560,6 +569,25 @@ final class ConfirmPaymentCommand extends TablePaymentCommand {
   TableOp get op => TableOp.confirmPayment;
   @override
   Map<String, dynamic> toBody() => {'invoiceGlobalId': invoiceGlobalId};
+}
+
+/// حسمُ حجزٍ عالقٍ بيد مسؤول، ومعه بقيّةُ حصص فاتورته: تحريرٌ، أو ربطٌ
+/// بـ[invoiceGlobalId] إن كانت فاتورتُه قد صدرت.
+final class ResolvePaymentCommand extends TablePaymentCommand {
+  ResolvePaymentCommand({
+    required super.idempotencyKey,
+    super.approvalProof,
+    required super.paymentGid,
+    required this.reason,
+    this.invoiceGlobalId,
+  });
+  final String reason;
+  final String? invoiceGlobalId;
+  @override
+  TableOp get op => TableOp.resolvePayment;
+  @override
+  Map<String, dynamic> toBody() =>
+      {'reason': reason, 'invoiceGlobalId': ?invoiceGlobalId};
 }
 
 /// أمرٌ على تذكرة مطبخ.

@@ -99,15 +99,32 @@ void main() {
   });
 
   test('والشاشةُ تفتح الطلبَ بعد فحصِ الصلاحية لا قبله', () {
-    final at = screen.indexOf('Future<void> _consumePending()');
-    expect(at, greaterThan(0), reason: 'لا مستهلِكَ للطلب — الفتحُ غيرُ موصول');
+    // ⚠️ **داخل جسم المستهلِك وحدَه.** البحثُ من موضعه إلى آخر المكتبة
+    // كان يجد `entry.action()` في دالّةٍ أخرى، فيمرّ ولو سبق الفتحُ الفحصَ.
+    final body = _body(screen, 'Future<void> _consumePending');
 
-    final ensureAt = screen.indexOf('ensurePermission(', at);
-    final actionAt = screen.indexOf('entry.action()', at);
+    final ensureAt = body.indexOf('ensurePermission(');
+    final openAt = body.indexOf('entry.open(');
     expect(ensureAt, greaterThan(0),
         reason: 'المستهلِكُ لا يفحص صلاحيةً — تقريرٌ محجوبٌ يُفتح من الشريط');
-    expect(actionAt, greaterThan(ensureAt),
+    expect(openAt, greaterThan(ensureAt),
         reason: 'الفتحُ يسبق الفحص — والفحصُ بعده زينةٌ لا حارس');
+    expect(body.contains('.action()'), isFalse,
+        reason: 'فتحٌ ثانٍ في المستهلِك خارج المسار المفحوص');
+    expect(body.indexOf('entry.open('), body.lastIndexOf('entry.open('),
+        reason: 'فتحٌ ثانٍ قد يسبق الفحص');
+  });
+
+  test('والبحثُ والمفضّلةُ والأخيرةُ تفحص الصلاحيةَ قبل الفتح', () {
+    final body = _body(screen, 'Future<void> _openFlatItem');
+
+    final ensureAt = body.indexOf('ensurePermission(');
+    final runAt = body.indexOf('run();');
+    expect(ensureAt, greaterThan(0), reason: 'المدخلُ المسطّحُ بلا فحص');
+    expect(runAt, greaterThan(ensureAt),
+        reason: 'الفتحُ يسبق الفحص — والفحصُ بعده زينةٌ لا حارس');
+    expect(body.contains('.action()'), isFalse,
+        reason: 'استدعاءٌ مباشرٌ يتخطّى الفحص');
   });
 
   test('والطلبُ يُستهلَك لا يُقرأ', () {

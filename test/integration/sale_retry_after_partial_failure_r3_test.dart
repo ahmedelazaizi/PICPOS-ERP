@@ -131,6 +131,7 @@ void main() {
       paidAmount: 20,
       asReturn: false,
       warehouseId: warehouseId,
+      tablePaymentGids: const [],
     );
 
     await breakLocalInsert();
@@ -197,7 +198,8 @@ void main() {
   });
 
   group('CheckoutAttemptId', () {
-    String fp(List<CartItemEntity> items, {double paid = 20}) =>
+    String fp(List<CartItemEntity> items,
+            {double paid = 20, List<String> holds = const []}) =>
         CheckoutAttemptId.fingerprint(
           items: items,
           customerId: null,
@@ -205,7 +207,19 @@ void main() {
           paidAmount: paid,
           asReturn: false,
           warehouseId: 1,
+          tablePaymentGids: holds,
         );
+
+    test('two tables with the same dish and amount are two sales', () {
+      final a = CheckoutAttemptId();
+      final table1 = a.idFor(fp([_item(1)], holds: ['hold-1']));
+      expect(a.idFor(fp([_item(1)], holds: ['hold-1'])), table1,
+          reason: 'the same table again is the same sale');
+      final table2 = a.idFor(fp([_item(1)], holds: ['hold-2']));
+      expect(table2, isNot(table1));
+      expect(a.idFor(fp([_item(1)])), isNot(anyOf(table1, table2)),
+          reason: 'a takeaway of the same dish is neither');
+    });
 
     test('same cart reuses; changed cart or success gets a fresh id', () {
       final a = CheckoutAttemptId();

@@ -108,6 +108,16 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
     }
   }
 
+  /// The main's id of the paper a request names, or `null` when its global id
+  /// is unknown here: a device's own number is never tried in its place, it can
+  /// be another cheque's. `-1` (no such paper) for a number that names none.
+  Future<int?> _paperId(String id, Map<String, dynamic> data) async =>
+      await resolveDocumentId(db, 'commercial_papers', id, data['globalId']) ??
+      (hasGlobalId(data['globalId']) ? null : -1);
+
+  Response get _paperNotFound =>
+      documentNotFound('الورقة التجارية غير موجودة على الجهاز الرئيسي');
+
   Future<Response> putCommercialPaperStatus(
       Request request, String id) async {
     try {
@@ -132,21 +142,8 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
       // globalId → its own paperId here. The path `id` is treated as a
       // hint and is only used when no globalId is provided (single-tier
       // / standalone deployments unchanged).
-      final incomingGlobalId = data['globalId'] as String?;
-      var resolvedPaperId = int.parse(id);
-      if (incomingGlobalId != null && incomingGlobalId.isNotEmpty) {
-        final paper = await (db.select(db.commercialPapers)
-              ..where((p) => p.globalId.equals(incomingGlobalId))
-              ..limit(1))
-            .getSingleOrNull();
-        if (paper != null) {
-          resolvedPaperId = paper.id;
-        } else {
-          debugPrint('[API] putCommercialPaperStatus: globalId '
-              '"$incomingGlobalId" not found on server; falling back to '
-              'path id $id (likely 404).');
-        }
-      }
+      final resolvedPaperId = await _paperId(id, data);
+      if (resolvedPaperId == null) return _paperNotFound;
       // Feature 042 (Bug 5) — remap the client's local user_id to the
       // server's. The client mirror previously sent its LOCAL `changedBy`
       // straight through (commonly id=1 for the cashier on the mirror's
@@ -250,8 +247,10 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
       if (perm != null) return perm;
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final paperId = await _paperId(id, data);
+      if (paperId == null) return _paperNotFound;
       await db.renewPaper(
-        paperId: int.parse(id),
+        paperId: paperId,
         newDueDate: DateTime.parse(data['newDueDate'] as String),
         changedBy: parseIntNullable(data['changedBy']) ?? 0,
         notes: data['notes'] as String?,
@@ -277,8 +276,10 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
         body: () async {
           final data = json.decode(await request.readAsString())
               as Map<String, dynamic>;
+          final paperId = await _paperId(id, data);
+          if (paperId == null) return _paperNotFound;
           await db.depositForCollection(
-            paperId: int.parse(id),
+            paperId: paperId,
             bankSafeId: parseInt(data['bankSafeId']),
             changedBy: parseIntNullable(data['changedBy']) ?? 0,
             notes: data['notes'] as String?,
@@ -306,8 +307,10 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
         body: () async {
           final data = json.decode(await request.readAsString())
               as Map<String, dynamic>;
+          final paperId = await _paperId(id, data);
+          if (paperId == null) return _paperNotFound;
           await db.reissueToParty(
-            paperId: int.parse(id),
+            paperId: paperId,
             newPartyId: parseInt(data['newPartyId']),
             changedBy: parseIntNullable(data['changedBy']) ?? 0,
             notes: data['notes'] as String?,

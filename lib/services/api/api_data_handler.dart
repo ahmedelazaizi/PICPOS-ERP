@@ -26,6 +26,9 @@ import 'm1_wh/wh_error_classifier.dart' show isUniqueViolation;
 import '../../domain/models/attachment_policy.dart';
 import '../../domain/models/floor_plan_layout.dart';
 import '../cheque_receipt_jes.dart';
+import '../customer_refund_service.dart'
+    show CustomerRefundException, kCustomerRefundCategory;
+import '../pos_customer_payment_rules.dart';
 import '../pos_customer_receipt_rules.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isDeviceLocalSettingKey, isServerSecretSettingKey;
@@ -49,6 +52,7 @@ import 'api_handler_base.dart';
 import 'data/api_sales_order_status.dart';
 import 'data/api_quotation_status.dart';
 import 'data/api_period_guard.dart';
+import 'document_identity.dart';
 import 'server_document_totals.dart';
 import 'server_quotation_tax_guard.dart' show enforceQuotationTaxPolicy;
 import 'server_journal_source.dart';
@@ -63,6 +67,7 @@ import '../../core/config/picpos_bookings_retirement.dart';
 import '../../core/config/data_dir.dart';
 
 part 'data/api_data_expenses.dart';
+part 'data/api_data_pos_payment.dart';
 part 'data/api_data_operations.dart';
 part 'data/api_data_cash.dart';
 part 'data/api_data_shift_recovery.dart';
@@ -73,6 +78,7 @@ part 'data/api_data_accounting.dart';
 part 'data/api_data_treasury.dart';
 part 'data/api_data_commercial_papers.dart';
 part 'data/api_data_documents.dart';
+part 'data/api_data_purchase_orders.dart';
 part 'data/api_data_system.dart';
 part 'data/api_data_attachments.dart';
 part 'data/api_data_locations.dart';
@@ -82,6 +88,26 @@ part 'data/api_data_inventory_reclass.dart';
 /// Handles all data CRUD API endpoints (non-sales, non-display).
 class ApiDataHandler extends ApiHandlerBase {
   ApiDataHandler(super.db, super.wsClients);
+
+  /// A purchase order's supplier: by global id when sent, else by id. It was
+  /// resolved against the WAREHOUSE table, refusing almost every client order.
+  Future<int> _resolvePoSupplierId(Map<String, dynamic> data) async {
+    final gid = data['supplierGlobalId'] as String?;
+    Party? party;
+    if (gid != null && gid.isNotEmpty) {
+      party = await (db.select(db.parties)
+            ..where((p) => p.globalId.equals(gid))
+            ..limit(1))
+          .getSingleOrNull();
+    }
+    party ??= await (db.select(db.parties)
+          ..where((p) => p.id.equals(parseInt(data['supplierId']))))
+        .getSingleOrNull();
+    if (party == null) {
+      throw Exception('Validation Error: purchase order supplier not found');
+    }
+    return party.id;
+  }
 
   // ═══════════════════════════════════════════════════════════════
   // FK Resolution Helpers (Client SQLite IDs → Server PostgreSQL IDs)

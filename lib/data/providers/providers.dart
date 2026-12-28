@@ -19,6 +19,7 @@ import '../../services/api/api_handler_base.dart';
 import '../../services/coa_management_service.dart';
 import '../../services/table_session_service.dart';
 import '../../services/table_checkout_coordinator.dart';
+import '../../services/tables_net/held_table_payments.dart';
 import '../../services/tables_net/remote_table_kitchen_dispatch.dart';
 import '../../services/tables_net/remote_table_session_service.dart';
 import '../../services/tables_net/table_host_broadcast.dart';
@@ -215,7 +216,16 @@ final tableCheckoutCoordinatorProvider = Provider<TableCheckoutCoordinator>((
 final tableKitchenDispatchProvider =
     Provider<RemoteTableKitchenDispatch>((ref) {
   ref.watch(tableHostBroadcastProvider);
-  return RemoteTableKitchenDispatch(ref.watch(databaseProvider));
+  return RemoteTableKitchenDispatch(
+    ref.watch(databaseProvider),
+    resolveLeftOvers: ref.watch(tableSessionServiceProvider).resolveLeftOvers,
+  );
+});
+
+/// «دفعة معلّقة» على طلب: من حجزها ومتى، وتحريرُها أو ربطُها بيد مسؤول.
+final heldTablePaymentsProvider = Provider<HeldTablePayments>((ref) {
+  ref.watch(tableHostBroadcastProvider);
+  return HeldTablePayments(ref.watch(databaseProvider));
 });
 
 /// ── System Currency ──────────────────────────────────────────────────

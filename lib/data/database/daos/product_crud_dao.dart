@@ -634,82 +634,9 @@ extension ProductCrudDao on AppDatabase {
     return rowsAffected > 0;
   }
 
-  /// Check if product has transaction history
-  Future<bool> productHasTransactions(int productId) async {
-    // Check sales invoice items
-    final salesCount =
-        await (selectOnly(salesInvoiceItems)
-              ..addColumns([salesInvoiceItems.id.count()])
-              ..where(salesInvoiceItems.productId.equals(productId)))
-            .map((row) => row.read(salesInvoiceItems.id.count())!)
-            .getSingle();
-    if (salesCount > 0) return true;
-
-    // Check purchase invoice items
-    final purchaseCount =
-        await (selectOnly(purchaseInvoiceItems)
-              ..addColumns([purchaseInvoiceItems.id.count()])
-              ..where(purchaseInvoiceItems.productId.equals(productId)))
-            .map((row) => row.read(purchaseInvoiceItems.id.count())!)
-            .getSingle();
-    if (purchaseCount > 0) return true;
-
-    // Check stock movements
-    final movementCount =
-        await (selectOnly(stockMovements)
-              ..addColumns([stockMovements.id.count()])
-              ..where(stockMovements.productId.equals(productId)))
-            .map((row) => row.read(stockMovements.id.count())!)
-            .getSingle();
-    return movementCount > 0;
-  }
-
-  /// Delete a product (with transaction history check and soft-delete)
-  Future<void> deleteProduct(int productId) async {
-    final hasTransactions = await productHasTransactions(productId);
-    if (hasTransactions) {
-      throw Exception(
-        'لا يمكن حذف هذا المنتج - يوجد سجل معاملات مرتبط به. استخدم إلغاء التفعيل بدلاً من ذلك.',
-      );
-    }
-
-    // Soft delete — يُخفى لا يُمحى. الحذفُ الصلبُ يكسر أيَّ مرجعٍ قائمٍ ولا
-    // رجعةَ فيه، والحارسُ فوق يمنع الحذفَ أصلاً عند وجود معاملات.
-    //
-    // ── ولماذا `deletedAt` ومعه `isActive` ───────────────────────────────
-    // كان يكتفي بـ`isActive: false` — وهي **نفسُ** حالة «تعطيل الصنف»،
-    // إجراءٌ مستقلٌّ قائمٌ للمشغّل. فانهار الفعلان إلى حالةٍ واحدةٍ لا تفرّق
-    // بينهما، وشاشةُ الأصناف تعرض المعطَّلَ **عمداً** كي يُعاد تفعيله ⇒
-    // فالمحذوفُ يبقى معروضاً معه: «تظهر رسالة تم الحذف ولكن لا يزال الصنف
-    // موجوداً» (بلاغٌ ميدانيّ 2026-08-11). والرسالةُ لم تكن كاذبة — الكتابةُ
-    // نجحت والنتيجةُ هي التي كذّبتها.
-    //
-    // `isActive = false` يبقى مكتوباً **عمداً**: كلُّ قرّاء المنتجات الآخرين
-    // (`watchAllProducts` · `getAllProducts` · `watchProductsByCategory`)
-    // يفلترون عليه، فيظلّ المحذوفُ مستبعَداً من البيع السريع والمنتقيات بلا
-    // تعديل سطرٍ فيها. و`deletedAt` هو ما يفصل الفعلين:
-    //
-    //   تعطيل: isActive=false · deletedAt=NULL  ⇒ يبقى معروضاً، يُعاد تفعيله
-    //   حذف  : isActive=false · deletedAt=الآن  ⇒ يختفي من الشاشة
-    //
-    // والعمودُ كان قائماً في السكيما وغيرَ مستعمل — فلا تغييرَ سكيما ولا
-    // هجرةَ ولا `build_runner`.
-    await (update(products)..where((p) => p.id.equals(productId))).write(
-      ProductsCompanion(
-        isActive: const Value(false),
-        deletedAt: Value(DateTime.now()),
-      ),
-    );
-    // Was `_productSearchCache.clear()` alone, which left `_productByIdCache`
-    // holding the pre-delete row with isActive=true. getProductById returns
-    // straight from that cache, so a "deleted" product kept resolving on the
-    // barcode-scan path until LRU eviction (200 entries) or app restart.
-    // invalidateProductCache clears BOTH — its own doc comment already said
-    // "call after insert/update/delete", and delete was the one caller that
-    // didn't. Its neighbours updateProductStock / adjustProductStockGlobal
-    // both call it.
-    invalidateProductCache(productId);
-  }
+  /// Deletes a product that nothing uses; throws [ProductInUseException] with
+  /// the reason otherwise. The rule lives in `product_deletion.dart`.
+  Future<void> deleteProduct(int productId) => deleteUnusedProduct(productId);
 
   /// Update product stock
   Future<void> updateProductStock(int productId, double newStock) async {

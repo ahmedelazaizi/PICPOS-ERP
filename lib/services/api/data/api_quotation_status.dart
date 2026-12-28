@@ -23,6 +23,7 @@ import '../../../data/database/database.dart';
 import '../../../domain/models/quotation_flow.dart';
 import '../api_sales_conversion_handler.dart';
 import '../api_user_context.dart';
+import '../document_identity.dart';
 
 Response _out(int status, Map<String, dynamic> body) => Response(status,
     body: json.encode(body),
@@ -46,7 +47,14 @@ Future<int?> _branchOf(AppDatabase db, QuotationData? q) async {
 /// ينفّذ تغيير الحالة ويعيد الرد (200 عند النجاح، والمنادي يبثّ `quotations`).
 Future<Response> changeQuotationStatusOnHost(
     Request request, AppDatabase db, String id) async {
-  final qid = int.tryParse(id);
+  Object? decoded;
+  try {
+    decoded = json.decode(await request.readAsString());
+  } on FormatException {
+    decoded = null; // يُرفض أدناه، بعد بوابة الصلاحية
+  }
+  final qid = await resolveDocumentId(
+      db, 'quotations', id, decoded is Map ? decoded['globalId'] : null);
   final q = qid == null ? null : await db.getQuotationById(qid);
   final branch = await _branchOf(db, q);
   final perm = await ApiUserCtx.requirePermission(
@@ -54,12 +62,6 @@ Future<Response> changeQuotationStatusOnHost(
       documentBranchId: branch);
   if (perm != null) return perm;
 
-  Object? decoded;
-  try {
-    decoded = json.decode(await request.readAsString());
-  } on FormatException {
-    return _fail(400, 'bad_request', 'جسم الطلب غير صالح');
-  }
   if (decoded is! Map<String, dynamic>) {
     return _fail(400, 'bad_request', 'جسم الطلب غير صالح');
   }
@@ -71,13 +73,23 @@ Future<Response> changeQuotationStatusOnHost(
     return _fail(404, 'not_found', 'عرض السعر غير موجود');
   }
   if (target == 'cancelled') {
-    return cancelQuotationViaStatusRoute(request, db, id, decoded);
+    return cancelQuotationViaStatusRoute(request, db, '$qid', decoded);
   }
 
-  final link = _asInt(decoded['convertedToInvoiceId']);
+  var link = _asInt(decoded['convertedToInvoiceId']);
   if (link != null && target != 'converted') {
     return _fail(400, 'converted_link_not_allowed',
         'رقم الفاتورة المحوَّل إليها لا يُقبل إلا مع الحالة «converted»');
+  }
+  // PO-1: الفاتورةُ بهويّتها لا برقمها على الجهاز. لم تصل بعد (بيعٌ في صندوق
+  // العميل) ⇒ 425: يُعاد الإرسال، ولا يُربط العرضُ بفاتورةٍ أخرى.
+  final linkGid = decoded['convertedToInvoiceGlobalId'];
+  if (target == 'converted' && hasGlobalId(linkGid)) {
+    link = await resolveDocumentId(db, 'sales_invoices', '', linkGid);
+    if (link == null) {
+      return _fail(425, 'converted_invoice_not_here_yet',
+          'الفاتورة المحوَّل إليها لم تصل الجهاز الرئيسي بعد');
+    }
   }
   if (!quotationTransitionAllowed(q.status, target)) {
     return _out(409, {
@@ -106,8 +118,9 @@ Future<Response> changeQuotationStatusOnHost(
       return _fail(400, 'converted_invoice_required',
           'التحويل يتطلب convertedToInvoiceId لفاتورة مبيعات قائمة');
     }
+    final invoiceId = link;
     final inv = await (db.select(db.salesInvoices)
-          ..where((i) => i.id.equals(link)))
+          ..where((i) => i.id.equals(invoiceId)))
         .getSingleOrNull();
     if (inv == null || inv.isDeleted || inv.deletedAt != null) {
       return _fail(400, 'invalid_converted_invoice',

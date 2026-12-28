@@ -192,6 +192,8 @@ extension ApiHandlerDocumentGets on ApiHandler {
       }
       final invoices = await query.get();
       final jsonList = <Map<String, dynamic>>[];
+      final seeCost =
+          await ConfidentialReadPolicy.mayReceiveCost(request, _db);
 
       for (final inv in invoices) {
         final items = await (_db.select(
@@ -227,8 +229,8 @@ extension ApiHandlerDocumentGets on ApiHandler {
                   'id': i.id,
                   'productId': i.productId,
                   'quantity': i.quantity,
-                  'unitCost': i.unitCost,
-                  'total': i.total,
+                  if (seeCost) 'unitCost': i.unitCost,
+                  if (seeCost) 'total': i.total,
                 },
               )
               .toList(),
@@ -263,6 +265,8 @@ extension ApiHandlerDocumentGets on ApiHandler {
         query.where((m) => m.warehouseId.isIn(warehouseIds));
       }
       final movements = await query.get();
+      final seeCost =
+          await ConfidentialReadPolicy.mayReceiveCost(request, _db);
       final jsonList = movements
           .map(
             (m) => {
@@ -271,7 +275,7 @@ extension ApiHandlerDocumentGets on ApiHandler {
               'warehouseId': m.warehouseId,
               'movementType': m.movementType,
               'quantity': m.quantity,
-              'unitCost': m.unitCost,
+              if (seeCost) 'unitCost': m.unitCost,
               'balanceAfter': m.balanceAfter,
               'referenceType': m.referenceType,
               'referenceId': m.referenceId,
@@ -312,6 +316,8 @@ extension ApiHandlerDocumentGets on ApiHandler {
         query.where((b) => b.warehouseId.isIn(warehouseIds));
       }
       final balances = await query.get();
+      final seeCost =
+          await ConfidentialReadPolicy.mayReceiveCost(request, _db);
       final jsonList = balances
           .map(
             (b) => {
@@ -320,7 +326,7 @@ extension ApiHandlerDocumentGets on ApiHandler {
               'warehouseId': b.warehouseId,
               'quantity': b.quantity,
               'reservedQuantity': b.reservedQuantity,
-              'averageCost': b.averageCost,
+              if (seeCost) 'averageCost': b.averageCost,
               'lastUpdated': b.lastUpdated.toIso8601String(),
             },
           )
@@ -422,6 +428,8 @@ extension ApiHandlerDocumentGets on ApiHandler {
       }
       final orders = await ordersQuery.get();
       final jsonList = <Map<String, dynamic>>[];
+      final seeCost =
+          await ConfidentialReadPolicy.mayReceiveCost(request, _db);
       for (final o in orders) {
         final items = await (_db.select(
           _db.purchaseOrderItems,
@@ -433,9 +441,9 @@ extension ApiHandlerDocumentGets on ApiHandler {
                 'orderId': i.orderId,
                 'productId': i.productId,
                 'quantity': i.quantity,
-                'unitCost': i.unitCost,
+                if (seeCost) 'unitCost': i.unitCost,
                 'discount': i.discount,
-                'total': i.total,
+                if (seeCost) 'total': i.total,
                 'receivedQuantity': i.receivedQuantity,
                 'taxRate': i.taxRate,
                 'taxAmount': i.taxAmount,

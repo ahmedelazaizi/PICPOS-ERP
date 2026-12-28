@@ -14,6 +14,7 @@ import '../../../data/providers/auth_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../services/client_write_interceptor.dart';
+import '../../../services/product_delete_service.dart';
 import '../../../data/providers/audit_providers.dart';
 
 /// Spec 029 / US4 — search-box debounce window. The cashier types
@@ -374,7 +375,7 @@ class ProductsController extends Notifier<ProductsState> {
         'reorderPoint': product.reorderPoint,
       };
 
-      // Server-first in client/mirror mode, same contract as deleteProduct.
+      // Server-first in client/mirror mode, same contract as a delete.
       // Fire-and-forget was silently lossy here for the same reason:
       // cwi_catalog.updateProduct schedules `_scheduleProductsPull` right after
       // the submit, and the products pull upserts the server row over the local
@@ -418,49 +419,31 @@ class ProductsController extends Notifier<ProductsState> {
     }
   }
 
+  /// Deletes one product. `false` leaves it in place and puts the reason, ready
+  /// to show, in [ProductsState.error]. The rule (what blocks a delete, who
+  /// decides on a client device) is in [ProductDeleteService].
   Future<bool> deleteProduct(int id) async {
     state = state.copyWith(isLoading: true, error: null);
-
-    try {
-      // ── Client/Mirror mode: route to the server FIRST (awaited). If the
-      //    server refuses we must NOT delete locally.
-      //
-      //    The old code fired this and forgot, swallowing every failure with
-      //    `.catchError((_) {})`, then deleted locally regardless — so the
-      //    operator saw a success and the row vanished. But
-      //    cwi_catalog.deleteProduct schedules `_scheduleProductsPull` right
-      //    after the submit, so a local-only delete is pulled back almost
-      //    immediately, not merely at the next sync tick.
-      //
-      //    Same contract and same wording as deleteCategory (v128), which
-      //    fixed this exact defect class for categories and documents the
-      //    field report: "vanished locally but persisted on the server, and
-      //    the next DeltaPull resurrected it".
-      if (SyncInterceptor.isClientMode) {
-        final ok = await ClientWriteInterceptor.deleteProduct(id);
-        if (!ok) {
-          state = state.copyWith(
-            isLoading: false,
-            error: tr('تعذّر حذف الصنف على الخادم — لم يتم الحذف محلياً لمنع رجوع الصنف مع المزامنة القادمة.'),
-          );
-          return false;
-        }
-      }
-
-      await _repository.deleteProduct(id);
-
-      logger.info('Deleted product #$id', correlationId: 'PRODUCTS');
-      // Remove locally
-      final updatedItems = state.items.where((p) => p.id != id).toList();
-      state = state.copyWith(items: updatedItems, isLoading: false);
-      return true;
-    } catch (e, stack) {
-      logger.error('Failed to delete product #$id', e, stack, 'PRODUCTS');
-      state = state.copyWith(isLoading: false, error: tr('فشل حذف المنتج: {e}', {'e': e}));
+    final refusal =
+        await ProductDeleteService(ref.read(databaseProvider)).delete(id);
+    if (!ref.mounted) return refusal == null;
+    if (refusal != null) {
+      logger.warning('Product #$id not deleted: $refusal',
+          correlationId: 'PRODUCTS');
+      state = state.copyWith(isLoading: false, error: refusal);
       return false;
     }
+    logger.info('Deleted product #$id', correlationId: 'PRODUCTS');
+    final left = state.items.where((p) => p.id != id).toList();
+    state = state.copyWith(
+      items: left,
+      // The rows after it moved up one place: the next page starts earlier.
+      offset: state.offset - (state.items.length - left.length),
+      selectedIds: {...state.selectedIds}..remove(id),
+      isLoading: false,
+    );
+    return true;
   }
-
   Future<void> toggleProductLock(ProductEntity product) async {
     // Currently disabled for Domain Entity representation until update method handles DTO.
     /*
@@ -496,67 +479,33 @@ class ProductsController extends Notifier<ProductsState> {
     state = state.copyWith(selectedIds: {});
   }
 
-  Future<void> bulkDeleteSelected() async {
-    if (state.selectedIds.isEmpty) return;
-    
+  /// Deletes the selected products one by one; an item that must stay does not
+  /// stop the others. The result carries both counts and the reasons.
+  Future<ProductBulkDeleteResult> bulkDeleteSelected() async {
     state = state.copyWith(isLoading: true, error: null);
-    try {
-      // Same server-first contract as deleteProduct above. Per-item, because
-      // a single blocked product (one with transaction history, which the DAO
-      // refuses by design) used to abort the whole loop — leaving the earlier
-      // items already deleted while the UI showed only a generic failure and
-      // never refreshed the list.
-      final deleted = <int>{};
-      final blocked = <int>[];
-      for (final id in state.selectedIds) {
-        try {
-          if (SyncInterceptor.isClientMode) {
-            final ok = await ClientWriteInterceptor.deleteProduct(id);
-            if (!ok) {
-              blocked.add(id);
-              continue;
-            }
-          }
-          await _repository.deleteProduct(id);
-          deleted.add(id);
-        } catch (e) {
-          logger.warning('Skipped product #$id during bulk delete: $e',
-              correlationId: 'PRODUCTS');
-          blocked.add(id);
-        }
-      }
+    final result = await ProductDeleteService(ref.read(databaseProvider))
+        .deleteAll(state.selectedIds);
+    final count = result.deleted.length;
+    logger.info(
+        'Bulk delete: $count deleted, ${result.failures.length} refused',
+        correlationId: 'PRODUCTS');
+    if (!ref.mounted) return result;
 
-      final updatedItems =
-          state.items.where((p) => !deleted.contains(p.id)).toList();
-      final count = deleted.length;
-      final user = ref.read(authProvider).user;
-
-      state = state.copyWith(
-        items: updatedItems,
-        isLoading: false,
-        selectedIds: {},
-        error: blocked.isEmpty
-            ? null
-            : tr('تم حذف {count} صنف، وتعذّر حذف {p0} (مرتبط بمعاملات أو رفضه الخادم).', {'count': count, 'p0': blocked.length}),
-      );
-      
-      if (user != null) {
-        await ref.read(activityLoggerProvider).logBulkAction(
-          user.id,
-          user.displayName,
-          'product',
-          'delete',
-          count,
-        );
-      }
-      
-      logger.info('Bulk deleted $count products', correlationId: 'PRODUCTS');
-    } catch (e, stack) {
-      logger.error('Failed bulk delete', e, stack, 'PRODUCTS');
-      state = state.copyWith(isLoading: false, error: tr('فشل حذف المنتجات المحددة: {e}', {'e': e}));
+    final user = ref.read(authProvider).user;
+    if (user != null && count > 0) {
+      await ref.read(activityLoggerProvider).logBulkAction(
+            user.id,
+            user.displayName,
+            'product',
+            'delete',
+            count,
+          );
     }
+    if (!ref.mounted) return result;
+    state = state.copyWith(isLoading: false, selectedIds: {});
+    await loadNextPage(isRefresh: true);
+    return result;
   }
-
   Future<void> bulkUpdateStatus(bool active) async {
     if (state.selectedIds.isEmpty) return;
     

@@ -315,7 +315,8 @@ class DriftProductRepository implements IProductRepository {
 
   @override
   Future<List<db.Product>> getAllProducts() async {
-    return _db.select(_db.products).get();
+    // Disabled items stay (stock value report); deleted ones are gone.
+    return (_db.select(_db.products)..where((p) => p.deletedAt.isNull())).get();
   }
 
   @override

@@ -5,7 +5,11 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/permissions/permission_codes.dart';
+import '../../../../services/product_delete_service.dart';
+import '../../../assistant_picpos/assistant_fab.dart' show kAssistantFabClearance;
 import '../../../products/providers/products_controller.dart';
+import '../../../widgets/permission_guard.dart';
 
 class ProductsBulkActionBar extends ConsumerWidget {
   const ProductsBulkActionBar({super.key});
@@ -20,7 +24,9 @@ class ProductsBulkActionBar extends ConsumerWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      // نهايةُ الشريط تُخلى لزرّ المساعد العائم.
+      padding: const EdgeInsetsDirectional.fromSTEB(
+          24, 12, kAssistantFabClearance, 12),
       decoration: BoxDecoration(
         color: AppColors.secondary,
         borderRadius: BorderRadius.circular(12),
@@ -56,11 +62,18 @@ class ProductsBulkActionBar extends ConsumerWidget {
             onTap: () => _handleBulkUpdate(context, ref, false),
           ),
           const SizedBox(width: 12),
-          _ActionButton(
-            label: tr('حذف'),
-            icon: PhosphorIconsBold.trash,
-            color: AppColors.error,
-            onTap: () => _handleBulkDelete(context, ref),
+          PermissionGuard(
+            permission: PermissionCodes.productsDelete,
+            allowManagerOverride: true,
+            actionName: tr('حذف أصناف'),
+            onGranted: () => _handleBulkDelete(context, ref),
+            child: _ActionButton(
+              key: const Key('products-bulk-delete'),
+              label: tr('حذف'),
+              icon: PhosphorIconsBold.trash,
+              color: AppColors.error,
+              onTap: () => _handleBulkDelete(context, ref),
+            ),
           ),
           const SizedBox(width: 12),
           VerticalDivider(color: Colors.white.withValues(alpha: 0.2), width: 1),
@@ -105,12 +118,81 @@ class ProductsBulkActionBar extends ConsumerWidget {
       ),
     );
 
-    if (confirm == true) {
-      await ref.read(productsControllerProvider.notifier).bulkDeleteSelected();
-      if (context.mounted) {
-        AppToast.show(context, tr('تم الحذف بنجاح'), type: ToastType.success);
-      }
+    if (confirm != true) return;
+    final result =
+        await ref.read(productsControllerProvider.notifier).bulkDeleteSelected();
+    if (!context.mounted) return;
+    if (result.failures.isEmpty) {
+      AppToast.show(
+        context,
+        tr('حُذف {n} صنف', {'n': result.deleted.length}),
+        type: ToastType.success,
+      );
+      return;
     }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ProductsBulkDeleteResultDialog(result: result),
+    );
+  }
+}
+
+/// حصيلةُ الحذف الجماعي: كم حُذف وكم تعذّر، وسببُ كلّ صنفٍ بقي.
+class ProductsBulkDeleteResultDialog extends StatelessWidget {
+  const ProductsBulkDeleteResultDialog({super.key, required this.result});
+
+  final ProductBulkDeleteResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Text(tr('نتيجة الحذف')),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr('حُذف {n}، وتعذّر حذف {m} للأسباب التالية:', {
+                  'n': result.deleted.length,
+                  'm': result.failures.length,
+                }),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: result.failures.length,
+                  separatorBuilder: (_, _) => const Divider(height: 16),
+                  itemBuilder: (_, i) {
+                    final failure = result.failures[i];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(failure.name,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        Text(failure.reason),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr('إغلاق')),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -121,6 +203,7 @@ class _ActionButton extends StatelessWidget {
   final VoidCallback onTap;
 
   const _ActionButton({
+    super.key,
     required this.label,
     required this.icon,
     required this.color,

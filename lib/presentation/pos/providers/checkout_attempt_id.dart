@@ -8,11 +8,15 @@ import '../../../domain/entities/cart_item_entity.dart';
 /// فحصُ `globalId` في `ApiSalesHandler` ⇒ فاتورةٌ مزدوجة. هنا يُعاد استعمالُ
 /// المعرّف نفسه ما دامت **بصمةُ السلّة** نفسَها (تغيّرُ السلّة = بيعٌ مختلف =
 /// معرّفٌ جديد)، ويُنسى عند النجاح.
+///
+/// وفاتورةُ الطاولة تُعرَف بحجوزها فوق سلّتها: طاولتان بالصنف نفسِه والمبلغ نفسِه
+/// بيعان، وإلا عادت فاتورةُ الأولى جواباً للثانية.
 class CheckoutAttemptId {
   String? _fingerprint;
   String? _globalId;
 
-  /// بصمةٌ لمحتوى البيع: الأصنافُ والعميلُ والدفعُ ونوعُ المستند.
+  /// بصمةٌ لمحتوى البيع: الأصنافُ والعميلُ والدفعُ ونوعُ المستند، وحجوزُ الطاولة
+  /// ([tablePaymentGids]؛ فارغةٌ لبيعٍ ليس على طاولة).
   static String fingerprint({
     required Iterable<CartItemEntity> items,
     required int? customerId,
@@ -20,12 +24,14 @@ class CheckoutAttemptId {
     required double paidAmount,
     required bool asReturn,
     required int warehouseId,
+    required List<String> tablePaymentGids,
   }) {
     final lines = items
         .map((i) =>
             '${i.productId}:${i.quantity}:${i.unitPrice}:${i.discountPercent}:${i.itemType.name}')
         .join(',');
-    return '$lines|$customerId|$paymentMethod|$paidAmount|$asReturn|$warehouseId';
+    return '$lines|$customerId|$paymentMethod|$paidAmount|$asReturn|$warehouseId'
+        '|${tablePaymentGids.join(',')}';
   }
 
   /// المعرّفُ المحفوظ إن تطابقت البصمة، وإلا معرّفٌ جديد يُحفظ للمحاولة التالية.

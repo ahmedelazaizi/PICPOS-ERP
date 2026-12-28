@@ -77,6 +77,15 @@ class _Payments implements TablePaymentApi {
   Future<TablePaymentResult> confirm(
           TableActor actor, ConfirmPaymentCommand command) async =>
       const TablePaymentResult(payments: []);
+
+  final resolved = <ResolvePaymentCommand>[];
+
+  @override
+  Future<TablePaymentResult> resolve(
+      TableActor actor, ResolvePaymentCommand command) async {
+    resolved.add(command);
+    return const TablePaymentResult(payments: []);
+  }
 }
 
 class _Kitchen implements TableKitchenApi {
@@ -296,6 +305,14 @@ void main() {
             TableOp.confirmPayment, const {'paymentGid': 'p-1'},
             body: {'invoiceGlobalId': 'i-1'});
         expect(confirmed.status, 200, reason: '$confirmed');
+        final resolved = await send(
+            TableOp.resolvePayment, const {'paymentGid': 'p-1'},
+            body: {'reason': 'x'});
+        expect(resolved.status, 200, reason: '$resolved');
+        expect(
+            (payments.resolved.single.reason,
+                payments.resolved.single.invoiceGlobalId),
+            ('x', null));
 
         final cart =
             await send(TableOp.cart, const {'orderGid': 'o-1'}, body: _cart);

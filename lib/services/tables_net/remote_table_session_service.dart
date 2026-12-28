@@ -3,9 +3,10 @@
 //
 // القراءةُ (`totalsFor`، `amountDue`، `paymentsFor` …) موروثةٌ: من النسخة المحلية.
 //
-// الدفع: الحجزُ على الرئيسي بمعرّفاتٍ يولّدها هذا الجهاز، والفاتورةُ تثبّتها في
-// معاملتها (`takeHeldPaymentGids` ← `tablePaymentGids`)، فالتثبيتُ هنا لا يرسل
-// شيئاً بعد فاتورةٍ صدرت.
+// الدفع، على كلّ جهاز: الحجزُ بمعرّفاتٍ يولّدها هذا الجهاز، والفاتورةُ تثبّتها في
+// معاملتها (`takeHeldPaymentGids` ← `tablePaymentGids`)، فالتثبيتُ هنا لا أثرَ له
+// بعد فاتورةٍ صدرت. وما بقي منها بلا مصيرٍ معروفٍ يُحسَم أوّلَ المحاولة التالية
+// ([RemoteTableSessionService.resolveLeftOvers]).
 import '../../core/i18n/tr.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
@@ -15,11 +16,13 @@ import 'branch_table_gateway.dart';
 import 'remote_table_apis.dart';
 import 'table_wire.dart';
 
-/// حجزٌ أرسله هذا الجهاز ولم يُعرف أنه حُرِّر أو ثُبِّت.
+/// حجزٌ أخذه هذا الجهاز ولم يُعرف أنه حُرِّر أو ثُبِّت.
 class _Hold {
-  _Hold({required this.gid, required this.orderGid});
+  _Hold({required this.gid, required this.order});
   final String gid;
-  final String orderGid;
+
+  /// المعرّفُ العامّ لطلبه على الفرعي، و[_hereKey] على الرئيسي والمستقلّ.
+  final String order;
 
   /// سافر مع فاتورة: نجاحُها يعني أنه ثُبِّت.
   bool sentWithSale = false;
@@ -35,11 +38,14 @@ class RemoteTableSessionService extends GuardedTableSessionService {
   final AppDatabase _db;
   final BranchTableGateway _gateway;
 
-  /// بمقبضٍ سالبٍ يعود من [reservePayments]، فلا يلتبس بمعرّف صفٍّ محلّيّ.
+  /// على الفرعي بمقبضٍ سالبٍ يعود من [reservePayments]، فلا يلتبس بمعرّف صفٍّ
+  /// محلّيّ؛ وعلى الرئيسي بمعرّف الصفّ نفسِه.
   final Map<int, _Hold> _holds = {};
   int _nextHandle = -1;
 
   bool get _remote => BranchTableGateway.isBranch;
+
+  static String _hereKey(int orderId) => 'here:$orderId';
 
   // ── الطاولةُ والطلب ───────────────────────────────────────────────────────
 
@@ -361,12 +367,28 @@ class RemoteTableSessionService extends GuardedTableSessionService {
     int? userId,
     String? userName,
   }) async {
-    if (!_remote) {
-      return super.reservePayments(
-          orderId: orderId, parts: parts, userId: userId, userName: userName);
+    final remote = _remote;
+    await resolveLeftOvers(orderId, userId: userId, userName: userName);
+    if (!remote) {
+      final gids = [for (final p in parts) p.paymentGid ?? newPaymentGid()];
+      final ids = await super.reservePayments(
+          orderId: orderId,
+          parts: [
+            for (final (i, p) in parts.indexed)
+              (
+                amount: p.amount,
+                splitLabel: p.splitLabel,
+                paymentGid: gids[i],
+              ),
+          ],
+          userId: userId,
+          userName: userName);
+      for (final (i, id) in ids.indexed) {
+        _holds[id] = _Hold(gid: gids[i], order: _hereKey(orderId));
+      }
+      return ids;
     }
     final orderGid = await _gateway.orderGid(orderId);
-    await _resolveLeftOvers(orderGid);
     final shown = await _balance(orderId);
 
     final command = ReservePaymentCommand(
@@ -385,7 +407,7 @@ class RemoteTableSessionService extends GuardedTableSessionService {
     final handles = <int>[];
     for (final part in command.parts) {
       handles.add(_nextHandle);
-      _holds[_nextHandle--] = _Hold(gid: part.paymentGid, orderGid: orderGid);
+      _holds[_nextHandle--] = _Hold(gid: part.paymentGid, order: orderGid);
     }
     final TableOrderView held;
     try {
@@ -418,10 +440,10 @@ class RemoteTableSessionService extends GuardedTableSessionService {
   List<String> takeHeldPaymentGids(String saleType) {
     if (saleType != kTableSaleType) return const [];
     // طلبٌ واحدٌ يُحصَّل في كلّ وقت: آخرُ ما حُجز.
-    final order = _holds.values.lastOrNull?.orderGid;
+    final order = _holds.values.lastOrNull?.order;
     final held = [
       for (final h in _holds.values)
-        if (h.orderGid == order) h..sentWithSale = true,
+        if (h.order == order) h..sentWithSale = true,
     ];
     return [for (final h in held) h.gid];
   }
@@ -436,17 +458,19 @@ class RemoteTableSessionService extends GuardedTableSessionService {
     String? userName,
   }) async {
     if (!_remote) {
-      return super.confirmPayment(
+      await super.confirmPayment(
           reservationId: reservationId,
           invoiceId: invoiceId,
           userId: userId,
           userName: userName);
+      _holds.remove(reservationId);
+      return;
     }
     final hold = _holds[reservationId];
     if (hold != null && hold.sentWithSale) {
       _holds.remove(reservationId);
       // مرّةً بعد آخر حصّة.
-      if (!_holds.values.any((h) => h.orderGid == hold.orderGid)) {
+      if (!_holds.values.any((h) => h.order == hold.order)) {
         await _gateway.refresh();
       }
       return;
@@ -472,14 +496,25 @@ class RemoteTableSessionService extends GuardedTableSessionService {
     String? userName,
   }) async {
     if (!_remote) {
-      return super.releaseReservation(
+      final row = await _hereRow(reservationId);
+      if (row?.status != 'pending') _holds.remove(reservationId);
+      if (row?.status == 'settled') {
+        throw TableApiException(TableErrorCode.paymentAlreadySettled);
+      }
+      await super.releaseReservation(
           reservationId: reservationId,
           reason: reason,
           userId: userId,
           userName: userName);
+      _holds.remove(reservationId);
+      return;
     }
     await _releaseOnHost(reservationId, reason);
   }
+
+  Future<TableOrderPayment?> _hereRow(int id) =>
+      (_db.select(_db.tableOrderPayments)..where((p) => p.id.equals(id)))
+          .getSingleOrNull();
 
   Future<void> _releaseOnHost(int reservationId, String reason) async {
     final command = ReleasePaymentCommand(
@@ -511,27 +546,57 @@ class RemoteTableSessionService extends GuardedTableSessionService {
     }
   }
 
-  /// حجزٌ سابقٌ على الطلب لم يُعرف مصيرُه (انقطع الرئيسي): يُستعلَم عنه بمعرّفه
-  /// قبل أيّ تحصيلٍ جديد. إن صدرت فاتورتُه فلا يُحصَّل مرّةً ثانية.
-  Future<void> _resolveLeftOvers(String orderGid) async {
+  /// حجزٌ سابقٌ من هذا الجهاز على الطلب لم يُعرف مصيرُه (انقطع الرئيسي، أو فشل
+  /// تحريرُه): يُسأل عنه قبل أيّ تحصيلٍ جديد. معلّقٌ ⇒ لم تصدر فاتورتُه فيُحرَّر؛
+  /// مثبَّتٌ ⇒ صدرت، فلا يُحصَّل مرّةً ثانية.
+  @override
+  Future<void> resolveLeftOvers(int orderId,
+      {int? userId, String? userName}) async {
+    if (_holds.isEmpty) return;
+    if (!_remote) return _resolveHere(orderId, userId, userName);
+    final orderGid = await _gateway.orderGid(orderId);
     for (final e in {..._holds}.entries) {
-      if (e.value.orderGid != orderGid) continue;
+      if (e.value.order != orderGid) continue;
       final state = await resendUntilAnswered(
           () => _gateway.payments.status(_gateway.actor, e.value.gid));
       switch (state.status) {
         case TablePaymentStatus.notFound:
           _holds.remove(e.key);
+          await _gateway.refresh();
         case TablePaymentStatus.pending:
           await _releaseOnHost(e.key, 'لم تُصدَر فاتورةٌ للحصّة');
         case TablePaymentStatus.settled:
           _holds.remove(e.key);
           await _gateway.refresh();
-          throw TableTransitionException(tr(
-              'صدرت فاتورة الدفعة السابقة على هذا الطلب ({p0}). راجع الطاولة ولا تحصّل مرة ثانية.',
-              {'p0': state.invoiceNumber ?? ''}));
+          throw _alreadyIssued(state.invoiceNumber);
       }
     }
   }
+
+  Future<void> _resolveHere(int orderId, int? userId, String? userName) async {
+    for (final e in {..._holds}.entries) {
+      if (e.value.order != _hereKey(orderId)) continue;
+      final row = await _hereRow(e.key);
+      if (row != null && row.status == 'pending') {
+        await releaseReservation(
+            reservationId: e.key,
+            reason: 'لم تُصدَر فاتورةٌ للحصّة',
+            userId: userId,
+            userName: userName);
+        continue;
+      }
+      _holds.remove(e.key);
+      if (row != null) {
+        throw _alreadyIssued(
+            (await _db.getSalesInvoiceById(row.invoiceId!))?.invoiceNumber);
+      }
+    }
+  }
+
+  static TableTransitionException _alreadyIssued(String? invoiceNumber) =>
+      TableTransitionException(tr(
+          'صدرت فاتورة الدفعة السابقة على هذا الطلب ({p0}). راجع الطاولة ولا تحصّل مرة ثانية.',
+          {'p0': invoiceNumber ?? ''}));
 
   static int _units(double amount) => FinancialUtils.toMinorUnits(amount);
 

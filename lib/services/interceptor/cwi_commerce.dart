@@ -86,12 +86,15 @@ class _CwiCommerce {
   static Future<bool> deleteExpense(int id, {required String reason}) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing expense delete to server');
+    final gid = await localDocumentGlobalId(
+        ClientWriteInterceptor._db, 'safe_transactions', id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'expenses',
       operation: 'delete',
-      payload: {'id': id, 'reason': reason},
+      payload: {'id': id, 'globalId': ?gid, 'reason': reason},
       serverCall: (reqIdemKey) async {
-        await ClientWriteInterceptor._proxy.deleteExpense(id, reason: reason);
+        await ClientWriteInterceptor._proxy
+            .deleteExpense(id, reason: reason, globalId: gid);
       },
     );
   }

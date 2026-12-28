@@ -1,12 +1,19 @@
 import 'package:drift/drift.dart';
 import '../database/database.dart';
+import '../../core/i18n/tr.dart';
 import '../../core/utils/date_utils.dart' as core_date_utils;
+import '../../domain/models/report_access.dart';
 import '../../domain/repositories/reporting_repository.dart';
 
 class ReportingRepositoryImpl implements IReportingRepository {
   final AppDatabase _db;
 
-  ReportingRepositoryImpl(this._db);
+  /// صلاحياتُ المستخدم الحاليّ على التقارير المخصّصة؛ `null` = بلا حصر
+  /// (اختباراتٌ وأدواتٌ بلا مستخدم). مزوّدُ التطبيق يمرّرها دائماً.
+  final Future<ReportAccess> Function()? _access;
+
+  ReportingRepositoryImpl(this._db, {Future<ReportAccess> Function()? access})
+      : _access = access;
 
   @override
   Future<List<DailySalesSummaryRow>> getDailySalesForRange({
@@ -607,7 +614,11 @@ class ReportingRepositoryImpl implements IReportingRepository {
       _db.getAllUsersWithRoles();
 
   @override
-  Future<List<CustomReportData>> getCustomReports() => _db.getCustomReports();
+  Future<List<CustomReportData>> getCustomReports() async {
+    final access = await _access?.call();
+    return _db.getCustomReports(
+        userId: access == null || access.isAdmin ? null : access.userId);
+  }
 
   @override
   Future<int> createCustomReport({
@@ -620,7 +631,10 @@ class ReportingRepositoryImpl implements IReportingRepository {
     String? sortBy,
     String? aggregates,
     bool isShared = false,
-  }) => _db.createCustomReport(
+  }) async {
+    // بلا مستخدمٍ (`userId` سالب) يبقى التقريرُ بلا مالك.
+    final ownerId = (await _access?.call())?.userId;
+    return _db.createCustomReport(
         name: name,
         sourceEntity: sourceEntity,
         columns: columns,
@@ -629,19 +643,60 @@ class ReportingRepositoryImpl implements IReportingRepository {
         groupBy: groupBy,
         sortBy: sortBy,
         aggregates: aggregates,
+        createdBy: ownerId != null && ownerId > 0 ? ownerId : null,
         isShared: isShared,
       );
+  }
 
   @override
-  Future<void> deleteCustomReport(int id) => _db.deleteCustomReport(id);
+  Future<void> deleteCustomReport(int id) async {
+    final access = await _access?.call();
+    if (access != null) {
+      final report = await _db.getCustomReport(id);
+      if (report == null) return;
+      if (!access.canDelete(ownerId: report.createdBy)) {
+        throw StateError(tr('لا يمكنك حذف تقريرٍ لا تملكه'));
+      }
+    }
+    await _db.deleteCustomReport(id);
+  }
 
   @override
   Future<List<Map<String, dynamic>>> executeReport(int reportId,
           {Set<int>? allowedBranchIds,
-          void Function(int limit)? onRowLimitReached}) =>
-      _db.executeReport(reportId,
-          allowedBranchIds: allowedBranchIds,
-          onRowLimitReached: onRowLimitReached);
+          void Function(int limit)? onRowLimitReached}) async {
+    final access = await _access?.call();
+    var scope = allowedBranchIds;
+    if (access != null) {
+      final report = await _db.getCustomReport(reportId);
+      if (report == null) return [];
+      _checkMayRun(access, report);
+      scope = access.narrowBranches(allowedBranchIds);
+    }
+    return _db.executeReport(reportId,
+        allowedBranchIds: scope, onRowLimitReached: onRowLimitReached);
+  }
+
+  void _checkMayRun(ReportAccess access, CustomReportData report) {
+    if (!access.canSee(
+        ownerId: report.createdBy, isShared: report.isShared)) {
+      throw StateError(tr('لا تملك صلاحية تشغيل هذا التقرير'));
+    }
+    final definition = (
+      sourceEntity: report.sourceEntity,
+      columns: report.columns,
+      filters: report.filters,
+      groupBy: report.groupBy,
+      sortBy: report.sortBy,
+      aggregates: report.aggregates,
+    );
+    if (!access.canViewCost && reportReadsCost(definition)) {
+      throw StateError(tr('التقرير يعرض التكلفة، ولا تملك صلاحية عرضها'));
+    }
+    if (!access.canViewPayroll && reportReadsPayroll(definition)) {
+      throw StateError(tr('التقرير يعرض الرواتب، ولا تملك صلاحية عرضها'));
+    }
+  }
 
   @override
   List<Map<String, String>> getAvailableFields(String entity) =>

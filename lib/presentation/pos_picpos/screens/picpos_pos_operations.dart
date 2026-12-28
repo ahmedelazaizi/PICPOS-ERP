@@ -34,7 +34,7 @@ part of 'picpos_pos_screen.dart';
 /// | `printKitchenOrders` | ✔ مطعم/كافيه فقط (LITE-2b ف-6) | ✔ |
 /// | ديالوج تحصيل النقدية | ✔ | ✔ |
 /// | «حفظ» بيفتح الدرج | ✘ عن قصد | ✔ |
-/// | أزرار طرق الدفع في اللوحة | ✘ (الديالوج بس) | ✔ |
+/// | أزرار طرق الدفع في اللوحة | ✔ تفتح الحوارَ نفسَه بطريقةٍ مؤشَّرة | ✔ |
 /// | `allowedMethods` على ديالوج الدفع | ✔ | ✘ (`null` = الكل) |
 /// | تعديل فاتورة مرحّلة مبوَّب بصلاحية | ✔ | ✘ (بلا بوابة) |
 /// | تخطي «غير متوفر» | سؤال صريح → `allowOversell` | ضغط «آجل» قبل السحب |
@@ -46,6 +46,9 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
   FocusNode get barcodeFocus;
   int? get selectedIndex;
   set selectedIndex(int? value);
+
+  /// محاولةُ دفعٍ أو حفظٍ جارية — انظر `_payOnce`.
+  bool _payInProgress = false;
 
   // ── وضعُ المرتجع (المهمّة ٧) ──────────────────────────────────────────
   //
@@ -342,5 +345,39 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
     }
   }
 
-  // ── Adding items ───────────────────────────────────────────────────────
+  // ── Removing a line and undoing it ─────────────────────────────────────
+
+  /// Ctrl+Z — يعيد آخرَ سطرٍ حُذف من **هذه** الفاتورة. المحذوفاتُ تُمسح مع
+  /// السلّة (حفظ، تعليق، مسح الكل) فلا يعود سطرٌ إلى فاتورةٍ أخرى.
+  void _undoRemove() {
+    if (blocksCartMutation(ref.read(posReturnModeProvider))) return;
+    final at = ref.read(cartControllerProvider.notifier).restoreLastRemoved();
+    if (at == null) {
+      showPosToast(context, ref, tr('لا يوجد سطر محذوف للتراجع عنه'),
+          type: PosNotificationType.info);
+      return;
+    }
+    setState(() => selectedIndex = at);
+    _refocusScanner();
+  }
+
+  // ── Customer column ────────────────────────────────────────────────────
+
+  Future<void> _newCustomer() async {
+    await showQsNewCustomer(context, ref);
+    _refocusScanner();
+  }
+
+  /// «سند مالي» — نافذةٌ مستقلّة: السلّةُ والفاتورةُ المفتوحة لا تُمَسّان.
+  Future<void> _openCustomerVoucher() async {
+    await openPicPosCustomerReceipt(context, ref);
+    _refocusScanner();
+  }
+
+  /// F9 — «استعلام السعر». الزرُّ المخفيُّ من الإعدادات مفتاحُه معطَّل.
+  Future<void> _openPriceInquiry() async {
+    if (!(ref.read(showPricingInquiryInPOSProvider).value ?? true)) return;
+    await showProductPricingInquiry(context);
+    _refocusScanner();
+  }
 }

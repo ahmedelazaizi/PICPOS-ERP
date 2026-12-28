@@ -137,8 +137,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
           currencyId: params.currencyId,
           exchangeRate: params.exchangeRate,
           importDetails: params.importDetails,
-          // J1b: the server posts the authoritative JE — same debit account.
+          // J1b: the server's JE debits the same account.
           purchaseAccountId: params.purchaseAccountId,
+          costCenterId: params.costCenterId,
           sourceOrderGlobalId: sourceOrderGid,
         ),
         tag: 'PURCHASE-SYNC',

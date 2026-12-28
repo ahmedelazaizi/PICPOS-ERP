@@ -18,6 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
+import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/distribution_model.dart';
@@ -25,6 +26,7 @@ import '../../../services/excel_export_helper.dart';
 import '../../distribution_picpos/distribution_picpos_providers.dart';
 import '../../picpos_shell/picpos_data_table.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
+import '../../widgets/permission_guard.dart';
 
 enum RepReportKind {
   summary('rep_summary'),
@@ -330,6 +332,14 @@ class _RepReportsPicposScreenState
           if (table == null) {
             return const Center(child: CircularProgressIndicator());
           }
+          void export() => ExcelExportHelper.export(
+                context: context,
+                title: _kind.title,
+                headers: table.headers,
+                rows: table.rows,
+                fromDate: needsPeriod ? _range.start : null,
+                toDate: needsPeriod ? _range.end : null,
+              );
           return ListView(
             children: [
               PicPosDataTable(
@@ -339,20 +349,19 @@ class _RepReportsPicposScreenState
                     : null,
                 emptyLabel: tr('لا بيانات لهذه الفترة'),
                 minWidth: 900,
-                headerAction: TextButton.icon(
-                  key: const Key('rep_report_export'),
-                  onPressed: () => ExcelExportHelper.export(
-                    context: context,
-                    title: _kind.title,
-                    headers: table.headers,
-                    rows: table.rows,
-                    fromDate: needsPeriod ? _range.start : null,
-                    toDate: needsPeriod ? _range.end : null,
+                headerAction: PermissionGuard(
+                  permission: PermissionCodes.reportsExport,
+                  allowManagerOverride: true,
+                  actionName: tr('تصدير التقرير إلى Excel'),
+                  onGranted: export,
+                  child: TextButton.icon(
+                    key: const Key('rep_report_export'),
+                    onPressed: export,
+                    icon: const Icon(PhosphorIconsBold.fileXls,
+                        size: IconScale.small, color: AppColors.success),
+                    label: Text(tr('تصدير Excel'),
+                        style: const TextStyle(color: AppColors.success)),
                   ),
-                  icon: const Icon(PhosphorIconsBold.fileXls,
-                      size: IconScale.small, color: AppColors.success),
-                  label: Text(tr('تصدير Excel'),
-                      style: const TextStyle(color: AppColors.success)),
                 ),
                 columns: [
                   for (var i = 0; i < table.headers.length; i++)

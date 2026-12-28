@@ -1297,7 +1297,8 @@ extension InventoryDao on AppDatabase {
     // must aggregate that identical set, not the active-only, LIMIT-500
     // getAllProducts() DAO helper (which silently undercounted large catalogs and
     // dropped inactive stock-on-hand, so card ≠ Σ rows).
-    final allProducts = await select(products).get();
+    final allProducts =
+        await (select(products)..where((p) => p.deletedAt.isNull())).get();
 
     // FIL-3 (spec 149 B12): null → global stock (all); a NON-null list scopes
     // to those warehouses — and an EMPTY list now correctly means "nothing"

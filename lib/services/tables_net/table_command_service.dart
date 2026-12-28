@@ -14,6 +14,7 @@ import '../../domain/models/table_status.dart';
 import '../table_kitchen_dispatch.dart';
 import '../table_session_service.dart';
 import 'table_command_runner.dart';
+import 'table_hold_info.dart';
 import 'table_locks.dart';
 import 'table_views.dart';
 import 'table_wire.dart';
@@ -349,9 +350,8 @@ class TableCommandService implements TableCommandsApi {
 
   /// حارسُ الخدمة يرفض الحجزَ المعلّقَ أيضاً؛ وهنا يأخذ كودَه على السلك.
   Future<void> _requireNoPayment(int orderId) async {
-    if ((await _session.pendingReservations(orderId)).isNotEmpty) {
-      throw TableApiException(TableErrorCode.paymentInProgress);
-    }
+    final held = (await _session.pendingReservations(orderId)).firstOrNull;
+    if (held != null) throw await _db.tablePaymentInProgress(held);
   }
 
   Future<void> _requireUser(int? userId) async {

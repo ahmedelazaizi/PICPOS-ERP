@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
-import 'package:picpos_erp/data/providers/auth_providers.dart'
-    show currentUserPermissionsProvider;
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_one_time_customer.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_payment_panel.dart';
 
@@ -40,6 +38,7 @@ void main() {
                     .overrideWith((ref) async => showReturn),
                 showExchangeButtonInPOSProvider
                     .overrideWith((ref) async => showExchange),
+                heldOrdersProvider.overrideWith((ref) => Stream.value([])),
                 branchCashSafesProvider.overrideWith((ref) async => []),
                 branchBankSafesProvider.overrideWith((ref) async => []),
                 posCashCustomerIdProvider.overrideWith((ref) async => null),
@@ -112,6 +111,7 @@ void main() {
                 ),
                 showSaveOnlyInPOSProvider.overrideWith((ref) async => true),
                 showHoldButtonInPOSProvider.overrideWith((ref) async => true),
+                heldOrdersProvider.overrideWith((ref) => Stream.value([])),
                 branchCashSafesProvider.overrideWith((ref) async => []),
                 branchBankSafesProvider.overrideWith((ref) async => []),
                 posCashCustomerIdProvider.overrideWith((ref) async => null),
@@ -146,7 +146,7 @@ void main() {
           await tester.pump();
 
           expect(
-            find.byType(PicPosOneTimeCustomerButton),
+            find.byKey(const Key('qs_adhoc_name')),
             showCustomer ? findsOneWidget : findsNothing,
           );
           expect(

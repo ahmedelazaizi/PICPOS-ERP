@@ -208,41 +208,17 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
           .read(databaseProvider)
           .getTaxExemptProductIds(products.map((p) => p.id));
 
-      // أوامرُ الشراء **المفتوحة** — «ربط أمر شراء» (قرارُ المالك 2026-09-18).
-      //
-      // ⚠️ **ولا تُحمَّل خارجَ نطاقِها**: `ScreenId.purchaseOrders` في
-      // `ScreenRegistry.unified` وحدَه، ففي بقيّة الأنماط لا وجودَ للمستند
-      // ولا لشاشته. والقائمةُ الفارغةُ تُخفي الشريطَ كلَّه.
-      //
-      // 🔴 **والمرشِّحُ `convertedToInvoiceId` لا الحالة**: الرابطُ هو
-      // **واقعةُ** الاستهلاك، والحالةُ وسمٌ يُبدَّل بلا أن يقع شيء. وعرضُ
-      // أمرٍ مستهلَكٍ يعِد المستخدمَ بسحبٍ سيرفضه المحرّكُ عند الحفظ.
-      //
-      // ⚠️ **ولا ربطَ على التحرير**: `updatePurchaseInvoice` لا يستهلك
-      // أمراً، فزرٌّ هنا يسحب بنوداً ويترك الأمرَ مفتوحاً — وهو عينُ
-      // العطب الذي حُرس في مسار الإنشاء.
-      final openOrders = <PicPosPurchaseOrderOption>[];
+      // أوامرُ الشراء المفتوحة — «ربط أمر شراء» (قرارُ المالك 2026-09-18). لا
+      // تُحمَّل خارجَ نطاقِها، ولا على التحرير: `updatePurchaseInvoice` لا يستهلك
+      // أمراً.
+      var openOrders = const <PicPosPurchaseOrderOption>[];
       if (editing == null &&
           AppConfig.allowedScreenIds.contains(ScreenId.purchaseOrders)) {
         try {
-          final poRepo = ref.read(purchaseOrdersRepositoryProvider);
-          final rows = await poRepo
-              .watchPurchaseOrders()
-              .first
-              .timeout(const Duration(seconds: 10));
-          final byId = {for (final s in suppliers) s.id: s.name};
-          for (final o in rows) {
-            if (o.convertedToInvoiceId != null) continue;
-            if (o.status == 'cancelled') continue;
-            openOrders.add(PicPosPurchaseOrderOption(
-              id: o.id,
-              orderNumber: o.orderNumber,
-              supplierId: o.supplierId,
-              supplierName: byId[o.supplierId] ?? tr('مورد #{p0}', {'p0': o.supplierId}),
-              orderDate: o.orderDate,
-              total: o.total,
-            ));
-          }
+          openOrders = await loadLinkablePurchaseOrders(
+            ref.read(purchaseOrdersRepositoryProvider),
+            supplierNames: {for (final s in suppliers) s.id: s.name},
+          );
         } catch (_) {
           // الفاتورةُ تعمل بلا ربط — ولا يُحجَب إنشاؤها لأجل قائمةٍ إضافيّة.
         }
@@ -332,32 +308,13 @@ await showGeneralDialog(
               warehouses.length == 1 ? warehouses.first.id : null,
           onCancel: () => Navigator.pop(dialogContext),
           purchaseOrders: openOrders,
-          // سحبُ البنود عند الاختيار وحدَه — الأمرُ الواحدُ قد يحمل عشرات،
-          // والقائمةُ تُحمَّل لتُعرَض.
-          //
-          // الكمّيّةُ كمّيّةُ الأمر: ما فيه استلامٌ لا يُعرَض هنا (WH-021).
-          onPullPurchaseOrder: (orderId) async {
-            final poRepo = ref.read(purchaseOrdersRepositoryProvider);
-            final items = await poRepo.getPurchaseOrderItems(orderId);
-            final byId = {for (final p in products) p.id: p};
-            return [
-              for (final it in items)
-                if (byId[it.productId] != null)
-                  PicPosInvoiceLine(
-                    productId: it.productId,
-                    productName: byId[it.productId]!.name,
-                    categoryId: byId[it.productId]!.categoryId,
-                    quantity: it.quantity,
-                    unitPrice: it.unitCost,
-                    discount: it.discount,
-                    trackExpiry: byId[it.productId]!.trackExpiry,
-                    taxRate: it.taxRate,
-                    // الضريبةُ مشعلةٌ متى حمل السطرُ مبلغاً فعليّاً — وسطرٌ
-                    // معفىً في الأمر يبقى معفىً في الفاتورة.
-                    taxEnabled: it.taxAmount > 0,
-                  ),
-            ];
-          },
+          // سحبُ البنود عند الاختيار وحدَه — الأمرُ الواحدُ قد يحمل عشرات.
+          onPullPurchaseOrder: (orderId) async => purchaseOrderInvoiceLines(
+            await ref
+                .read(purchaseOrdersRepositoryProvider)
+                .getPurchaseOrderItems(orderId),
+            {for (final p in products) p.id: p},
+          ),
           onSave: ({
             required int? partyId,
             required String supplierInvoiceNumber,

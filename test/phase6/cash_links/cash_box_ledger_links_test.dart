@@ -5,6 +5,7 @@ import 'package:picpos_erp/data/providers/cash_box_ledger_reconciliation_provide
 import 'package:picpos_erp/data/providers/providers.dart'
     show BranchScope, SafeData, branchScopeProvider, databaseProvider, scopedSafesProvider;
 
+import '../../helpers/shift_drawer_fixture.dart';
 import '../../scenarios/scenario_world.dart';
 
 SafeData _toSafeData(Safe safe) => SafeData(
@@ -24,7 +25,11 @@ SafeData _toSafeData(Safe safe) => SafeData(
 void main() {
   late ScenarioWorld world;
 
-  setUp(() async => world = await ScenarioWorld.create());
+  setUp(() async {
+    world = await ScenarioWorld.create();
+    // الحركات هنا على صناديق يختارها منفّذها، وهذا لصاحب «إدارة الخزائن».
+    await letManageTreasury(world.db, world.userId);
+  });
   tearDown(() => world.dispose());
 
   Future<double> accountMovement(int accountId, String referenceType) async {

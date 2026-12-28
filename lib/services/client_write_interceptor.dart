@@ -15,11 +15,13 @@ import '../presentation/treasury_picpos/screens/voucher_allocation_guard.dart'
     show VoucherAllocationGuardRow;
 import 'pos_customer_receipt_rules.dart'
     show PosReceiptRejected, PosReceiptUnconfirmed;
+import 'pos_customer_payment_rules.dart';
 import 'customer_refund_service.dart'
     show CustomerRefundException, kCustomerRefundCategory;
 export 'server_rejected_exception.dart';
 import 'interceptor/pre_init_write_buffer.dart';
 import 'delta_pull_service.dart';
+import 'document_global_id.dart';
 import 'offline_sync_worker.dart';
 import 'tables_net/table_replica_sync.dart';
 import 'tables_net/table_sale_outcome.dart';
@@ -68,4 +70,5 @@ part 'interceptor/cwi_vouchers.dart';
 part 'interceptor/cwi_voucher_allocations.dart';
 part 'interceptor/cwi_unsent_vouchers.dart';
 part 'interceptor/cwi_pos_receipt.dart';
+part 'interceptor/cwi_pos_payment.dart';
 part 'interceptor/cwi_inventory_locations.dart';

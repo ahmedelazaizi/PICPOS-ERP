@@ -24,6 +24,10 @@ void main() {
       showExpenseButtonInPOSProvider.overrideWith((ref) async => true),
       showSaveOnlyInPOSProvider.overrideWith((ref) async => true),
       showHoldButtonInPOSProvider.overrideWith((ref) async => true),
+      // العميلُ المسجَّل يقرأ رصيدَه ونقاطَه؛ لا قاعدةَ هنا.
+      databaseProvider.overrideWith((ref) => throw UnimplementedError()),
+      allCustomersProvider.overrideWith((ref) => Stream.value([])),
+      heldOrdersProvider.overrideWith((ref) => Stream.value([])),
       branchCashSafesProvider.overrideWith((ref) async => []),
       branchBankSafesProvider.overrideWith((ref) async => []),
       posCashCustomerIdProvider.overrideWith((ref) async => cashId),
@@ -64,14 +68,14 @@ void main() {
   testWidgets('a typed one-time name is shown as text on the customer row',
       (tester) async {
     final c = await pump(tester);
-    expect(find.text('عميل نقدي — اضغط للاختيار'), findsOneWidget);
+    expect(find.text('نقدي افتراضي · بلا حساب'), findsOneWidget);
     c
         .read(cartControllerProvider.notifier)
         .setAdhocCustomer(name: 'سليمان', phone: null, note: null);
     await tester.pump();
     expect(find.text('عميل نقدي: سليمان'), findsOneWidget);
-    expect(find.text('عميل نقدي — اضغط للاختيار'), findsNothing);
-    expect(find.byTooltip('ابحث عن عميل بالاسم أو الهاتف'), findsOneWidget);
+    expect(find.text('نقدي افتراضي · بلا حساب'), findsNothing);
+    expect(find.byTooltip('ابحث عن عميل بالاسم أو الهاتف · F5'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/usecases/sales/sales_usecases.dart';
@@ -23,6 +24,7 @@ import 'checkout_controller.dart';
 export 'cart_invoice_discount.dart';
 export 'cart_note_helpers.dart';
 export 'cart_return_lines.dart';
+part 'cart_line_config.dart';
 part 'cart_offer_appliers.dart';
 part 'cart_undo.dart';
 
@@ -351,68 +353,6 @@ class CartController extends Notifier<CartState> with _CartUndo {
       _logAction('cart_allow_oversell', 0,
           tr('سمح ببيع أصناف غير متوفرة في هذه الفاتورة'), 0);
     }
-  }
-
-  void addItem(
-    ProductEntity product, {
-    double quantity = 1,
-    double? customPrice,
-    bool forceNewEntry = false,
-    bool mergeWeight = false,
-    double? taxRate,
-    String? note,
-  }) {
-    // Stock validation: block adding if out of stock and negative sale disabled
-    // Exception: allow for credit payment (آجل) and exchange mode
-    // Cluster 024 / Issue 2 — also honour the install-wide
-    // `enable_negative_sales` setting. The previous guard only checked the
-    // per-product flag, so even with the global toggle ON the operator
-    // couldn't add an out-of-stock item from the POS grid.
-    final globalNegativeSales =
-        ref.read(enableNegativeSalesProvider).value ?? false;
-    if (state.blocksAdd(product, globalNegativeSales: globalNegativeSales)) {
-      return; // Silently refuse — product card already shows "غير متوفر"
-    }
-
-    // الكميات **موجبة دايماً**. الاتجاه بييجي من `saleType` على المستند
-    // (`sales_mutations_dao.dart:311`) — مش من إشارة السطر. كان فيه هنا
-    // `state.isExchangeMode ? -quantity.abs() : quantity` وده كان بيقلب
-    // اتجاه المخزون: سالب × مستند مرتجع = المخزون ينقص بدل ما يزيد.
-    final finalQuantity = quantity;
-
-    // Resolve effective price based on the customer's price level
-    final effectivePrice = _resolvePrice(product);
-
-    final updatedItems = _addToCartUseCase.execute(
-      currentCart: state.items,
-      productId: product.id,
-      productName: product.name,
-      productCode: product.code,
-      unitPrice: effectivePrice,
-      quantity: finalQuantity,
-      customPrice: customPrice ?? effectivePrice,
-      taxRate: taxRate ?? product.taxRate,
-      taxExempt: product.taxExempt,
-      categoryId: product.categoryId,
-      isSoldByWeight: product.isSoldByWeight,
-      forceNewEntry: forceNewEntry,
-      mergeWeight: mergeWeight,
-    );
-    state = state.copyWith(items: updatedItems);
-
-    // Clear previous checkout errors when user modifies cart
-    ref.read(checkoutControllerProvider.notifier).clearError();
-
-    // Activity log - non-blocking
-    _logAction(
-      'cart_add',
-      product.id,
-      tr('إضافة للسلة: {p0} × {quantity}', {'p0': product.name, 'quantity': quantity}),
-      (customPrice ?? effectivePrice) * quantity,
-    );
-
-    // Auto-apply offers after adding item
-    _tryAutoApplyOffers();
   }
 
   /// Resolve the effective sale price based on the current customer's price level.
@@ -802,6 +742,7 @@ class CartController extends Notifier<CartState> with _CartUndo {
       index: index,
     );
     final updatedDeleted = [...state.deletedItems, item];
+    _removedFrom[item] = index;
     state = state.copyWith(items: updatedItems, deletedItems: updatedDeleted);
 
     _logAction(
@@ -837,12 +778,33 @@ class CartController extends Notifier<CartState> with _CartUndo {
   }
 
   void setDiscount(double percent) {
+    final changed = percent != state.discountPercent ||
+        state.invoiceDiscountAmount != null;
     state = state.copyWith(discountPercent: percent, invoiceDiscountAmount: null);
+    if (changed) _logInvoiceDiscount();
   }
 
   /// مبلغٌ ثابت (`<= 0` ⇒ إزالة).
-  void setInvoiceDiscountAmount(double amount) => state = state.copyWith(
-      discountPercent: 0, invoiceDiscountAmount: amount > 0 ? amount : null);
+  void setInvoiceDiscountAmount(double amount) {
+    final next = amount > 0 ? amount : null;
+    final changed =
+        next != state.invoiceDiscountAmount || state.discountPercent != 0;
+    state = state.copyWith(discountPercent: 0, invoiceDiscountAmount: next);
+    if (changed) _logInvoiceDiscount();
+  }
+
+  /// خصمُ الفاتورة يُسجَّل في سجلّ العمليات كخصم السطر.
+  void _logInvoiceDiscount() {
+    final amount = state.invoiceDiscountAmount;
+    _logAction(
+      PermissionCodes.posDiscount,
+      0,
+      amount != null
+          ? tr('خصم على الفاتورة: مبلغ {p0}', {'p0': amount})
+          : tr('خصم على الفاتورة: {p0}%', {'p0': state.discountPercent}),
+      state.totals.invoiceDiscount,
+    );
+  }
 
   /// Set discount percentage for a specific cart item
   void setItemDiscount(int index, double percent) {
@@ -937,49 +899,6 @@ class CartController extends Notifier<CartState> with _CartUndo {
     recalculateAllPrices();
   }
 
-  /// Recalculates prices for all items in the cart based on current price level.
-  /// Only updates items that haven't been manually edited or are part of an offer.
-  Future<void> recalculateAllPrices() async {
-    if (state.items.isEmpty) return;
-
-    final productRepo = ref.read(productRepositoryProvider);
-    final updatedItems = List<CartItemEntity>.from(state.items);
-    bool changed = false;
-
-    for (int i = 0; i < updatedItems.length; i++) {
-      final item = updatedItems[i];
-      
-      if (isManualOfferLine(item) || item.offerGift) continue;
-      
-      // Fetch fresh product info to get prices for all levels
-      final product = await productRepo.getProductById(item.productId);
-      if (product == null) continue;
-
-      final newPrice = resolveProductPrice(product, state.priceLevel);
-      if (isAutoOfferLine(item)) {
-        // سعرُ الأساس وحدَه يتبع المستوى؛ الجولةُ أدناه تعيد تسعيرَ العرض عليه.
-        if (item.quantityInBase != 1) continue;
-        updatedItems[i] =
-            item.copyWith(unitPrice: newPrice, offerBasePrice: newPrice);
-        changed = true;
-        continue;
-      }
-      if (item.unitPrice != newPrice || item.customPrice != newPrice) {
-        updatedItems[i] = item.copyWith(
-          unitPrice: newPrice,
-          customPrice: newPrice, // Reset custom price to level default
-        );
-        changed = true;
-      }
-    }
-
-    if (changed) {
-      state = state.copyWith(items: updatedItems);
-      // Also re-apply offers as price changes might affect bundle calculations
-      _tryAutoApplyOffers();
-    }
-  }
-
   // Phase 3: Set order type (internal/delivery) for kitchen printing
   void setOrderType(String type) {
     state = state.copyWith(orderType: type);
@@ -1013,90 +932,6 @@ class CartController extends Notifier<CartState> with _CartUndo {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // ITEM-LEVEL MODIFIERS & NOTES (POS-1/POS-2)
-  // ═══════════════════════════════════════════════════════════════════════════
-
-  /// Update modifiers (addons/options) for a specific cart item
-  void updateItemModifiers(int index, List<SelectedModifier> modifiers) {
-    if (index < 0 || index >= state.items.length) return;
-    final item = state.items[index];
-
-    // Calculate extra price from addons
-    final extraPrice = modifiers.fold<double>(0, (sum, m) => sum + m.extraPrice);
-    final newCustomPrice = item.unitPrice + extraPrice;
-
-    // شيل آخر معدِّل من صنف بلا ملاحظة يدوية ⇒ النص المركّب المفروض يبقى
-    // فاضي. من غير `clearNote` كان بيفضل بالمعدِّلات القديمة رغم إن
-    // `modifiers` بقت فاضية، فالمطبوع بيقول غير اللي في السلة.
-    final composed = composeCartItemNote(modifiers, item.itemNote);
-    final wasOffer = isOfferLine(item);
-    final updatedItems = List<CartItemEntity>.from(state.items);
-    updatedItems[index] = item.copyWith(
-      modifiers: modifiers,
-      note: composed,
-      clearNote: composed == null,
-      customPrice: newCustomPrice,
-      clearOffer: true,
-    );
-    state = state.copyWith(items: updatedItems);
-    if (wasOffer) _tryAutoApplyOffers();
-  }
-
-  /// Update manual note for a specific cart item
-  void updateItemNote(int index, String? note) {
-    if (index < 0 || index >= state.items.length) return;
-    final item = state.items[index];
-
-    final composed = composeCartItemNote(item.modifiers, note);
-    final updatedItems = List<CartItemEntity>.from(state.items);
-    var updated = item.copyWith(
-      itemNote: note,
-      clearItemNote: note == null || note.isEmpty,
-      note: composed,
-      clearNote: composed == null,
-    );
-    // ملاحظةُ الكاشير لا تمحو اسمَ العرض: بدونه يُخصَم السطرُ مرّتين.
-    if (isOfferLine(item) && isOfferLineNote(item.note)) {
-      updated = updated.copyWith(
-          note: composeOfferLineNote(item.note!.split(' | ').first, updated));
-    }
-    updatedItems[index] = updated;
-    state = state.copyWith(items: updatedItems);
-  }
-
-  /// Update the selected unit for a cart item (UOM switching)
-  /// Adjusts price to the unit's sale price and sets quantityInBase
-  /// for correct base-unit stock deduction and COGS calculation.
-  void updateItemUnit(int index, {
-    required int unitId,
-    required String unitName,
-    required double quantityInBase,
-    required double unitSalePrice,
-  }) {
-    if (index < 0 || index >= state.items.length) return;
-    final item = state.items[index];
-
-    final updatedItems = List<CartItemEntity>.from(state.items);
-    // الوحدةُ الجديدةُ لها سعرُها: يُفَكّ العرضُ ثمّ يُعاد تقييمُه عليها.
-    final base = isOfferLine(item) ? detachOffer(item) : item;
-    updatedItems[index] = base.copyWith(
-      selectedUnitId: unitId,
-      selectedUnitName: unitName,
-      quantityInBase: quantityInBase,
-      customPrice: unitSalePrice,
-    );
-    state = state.copyWith(items: updatedItems);
-    _tryAutoApplyOffers();
-
-    _logAction(
-      'unit_change',
-      item.productId,
-      tr('تغيير وحدة: {p0} → {unitName} (×{quantityInBase})', {'p0': item.productName, 'unitName': unitName, 'quantityInBase': quantityInBase}),
-      unitSalePrice * item.quantity,
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════════════════
   // HELD ORDERS (Suspended Sales)
   // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1121,7 +956,9 @@ class CartController extends Notifier<CartState> with _CartUndo {
     final response = await holdOrderUseCase.executeRetrieve(id);
 
     if (response != null) {
-      state = cartFromHeldOrder(state, response);
+      // المحذوفُ من فاتورةٍ أخرى لا يُستعاد إلى الطلب المسترجَع.
+      state = cartFromHeldOrder(state, response)
+          .copyWith(deletedItems: const []);
     }
     // العرضُ قد انتهى أو تغيّر سعرُه أثناء التعليق.
     if (response != null) _tryAutoApplyOffers();
@@ -1163,6 +1000,7 @@ class CartController extends Notifier<CartState> with _CartUndo {
 
     state = state.copyWith(
       items: cartItems,
+      deletedItems: const [],
       selectedCustomerId: quotationDetails.quotation.customerId,
       selectedCustomerName: quotationDetails.customerName,
       discountPercent: quotationDetails.quotation.discount,
@@ -1204,15 +1042,18 @@ class CartController extends Notifier<CartState> with _CartUndo {
     try {
       final activityLogRepo = ref.read(activityLogRepositoryProvider);
       final auth = ref.read(authProvider);
-      activityLogRepo.logActivity(
-        userId: auth.user?.id,
-        userName: auth.user?.displayName ?? 'Admin',
-        action: action,
-        entityType: action.contains('offer') ? 'offer' : 'product',
-        entityId: entityId,
-        description: description,
-        amount: amount,
-      );
+      activityLogRepo
+          .logActivity(
+            userId: auth.user?.id,
+            userName: auth.user?.displayName ?? 'Admin',
+            action: action,
+            entityType: action.contains('offer') ? 'offer' : 'product',
+            entityId: entityId,
+            description: description,
+            amount: amount,
+          )
+          // السجلُّ لا يعطّل البيع، ولا يترك خطأً غيرَ ملتقَط.
+          .then<void>((_) {}, onError: (Object _) {});
     } catch (_) {}
   }
 
