@@ -41,6 +41,7 @@ import '../stock_shortage_policy_service.dart';
 import '../tables_net/table_payment_commands.dart';
 import '../tables_net/table_wire.dart';
 import 'api_handler_base.dart';
+import 'document_identity.dart' show hasGlobalId;
 import 'host_cash_drawer.dart';
 import 'server_price_discount_guard.dart';
 import 'server_sale_tax_guard.dart';
@@ -1344,9 +1345,11 @@ class ApiSalesHandler extends ApiHandlerBase {
                       ..where((s) => s.invoiceNumber.equals(invoiceNumber)))
                     .getSingleOrNull();
           }
-          lookup ??= await (db.select(
-            db.salesInvoices,
-          )..where((s) => s.id.equals(salesId))).getSingleOrNull();
+          if (!hasGlobalId(salesGlobalId)) {
+            lookup ??= await (db.select(db.salesInvoices)
+                  ..where((s) => s.id.equals(salesId)))
+                .getSingleOrNull();
+          }
           if (lookup == null) {
             return errorResponse(
               'Sales invoice not found (id=$salesId, globalId=$salesGlobalId, num=$invoiceNumber)',
@@ -1513,9 +1516,11 @@ class ApiSalesHandler extends ApiHandlerBase {
                       ..where((s) => s.invoiceNumber.equals(invoiceNumber)))
                     .getSingleOrNull();
           }
-          lookup ??= await (db.select(
-            db.salesInvoices,
-          )..where((s) => s.id.equals(salesId))).getSingleOrNull();
+          if (!hasGlobalId(salesGlobalId)) {
+            lookup ??= await (db.select(db.salesInvoices)
+                  ..where((s) => s.id.equals(salesId)))
+                .getSingleOrNull();
+          }
           if (lookup == null) {
             return errorResponse(
               'Sales invoice not found (id=$salesId, globalId=$salesGlobalId, num=$invoiceNumber)',

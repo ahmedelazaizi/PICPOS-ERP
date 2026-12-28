@@ -108,6 +108,10 @@ extension PurchaseOrdersDao on AppDatabase {
         'total': subtotal,
         'notes': notes,
         'costCenterId': costCenterId,
+        'supplierGlobalId': (await (select(parties)
+                  ..where((p) => p.id.equals(supplierId)))
+                .getSingleOrNull())
+            ?.globalId,
       };
       final itemMaps = items.map((item) {
         final hasGid = item.globalId.present && (item.globalId.value?.isNotEmpty ?? false);
@@ -117,6 +121,9 @@ extension PurchaseOrdersDao on AppDatabase {
           'quantity': item.quantity.value,
           'unitCost': item.unitCost.value,
           'total': item.total.value,
+          if (item.discount.present) 'discount': item.discount.value,
+          if (item.taxRate.present) 'taxRate': item.taxRate.value,
+          if (item.taxAmount.present) 'taxAmount': item.taxAmount.value,
           if (item.notes.present) 'notes': item.notes.value,
         };
       }).toList();

@@ -17,6 +17,7 @@ const _files = <String>[
   'lib/presentation/screens/sales_orders_screen.dart',
   'lib/presentation/screens/purchase_orders_screen.dart',
   'lib/presentation/screens/purchase_orders_screen_sections.dart',
+  'lib/presentation/screens/purchase_orders_form.dart',
   'lib/presentation/screens/purchase_returns/return_details_panel.dart',
   'lib/presentation/screens/reports/sales_report_screen.dart',
   'lib/presentation/pos/widgets/pos_previous_invoices_dialog.dart',

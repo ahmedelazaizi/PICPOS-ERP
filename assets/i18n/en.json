@@ -13263,5 +13263,13 @@
   "آخر تحديث {p0}": "Last updated {p0}",
   "لم تُطبع تذاكر المطبخ": "Kitchen tickets were not printed",
   "وصل الطلب إلى شاشة المطبخ ولم تُطبع هذه التذاكر: {p0}. أعد الطباعة أو سلّم الطلب يدوياً.": "The order reached the kitchen screen but these tickets were not printed: {p0}. Reprint them or hand the order over manually.",
-  "أعد الطباعة": "Reprint"
+  "أعد الطباعة": "Reprint",
+  "منه ضريبة": "Of which tax",
+  "أمر شراء {p0}": "Purchase order {p0}",
+  "عدد الأوامر: {p0}": "Orders: {p0}",
+  "الكمية أكبر من صفر والسعر لا يكون سالباً": "Quantity must be above zero and price cannot be negative",
+  "قبل الضريبة": "Before tax",
+  "استلام من المخازن": "Received by warehouse",
+  "المستلم: {p0}": "Received: {p0}",
+  "يُفوتَر من «استلامات المخازن» بالكميات المستلمة فقط.": "Invoice it from \"Warehouse receipts\", for received quantities only."
 }

@@ -12,6 +12,7 @@ import '../domain/models/return_original_link.dart'
     show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage, kInvoiceLockedCode, kInvoiceLockedMessage, kDeliveryNoteBlocksInvoiceMessage;
 import 'client_write_interceptor.dart' show ClientAllocationWire;
 import 'delta_pull_service.dart';
+import 'document_global_id.dart';
 import 'network_service.dart';
 import 'outbox_conflict_policy.dart';
 import 'pos_terminal_registration_service.dart';

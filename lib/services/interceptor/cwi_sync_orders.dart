@@ -14,6 +14,11 @@ part of '../client_write_interceptor.dart';
 class _CwiSyncOrders {
   _CwiSyncOrders._();
 
+  /// PO-1: the document's global id. The local number may be another
+  /// document's on the main, so it is never sent as the only name.
+  static Future<String?> _gid(String table, int id) =>
+      localDocumentGlobalId(ClientWriteInterceptor._db, table, id);
+
   // ── Journal Entries ───────────────────────────────────────────────────────
 
 
@@ -39,24 +44,28 @@ class _CwiSyncOrders {
   static Future<bool> updatePurchaseOrderStatus(int id, String status) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing purchase order status update to server');
+    final gid = await _gid('purchase_orders', id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'purchase_orders',
       operation: 'update',
-      payload: {'id': id, 'status': status},
+      payload: {'id': id, 'globalId': ?gid, 'status': status},
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy
-          .updatePurchaseOrderStatus(id, status, idempotencyKey: reqIdemKey),
+          .updatePurchaseOrderStatus(id, status,
+              globalId: gid, idempotencyKey: reqIdemKey),
     );
   }
 
   static Future<bool> deletePurchaseOrder(int id) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing purchase order delete to server');
+    final gid = await _gid('purchase_orders', id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'purchase_orders',
       operation: 'delete',
-      payload: {'id': id},
+      payload: {'id': id, 'globalId': ?gid},
       serverCall: (reqIdemKey) =>
-          ClientWriteInterceptor._proxy.deletePurchaseOrder(id, idempotencyKey: reqIdemKey),
+          ClientWriteInterceptor._proxy.deletePurchaseOrder(id,
+              globalId: gid, idempotencyKey: reqIdemKey),
     );
   }
 
@@ -83,25 +92,33 @@ class _CwiSyncOrders {
       {String? reason}) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing sales order status update to server');
+    final gid = await _gid('sales_orders', id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'sales_orders',
       operation: 'update',
-      payload: {'id': id, 'status': status, if (reason != null) 'reason': reason},
+      payload: {
+        'id': id,
+        'globalId': ?gid,
+        'status': status,
+        'reason': ?reason,
+      },
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy
           .updateSalesOrderStatus(id, status,
-              reason: reason, idempotencyKey: reqIdemKey),
+              reason: reason, globalId: gid, idempotencyKey: reqIdemKey),
     );
   }
 
   static Future<bool> deleteSalesOrder(int id) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing sales order delete to server');
+    final gid = await _gid('sales_orders', id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'sales_orders',
       operation: 'delete',
-      payload: {'id': id},
+      payload: {'id': id, 'globalId': ?gid},
       serverCall: (reqIdemKey) =>
-          ClientWriteInterceptor._proxy.deleteSalesOrder(id, idempotencyKey: reqIdemKey),
+          ClientWriteInterceptor._proxy.deleteSalesOrder(id,
+              globalId: gid, idempotencyKey: reqIdemKey),
     );
   }
 
@@ -138,16 +155,25 @@ class _CwiSyncOrders {
   }) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing quotation status update to server');
+    final gid = await _gid('quotations', id);
+    final invoiceGid = convertedInvoiceId == null
+        ? null
+        : await _gid('sales_invoices', convertedInvoiceId);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'quotations',
       operation: 'update',
       payload: {
         'id': id,
+        'globalId': ?gid,
         'status': status,
         'convertedToInvoiceId': ?convertedInvoiceId,
+        'convertedToInvoiceGlobalId': ?invoiceGid,
       },
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy
-          .updateQuotationStatus(id, status, convertedInvoiceId: convertedInvoiceId),
+          .updateQuotationStatus(id, status,
+              convertedInvoiceId: convertedInvoiceId,
+              convertedInvoiceGlobalId: invoiceGid,
+              globalId: gid),
     );
   }
 
@@ -158,7 +184,12 @@ class _CwiSyncOrders {
   ) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing quotation full update to server');
-    final payload = {...data, 'id': id, 'items': items};
+    final payload = {
+      ...data,
+      'id': id,
+      'globalId': ?await _gid('quotations', id),
+      'items': items,
+    };
     if (!payload.containsKey('customerGlobalId')) {
       final cid = payload['customerId'];
       final customerGlobalId = await ClientWriteInterceptor._lookupPartyGlobalId(
@@ -179,12 +210,14 @@ class _CwiSyncOrders {
   static Future<bool> deleteQuotation(int id) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing quotation delete to server');
+    final gid = await _gid('quotations', id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'quotations',
       operation: 'delete',
-      payload: {'id': id},
+      payload: {'id': id, 'globalId': ?gid},
       serverCall: (reqIdemKey) =>
-          ClientWriteInterceptor._proxy.deleteQuotation(id, idempotencyKey: reqIdemKey),
+          ClientWriteInterceptor._proxy.deleteQuotation(id,
+              globalId: gid, idempotencyKey: reqIdemKey),
     );
   }
 

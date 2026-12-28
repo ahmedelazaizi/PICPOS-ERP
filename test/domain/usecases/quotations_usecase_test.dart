@@ -14,6 +14,7 @@ class FakeQuotationsRepository implements IQuotationsRepository {
   @override
   Future<int> saveQuotation({
     required List<CartItemEntity> items,
+    List<double>? lineTotals,
     required int? customerId,
     int? warehouseId,
     required int userId,
@@ -55,6 +56,7 @@ class FakeQuotationsRepository implements IQuotationsRepository {
   Future<void> updateFullQuotation({
     required int id,
     required List<CartItemEntity> items,
+    List<double>? lineTotals,
     required int? customerId,
     required int userId,
     required double subtotal,

@@ -121,7 +121,9 @@ Future<Response?> enforceServerQuotationTotals(
 /// `total` carries VAT when the line is taxed, exactly as the desktop order
 /// forms build it): mutates [data] in place. [priceKey] is `unitCost` (PO) or
 /// `unitPrice` (SO). Tax applies only when the line says so (`taxEnabled`, or
-/// a positive `taxAmount`); the rate is the product's own.
+/// a positive `taxAmount`); the rate is the product's own. A PURCHASE order
+/// uses the purchase invoice's rate (exempt → 0, else product, else company
+/// default) and gets the server's `taxRate`/`taxAmount` to store.
 Future<Response?> enforceServerOrderTotals(
   AppDatabase db,
   Map<String, dynamic> data,
@@ -136,6 +138,9 @@ Future<Response?> enforceServerOrderTotals(
     ids.add(id);
   }
   final products = await db.getProductsByIds(ids);
+  final purchase = priceKey == 'unitCost';
+  final exempt = purchase ? await db.getTaxExemptProductIds(ids) : <int>{};
+  final companyDefault = purchase ? await serverDefaultTaxPercent(db) : 0.0;
   final mismatch = <String>[];
   var sum = 0.0;
   for (var i = 0; i < rawLines.length; i++) {
@@ -148,12 +153,19 @@ Future<Response?> enforceServerOrderTotals(
     final taxed = m['taxEnabled'] is bool
         ? m['taxEnabled'] as bool
         : (suppliedTax ?? 0) > kServerTotalsTolerance;
-    final rate = products[ids[i]]?.taxRate ?? 0.0;
-    final lineTotal = FinancialUtils.round(
-      net + (taxed ? FinancialUtils.calculateTaxAmount(net, rate) : 0.0),
+    final rate = effectiveItemTaxRate(
+      rate: products[ids[i]]?.taxRate ?? 0.0,
+      exempt: exempt.contains(ids[i]),
+      companyDefault: companyDefault,
     );
+    final tax = taxed ? FinancialUtils.calculateTaxAmount(net, rate) : 0.0;
+    final lineTotal = FinancialUtils.round(net + tax);
     if (m.containsKey('total') && suppliedAmountDiffers(m['total'], lineTotal)) {
       mismatch.add('items[$i].total');
+    }
+    if (purchase) {
+      m['taxRate'] = taxed ? rate : 0.0;
+      m['taxAmount'] = tax;
     }
     m['total'] = lineTotal;
     sum += lineTotal;

@@ -28,7 +28,12 @@ class PoSupplierRow extends StatelessWidget {
           return Row(children: [
             const Icon(PhosphorIconsBold.storefront, size: IconScale.compact, color: AppColors.info),
             const SizedBox(width: 6),
-            Text(name, style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposSecondary)),
+            Flexible(
+              child: Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposSecondary)),
+            ),
           ]);
         },
       );
