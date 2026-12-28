@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
@@ -37,11 +38,11 @@ class PicPosExchangeModeBanner extends StatelessWidget {
   (String, Color) _difference(BuildContext context, Color bg) =>
       switch (direction) {
         ExchangeCashDirection.collect => (
-            tr('يُحصَّل {p0}', {'p0': NumberUtils.formatCurrency(difference)}),
+            tr('يُحصَّل {p0}', {'p0': NumberUtils.formatCurrency(difference, symbol: AppConstants.currencySymbolEn)}),
             PicPosText.readableOn(context, AppColors.success, on: bg),
           ),
         ExchangeCashDirection.refund => (
-            tr('يُرَدّ {p0}', {'p0': NumberUtils.formatCurrency(difference)}),
+            tr('يُرَدّ {p0}', {'p0': NumberUtils.formatCurrency(difference, symbol: AppConstants.currencySymbolEn)}),
             PicPosText.readableOn(context, AppColors.error, on: bg),
           ),
         ExchangeCashDirection.none => (tr('لا فرق'), context.picposSecondary),
@@ -86,14 +87,14 @@ class PicPosExchangeModeBanner extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  tr('المرتجع {p0}', {'p0': NumberUtils.formatCurrency(refundTotal)}),
+                  tr('المرتجع {p0}', {'p0': NumberUtils.formatCurrency(refundTotal, symbol: AppConstants.currencySymbolEn)}),
                   overflow: TextOverflow.ellipsis,
                   style: PicPosText.v(context, 12, color: context.picposSecondary),
                 ),
               ),
               Expanded(
                 child: Text(
-                  tr('البديل {p0}', {'p0': NumberUtils.formatCurrency(replacementTotal)}),
+                  tr('البديل {p0}', {'p0': NumberUtils.formatCurrency(replacementTotal, symbol: AppConstants.currencySymbolEn)}),
                   overflow: TextOverflow.ellipsis,
                   style: PicPosText.v(context, 12, color: context.picposSecondary),
                 ),

@@ -48,64 +48,6 @@ Future<void> editPicPosOneTimeCustomer(
 Color _accent(BuildContext context) =>
     context.picposIsDark ? AppColors.primaryLight : AppColors.primary;
 
-/// خانة «اسم العميل» الظاهرة في ترويسة السلّة.
-class PicPosOneTimeCustomerField extends ConsumerWidget {
-  const PicPosOneTimeCustomerField({super.key, this.onEdited});
-
-  /// بعد إغلاق الحوار (لإعادة التركيز على قارئ الباركود).
-  final VoidCallback? onEdited;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final typed = ref
-        .watch(cartControllerProvider.select((c) => c.adhocCustomerName))
-        ?.trim();
-    final hasName = typed != null && typed.isNotEmpty;
-    return InkWell(
-      key: const Key('picpos_one_time_customer_field'),
-      borderRadius: BorderRadius.circular(6),
-      onTap: () async {
-        await editPicPosOneTimeCustomer(context, ref);
-        onEdited?.call();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          border: Border.all(color: _accent(context)),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(PhosphorIconsBold.pencilSimple,
-                    size: IconScale.micro, color: _accent(context)),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(tr('اسم العميل'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: PicPosText.l(context, FontScale.micro)),
-                ),
-              ],
-            ),
-            Text(
-              hasName ? typed : tr('اضغط للكتابة'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: PicPosText.v(context, FontScale.caption,
-                  color: hasName ? _accent(context) : context.picposMuted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// زرُّ «اسم لمرّةٍ واحدة» بجوار سطر العميل — يظهر للعميل النقديّ وللبيع
 /// بلا عميل فقط.
 class PicPosOneTimeCustomerButton extends ConsumerWidget {

@@ -484,7 +484,7 @@ class ProductsController extends Notifier<ProductsState> {
   Future<ProductBulkDeleteResult> bulkDeleteSelected() async {
     state = state.copyWith(isLoading: true, error: null);
     final result = await ProductDeleteService(ref.read(databaseProvider))
-        .deleteAll(state.selectedIds);
+        .deleteEach(state.selectedIds);
     final count = result.deleted.length;
     logger.info(
         'Bulk delete: $count deleted, ${result.failures.length} refused',

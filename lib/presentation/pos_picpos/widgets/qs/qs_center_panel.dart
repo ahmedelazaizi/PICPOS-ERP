@@ -32,7 +32,6 @@ class QsCenterPanel extends ConsumerWidget {
   final ValueChanged<int> onSelect;
   final ValueChanged<int> onRemove;
   final VoidCallback onRefocusScanner;
-  final VoidCallback onPickCustomer;
   final VoidCallback onShowLastInvoice;
   final VoidCallback onCancelInvoice;
 
@@ -54,7 +53,6 @@ class QsCenterPanel extends ConsumerWidget {
     required this.onSelect,
     required this.onRemove,
     required this.onRefocusScanner,
-    required this.onPickCustomer,
     required this.onShowLastInvoice,
     required this.onCancelInvoice,
     required this.sizeRatio,
@@ -143,11 +141,7 @@ class QsCenterPanel extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
             ],
-            PicPosInvoiceHeader(
-              onPickCustomer: onPickCustomer,
-              onShowLastInvoice: onShowLastInvoice,
-              onOneTimeNameEdited: onRefocusScanner,
-            ),
+            PicPosInvoiceHeader(onShowLastInvoice: onShowLastInvoice),
             const SizedBox(height: 4),
             QsCartToolbar(
               sizeRatio: sizeRatio,

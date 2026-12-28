@@ -9,7 +9,6 @@ import '../../../../core/design_system/type_scale.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../../../pos/providers/cart_controller.dart';
-import '../picpos_customer_receipt_button.dart';
 import '../picpos_display_settings.dart';
 import '../picpos_offers_button.dart';
 import '../picpos_pos_text.dart';
@@ -67,7 +66,6 @@ class QsCartToolbar extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _ratioMenu(context, locked),
-                      PicPosCustomerReceiptButton(onClosed: onRefocusScanner),
                       const SizedBox(width: 5),
                       // تظهر فقط لما السماحُ بالسالب مفتوحٌ لهذه الفاتورة.
                       oversellBadge,

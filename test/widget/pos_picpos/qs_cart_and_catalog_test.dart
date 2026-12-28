@@ -295,8 +295,7 @@ void main() {
       container: container,
       child: MaterialApp(
         home: Scaffold(
-          body: PicPosInvoiceHeader(
-              onPickCustomer: () {}, onShowLastInvoice: () {}),
+          body: PicPosInvoiceHeader(onShowLastInvoice: () {}),
         ),
       ),
     ));

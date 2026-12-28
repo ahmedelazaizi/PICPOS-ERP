@@ -68,7 +68,7 @@ class _CustomerSection extends ConsumerWidget {
           label: cart.hasInvoiceDiscount
               ? tr('خصم {p0}', {
                   'p0': cart.invoiceDiscountAmount != null
-                      ? NumberUtils.formatAmount(cart.totals.invoiceDiscount)
+                      ? _money(cart.totals.invoiceDiscount)
                       : NumberUtils.formatPercent(cart.discountPercent),
                 })
               : tr('الخصم'),
@@ -100,56 +100,81 @@ class _CustomerSection extends ConsumerWidget {
         ),
     ];
 
-    final voucher = panel.onCustomerVoucher;
-    final showVoucher =
-        voucher != null &&
+    final voucher =
         showPicPosCustomerVoucher(
           ref.watch(currentUserPermissionsProvider).value ?? const <String>[],
-        );
+        )
+        ? panel.onCustomerVoucher
+        : null;
+    final voucherButton = voucher == null
+        ? null
+        : _QsButton(
+            key: const Key('qs_customer_voucher'),
+            label: tr('سند مالي'),
+            icon: PhosphorIconsBold.swap,
+            onTap: voucher,
+            hint: tr('سند مستقل لحساب العميل دون تغيير الفاتورة'),
+            shortcut: 'Alt+V',
+            active: true,
+            height: compact ? btnHeight : btnHeight + 4,
+            font: btnFont,
+          );
+    // النافذةُ القصيرة: السندُ بجوار «داخلي/توصيل» فيبقى صفُّ «فتح الدرج /
+    // مصاريف» فوق الطيّة.
+    final voucherBesideOrder = compact && showOrderType;
+    final orderType = _OrderTypeRow(
+      cart: cart,
+      height: btnHeight,
+      font: btnFont,
+    );
+    // بطاقةُ العميل للاختيار؛ وحين يُخفي الإعدادُ الزرَّ تبقى للعرض وحده إن كان
+    // على الفاتورة عميلٌ أو اسمٌ (F5 لا يتبع هذا الإعداد).
+    final hasCustomer =
+        !picPosTakesOneTimeName(cart, cashId) ||
+        (cart.adhocCustomerName?.trim().isNotEmpty ?? false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!compact && (showCustomer || showOrderType))
           _SectionTitle(tr('العميل والطلب'), scale: scale),
-        if (showCustomer) ...[
+        if (showCustomer || hasCustomer) ...[
           _CustomerCard(
-            onTap: panel.onPickCustomer,
+            key: Key(showCustomer ? 'qs_customer_card' : 'qs_customer_readonly'),
+            onTap: showCustomer ? panel.onPickCustomer : null,
             scale: scale,
             compact: compact,
           ),
-          // لا يشغل مكاناً حين لا عميل أو لا برنامجَ نقاط.
-          // غيرُ ثابتٍ: النسخةُ الثابتةُ لا يُعاد بناؤها عند تبديل اللغة.
-          // ignore: prefer_const_constructors
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            // ignore: prefer_const_constructors
-            child: PicPosPointsSegment(),
-          ),
-          SizedBox(height: gap),
         ],
+        // لا يشغل مكاناً حين لا عميل أو لا برنامجَ نقاط.
+        // غيرُ ثابتٍ: النسخةُ الثابتةُ لا يُعاد بناؤها عند تبديل اللغة.
+        // ignore: prefer_const_constructors
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          // ignore: prefer_const_constructors
+          child: PicPosPointsSegment(),
+        ),
+        if (showCustomer || hasCustomer) SizedBox(height: gap),
         _PairGrid(gap: gap, children: customerButtons),
         if (showOrderType)
           Padding(
             padding: EdgeInsets.only(bottom: gap),
-            child: _OrderTypeRow(cart: cart, height: btnHeight, font: btnFont),
+            child: voucherBesideOrder && voucherButton != null
+                ? Row(
+                    children: [
+                      Expanded(child: orderType),
+                      SizedBox(width: gap),
+                      Expanded(child: voucherButton),
+                    ],
+                  )
+                : orderType,
           ),
         if (!returning) _PairGrid(gap: gap, children: amountButtons),
-        if (showVoucher)
+        if (!voucherBesideOrder && voucherButton != null)
           Padding(
             padding: EdgeInsets.only(bottom: gap),
-            child: _QsButton(
-              key: const Key('qs_customer_voucher'),
-              label: tr('سند مالي'),
-              icon: PhosphorIconsBold.swap,
-              onTap: voucher,
-              hint: tr('سند مستقل لحساب العميل دون تغيير الفاتورة'),
-              shortcut: 'Alt+V',
-              active: true,
-              height: compact ? btnHeight : btnHeight + 4,
-              font: btnFont,
-            ),
+            child: voucherButton,
           ),
       ],
     );
@@ -158,11 +183,13 @@ class _CustomerSection extends ConsumerWidget {
 
 /// بطاقةُ العميل: الاسمُ وتحته حالتُه (نقديٌّ بلا حساب، أو رصيدُ المسجَّل).
 class _CustomerCard extends ConsumerWidget {
-  final VoidCallback onTap;
+  /// `null` ⇒ للعرض وحده.
+  final VoidCallback? onTap;
   final double scale;
   final bool compact;
 
   const _CustomerCard({
+    super.key,
     required this.onTap,
     required this.scale,
     required this.compact,
@@ -187,14 +214,28 @@ class _CustomerCard extends ConsumerWidget {
         ? Color.alphaBlend(t.blue.withValues(alpha: 0.08), t.card)
         : t.card;
     final accent = PicPosText.readableOn(context, t.blue, on: bg);
+    // نفسُ عمود `parties.balance` الذي يقرؤه كشفُ الحساب: مدينٌ أحمر ودائنٌ أخضر.
+    final balance = registered
+        ? ref
+              .watch(allCustomersProvider)
+              .value
+              ?.where((p) => p.id == cart.selectedCustomerId)
+              .firstOrNull
+              ?.balance
+        : null;
+    final subtitle = registered
+        ? balance == null
+              ? tr('عميل مسجل')
+              : tr('الرصيد: {p0}', {'p0': _money(balance)})
+        : adhoc
+        ? tr('اسم نصي · بلا حساب')
+        : tr('نقدي افتراضي · بلا حساب');
+    final subtitleStyle = PicPosText.l(context, FontScale.micro * scale);
 
-    return Tooltip(
-      message: '${tr('ابحث عن عميل بالاسم أو الهاتف')} · F5',
-      child: InkWell(
-        key: const Key('qs_customer_card'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
+    final card = InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
           padding: EdgeInsets.symmetric(
             horizontal: 8,
             vertical: compact ? 0 : 4 * scale,
@@ -227,36 +268,33 @@ class _CustomerCard extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      registered
-                          ? _balance(ref, cart.selectedCustomerId!)
-                          : adhoc
-                          ? tr('اسم نصي · بلا حساب')
-                          : tr('نقدي افتراضي · بلا حساب'),
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: PicPosText.l(context, FontScale.micro * scale),
+                      style: balance == null || balance == 0
+                          ? subtitleStyle
+                          : subtitleStyle.copyWith(
+                              color: PicPosText.readableOn(
+                                context,
+                                balance > 0 ? t.red : t.green,
+                                on: bg,
+                              ),
+                            ),
                     ),
                   ],
                 ),
               ),
-              QsKeyChip('F5', ink: PicPosText.labelOf(context)),
+              if (onTap != null)
+                QsKeyChip('F5', ink: PicPosText.labelOf(context)),
             ],
           ),
         ),
-      ),
     );
-  }
-
-  /// نفسُ عمود `parties.balance` الذي تقرؤه ترويسةُ الفاتورة وكشفُ الحساب.
-  String _balance(WidgetRef ref, int customerId) {
-    final party = ref
-        .watch(allCustomersProvider)
-        .value
-        ?.where((p) => p.id == customerId)
-        .firstOrNull;
-    return party == null
-        ? tr('عميل مسجل')
-        : tr('الرصيد: {p0}', {'p0': _money(party.balance)});
+    if (onTap == null) return card;
+    return Tooltip(
+      message: '${tr('ابحث عن عميل بالاسم أو الهاتف')} · F5',
+      child: card,
+    );
   }
 }
 

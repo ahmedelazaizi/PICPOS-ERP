@@ -19,7 +19,8 @@ double? picposSteppedQuantity(double current, int direction) {
   return next > 0 ? next : null;
 }
 
-/// «−  [الكمية]  +» — الزرّان يمرّان بفحص صلاحية الخانة نفسِه في المنادي.
+/// «−  [الكمية]  +» من اليسار إلى اليمين في اللغتين (+ على اليمين كما في
+/// التصميم) — الزرّان يمرّان بفحص صلاحية الخانة نفسِه في المنادي.
 class PicPosQtyStepper extends StatelessWidget {
   const PicPosQtyStepper({
     super.key,
@@ -70,6 +71,7 @@ class PicPosQtyStepper extends StatelessWidget {
               ),
             );
         return Row(
+          textDirection: TextDirection.ltr,
           children: [
             button(-1),
             Expanded(child: child),
