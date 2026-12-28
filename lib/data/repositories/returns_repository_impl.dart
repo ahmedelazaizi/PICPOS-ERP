@@ -477,10 +477,10 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
                   type: 'waste',
                   // ⚠️ **هذا المسارُ يرحّل قيدَه بنفسه** أسفلَ الدالّة
                   // (`Dr inventory_shrinkage / Cr inventory` بـ
-                  // `totalDamagedCogs`)، و`waste` صارت الآن ضمن الأنواع التي
-                  // يُرحّلها `adjustStock` — فبلا هذا السياج يقع الترحيلُ
-                  // **مرّتين** لكلِّ مرتجعٍ تالف.
+                  // `totalDamagedCogs`)، و`adjustStock` يُرحّل `waste` —
+                  // فبلا هذا السياج يقع الترحيلُ **مرّتين**.
                   postAdjustmentJournal: false,
+                  unitCost: item.costPrice, // = القيد
                   referenceType: 'sales_return_damaged',
                   referenceId: invoice.id,
                   userId: userId,
@@ -713,12 +713,12 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         shortfallDeducted: la.deducted,
       );
 
-      // P0 FIX: If items are returned as damaged, record the inventory loss (waste)
-      // to keep GL balanced with actual stock.
+      // Damaged goods: record the loss so the ledger follows the stock.
       if (isDamaged && totalDamagedCogs > 0) {
         await _db.postSalesReturnDamagedJournal(
           invoice,
           totalDamagedCogs,
+          returnEventId: returnVoucherNumber,
           byPurpose: damagedByPurpose,
           materials: reverseResult.cogsBreakdown,
         );

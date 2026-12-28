@@ -161,6 +161,7 @@ extension DatabaseStartup on AppDatabase {
   /// proper dialect and already includes these columns.
   Future<void> ensureSchemaDefaults() async {
     if (_isPostgres) return;
+    await healJeAutopostDedupIndex();
     for (final stmt in [
       "ALTER TABLE accounts ADD COLUMN account_nature TEXT NOT NULL DEFAULT 'detail'",
       "ALTER TABLE accounts ADD COLUMN normal_balance TEXT NOT NULL DEFAULT 'debit'",

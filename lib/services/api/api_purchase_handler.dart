@@ -18,9 +18,11 @@ import 'api_server_error_log.dart';
 import 'package:drift/drift.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
+import '../../core/utils/financial_utils.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
 import '../../data/database/daos/purchase_return_reversal.dart';
+import '../../data/database/daos/purchase_return_values.dart';
 import '../../domain/entities/accounting_entities.dart';
 import '../offline_sync_worker.dart' show kDuplicateSupplierInvoiceNoCode;
 import 'api_user_context.dart';
@@ -407,6 +409,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         productIds: resolvedReturnProducts,
         originalItems: invoiceItems,
         request: data,
+        returnedBefore: await db.purchaseReturnedByLine(invoice.id),
       );
       if (returnTotals.mismatch.isNotEmpty) {
         return totalsMismatchResponse(returnTotals.mismatch);
@@ -432,7 +435,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
           }
           final returnQty = parseDouble(item['returnQuantity']);
           final origItem = returnTotals.originalLines[itemIndex];
-          final unitCost = origItem?.unitCost ?? (await db.getProductById(productId))?.costPrice ?? 0.0;
+          final unitCost = returnTotals.returnCosts[itemIndex] ?? (await db.getProductById(productId))?.costPrice ?? 0.0;
           debugPrint('[API:postPurchaseReturn] step=parsed productId=$productId returnQty=$returnQty unitCost=$unitCost');
           if (returnQty <= 0) continue;
 
@@ -799,7 +802,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
             type: 'purchase_return_reverse',
             referenceType: 'purchase_return_reverse',
             referenceId: invoice.id,
-            unitCost: original.unitCost,
+            unitCost: allocation.unitCost,
           );
           reversedProductIds.add(original.productId);
         }
@@ -941,7 +944,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
           }
           final returnQty = parseDouble(item['returnQuantity']);
           final origItem = returnTotals.originalLines[itemIndex];
-          final unitCost = origItem?.unitCost ?? (await db.getProductById(productId))?.costPrice ?? 0.0;
+          final unitCost = returnTotals.returnCosts[itemIndex] ?? (await db.getProductById(productId))?.costPrice ?? 0.0;
           if (returnQty <= 0) continue;
 
           final origQty = origItem?.quantity ?? returnQty;
@@ -1396,7 +1399,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
             await _resolveWarehouseId(clientWhIdUp, branchId: clientBranchIdUp);
       }
 
-      final bad = await enforceServerPurchaseTotals(db, data, rawItems, items);
+      final (:bad, :paid) =
+          await _settleEdit(request, invoiceIdUp, data, rawItems, items);
       if (bad != null) return bad;
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
@@ -1406,7 +1410,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         supplierId: parseInt(data['supplierId']),
         warehouseId: resolvedWhIdUp,
         items: _editLines(data, rawItems, items),
-        paid: parseDoubleNullable(data['paid']) ?? 0,
+        paid: paid,
         paymentMethod: data['paymentMethod'] as String? ?? 'cash',
         notes: data['notes'] as String?,
         supplierInvoiceNumber: sr.number,
