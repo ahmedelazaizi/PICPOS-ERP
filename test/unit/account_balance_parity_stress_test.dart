@@ -64,7 +64,8 @@ void main() {
       expect(accounts.length, 8);
       expect(await db.refreshLedgerFastSumFlag(), isTrue);
       final userId = (await db.select(db.users).get()).first.id;
-      final partyId = await db.into(db.parties).insert(PartiesCompanion.insert(name: 'طرف ورقة', isCustomer: const Value(true)));
+      Future<int> newParty() => db.into(db.parties).insert(PartiesCompanion.insert(name: 'طرف ورقة', isCustomer: const Value(true)));
+      var partyId = await newParty();
       final wipe = DataWipeService(db);
       final rnd = Random(20261123);
       final model = <int, _E>{};
@@ -160,9 +161,11 @@ void main() {
         var name = 'noop';
         if (op < 3) {
           name = 'wipe';
-          final res = await wipe.wipeSalesInvoices();
+          final res = await wipe.runMaintenance(MaintenanceOperation.zeroData);
           expect(res.ok, isTrue, reason: res.error);
           model.clear();
+          papers.clear();
+          partyId = await newParty();
         } else if (op < 170) {
           name = 'create_posted';
           final ls = balancedLines();
