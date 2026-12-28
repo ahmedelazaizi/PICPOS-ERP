@@ -6,12 +6,15 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/number_utils.dart';
 import '../../picpos_shell/picpos_surface.dart';
 // `ModifierGroupWithItems` يصل عبر البرميل الذي يُصدّره `providers.dart`،
 // فاستيراد `data/database/database.dart` صار زائداً وأزيل.
 import '../../../data/providers/providers.dart';
 import '../../widgets/permission_guard.dart';
 import '../../../domain/entities/selected_modifier.dart';
+import '../providers/cart_controller.dart' show cartControllerProvider;
+import 'configurator/configurator_footer.dart';
 
 export '../../../domain/entities/selected_modifier.dart';
 
@@ -22,10 +25,14 @@ export '../../../domain/entities/selected_modifier.dart';
 /// `updateItemNote` ودعِ التركيبَ لها، وإلا محت المعدِّلات من المطبوع بينما
 /// هي باقيةٌ في `item.modifiers` — والمطبخُ يحضّر الطلبَ غلط.
 class ModifierSelectionResult {
-  const ModifierSelectionResult({required this.modifiers, this.note});
+  const ModifierSelectionResult(
+      {required this.modifiers, this.note, this.quantity});
 
   final List<SelectedModifier> modifiers;
   final String? note;
+
+  /// الكميةُ المختارةُ داخل النافذة؛ `null` حين لا تُعدَّل منها.
+  final double? quantity;
 }
 
 /// حقلُ ملاحظة الصنف — مستخرَجٌ كدالّةٍ مستقلّةٍ ليُقاس بلا قاعدة بيانات
@@ -79,6 +86,11 @@ class ModifierSelectionDialog extends StatefulWidget {
   final bool noteEnabled;
   final String? initialNote;
 
+  /// سعرُ السطر قبل الإضافات؛ `null` ⇒ لا إجماليَّ حيّاً ولا سعرَ حجمٍ نهائيّاً.
+  final double? unitPrice;
+  final double quantity;
+  final bool quantityAdjustable;
+
   const ModifierSelectionDialog({
     super.key,
     required this.productName,
@@ -86,7 +98,33 @@ class ModifierSelectionDialog extends StatefulWidget {
     this.initialSelection = const [],
     this.noteEnabled = false,
     this.initialNote,
+    this.unitPrice,
+    this.quantity = 1,
+    this.quantityAdjustable = false,
   });
+
+  /// نافذةُ الإضافةِ من اللمس أو المسح: حجمٌ وإضافاتٌ وملاحظةٌ وكمية.
+  static Future<ModifierSelectionResult?> showForEntry(
+    BuildContext context, {
+    required String productName,
+    required List<ModifierGroupWithItems> modifierGroups,
+    required double unitPrice,
+    required double quantity,
+    required bool weighed,
+  }) =>
+      showDialog<ModifierSelectionResult>(
+        context: context,
+        barrierDismissible: false,
+        builder: (c) => ModifierSelectionDialog(
+          productName: productName,
+          modifierGroups: modifierGroups,
+          noteEnabled: true,
+          unitPrice: unitPrice,
+          quantity: quantity,
+          // وزنُ الميزان يُضرب فيه السعرُ ولا يُعدَّل من هنا.
+          quantityAdjustable: !weighed,
+        ),
+      );
 
   /// Show the dialog and return selected modifiers
   static Future<List<SelectedModifier>?> show(
@@ -135,6 +173,14 @@ class ModifierSelectionDialog extends StatefulWidget {
     if (groups.isEmpty && !noteEnabled) return null;
     if (!context.mounted) return null;
 
+    // الإجماليُّ الحيُّ فقط حين يكون السطرُ المقصودُ مؤكَّداً.
+    final lines = ref
+        .read(cartControllerProvider)
+        .items
+        .where((i) => i.productId == productId)
+        .toList();
+    final line = lines.length == 1 ? lines.single : null;
+
     return showDialog<ModifierSelectionResult>(
       context: context,
       barrierDismissible: false,
@@ -144,6 +190,11 @@ class ModifierSelectionDialog extends StatefulWidget {
         initialSelection: initialSelection,
         noteEnabled: noteEnabled,
         initialNote: initialNote,
+        unitPrice: line == null
+            ? null
+            : NumberUtils.roundCurrency(line.effectivePrice -
+                line.modifiers.fold<double>(0, (s, m) => s + m.extraPrice)),
+        quantity: line?.quantity ?? 1,
       ),
     );
   }
@@ -155,15 +206,29 @@ class ModifierSelectionDialog extends StatefulWidget {
 class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
   // groupId -> list of selected item IDs
   final Map<int, Set<int>> _selections = {};
+  late double _quantity = widget.quantity;
+
+  /// مجموعاتُ «إزالة مكونات»: نصٌّ للمطبخ بلا خصمِ سعر.
+  static bool _isRemoval(ModifierGroupWithItems mg) =>
+      mg.group.type == 'removal';
 
   // Separate groups into options (no-price items) and additions (with price)
   List<ModifierGroupWithItems> get _optionGroups => widget.modifierGroups
-      .where((mg) => mg.items.every((item) => item.extraPrice <= 0) || mg.group.type == 'option')
+      .where((mg) => !_isRemoval(mg) && (mg.items.every((item) => item.extraPrice <= 0) || mg.group.type == 'option'))
       .toList();
 
   List<ModifierGroupWithItems> get _additionGroups => widget.modifierGroups
-      .where((mg) => mg.items.any((item) => item.extraPrice > 0) && mg.group.type != 'option')
+      .where((mg) => !_isRemoval(mg) && mg.items.any((item) => item.extraPrice > 0) && mg.group.type != 'option')
       .toList();
+
+  List<ModifierGroupWithItems> get _removalGroups =>
+      widget.modifierGroups.where(_isRemoval).toList();
+
+  double _extraOf(ModifierGroupWithItems mg, double extraPrice) =>
+      _isRemoval(mg) ? 0 : extraPrice;
+
+  bool get _hasMandatory => widget.modifierGroups.any((mg) =>
+      mg.items.isNotEmpty && (mg.group.isRequired || mg.group.minSelect > 0));
 
   late final TextEditingController _noteController;
 
@@ -198,12 +263,14 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
       return ModifierSelectionResult(
         modifiers: modifiers,
         note: widget.initialNote,
+        quantity: widget.quantityAdjustable ? _quantity : null,
       );
     }
     final note = _noteController.text.trim();
     return ModifierSelectionResult(
       modifiers: modifiers,
       note: note.isEmpty ? null : note,
+      quantity: widget.quantityAdjustable ? _quantity : null,
     );
   }
 
@@ -213,7 +280,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
       final selected = _selections[mg.group.id] ?? {};
       for (final item in mg.items) {
         if (selected.contains(item.id)) {
-          total += item.extraPrice;
+          total += _extraOf(mg, item.extraPrice);
         }
       }
     }
@@ -223,6 +290,8 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
   bool get _isValid {
     for (final mg in widget.modifierGroups) {
       final selected = _selections[mg.group.id] ?? {};
+      // مجموعةٌ بلا عناصرَ فعّالةٍ لا يمكن استيفاؤها فلا تحبس البيع.
+      if (mg.items.isEmpty) continue;
       if (mg.group.isRequired && selected.isEmpty) return false;
       if (selected.length < mg.group.minSelect) return false;
       if (mg.group.maxSelect > 0 && selected.length > mg.group.maxSelect) return false;
@@ -234,14 +303,16 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
     final result = <SelectedModifier>[];
     for (final mg in widget.modifierGroups) {
       final selected = _selections[mg.group.id] ?? {};
-      final isOptionGroup = _optionGroups.contains(mg);
+      final isOptionGroup = _isRemoval(mg) ||
+          mg.group.type == 'option' ||
+          mg.items.every((item) => item.extraPrice <= 0);
       for (final item in mg.items) {
         if (selected.contains(item.id)) {
           result.add(SelectedModifier(
             itemId: item.id,
             itemName: item.name,
             groupName: mg.group.name,
-            extraPrice: item.extraPrice,
+            extraPrice: _extraOf(mg, item.extraPrice),
             isOption: isOptionGroup,
           ));
         }
@@ -256,6 +327,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
     final screenSize = MediaQuery.of(context).size;
     final options = _optionGroups;
     final additions = _additionGroups;
+    final removals = _removalGroups;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -360,92 +432,61 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                         const SizedBox(height: 12),
                         ...additions.map((mg) => _buildGroupCard(mg, theme, isOption: false)),
                       ],
+
+                      if (removals.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _buildSectionHeader(
+                          icon: PhosphorIconsBold.minusCircle,
+                          label: tr('إزالة مكونات'),
+                          color: AppColors.warning,
+                        ),
+                        const SizedBox(height: 12),
+                        ...removals.map((mg) => _buildGroupCard(mg, theme, isOption: true)),
+                      ],
                     ],
                   ),
                 ),
               ),
 
               // ─── Footer: Total + Actions ───
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                decoration: BoxDecoration(
-                  color: theme.cardColor,
-                  border: Border(top: BorderSide(color: context.picposHairline)),
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.noteEnabled) ...[
-                      buildItemNoteField(controller: _noteController),
-                      const SizedBox(height: 12),
-                    ],
-                    Row(
-                  children: [
-                    // Total extra price badge
-                    if (_totalExtra > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(PhosphorIconsBold.currencyCircleDollar,
-                                size: IconScale.action, color: AppColors.primary),
-                            const SizedBox(width: 6),
-                            Text(
-                              tr('إضافات: +{p0} {p1}', {'p0': _totalExtra.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w900,
-                                fontSize: FontScale.body,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    const Spacer(),
-                    // Cancel
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child:  Text(tr('إلغاء')),
-                    ),
-                    const SizedBox(width: 8),
-                    // Without additions
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.pop(context, _result(const [])),
-                      icon: const Icon(PhosphorIconsBold.minus, size: IconScale.small),
-                      label:  Text(tr('بدون إضافات')),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Confirm
-                    FilledButton.icon(
-                      onPressed: _isValid
-                          ? () => Navigator.pop(context, _result(_buildResult()))
-                          : null,
-                      icon: const Icon(PhosphorIconsBold.check, size: IconScale.small),
-                      label:  Text(tr('تأكيد الاختيارات')),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        backgroundColor: AppColors.success,
-                      ),
-                    ),
-                  ],
-                ),
-                  ],
-                ),
+              ConfiguratorFooter(
+                totalExtra: _totalExtra,
+                unitPrice: widget.unitPrice,
+                quantity: _quantity,
+                onQuantity: widget.quantityAdjustable
+                    ? (value) => setState(() => _quantity = value)
+                    : null,
+                noteField: widget.noteEnabled
+                    ? buildItemNoteField(controller: _noteController)
+                    : null,
+                onCancel: () => Navigator.pop(context),
+                onSkip: _hasMandatory
+                    ? null
+                    : () => Navigator.pop(context, _result(const [])),
+                onConfirm: _isValid
+                    ? () => Navigator.pop(context, _result(_buildResult()))
+                    : null,
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// الحجم: مجموعةٌ إلزاميّةٌ باختيارٍ واحدٍ وفرقِ سعر، وسعرُ السطر معروف.
+  bool _isSize(ModifierGroupWithItems mg) =>
+      widget.unitPrice != null &&
+      !_isRemoval(mg) &&
+      mg.group.isRequired &&
+      mg.group.maxSelect == 1 &&
+      mg.items.any((item) => item.extraPrice > 0);
+
+  /// الحجمُ يُعرض بسعره النهائيّ، وغيرُه بفرقه.
+  String _chipPrice(ModifierGroupWithItems mg, double extraPrice) {
+    final isSize = _isSize(mg);
+    final value = isSize ? widget.unitPrice! + extraPrice : extraPrice;
+    return '${isSize ? '' : '+'}${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}';
   }
 
   Widget _buildSectionHeader({
@@ -603,7 +644,8 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                             color: isSelected ? chipColor : null,
                           ),
                         ),
-                        if (item.extraPrice > 0) ...[
+                        if (_isSize(mg) ||
+                            (item.extraPrice > 0 && !_isRemoval(mg))) ...[
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -612,7 +654,7 @@ class _ModifierSelectionDialogState extends State<ModifierSelectionDialog> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              '+${item.extraPrice.toStringAsFixed(0)} ${AppConstants.currencySymbolEn}',
+                              _chipPrice(mg, item.extraPrice),
                               style: const TextStyle(
                                 fontSize: FontScale.micro,
                                 color: AppColors.success,

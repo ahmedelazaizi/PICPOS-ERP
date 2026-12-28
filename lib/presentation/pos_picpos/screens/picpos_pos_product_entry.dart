@@ -40,40 +40,8 @@ extension _PicPosProductEntryOps on _PicPosOperations {
       await _addReturnLine(product);
       return;
     }
-    // سؤال «غير متوفر» **أول حاجة**، قبل الميزان وقبل منتقي الوحدة: لو الكاشير
-    // قال لا، ما يكونش وزن الصنف واختار وحدته على الفاضي. الفحص ده مكرَّر في
-    // `_addToCart` كخط دفاع تاني، ومش بيسأل مرتين — أول موافقة بتفتح
-    // `allowOversell` فالنداء التاني ما بيبقى متوقّف أصلاً.
-    if (!await _ensureOversellAllowed(product)) {
-      _refocusScanner();
-      return;
-    }
-    if (!mounted) return;
-
-    if (product.isSoldByWeight) {
-      if (!await ensurePosWeightDialogPermission(ref, context)) {
-        _refocusScanner();
-        return;
-      }
-      if (!mounted) return;
-      final weight = await PosDialogs.showWeightInput(context, ref, product);
-      // null = cashier cancelled. Adding nothing is the correct outcome.
-      if (weight == null || weight <= 0) {
-        _refocusScanner();
-        return;
-      }
-      if (!mounted) return;
-      await _addProductWithUnits(product, quantity: weight);
-      return;
-    }
-
-    // «سؤال عن الكمية قبل الإضافة» — §٤. بعد فرع الوزن عمداً: الصنفُ
-    // الموزونُ يسأل عن وزنه سلفاً، وسؤالُه مرّتين تكرارٌ لا دقّة.
-    final quantity = await _askLineQuantity(product);
-    if (quantity == null || !mounted) return;
-    await _addProductWithUnits(product, quantity: quantity);
+    await _enterProduct(product);
   }
-
   /// كميّةُ السطر قبل الإضافة — `null` تعني «ألغى الكاشيرُ فلا يُضاف شيء».
   ///
   /// ⚠️ **تنتظر السياسةَ ولا تخمّنها.** كانت تقرأ `asData?.value` متزامناً
@@ -107,144 +75,49 @@ extension _PicPosProductEntryOps on _PicPosOperations {
     return qty;
   }
 
-  /// Adds [product] to the cart, offering the unit picker first when the
-  /// product is sold in more than one packaging unit.
-  Future<void> _addProductWithUnits(
-    ProductEntity product, {
-    double quantity = 1,
-  }) async {
-    final units =
-        await ref.read(productRepositoryProvider).getProductUnits(product.id);
+  /// اللمسُ يدخل السلّةَ من مسار المسح نفسِه ([PosItemEntry]): هنا أسئلةُ
+  /// الكاشير وحدَها. الترتيبُ (السالب قبل الميزان ومنتقي الوحدة) يملكه المسار.
+  Future<void> _enterProduct(ProductEntity product) async {
+    var duplicateWeight = false;
+    final result = await PosItemEntry(ref.read).add(
+      product,
+      allowStock: _ensureOversellAllowed,
+      askQuantity: () => _askTapQuantity(product),
+      pickUnit: () => _pickUnit(product),
+      configure: _configureLine,
+      stacking: resolveStackingFlags(
+        isSoldByWeight: product.isSoldByWeight,
+        preventStacking: ref.read(preventItemStackingProvider).value ?? false,
+      ),
+    );
     if (!mounted) return;
 
-    if (units.length > 1) {
-      final selectedUnit = await UnitSelectionDialog.show(
-        context,
-        productName: product.name,
-        units: units,
-      );
-      // Cancelling the unit picker cancels the whole add — guessing a unit
-      // would silently price the line wrong.
-      if (selectedUnit == null) {
-        _refocusScanner();
-        return;
+    if (result.outcome == PosEntryOutcome.added) {
+      // Live-scale duplicate-weight guard. Only for the tap → weight-dialog
+      // flow: two identical PRE-PRINTED labels are two legitimate weighings,
+      // so `searchBarcode` deliberately skips this check. Here, the same
+      // (product, weight) twice within 30s usually means the cashier forgot to
+      // change the item on the scale.
+      if (product.isSoldByWeight && result.quantity > 0) {
+        duplicateWeight = ref
+            .read(picposSearchControllerProvider.notifier)
+            .checkAndWarnDuplicateWeight(
+              productId: product.id,
+              productName: product.name,
+              weightKg: result.quantity,
+            );
       }
-      if (!mounted) return;
-
-      final unitPrice = selectedUnit.salePrice > 0
-          ? selectedUnit.salePrice
-          : product.salePrice;
-      // ── الفهرسُ من `_addToCart`، لا `length - 1` ──────────────────────
-      //
-      // 🔴 كان السطرُ `cartItems.length - 1` — أي «آخرُ سطرٍ في السلّة»،
-      // وهو ليس بالضرورة السطرَ الذي أُضيف. و`_addToCart` تعرف الفهرسَ
-      // الصحيحَ أصلاً وتحسبه لتحديد التحديد، ففُصل عنها بلا سبب:
-      //
-      //   • **الاندماج**: مع التكديس يندمج الصنفُ في سطرٍ قائمٍ ليس الأخير،
-      //     فمعاملُ الوحدة (`quantityInBase`) يهبط على **صنفٍ آخر**. صنفٌ
-      //     يخرج من المخزون ×٦ وآخرُ يُبخَس — وكلاهما بكلفةٍ خاطئة.
-      //   • **الرفض**: حين يوقف حارسُ المخزون الإضافةَ (أو يرفضها الـuse
-      //     case) لا يُضاف سطرٌ إطلاقاً — وكان الوسمُ يقع مع ذلك على آخرِ
-      //     سطرٍ موجود، فيُفسد بيعةً سليمةً لم يمسّها المستخدم.
-      final addedIndex =
-          await _addToCart(product, quantity: quantity, customPrice: unitPrice);
-      if (!mounted) return;
-      if (addedIndex == null) {
-        // لم يُضَف شيء — لا سطرَ يُوسَم.
-        _refocusScanner();
-        return;
-      }
-
-      ref.read(cartControllerProvider.notifier).updateItemUnit(
-            addedIndex,
-            unitId: selectedUnit.id,
-            unitName: selectedUnit.unitName,
-            quantityInBase: selectedUnit.quantityInBase,
-            unitSalePrice: unitPrice,
-          );
-      return;
-    }
-
-    await _addToCart(product, quantity: quantity);
-  }
-
-  /// The actual cart write, plus the selection/rejection bookkeeping the
-  /// PicPos cart relies on.
-  ///
-  /// يُرجع **فهرسَ السطر الذي تأثّر فعلاً** — سواءٌ أُلحق سطرٌ جديدٌ أم اندمجت
-  /// الكمّيّةُ في سطرٍ قائم — و`null` حين لم يُضَف شيء (‏رفضُ المخزون أو رفضُ
-  /// الـuse case). كان يُرجع `void` والمنادي يخمّن `length - 1`.
-  Future<int?> _addToCart(
-    ProductEntity product, {
-    double quantity = 1,
-    double? customPrice,
-  }) async {
-    // ── الرفض بسبب المخزون: نسأل بدل ما نرفض في الصمت ──────────────────────
-    // القدرة على بيع صنف غير متوفر كانت موجودة عن طريق ضغط «آجل» قبل السحب
-    // (اقرا `CartState.allowOversell`). أزرار الطرق اتشالت من اللوحة، فالمسار
-    // ده رجع هنا **صريحاً**: بنسأل في اللحظة اللي الرفض بيحصل فيها، فالقدرة
-    // بقت مكتشَفة بدل ما تكون معرفة شفهية.
-    if (!await _ensureOversellAllowed(product)) {
-      _refocusScanner();
-      return null;
-    }
-    if (!mounted) return null;
-
-    // Live-scale duplicate-weight guard. Only for the tap → weight-dialog
-    // flow: two identical PRE-PRINTED labels are two legitimate weighings,
-    // so `searchBarcode` deliberately skips this check. Here, the same
-    // (product, weight) twice within 30s usually means the cashier forgot to
-    // change the item on the scale.
-    bool shouldWarnDuplicate = false;
-    if (product.isSoldByWeight && quantity > 0) {
-      shouldWarnDuplicate = ref
-          .read(picposSearchControllerProvider.notifier)
-          .checkAndWarnDuplicateWeight(
-            productId: product.id,
-            productName: product.name,
-            weightKg: quantity,
-          );
-    }
-
-    final before = ref.read(cartControllerProvider).items.length;
-    final stacking = resolveStackingFlags(
-      isSoldByWeight: product.isSoldByWeight,
-      preventStacking: ref.read(preventItemStackingProvider).value ?? false,
-    );
-    ref.read(cartControllerProvider.notifier).addItem(
-          product,
-          quantity: quantity,
-          forceNewEntry: stacking.forceNewEntry,
-          mergeWeight: stacking.mergeWeight,
-          customPrice: customPrice,
-        );
-    final items = ref.read(cartControllerProvider).items;
-    // الفهرسُ المتأثّرُ فعلاً — يُرجَع للمنادي كي لا يخمّنه. `null` = لم يُضَف
-    // شيءٌ ولا اندمج، فلا سطرَ يخصُّ هذه المحاولة.
-    int? affectedIndex;
-    if (items.length > before) {
-      affectedIndex = items.length - 1;
-      setState(() => selectedIndex = affectedIndex!);
-    } else if (items.length == before) {
-      // Either merged into an existing line, or refused. Select the line the
-      // product is on so the cashier sees what changed either way.
-      final idx = items.lastIndexWhere((i) => i.productId == product.id);
-      if (idx != -1) {
-        affectedIndex = idx;
-        setState(() => selectedIndex = idx);
-      } else {
-        // مش رفض مخزون — ده اتعامل معاه فوق قبل الإضافة. أي رفض تاني (سعر
-        // صفر مرفوض من الـ use case مثلاً) بيوصل هنا.
-        showPosToast(context, ref, tr('تعذّرت إضافة الصنف'),
-            type: PosNotificationType.error);
-      }
+      setState(() => selectedIndex = result.index!);
+    } else if (result.message != null) {
+      showPosToast(context, ref, result.message!,
+          type: PosNotificationType.error);
     }
     _refocusScanner();
 
     // Raised AFTER the add so the cart reflects reality when the cashier
     // acknowledges. The item stays in the cart either way — the popup only
     // makes sure a repeated weight cannot go unnoticed.
-    if (shouldWarnDuplicate && mounted) {
+    if (duplicateWeight && mounted) {
       final msg = ref.read(picposSearchControllerProvider).duplicateWeightWarning;
       // Cleared immediately so a follow-up add with a new weight doesn't
       // re-trigger the popup from stale state.
@@ -253,10 +126,62 @@ extension _PicPosProductEntryOps on _PicPosOperations {
           .clearDuplicateWeightWarning();
       if (msg != null) _showDuplicateWeightDialog(msg);
     }
-
-    return affectedIndex;
   }
 
+  /// وزنُ الصنف الموزون، وإلا «سؤال عن الكمية». `null` = ألغى الكاشير.
+  Future<double?> _askTapQuantity(ProductEntity product) async {
+    if (!mounted) return null;
+    if (!product.isSoldByWeight) return _askLineQuantity(product);
+    if (!await ensurePosWeightDialogPermission(ref, context)) return null;
+    if (!mounted) return null;
+    final weight = await PosDialogs.showWeightInput(context, ref, product);
+    // null = cashier cancelled. Adding nothing is the correct outcome.
+    return weight == null || weight <= 0 ? null : weight;
+  }
+
+  /// منتقي الوحدة حين يُباع الصنفُ بأكثرَ من تغليف. `null` = ألغى الكاشير —
+  /// guessing a unit would silently price the line wrong.
+  Future<({PosEntryUnit? unit})?> _pickUnit(ProductEntity product) async {
+    final units =
+        await ref.read(productRepositoryProvider).getProductUnits(product.id);
+    if (!mounted) return null;
+    if (units.length <= 1) return (unit: null);
+
+    final selected = await UnitSelectionDialog.show(
+      context,
+      productName: product.name,
+      units: units,
+    );
+    if (selected == null) return null;
+    return (
+      unit: PosEntryUnit(
+        id: selected.id,
+        name: selected.unitName,
+        quantityInBase: selected.quantityInBase,
+        salePrice: selected.salePrice,
+      )
+    );
+  }
+
+  /// نافذةُ الحجم والإضافات للّمس والمسح معاً.
+  Future<ModifierSelectionResult?> _configureLine(
+    ProductEntity product,
+    List<ModifierGroupWithItems> groups, {
+    required double unitPrice,
+    required double quantity,
+    String? unitName,
+  }) async {
+    if (!mounted) return null;
+    return ModifierSelectionDialog.showForEntry(
+      context,
+      productName:
+          unitName == null ? product.name : '${product.name} ($unitName)',
+      modifierGroups: groups,
+      unitPrice: unitPrice,
+      quantity: quantity,
+      weighed: product.isSoldByWeight,
+    );
+  }
   /// يتأكد إن [product] مسموح إضافته رغم إن مخزونه صفر أو أقل.
   ///
   /// `true` = كمّل الإضافة (مش مرفوض أصلاً، أو الكاشير سمح). `false` = وقف.

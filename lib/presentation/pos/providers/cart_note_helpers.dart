@@ -153,7 +153,7 @@ String? composeCartItemNote(
           levelLabel.isNotEmpty ? '$levelLabel ${m.itemName}' : m.itemName;
       parts.add('(${m.groupName}: $optionText)');
     } else {
-      parts.add('+${m.itemName}${m.extraPrice > 0 ? ' ${m.extraPrice.toStringAsFixed(0)} ${AppConstants.currencySymbolEn}' : ''}');
+      parts.add('+${m.itemName}${m.extraPrice > 0 ? ' ${m.extraPrice.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}' : ''}');
     }
   }
   if (itemNote != null && itemNote.isNotEmpty) {
