@@ -18,9 +18,12 @@ import 'picpos_pos_text.dart';
 import 'voucher/qs_customer_voucher_dialog.dart';
 
 /// الصرفُ عمليةٌ حرجة: لا يملكها مدير النظام ضمناً، ولا تغني عنها موافقة.
-/// غيابُ `customer_refund` يخفي تبويبَه.
+/// غيابُ `customer_refund` يخفي تبويبَه، وكذلك منحُها المشروط: الكتابةُ ترفضه
+/// (`PosCustomerPaymentRules`).
 ({bool pay, bool receive}) _granted(List<String> perms) => (
-      pay: hasPermissionWithAdminBypass(perms, PermissionCodes.customerRefund),
+      pay: !PermissionCodes.isConditionalIn(
+              perms, PermissionCodes.customerRefund) &&
+          hasPermissionWithAdminBypass(perms, PermissionCodes.customerRefund),
       receive: hasPermissionWithAdminBypass(
           perms, PermissionCodes.posCustomerReceipt),
     );

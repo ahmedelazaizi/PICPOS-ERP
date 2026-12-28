@@ -115,7 +115,9 @@ Future<void> _run(
   await pumpLive(tester, 'بذر القاعدة', () async {
     world = await ScenarioWorld.create();
     // «system_admin» علامةٌ لا صفَّ صلاحية.
-    for (final code in permissions.where((c) => c != 'system_admin')) {
+    for (final code in permissions.where((c) =>
+        c != 'system_admin' &&
+        !c.startsWith(PermissionCodes.conditionalPrefix))) {
       await world.grant(code);
     }
     customer = await world.db.insertParty(PartiesCompanion.insert(
@@ -312,6 +314,17 @@ void main() {
       await _openFor(s);
       expect(find.byKey(const Key('qs_voucher_tab_pay')), findsOneWidget);
       expect(find.byKey(const Key('qs_voucher_tab_receive')), findsNothing);
+    });
+  });
+
+  testWidgets('a conditional customer_refund shows no payment tab: the write '
+      'takes no approval', (tester) async {
+    final conditional = PermissionCodes.conditionalMarker(_pay);
+    expect(showPicPosCustomerVoucher([_pay, conditional]), isFalse);
+    await _run(tester, [_pay, conditional, _receive], -25, (s) async {
+      await _openFor(s);
+      expect(find.byKey(const Key('qs_voucher_tab_pay')), findsNothing);
+      expect(find.byKey(const Key('qs_voucher_tab_receive')), findsOneWidget);
     });
   });
 
