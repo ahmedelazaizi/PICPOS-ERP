@@ -1,25 +1,30 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/business_profile_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/number_utils.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/quick_sale_policy_providers.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/models/quick_sale_policy.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../pos/widgets/modifier_selection_dialog.dart';
-import 'picpos_numeric_keypad_dialog.dart';
 import '../../pos/providers/pos_notification_provider.dart';
 import 'picpos_cart_permissions.dart';
 import 'picpos_pos_text.dart';
 import 'picpos_return_line_style.dart';
+import 'qs/picpos_number_cell.dart';
+import 'qs/qs_tokens.dart';
 
-/// The invoice line table: م · المادة · الكمية · السعر · الخصم · المجموع · إلغاء
+part 'qs/picpos_table_parts.dart';
+
+/// The invoice line table: م · الصنف/الوحدة · الكمية · السعر · الخصم · المجموع ·
+/// إجراء، وتذييلُ «التراجع عن حذف سطر».
 ///
 /// Quantity / price / discount are edited IN PLACE. A classic retail POS is
 /// keyboard-driven — round-tripping through a dialog for every quantity
@@ -45,6 +50,15 @@ class PicPosItemsTable extends ConsumerWidget {
   /// كانت هتروح في العدم بصمت. الشاشة بترجّع الفوكس لخانة الباركود من هنا.
   final VoidCallback? onEditComplete;
 
+  /// زرُّ القلم: محرّرُ السطر. بلا تمريره لا يُرسم.
+  final ValueChanged<int>? onEdit;
+
+  /// أصنافٌ مطلوبُها يفوق رصيدَ المستودع الفعّال — صفُّها كهرمانيّ.
+  final Set<int> shortProductIds;
+
+  /// `رقم الصنف ← اسم وحدته الأساسية`، تحت اسم الصنف.
+  final Map<int, String> unitNames;
+
   const PicPosItemsTable({
     super.key,
     required this.selectedIndex,
@@ -52,6 +66,9 @@ class PicPosItemsTable extends ConsumerWidget {
     required this.onSelect,
     required this.onRemove,
     this.onEditComplete,
+    this.onEdit,
+    this.shortProductIds = const {},
+    this.unitNames = const {},
   });
 
   @override
@@ -66,6 +83,8 @@ class PicPosItemsTable extends ConsumerWidget {
     // «الإضافات والمعدلات» ميزةُ مطبخ. مقفولةٌ ⇒ لا عمودَ ولا زرّ — لا زرٌّ
     // معطَّلٌ يسأل عنه الكاشير.
     final showOptions = ref.watch(featureFlagsProvider).modifiersEnabled;
+    final canUndo = ref.watch(
+        cartControllerProvider.select((s) => s.deletedItems.isNotEmpty));
 
     return Container(
       decoration: BoxDecoration(
@@ -74,7 +93,10 @@ class PicPosItemsTable extends ConsumerWidget {
       ),
       child: Column(
         children: [
-          _TableHeader(scale: scale, showOptions: showOptions),
+          _TableHeader(
+              scale: scale,
+              showOptions: showOptions,
+              showEdit: onEdit != null),
           Expanded(
             child: items.isEmpty
                 ? const PicPosItemsEmptyState()
@@ -86,202 +108,24 @@ class PicPosItemsTable extends ConsumerWidget {
                     onSelect: onSelect,
                     onRemove: onRemove,
                     onEditComplete: onEditComplete,
+                    onEdit: onEdit,
+                    shortProductIds: shortProductIds,
+                    unitNames: unitNames,
                   ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-// Column widths are shared by the header and every row so they stay locked
-// together. Flex values, not pixels — the panel is resizable.
-const _kFlexIndex = 5;
-const _kFlexName = 34;
-const _kFlexQty = 13;
-const _kFlexPrice = 14;
-const _kFlexDiscount = 12;
-const _kFlexTotal = 16;
-
-/// عمودُ «الإضافات والخيارات» — يظهر فقط لما `modifiersEnabled` مفتوحة.
-/// عمودٌ ثابتُ الوجود كان يسرق عرضاً من تجزئةٍ لا مطبخَ فيها.
-const _kFlexOptions = 6;
-const _kFlexRemove = 6;
-
-/// The line list, with the row the cashier just touched kept on screen.
-///
-/// Without this the cart never scrolled at all: once the lines outgrew the
-/// panel, every further add landed below the fold. The cashier kept scanning
-/// into a list whose last visible row was several items stale — and the
-/// selected-row highlight, which F6/F8 act on, was off-screen too.
-///
-/// It scrolls to the SELECTED row rather than simply to the bottom, because
-/// an add doesn't always append: with «منع تراكم الأصناف» off, adding a
-/// product already in the cart merges into its existing line, which may sit
-/// anywhere. The parent points `selectedIndex` at whichever line changed, so
-/// following the selection is correct in both cases.
-class _AutoScrollItemList extends StatefulWidget {
-  final List<CartItemEntity> items;
-  final int? selectedIndex;
-  final double scale;
-  final bool showOptions;
-  final ValueChanged<int> onSelect;
-  final ValueChanged<int> onRemove;
-  final VoidCallback? onEditComplete;
-
-  const _AutoScrollItemList({
-    required this.items,
-    required this.selectedIndex,
-    required this.scale,
-    required this.showOptions,
-    required this.onSelect,
-    required this.onRemove,
-    this.onEditComplete,
-  });
-
-  @override
-  State<_AutoScrollItemList> createState() => _AutoScrollItemListState();
-}
-
-class _AutoScrollItemListState extends State<_AutoScrollItemList> {
-  final ScrollController _controller = ScrollController();
-
-  double get _rowExtent => 44 * widget.scale;
-
-  @override
-  void didUpdateWidget(_AutoScrollItemList oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final grew = widget.items.length > oldWidget.items.length;
-    final movedSelection = widget.selectedIndex != oldWidget.selectedIndex;
-    if (grew || movedSelection) _revealSelected();
-  }
-
-  /// Brings the selected row fully into view, scrolling the shortest distance
-  /// that does the job. Deliberately does nothing when the row is already
-  /// visible — yanking the list on every quantity edit would fight the
-  /// cashier for control of the scroll position.
-  void _revealSelected() {
-    final index = widget.selectedIndex;
-    if (index == null || index < 0 || index >= widget.items.length) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_controller.hasClients) return;
-      final position = _controller.position;
-      final extent = _rowExtent;
-      final rowStart = index * extent;
-      final rowEnd = rowStart + extent;
-      final viewStart = position.pixels;
-      final viewEnd = viewStart + position.viewportDimension;
-
-      double? target;
-      if (rowStart < viewStart) {
-        target = rowStart;
-      } else if (rowEnd > viewEnd) {
-        target = rowEnd - position.viewportDimension;
-      }
-      if (target == null) return;
-
-      _controller.animateTo(
-        target.clamp(position.minScrollExtent, position.maxScrollExtent),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scrollbar(
-      controller: _controller,
-      child: ListView.builder(
-        controller: _controller,
-        // Rows are a fixed `44 * scale` tall, so declaring the extent lets
-        // the list resolve any row's offset arithmetically — that is what
-        // makes scrolling to an arbitrary index possible at all here.
-        itemExtent: _rowExtent,
-        itemCount: widget.items.length,
-        itemBuilder: (context, i) => _ItemRow(
-          index: i,
-          item: widget.items[i],
-          isSelected: widget.selectedIndex == i,
-          scale: widget.scale,
-          showOptions: widget.showOptions,
-          onSelect: () => widget.onSelect(i),
-          onRemove: () => widget.onRemove(i),
-          onEditComplete: widget.onEditComplete,
-        ),
-      ),
-    );
-  }
-}
-
-class _TableHeader extends StatelessWidget {
-  final double scale;
-  final bool showOptions;
-
-  const _TableHeader({required this.scale, required this.showOptions});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 40 * scale,
-      color: AppColors.primaryDark,
-      child: Row(
-        children: [
-          _HeaderCell(tr('م'), _kFlexIndex, scale: scale),
-          _HeaderCell(tr('المادة'), _kFlexName,
-              align: TextAlign.start, scale: scale),
-          _HeaderCell(tr('الكمية'), _kFlexQty, scale: scale),
-          _HeaderCell(tr('السعر'), _kFlexPrice, scale: scale),
-          _HeaderCell(tr('الخصم %'), _kFlexDiscount, scale: scale),
-          _HeaderCell(tr('المجموع'), _kFlexTotal, scale: scale),
-          if (showOptions) _HeaderCell('', _kFlexOptions, scale: scale),
-          _HeaderCell('', _kFlexRemove, scale: scale),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeaderCell extends StatelessWidget {
-  final String label;
-  final int flex;
-  final TextAlign align;
-  final double scale;
-
-  const _HeaderCell(this.label, this.flex,
-      {this.align = TextAlign.center, required this.scale});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      flex: flex,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Align(
-          alignment: align == TextAlign.start
-              ? AlignmentDirectional.centerStart
-              : Alignment.center,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 13 * scale,
-              ),
-            ),
+          _TableFooter(
+            lines: items.length,
+            onUndo: canUndo
+                ? () {
+                    final at = ref
+                        .read(cartControllerProvider.notifier)
+                        .restoreLastRemoved();
+                    if (at != null) onSelect(at);
+                    onEditComplete?.call();
+                  }
+                : null,
           ),
-        ),
+        ],
       ),
     );
   }
@@ -296,6 +140,9 @@ class _ItemRow extends ConsumerWidget {
   final VoidCallback onSelect;
   final VoidCallback onRemove;
   final VoidCallback? onEditComplete;
+  final VoidCallback? onEdit;
+  final bool isShort;
+  final String? unitName;
 
   const _ItemRow({
     required this.index,
@@ -306,6 +153,9 @@ class _ItemRow extends ConsumerWidget {
     required this.onSelect,
     required this.onRemove,
     this.onEditComplete,
+    this.onEdit,
+    required this.isShort,
+    required this.unitName,
   });
 
   /// حوارُ «الإضافات والخيارات + ملاحظة الصنف» للسطر.
@@ -338,11 +188,47 @@ class _ItemRow extends ConsumerWidget {
     onEditComplete?.call();
   }
 
+  /// زرّا + و− يمرّان بصلاحية خانة الكمية نفسِها وسقفِ كمية السطر.
+  Future<void> _step(
+      BuildContext context, WidgetRef ref, int direction) async {
+    onSelect();
+    if (!await ensureCartQuantityPermission(ref, context)) {
+      onEditComplete?.call();
+      return;
+    }
+    if (!context.mounted) return;
+    final policy = await ref.read(quickSalePolicyProvider.future);
+    if (!context.mounted) return;
+    final items = ref.read(cartControllerProvider).items;
+    if (index >= items.length || items[index].productId != item.productId) {
+      return;
+    }
+    final next = picposSteppedQuantity(items[index].quantity, direction);
+    if (next == null) return;
+    final maxQty = quickSaleMaxLineQty(policy);
+    if (direction > 0 && maxQty != null && next > maxQty) {
+      showPosToast(
+          context,
+          ref,
+          tr('الكميةُ تتجاوز الحدَّ المسموح ({p0})',
+              {'p0': maxQty.toStringAsFixed(0)}),
+          type: PosNotificationType.error);
+      return;
+    }
+    ref.read(cartControllerProvider.notifier).updateQuantity(index, next);
+    onEditComplete?.call();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.read(cartControllerProvider.notifier);
-    final unitSuffix =
-        item.selectedUnitName != null ? ' (${item.selectedUnitName})' : '';
+    final unit = item.selectedUnitName ?? unitName;
+    final unitLine = [
+      ?unit,
+      if (item.isSoldByWeight) tr('بيع بالوزن'),
+      if (isShort) tr('المخزون لا يكفي'),
+    ].join(' · ');
+    final qs = QsTokens.of(context);
 
     // ── «إظهارٌ وإخفاء» — طلبُ المالك 2026-08-12 ──────────────────────────
     // كان الفحصُ يقع في `onSubmitted` وحدَه، فالكاشيرُ يكتب الرقمَ ثم يُسأل
@@ -362,10 +248,13 @@ class _ItemRow extends ConsumerWidget {
     return InkWell(
       onTap: onSelect,
       child: Container(
-        height: 44 * scale,
+        key: isShort ? ValueKey('qs-short-row-$index') : null,
+        height: 48 * scale,
         decoration: BoxDecoration(
-          color: picposRowColor(context, item,
-              isSelected: isSelected, index: index),
+          color: isShort && !isSelected
+              ? qs.amber.withValues(alpha: 0.12)
+              : picposRowColor(context, item,
+                  isSelected: isSelected, index: index),
           border: Border(
             bottom: BorderSide(color: context.picposHairline),
             right: BorderSide(
@@ -387,43 +276,57 @@ class _ItemRow extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: PicPosLineName(
-                    item: item, suffix: unitSuffix, fontSize: 13 * scale),
+                  item: item,
+                  unit: unitLine.isEmpty ? null : unitLine,
+                  unitColor: isShort
+                      ? PicPosText.readableOn(context, AppColors.warning)
+                      : null,
+                  fontSize: 13 * scale,
+                ),
               ),
             ),
             Expanded(
               flex: _kFlexQty,
-              child: _NumberCell(
-                // The key ties the field to the row's identity AND its current
-                // value: without the value in the key, a quantity changed by
-                // the barcode path (scanning the same item twice) would leave
-                // the visible field showing the stale number.
-                key: ValueKey('qty-$index-${item.quantity}'),
-                value: item.quantity,
+              child: PicPosQtyStepper(
+                index: index,
+                quantity: item.quantity,
                 scale: scale,
-                decimals: item.isSoldByWeight ? 3 : 2,
-                // نطاقات الكيبورد **مطابقة** لشروط الـ callbacks تحتها. لو
-                // اختلفوا كان الكاشير هيأكّد رقم والكيبورد يقبله والسلة تتجاهله
-                // بصمت — أسوأ من الرفض الصريح.
-                label: tr('الكمية'),
-                min: item.isSoldByWeight ? 0.001 : 0.01,
-                onEditComplete: onEditComplete,
-                canEdit: canQty,
-                requestAccess: () =>
-                    ensureCartQuantityPermission(ref, context),
-                // التعديلُ المباشرُ في الجدول مسارٌ ثانٍ لنفس الفعل — حوارُ
-                // «تعديل الصنف» هو الأول. حراسةُ أحدِهما وحدَه تترك البابَ
-                // الآخرَ مفتوحاً، وهو بالضبط ما جعل الحراسةَ في `pos/` بلا
-                // أثرٍ هنا. (بلاغٌ ميدانيّ 2026-08-11)
-                onSubmitted: (v) async {
-                  if (v <= 0) return;
-                  if (!await ensureCartQuantityPermission(ref, context)) return;
-                  cart.updateQuantity(index, v);
-                },
+                onStep: (direction) => _step(context, ref, direction),
+                child: PicPosNumberCell(
+                  // The key ties the field to the row's identity AND its
+                  // current value: without the value in the key, a quantity
+                  // changed by the barcode path (scanning the same item twice)
+                  // would leave the visible field showing the stale number.
+                  key: ValueKey('qty-$index-${item.quantity}'),
+                  value: item.quantity,
+                  scale: scale,
+                  decimals: item.isSoldByWeight ? 3 : 2,
+                  // نطاقات الكيبورد **مطابقة** لشروط الـ callbacks تحتها. لو
+                  // اختلفوا كان الكاشير هيأكّد رقم والكيبورد يقبله والسلة
+                  // تتجاهله بصمت — أسوأ من الرفض الصريح.
+                  label: tr('الكمية'),
+                  min: item.isSoldByWeight ? 0.001 : 0.01,
+                  onEditComplete: onEditComplete,
+                  canEdit: canQty,
+                  requestAccess: () =>
+                      ensureCartQuantityPermission(ref, context),
+                  // التعديلُ المباشرُ في الجدول مسارٌ ثانٍ لنفس الفعل — حوارُ
+                  // «تعديل الصنف» هو الأول. حراسةُ أحدِهما وحدَه تترك البابَ
+                  // الآخرَ مفتوحاً، وهو بالضبط ما جعل الحراسةَ في `pos/` بلا
+                  // أثرٍ هنا. (بلاغٌ ميدانيّ 2026-08-11)
+                  onSubmitted: (v) async {
+                    if (v <= 0) return;
+                    if (!await ensureCartQuantityPermission(ref, context)) {
+                      return;
+                    }
+                    cart.updateQuantity(index, v);
+                  },
+                ),
               ),
             ),
             Expanded(
               flex: _kFlexPrice,
-              child: _NumberCell(
+              child: PicPosNumberCell(
                 key: ValueKey('price-$index-${item.effectivePrice}'),
                 value: item.effectivePrice,
                 scale: scale,
@@ -456,7 +359,7 @@ class _ItemRow extends ConsumerWidget {
             ),
             Expanded(
               flex: _kFlexDiscount,
-              child: _NumberCell(
+              child: PicPosNumberCell(
                 key: ValueKey('disc-$index-${item.discountPercent}'),
                 value: item.discountPercent,
                 scale: scale,
@@ -546,183 +449,32 @@ class _ItemRow extends ConsumerWidget {
                   tooltip: tr('الإضافات والخيارات وملاحظة الصنف'),
                 ),
               ),
+            if (onEdit != null)
+              Expanded(
+                flex: _kFlexRemove,
+                child: IconButton(
+                  key: ValueKey('qs-edit-$index'),
+                  onPressed: onEdit,
+                  padding: EdgeInsets.zero,
+                  iconSize: 18 * scale,
+                  icon: Icon(PhosphorIconsBold.pencilSimple,
+                      color: context.picposMuted),
+                  tooltip: tr('تعديل السطر'),
+                ),
+              ),
             Expanded(
               flex: _kFlexRemove,
               child: IconButton(
                 onPressed: onRemove,
                 padding: EdgeInsets.zero,
                 iconSize: 18 * scale,
-                icon: Icon(PhosphorIconsBold.x,
+                icon: Icon(PhosphorIconsBold.trash,
                     color: PicPosText.readableOn(context, AppColors.error)),
                 tooltip: tr('إلغاء الصنف'),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// An inline numeric cell. Commits on submit or on losing focus; reverts to
-/// the model value if the text can't be parsed, so a half-typed entry can
-/// never write a garbage number into the cart.
-///
-/// **الضغط عليها بيفتح كيبورد رقمي** ([PicPosNumericKeypadDialog]) في الوضعين
-/// اللمسي والعادي — والتحرير السطري بالكيبورد الفيزيائي (Tab ثم كتابة) يفضل
-/// شغال زي ما هو، فالكاشير على ديسكتوب ما بيخسرش سرعته.
-class _NumberCell extends StatefulWidget {
-  final double value;
-  final int decimals;
-  final bool trim;
-  final double scale;
-  final ValueChanged<double> onSubmitted;
-
-  /// عنوان الكيبورد — يعرّف الكاشير خانة إيه اللي بيعدّلها بعد ما الديالوج
-  /// يغطي الصف.
-  final String label;
-
-  /// نطاق التحقّق داخل الكيبورد. لازم يطابق شرط [onSubmitted].
-  final double? min;
-  final double? max;
-  final String? suffix;
-
-  /// بعد قفل الكيبورد بقيمة مؤكَّدة — الشاشة بترجّع الفوكس للباركود.
-  final VoidCallback? onEditComplete;
-
-  /// هل يملك المستخدمُ صلاحيةَ تعديل هذه الخانة؟
-  ///
-  /// `false` ⇒ الخانةُ معطَّلةٌ بصرياً ولا تُكتَب مباشرةً، واللمسُ يستأذن
-  /// **قبل** فتح الكيبورد. وهذا طلبُ المالك الصريح: «إظهارٌ وإخفاء، لا رفضٌ
-  /// بعد الجهد».
-  final bool canEdit;
-
-  /// يُستدعى عند لمس خانةٍ معطَّلة — يطلب موافقةَ مسؤولٍ ويعيد نتيجتَها.
-  final Future<bool> Function() requestAccess;
-
-  const _NumberCell({
-    super.key,
-    required this.value,
-    required this.decimals,
-    this.trim = true,
-    required this.scale,
-    required this.onSubmitted,
-    required this.label,
-    required this.canEdit,
-    required this.requestAccess,
-    this.min,
-    this.max,
-    this.suffix,
-    this.onEditComplete,
-  });
-
-  @override
-  State<_NumberCell> createState() => _NumberCellState();
-}
-
-class _NumberCellState extends State<_NumberCell> {
-  late final TextEditingController _controller =
-      TextEditingController(text: _format(widget.value));
-  late final FocusNode _focus = FocusNode();
-
-  String _format(double v) {
-    final s = v.toStringAsFixed(widget.decimals);
-    // Trim trailing zeros so "1.00" shows as "1" — a cashier reads the
-    // column dozens of times a minute.
-    return widget.trim && s.contains('.')
-        ? s.replaceFirst(RegExp(r'\.?0+$'), '')
-        : s;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() {
-      if (!_focus.hasFocus) _commit();
-    });
-  }
-
-  void _commit() {
-    final parsed = NumberUtils.tryParseLocale(_controller.text.trim());
-    if (parsed == null) {
-      _controller.text = _format(widget.value);
-      return;
-    }
-    if (parsed != widget.value) widget.onSubmitted(parsed);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  /// يفتح الكيبورد الرقمي. `unfocus()` الأول مقصود: في الوضع اللمسي الفوكس على
-  /// الخانة بيرفع `TouchKeyboardOverlay` العام كمان، فبقى فيه كيبوردين على
-  /// الشاشة. بنسيب الفوكس قبل ما نفتح الديالوج فيبقى واحد بس.
-  Future<void> _openKeypad() async {
-    _focus.unfocus();
-    // الاستئذانُ **قبل** الكيبورد: بلا هذا يكتب الكاشيرُ الرقمَ ثم يُرفض.
-    if (!widget.canEdit) {
-      final granted = await widget.requestAccess();
-      if (!mounted) return;
-      if (!granted) {
-        widget.onEditComplete?.call();
-        return;
-      }
-      // الموافقةُ محفوظةٌ في `ManagerApprovalCache` ويستهلكها `onSubmitted`،
-      // فلا يُسأل المسؤولُ مرّتين للتعديل الواحد.
-    }
-    final v = await PicPosNumericKeypadDialog.show(
-      context,
-      title: widget.label,
-      initialValue: widget.value,
-      decimals: widget.decimals,
-      min: widget.min,
-      max: widget.max,
-      suffix: widget.suffix,
-    );
-    if (!mounted) return;
-    if (v != null) {
-      _controller.text = _format(v);
-      widget.onSubmitted(v);
-    }
-    // بيتنادى في حالتي التأكيد والإلغاء: الفوكس ضاع مع فتح الديالوج في
-    // الحالتين، فالباركود لازم يرجع يشتغل في الحالتين.
-    widget.onEditComplete?.call();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-      child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        textAlign: TextAlign.center,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,٫،]')),
-        ],
-        style: PicPosText.v(context, 13 * widget.scale,
-            color: widget.canEdit ? null : context.picposMuted),
-        // `readOnly` لا `enabled: false`: المعطَّلُ لا يستقبل `onTap` أصلاً،
-        // فيضيع بابُ موافقة المسؤول. والقراءةُ فقط تمنع الكتابةَ المباشرة
-        // (‏كيبورد فيزيائيّ) وتُبقي اللمسَ يستأذن.
-        readOnly: !widget.canEdit,
-        decoration: InputDecoration(
-          isDense: true,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          border: const OutlineInputBorder(),
-          filled: true,
-          // أرضيّةُ الحقل — لا نصَّه: القابلُ للتحرير يأخذ سطحَ البطاقة،
-          // والمعطَّلُ يأخذ لونَ الحدّ. وكلاهما يتبع الوضعَ الآن.
-          fillColor: widget.canEdit ? context.picposCard : context.picposHairline,
-        ),
-        onTap: _openKeypad,
-        onSubmitted: (_) => _commit(),
       ),
     );
   }

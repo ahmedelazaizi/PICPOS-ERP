@@ -14,8 +14,8 @@ import 'picpos_pos_text.dart';
 import 'picpos_points_segment.dart';
 import 'picpos_one_time_customer.dart';
 
-/// Invoice header: date · last invoice no. · customer · customer balance ·
-/// warehouse.
+/// Invoice header: current status · last invoice no. · date · active warehouse ·
+/// customer · customer balance.
 class PicPosInvoiceHeader extends ConsumerWidget {
   final VoidCallback onPickCustomer;
 
@@ -56,38 +56,56 @@ class PicPosInvoiceHeader extends ConsumerWidget {
         color: context.picposCard,
         border: Border.all(color: context.picposHairline),
       ),
-      child: Row(
-        children: [
-          _Field(
-            icon: PhosphorIconsBold.calendarBlank,
-            label: tr('التاريخ'),
-            value: dateText,
-          ),
-          const _Divider(),
-          _LastInvoiceField(onTap: canOpenLastInvoice ? onShowLastInvoice : null),
-          const _Divider(),
-          Expanded(
-            flex: 2,
-            child: _CustomerField(
-              name: cart.selectedCustomerName,
-              onTap: canPickCustomer ? onPickCustomer : null,
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            // تُحذَف حين يضيق العمود: الحقولُ الأخرى أولى بالعرض.
+            if (box.maxWidth >= 520) ...[
+              Expanded(
+                flex: 2,
+                child: _Field(
+                  key: const Key('qs_invoice_status'),
+                  icon: PhosphorIconsBold.fileDashed,
+                  label: tr('الفاتورة الحالية'),
+                  value: cart.items.isEmpty
+                      ? tr('جديدة')
+                      : tr('مسودة غير معتمدة'),
+                ),
+              ),
+              const _Divider(),
+            ],
+            _LastInvoiceField(
+                onTap: canOpenLastInvoice ? onShowLastInvoice : null),
+            const _Divider(),
+            _Field(
+              icon: PhosphorIconsBold.calendarBlank,
+              label: tr('التاريخ'),
+              value: dateText,
             ),
-          ),
-          const _Divider(),
-          Expanded(
-            flex: 2,
-            child: takesName
-                ? PicPosOneTimeCustomerField(onEdited: onOneTimeNameEdited)
-                : _BalanceField(customerId: cart.selectedCustomerId),
-          ),
-          // ignore: prefer_const_constructors
-          PicPosPointsSegment(),
-          const _Divider(),
-          // Not const: a canonical instance is skipped on rebuild, so the
-          // label/value stayed Arabic after switching the UI to English.
-          // ignore: prefer_const_constructors
-          Expanded(flex: 2, child: _WarehouseField()),
-        ],
+            const _Divider(),
+            // Not const: a canonical instance is skipped on rebuild, so the
+            // label/value stayed Arabic after switching the UI to English.
+            // ignore: prefer_const_constructors
+            Expanded(flex: 2, child: _WarehouseField()),
+            const _Divider(),
+            Expanded(
+              flex: 2,
+              child: _CustomerField(
+                name: cart.selectedCustomerName,
+                onTap: canPickCustomer ? onPickCustomer : null,
+              ),
+            ),
+            const _Divider(),
+            Expanded(
+              flex: 2,
+              child: takesName
+                  ? PicPosOneTimeCustomerField(onEdited: onOneTimeNameEdited)
+                  : _BalanceField(customerId: cart.selectedCustomerId),
+            ),
+            // ignore: prefer_const_constructors
+            PicPosPointsSegment(),
+          ],
+        ),
       ),
     );
   }
@@ -113,6 +131,7 @@ class _Field extends StatelessWidget {
   final bool muted;
 
   const _Field({
+    super.key,
     required this.icon,
     required this.label,
     required this.value,
@@ -323,11 +342,18 @@ class _WarehouseField extends ConsumerWidget {
         value: tr('غير متاح'),
         muted: true,
       ),
-      data: (list) => _Field(
-        icon: PhosphorIconsBold.warehouse,
-        label: tr('المستودع'),
-        value: list.isEmpty ? '—' : trData(list.first.name),
-      ),
+      data: (list) {
+        // المستودعُ الذي يخصم منه البيع، لا أوّلُ القائمة.
+        final activeId = list.isEmpty
+            ? null
+            : ref.watch(activeWarehouseIdProvider).asData?.value;
+        final active = list.where((w) => w.id == activeId).firstOrNull;
+        return _Field(
+          icon: PhosphorIconsBold.warehouse,
+          label: tr('المستودع'),
+          value: active == null ? '—' : trData(active.name),
+        );
+      },
     );
   }
 }
