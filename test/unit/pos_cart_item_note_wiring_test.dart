@@ -62,7 +62,7 @@ void main() {
       expect(
         composeCartItemNote([option('الحجم', 'كبير'), addon('جبنة', 5)],
             'بدون سكر'),
-        '(الحجم: كبير) | +جبنة 5 ${AppConstants.currencySymbolEn} | '
+        '(الحجم: كبير) | +جبنة 5.000 ${AppConstants.currencySymbolEn} | '
             '📝 بدون سكر',
       );
     });

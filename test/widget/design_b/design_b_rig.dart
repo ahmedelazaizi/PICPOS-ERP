@@ -172,6 +172,12 @@ class DesignBRig {
   }
 
   void _record(FlutterErrorDetails details) {
+    // إخفاقُ الاختبار نفسِه (`expect`) يصل من هنا أيضاً: ابتلاعُه كان يخفي سببَه
+    // ويعلّق المشغّلَ حتى المهلة.
+    if (details.library == 'Flutter test framework') {
+      _previousOnError?.call(details);
+      return;
+    }
     final text = details.toString();
     if (text.contains('overflowed by')) {
       final amount = RegExp(r'overflowed by [^\n]*').firstMatch(text)![0]!;

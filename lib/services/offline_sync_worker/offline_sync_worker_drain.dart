@@ -62,8 +62,11 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
               held++;
               continue;
             }
-            final originalPayload =
-                jsonDecode(item.payload) as Map<String, dynamic>;
+            final originalPayload = await withDocumentGlobalId(
+                _db!,
+                item.targetTable,
+                item.operation,
+                jsonDecode(item.payload) as Map<String, dynamic>);
 
             // Reconcile IDs locally before sending to server
             final mappedPayload = _applyIdMappings(item.targetTable, originalPayload, mappedIds);

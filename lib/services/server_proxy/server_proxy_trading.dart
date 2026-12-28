@@ -4,6 +4,10 @@ part of '../server_proxy.dart';
 /// Sales, purchases, inventory, stock transfers, orders/quotations, price lists,
 /// landed cost, manufacturing and bookings writes of [ServerProxy].
 extension ServerProxyTradingWrites on ServerProxy {
+  /// DELETE body naming the document by its global id (PO-1); none ⇒ bodyless.
+  static Map<String, dynamic>? _named(String? globalId) =>
+      globalId == null ? null : {'globalId': globalId};
+
   // ═══════════════════════════════════════════════════════════════
   // Sales
   // ═══════════════════════════════════════════════════════════════
@@ -83,8 +87,9 @@ extension ServerProxyTradingWrites on ServerProxy {
     await put('/api/purchases/$id', purchaseData, idempotencyKey: idempotencyKey);
   }
 
-  Future<void> deletePurchase(int id, {String? idempotencyKey}) async {
-    await delete('/api/purchases/$id', idempotencyKey: idempotencyKey);
+  Future<void> deletePurchase(int id, {String? globalId, String? idempotencyKey}) async {
+    await delete('/api/purchases/$id',
+        idempotencyKey: idempotencyKey, data: _named(globalId));
   }
 
   Future<int?> submitPurchaseReturn(Map<String, dynamic> returnData, {String? idempotencyKey}) async {
@@ -246,15 +251,18 @@ extension ServerProxyTradingWrites on ServerProxy {
   Future<bool> updatePurchaseOrderStatus(
     int id,
     String status, {
+    String? globalId,
     String? idempotencyKey,
   }) async {
-    await put('/api/purchase-orders/$id/status', {'status': status},
+    await put('/api/purchase-orders/$id/status',
+        {'status': status, 'globalId': ?globalId},
         idempotencyKey: idempotencyKey);
     return true;
   }
 
-  Future<bool> deletePurchaseOrder(int id, {String? idempotencyKey}) async {
-    await delete('/api/purchase-orders/$id', idempotencyKey: idempotencyKey);
+  Future<bool> deletePurchaseOrder(int id, {String? globalId, String? idempotencyKey}) async {
+    await delete('/api/purchase-orders/$id',
+        idempotencyKey: idempotencyKey, data: _named(globalId));
     return true;
   }
 
@@ -280,15 +288,18 @@ extension ServerProxyTradingWrites on ServerProxy {
     int id,
     String status, {
     String? reason,
+    String? globalId,
     String? idempotencyKey,
   }) async {
-    await put('/api/sales-orders/$id/status', salesOrderStatusBody(status, reason),
+    await put('/api/sales-orders/$id/status',
+        {...salesOrderStatusBody(status, reason), 'globalId': ?globalId},
         idempotencyKey: idempotencyKey);
     return true;
   }
 
-  Future<bool> deleteSalesOrder(int id, {String? idempotencyKey}) async {
-    await delete('/api/sales-orders/$id', idempotencyKey: idempotencyKey);
+  Future<bool> deleteSalesOrder(int id, {String? globalId, String? idempotencyKey}) async {
+    await delete('/api/sales-orders/$id',
+        idempotencyKey: idempotencyKey, data: _named(globalId));
     return true;
   }
 
@@ -308,11 +319,15 @@ extension ServerProxyTradingWrites on ServerProxy {
     int id,
     String status, {
     int? convertedInvoiceId,
+    String? convertedInvoiceGlobalId,
+    String? globalId,
     String? idempotencyKey,
   }) async {
     await put('/api/quotations/$id/status', {
       'status': status,
+      'globalId': ?globalId,
       'convertedToInvoiceId': ?convertedInvoiceId,
+      'convertedToInvoiceGlobalId': ?convertedInvoiceGlobalId,
     }, idempotencyKey: idempotencyKey);
     return true;
   }
@@ -326,8 +341,9 @@ extension ServerProxyTradingWrites on ServerProxy {
     return true;
   }
 
-  Future<bool> deleteQuotation(int id, {String? idempotencyKey}) async {
-    await delete('/api/quotations/$id', idempotencyKey: idempotencyKey);
+  Future<bool> deleteQuotation(int id, {String? globalId, String? idempotencyKey}) async {
+    await delete('/api/quotations/$id',
+        idempotencyKey: idempotencyKey, data: _named(globalId));
     return true;
   }
 

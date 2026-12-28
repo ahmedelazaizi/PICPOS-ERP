@@ -36,6 +36,7 @@ const _scope = <String>[
   'lib/presentation/screens/stock_movements_screen.dart',
   'lib/presentation/screens/purchase_orders_screen.dart',
   'lib/presentation/screens/purchase_orders_screen_sections.dart',
+  'lib/presentation/screens/purchase_orders_form.dart',
   'lib/presentation/screens/fiscal_year_screen.dart',
   'lib/presentation/screens/sales_orders_screen.dart',
   'lib/presentation/screens/hr_screen.dart',

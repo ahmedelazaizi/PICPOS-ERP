@@ -30,12 +30,15 @@ String _code(String raw) => [
     ].join('\n');
 
 void main() {
-  test('أوامرُ الشراء في `unified` وحدَه — فالتسييجُ مبرَّر', () {
+  test('أوامرُ الشراء في `unified` و«لايت» وحدَهما — فالتسييجُ مبرَّر', () {
     // ⚠️ **يُشتقُّ من السجلّ لا يُكتَب هنا.** لو أُضيفت الشاشةُ غداً إلى
     // نطاقٍ ثانٍ سقط هذا الفحصُ وطالبَ بمراجعة التسييج — بدل أن يبقى
     // الشرطُ يمنع ميزةً صارت مشروعة.
     expect(ScreenRegistry.unified.contains(ScreenId.purchaseOrders), isTrue,
         reason: 'خرجت من `unified` — فالتسييجُ صار يمنعها في كلّ مكان');
+
+    // قرارُ المالك 27-12: «لايت» PicPos تحمله.
+    expect(ScreenRegistry.litePicpos.contains(ScreenId.purchaseOrders), isTrue);
 
     final others = <String, List<ScreenId>>{
       'restaurant': ScreenRegistry.restaurant,
@@ -44,7 +47,6 @@ void main() {
       'supermarketPlus': ScreenRegistry.supermarketPlus,
       'commercial': ScreenRegistry.commercial,
       'lite': ScreenRegistry.lite,
-      'litePicpos': ScreenRegistry.litePicpos,
       'restaurantPicpos': ScreenRegistry.restaurantPicpos,
     };
     final leaked = [

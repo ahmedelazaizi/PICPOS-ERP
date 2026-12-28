@@ -214,14 +214,15 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.posExpenseDelete);
       if (perm != null) return perm;
-      final txId = int.parse(id);
-      final out = await executeExpenseDelete(request, db, txId);
+      final out = await executeExpenseDelete(request, db, id);
       if (out.changed) {
         broadcast('treasury');
         // الإلغاءُ والعكسُ كلاهما يُنشئ قيداً عكسياً: يسحبه العملاء بالدلتا
         // (DeltaPullService يمنع التكرار بالـglobalId).
         broadcast('journal_entries');
-        if (out.cancelled) broadcastRecordDeleted('safe_transactions', txId);
+        if (out.cancelled) {
+          broadcastRecordDeleted('safe_transactions', out.txId!);
+        }
       }
       return out.response;
     } catch (e) {

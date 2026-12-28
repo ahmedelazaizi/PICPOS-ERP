@@ -83,14 +83,17 @@ class PurchaseOrdersRepositoryImpl implements PurchaseOrdersRepository {
       () => ClientWriteInterceptor.submitPurchase(
         supplierId: po.supplierId,
         warehouseId: po.warehouseId,
+        costCenterId: po.costCenterId,
+        discount: po.discount + items.fold<double>(0, (s, i) => s + i.discount),
         items: [
           for (final i in items)
             {
               'productId': i.productId,
               'quantity': i.quantity,
               'unitCost': i.unitCost,
-              'total': i.total,
               'discount': i.discount,
+              // The order's own «taxed or not»; the figures are the host's.
+              'taxEnabled': i.taxAmount > 0,
             },
         ],
         paid: 0,

@@ -13390,5 +13390,16 @@
   "+ طلب جديد": "+ New order",
   "+ إضافة أصناف": "+ Add items",
   "المتبقي للتحصيل": "Left to collect",
-  "عرض جميع الحالات": "Show all statuses"
+  "عرض جميع الحالات": "Show all statuses",
+  "منه ضريبة": "Of which tax",
+  "أمر شراء {p0}": "Purchase order {p0}",
+  "عدد الأوامر: {p0}": "Orders: {p0}",
+  "الكمية أكبر من صفر والسعر لا يكون سالباً": "Quantity must be above zero and price cannot be negative",
+  "قبل الضريبة": "Before tax",
+  "استلام من المخازن": "Received by warehouse",
+  "المستلم: {p0}": "Received: {p0}",
+  "يُفوتَر من «استلامات المخازن» بالكميات المستلمة فقط.": "Invoice it from \"Warehouse receipts\", for received quantities only.",
+  "إزالة مكونات": "Remove ingredients",
+  "لا يوجد سعر لوحدة «{p0}» — عرّف سعرها في بطاقة الصنف «{p1}» قبل بيعها": "Unit «{p0}» has no price — set its price on the item card of «{p1}» before selling it",
+  "«{p0}» يتطلب اختيار الإضافات الإلزامية": "«{p0}» requires choosing its mandatory options"
 }

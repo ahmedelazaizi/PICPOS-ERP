@@ -16,6 +16,7 @@ import '../../domain/repositories/branch_repository.dart';
 import 'package:drift/drift.dart' hide Column;
 import '../../core/widgets/app_toast.dart';
 import '../../domain/models/sales_order_flow.dart';
+import '../../services/server_rejected_exception.dart' show serverRejectionOf;
 import 'sales_order_cancel_action.dart';
 import 'sales_orders_status_ui.dart';
 
@@ -277,7 +278,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
       }
     } catch (e) {
       if (mounted) {
-        AppToast.show(context, tr('خطأ: {e}', {'e': e}), type: ToastType.error);
+        AppToast.show(context, tr('خطأ: {e}', {'e': serverRejectionOf(e)?.message ?? e}), type: ToastType.error);
       }
     }
   }

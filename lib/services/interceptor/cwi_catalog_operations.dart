@@ -85,6 +85,8 @@ class _CwiCatalogOperations {
         await ClientWriteInterceptor._lookupPartyName(supplierId);
     final data = {
       'id': invoiceId,
+      'globalId': ?await localDocumentGlobalId(
+          ClientWriteInterceptor._db, 'purchase_invoices', invoiceId),
       'supplierId': supplierId,
       'supplierGlobalId': ?supplierGlobalId,
       'supplierName': ?supplierName,
@@ -111,12 +113,14 @@ class _CwiCatalogOperations {
   static Future<bool> deletePurchase(int id) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing purchase delete to server');
+    final gid = await localDocumentGlobalId(
+        ClientWriteInterceptor._db, 'purchase_invoices', id);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'purchases',
       operation: 'delete',
-      payload: {'id': id},
+      payload: {'id': id, 'globalId': ?gid},
       serverCall: (reqIdemKey) async {
-        await ClientWriteInterceptor._proxy.deletePurchase(id);
+        await ClientWriteInterceptor._proxy.deletePurchase(id, globalId: gid);
       },
     );
   }
