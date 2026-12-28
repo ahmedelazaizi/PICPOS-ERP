@@ -154,10 +154,10 @@ Future<Map<String, Object?>> booksInFils(AppDatabase db) async {
 
 /// البيانات ليست فارغة ولا متوازنة بالصدفة على الصفر.
 void expectRealBooks(Map<String, Object?> books) {
-  final ledger = (books['ledger']! as Map<String, int>).values;
+  final ledger = (books['ledger']! as Map).values.cast<int>();
   expect(ledger.where((v) => v != 0).length, greaterThan(3));
   expect(ledger.fold<int>(0, (a, b) => a + b), 0, reason: 'الميزان متوازن');
-  expect((books['sales']! as Map<String, int>)['total'], greaterThan(2000000));
+  expect((books['sales']! as Map)['total'], greaterThan(2000000));
 }
 
 /// بعد الترقية: الأرصدة كما هي، ولا قائمة قناة، والبيع يعمل بالمبلغ نفسه
@@ -179,7 +179,7 @@ Future<void> expectUpgradedAndSelling(
 
   expect(await sellPicture(db, seed), 15110);
   final sold = await booksInFils(db);
-  int total(Map<String, Object?> b) => (b['sales']! as Map<String, int>)['total']!;
+  int total(Map<String, Object?> b) => (b['sales']! as Map)['total'] as int;
   expect(total(sold) - total(before), 15110);
   expect(
       (sold['ledger']! as Map<String, int>).values.fold<int>(0, (a, b) => a + b),

@@ -112,8 +112,8 @@ extension SchemaV203 on AppDatabase {
   /// أعمدة `modifier_items` الثلاثة، للمحركين. تناديها [ensureModifierTables]
   /// بعد إنشاء الجدول (وهي مسار PG في كل إقلاع)، وخطوة 203 على SQLite.
   ///
-  /// الجدول كسول على SQLite: قاعدة لم تُفتح فيها الإضافات قط لا تملكه، فلا
-  /// شيء يُضاف هنا وتأخذ الأعمدة لحظة إنشائه.
+  /// خطوة الترحيل تسبق الإقلاع: قاعدة لم تُفتح فيها الإضافات قط لا تملك الجدول
+  /// حينها، فلا شيء يُضاف هنا وتأخذ الأعمدة حين ينشئه الإقلاع بعدها.
   Future<void> addV203ModifierColumns() async {
     if (!_isPostgres) {
       final table = await customSelect(

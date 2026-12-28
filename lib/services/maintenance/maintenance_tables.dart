@@ -15,7 +15,7 @@ const Set<String> kZeroDataWipedTables = {
   'e_invoice_status_log', 'table_orders', 'table_order_items',
   'table_order_payments', 'work_orders', 'work_order_items', 'm1_pos_holds',
   'm1_pos_hold_events', 'm1_pos_shift_open_claims', 'm1_pos_shift_operations',
-  'cloud_sync_documents',
+  'cloud_sync_documents', 'table_bookings',
   // Purchases
   'purchase_invoices', 'purchase_invoice_items', 'purchase_returns',
   'purchase_orders', 'purchase_order_items', 'import_purchase_details',
@@ -50,7 +50,7 @@ const Set<String> kZeroDataWipedTables = {
   // Approvals and queues of the documents above
   'approval_requests', 'approval_decisions', 'wf_instances', 'wf_tasks',
   'wf_events', 'wf_notifications', 'notifications', 'saved_report_runs',
-  'sync_outbox', 'sync_conflict_log',
+  'report_runs', 'sync_outbox', 'sync_conflict_log',
 };
 
 /// Definitions, settings, people who sign in, audit trails: never emptied.
@@ -62,6 +62,7 @@ const Set<String> kZeroDataKeptTables = {
   'bill_of_materials', 'bom_components', 'butchery_templates',
   'butchery_template_lines', 'modifier_groups', 'modifier_items',
   'product_modifier_groups', 'product_locations', 'warehouse_locations',
+  'combo_groups', 'combo_items', 'product_channels', 'product_stations',
   // Company set-up
   'settings', 'receipt_settings', 'branches', 'regions', 'warehouses', 'safes',
   'cost_centers', 'cost_center_splits', 'currencies', 'exchange_rate_history',
@@ -72,6 +73,7 @@ const Set<String> kZeroDataKeptTables = {
   'route_rep_history', 'rep_resources', 'sales_rep_targets',
   'invoice_templates', 'invoice_template_elements', 'invoice_table_settings',
   'template_bindings', 'custom_reports', 'document_sequences', 'cheque_books',
+  'report_views', 'report_user_state', 'report_schedules',
   'cheque_locations', 'voucher_books', 'voucher_book_leaves_cancelled',
   'e_invoice_configs', 'tax_types', 'tax_subtypes', 'work_holidays',
   // Accounting set-up

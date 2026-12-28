@@ -13,6 +13,14 @@ import 'package:picpos_erp/data/database/database.dart';
 import '../helpers/v202_shape_db.dart';
 import '../integration_pg/_support/schema_v203_upgrade.dart';
 
+/// فهرس منع تكرار القيد الآلي كما تحمله القواعد القائمة: بلا إعفاء
+/// `sales_return_damaged`، والإقلاع يستبدله.
+const _oldDedupIndex = 'CREATE UNIQUE INDEX $kJeAutopostDedupIndexName '
+    'ON journal_entries(reference_type, reference_id) WHERE is_auto_posted = 1 '
+    "AND reference_type NOT IN ('sales_return', 'purchase_return', 'sale', "
+    "'commercial_paper', 'partial_collection', 'asset_depreciation', "
+    "'asset_transfer', 'asset_revaluation')";
+
 void main() {
   setUpAll(() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -44,12 +52,19 @@ void main() {
       final before = await booksInFils(db);
       expectRealBooks(before);
       await strip(db);
+      await db.customStatement('DROP INDEX $kJeAutopostDedupIndexName');
+      await db.customStatement(_oldDedupIndex);
       await db.close();
 
       db = open();
       final version =
           await db.customSelect('PRAGMA user_version').getSingle();
       expect(version.data.values.first, 203);
+      final index = await db
+          .customSelect('SELECT sql FROM sqlite_master '
+              "WHERE name = '$kJeAutopostDedupIndexName'")
+          .getSingle();
+      expect(index.data['sql'], contains("'sales_return_damaged'"));
       await expectUpgradedAndSelling(db, seed, before);
       expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
     });

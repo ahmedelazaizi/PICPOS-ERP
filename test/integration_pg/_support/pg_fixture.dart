@@ -109,6 +109,43 @@ AppDatabase openExtraPgConnection() => AppDatabase.withExecutor(
       isPostgres: true,
     );
 
+/// Replaces the `public` schema with a plain-SQL [dump] (`pg_dump --inserts`),
+/// so [openExtraPgConnection] then boots on a database another build wrote.
+Future<void> restorePgTestSchema(String dump) async {
+  final c = _readDsnFromEnv();
+  await _resetPublicSchema(c);
+  final conn = await pg.Connection.open(
+    pg.Endpoint(
+      host: c.host,
+      port: c.port,
+      database: c.database,
+      username: c.username,
+      password: c.password,
+    ),
+    settings: const pg.ConnectionSettings(sslMode: pg.SslMode.disable),
+  );
+  try {
+    // One statement per call: the driver cannot take a script. A `;` inside a
+    // string, a `$$` body or a comment does not end a statement.
+    final statement = StringBuffer();
+    for (final m in RegExp(r"--[^\n]*|'[^']*'|\$(\w*)\$[\s\S]*?\$\1\$|;|"
+            r"[^;'$-]+|[\s\S]")
+        .allMatches(dump)) {
+      final token = m[0]!;
+      if (token.startsWith('--')) continue;
+      if (token != ';') {
+        statement.write(token);
+        continue;
+      }
+      await conn.execute('$statement',
+          queryMode: pg.QueryMode.simple, ignoreRows: true);
+      statement.clear();
+    }
+  } finally {
+    await conn.close();
+  }
+}
+
 /// Same schema, but on a raw `PgDatabase` WITHOUT `_PgCompatInterceptor`.
 /// Models what runs inside `beforeOpen` (drift hands it the bare executor):
 /// only the source-level overrides in `AppDatabase` can translate SQL there.

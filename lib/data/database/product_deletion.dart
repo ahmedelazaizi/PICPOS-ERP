@@ -26,6 +26,9 @@ const Set<String> kProductDependentTables = {
   'warehouse_prices',
   'product_locations',
   'product_modifier_groups',
+  'combo_groups',
+  'product_channels',
+  'product_stations',
 };
 
 /// Tables whose reference to a product sits inside a JSON column.
@@ -159,6 +162,15 @@ List<_UsageSource> get _usageSources => [
   _UsageSource('offer_items', () => tr('عرض ترويجي'),
       'FROM offer_items i LEFT JOIN offers d ON d.id = i.offer_id WHERE i.product_id = ?',
       ref: "'«' || d.name || '»'"),
+  _UsageSource('combo_items', () => tr('مكوّن في وجبة'),
+      'FROM combo_items i LEFT JOIN combo_groups g ON g.id = i.group_id '
+      'LEFT JOIN products d ON d.id = g.product_id WHERE i.component_product_id = ? '
+      'AND i.deleted_at IS NULL AND g.deleted_at IS NULL AND d.deleted_at IS NULL',
+      ref: "'«' || d.name || '»'"),
+  _UsageSource('modifier_items', () => tr('إضافة مرتبطة بالمخزون'),
+      'FROM modifier_items i LEFT JOIN modifier_groups d ON d.id = i.group_id '
+      'WHERE i.linked_product_id = ? AND i.deleted_at IS NULL AND d.deleted_at IS NULL',
+      ref: "'«' || i.name || '»'"),
   _UsageSource('stock_audit_items', () => _numbered(tr('جرد')),
       'FROM stock_audit_items i WHERE i.product_id = ?',
       ref: 'i.audit_id'),

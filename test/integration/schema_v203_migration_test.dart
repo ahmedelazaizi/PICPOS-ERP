@@ -241,7 +241,7 @@ void main() {
     expect(await rowCounts(db, before.keys), before);
   });
 
-  test('قاعدة بلا جداول الإضافات: الترقية تمر، والأعمدة تأتي مع إنشاء الجدول',
+  test('قاعدة بلا جداول الإضافات: الإقلاع ينشئها بأعمدة 203 كتنصيبة جديدة',
       () async {
     await buildV202File();
     final plain = NativeDatabase(file);
@@ -257,10 +257,8 @@ void main() {
     final db = open();
     addTearDown(db.close);
     expect(await _userVersion(db), 203);
-    expect(await _names(db, 'table'), isNot(contains('modifier_items')));
-    await db.ensureModifierTables();
-    expect((await _shape(db, 'modifier_items')).keys,
-        containsAll(kV203ModifierItemColumns));
+    // بلا نداء يدوي: الإقلاع نفسه ينشئ الجداول على SQLite.
+    await expectV203(db);
   });
 
   test('عمود ناقص على قاعدة مختومة 203 يُشفى في الإقلاع', () async {
