@@ -11,6 +11,7 @@ import '../../core/config/einvoice_obligation_gate.dart'
     show isEInvoiceObligationSettingKey;
 import '../../core/config/industry_tables_policy.dart'
     show industryModeSettingKey;
+import '../../core/config/maintenance_setting_keys.dart';
 import '../../core/trial/manual_journal_source.dart';
 import '../admin_commands/admin_setting_keys.dart';
 
@@ -26,6 +27,9 @@ const List<String> kHostOwnedSettingKeys = <String>[
   'license_key',
   'admin_password_customized',
   'table_bill_legacy_accepted',
+  // MTOOL: إعلان التشغيل الفعلي وسجل الصيانة لا يُكتبان من جهاز آخر.
+  kProductionStartedAtSettingKey,
+  kMaintenanceLogSettingKey,
 ];
 
 /// مراجعة أمنية S1–S5 (I3): مفتاح الإيقاف الشامل وتمكين مستخدم الهاتف يحرسان

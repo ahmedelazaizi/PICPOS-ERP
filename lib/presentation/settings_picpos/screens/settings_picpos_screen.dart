@@ -192,6 +192,7 @@ import '../../../core/config/industry_tables_policy.dart'
     show industryImpliesTables;
 import '../widgets/einvoice_activation_block.dart';
 import '../widgets/assistant_settings_block.dart';
+import '../widgets/production_start_block.dart';
 
 // Part files — copied verbatim from lib/presentation/screens/settings/*
 // (only `part of` retargeted to this shell; see the copy-trap note above).

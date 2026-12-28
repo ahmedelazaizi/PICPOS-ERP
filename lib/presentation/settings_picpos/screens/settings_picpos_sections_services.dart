@@ -8,7 +8,7 @@ extension _SettingsPicposServiceSections on _SettingsPicposScreenState {
         icon: PhosphorIconsBold.database,
         group: tr('المال والبيانات'),
         desc: tr('النسخ الاحتياطي · الاستعادة'),
-        keywords: tr('نسخ احتياطي استعادة باك اب backup restore تصدير'),
+        keywords: tr('نسخ احتياطي استعادة باك اب backup restore تصدير تشغيل فعلي'),
         children: () => [
           // ═══ 6. إدارة البيانات ═══
           // ⚠️ الحارسُ يلفُّ الشبكةَ كلَّها لا بلوكاً فيها: النسخُ
@@ -32,6 +32,7 @@ extension _SettingsPicposServiceSections on _SettingsPicposScreenState {
               ],
             ),
           ),
+          const ProductionStartBlock(),
         ],
       )
 ;
