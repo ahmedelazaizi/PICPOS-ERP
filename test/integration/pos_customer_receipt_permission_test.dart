@@ -87,6 +87,8 @@ Future<
           name: name, safeType: Value(type), branchId: Value(at)));
   final own = await safe('درج ١', at: branch);
   final other = await safe('درج ٢', at: branch);
+  // LOCK-1: درجُ الوردية هو الصندوقُ المخصَّص للكاشير، لا أولُ درجٍ في فرعه.
+  await w.db.mirrorCashDrawerOwner(own, w.userId);
   await w.db.customStatement(
       'UPDATE shifts SET branch_id = ? WHERE user_id = ?', [branch, w.userId]);
   return (
@@ -431,7 +433,7 @@ void main() {
 
       // The registered cart customer is preselected; the privileged fields of
       // the treasury dialog are absent.
-      expect(find.textContaining('الرصيد المستحق'), findsOneWidget);
+      expect(find.text('الرصيد الحالي'), findsOneWidget);
       expect(find.text('شيك'), findsNothing);
       expect(find.text('الحساب المقابل (من دليل الحسابات)'), findsNothing);
       expect(find.text('خصم معجل دفع (Settlement Discount)'), findsNothing);
@@ -440,7 +442,7 @@ void main() {
 
       await tester.enterText(find.widgetWithText(TextField, 'المبلغ'), '5');
       await beat(40);
-      await tester.tap(find.text('حفظ'));
+      await tester.tap(find.text('اعتماد السند'));
       await beat(100);
       expect(find.text('تم حفظ سند القبض بنجاح'), findsOneWidget);
 

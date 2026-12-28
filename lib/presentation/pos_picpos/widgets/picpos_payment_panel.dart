@@ -12,6 +12,8 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // (`posBottomPanelScale` · `posButtonHeight` · `posButtonFontSize`).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -20,16 +22,15 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../data/providers/providers.dart';
 import '../../pos/providers/cart_controller.dart';
-import '../../widgets/permission_guard.dart' show hasPermissionWithAdminBypass;
 import '../providers/pos_exchange_mode_provider.dart';
 import '../providers/pos_return_mode_provider.dart';
 import '../state/pos_return_mode.dart';
 import 'picpos_cart_permissions.dart';
+import 'picpos_customer_receipt_button.dart' show showPicPosCustomerVoucher;
 import 'picpos_one_time_customer.dart';
 import 'picpos_payment_methods.dart';
 import 'picpos_points_segment.dart';
@@ -41,6 +42,7 @@ part 'picpos_payment_panel_return.dart';
 part 'picpos_payment_panel_mini_row.dart';
 part 'picpos_payment_panel_customer.dart';
 part 'picpos_payment_panel_summary.dart';
+part 'picpos_payment_panel_fit.dart';
 
 class PicPosPaymentPanel extends ConsumerStatefulWidget {
   final VoidCallback onCheckout;
@@ -132,51 +134,67 @@ class _PicPosPaymentPanelState extends ConsumerState<PicPosPaymentPanel> {
     final btnHeight = ref.watch(posButtonHeightProvider).value ?? 32.0;
     final btnFont = ref.watch(posButtonFontSizeProvider).value ?? 12.0;
     final isEmpty = _saveBlocked(ref);
-    final pad = 8 * scale;
+    final cart = ref.watch(cartControllerProvider);
 
-    final upper = Padding(
-      padding: EdgeInsets.fromLTRB(pad, pad, pad, 2 * scale),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _CustomerSection(
-            panel: widget,
-            scale: scale,
-            btnHeight: btnHeight,
-            btnFont: btnFont,
-          ),
-          _OperationsSection(
-            panel: widget,
-            scale: scale,
-            btnHeight: btnHeight,
-            btnFont: btnFont,
-            isEmpty: isEmpty,
-          ),
-        ],
-      ),
-    );
-    final pinned = Container(
-      padding: EdgeInsets.fromLTRB(pad, 5 * scale, pad, pad),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.hairline)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SummarySection(scale: scale),
-          _SafeChipRow(cart: ref.watch(cartControllerProvider), scale: scale),
-          SizedBox(height: 5 * scale),
-          _PaySection(
-            panel: widget,
-            scale: scale,
-            btnHeight: btnHeight,
-            btnFont: btnFont,
-            isEmpty: isEmpty,
-          ),
-        ],
-      ),
-    );
+    Widget upperOf(_PanelFit fit) {
+      final pad = (fit.compact ? 6 : 8) * scale;
+      final btnHeight = fit.button;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(pad, pad, pad, 2 * scale),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _CustomerSection(
+              panel: widget,
+              scale: scale,
+              btnHeight: btnHeight,
+              btnFont: btnFont,
+              compact: fit.compact,
+            ),
+            _OperationsSection(
+              panel: widget,
+              scale: scale,
+              btnHeight: btnHeight,
+              btnFont: btnFont,
+              isEmpty: isEmpty,
+              compact: fit.compact,
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget pinnedOf(_PanelFit fit) {
+      final pad = (fit.compact ? 6 : 8) * scale;
+      return Container(
+        padding: EdgeInsets.fromLTRB(
+          pad,
+          (fit.compact ? 3 : 5) * scale,
+          pad,
+          pad,
+        ),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: t.hairline)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SummarySection(scale: scale, compact: fit.compact),
+            _SafeChipRow(cart: cart, scale: scale, compact: fit.compact),
+            SizedBox(height: (fit.compact ? 3 : 5) * scale),
+            _PaySection(
+              panel: widget,
+              scale: scale,
+              btnHeight: fit.button,
+              btnFont: btnFont,
+              isEmpty: isEmpty,
+              compact: fit.compact,
+            ),
+          ],
+        ),
+      );
+    }
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -188,12 +206,20 @@ class _PicPosPaymentPanelState extends ConsumerState<PicPosPaymentPanel> {
       child: LayoutBuilder(
         builder: (context, box) {
           if (!box.hasBoundedHeight) {
+            final fit = _PanelFit(button: btnHeight, compact: false);
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [upper, pinned],
+              children: [upperOf(fit), pinnedOf(fit)],
             );
           }
+          final fit = _PanelFit.of(
+            box.maxHeight,
+            configured: btnHeight,
+            scale: scale,
+          );
+          final upper = upperOf(fit);
+          final pinned = pinnedOf(fit);
           if (box.maxHeight < _minPinnedHeight * scale) {
             return SingleChildScrollView(
               controller: _scroll,
@@ -218,6 +244,7 @@ class _PicPosPaymentPanelState extends ConsumerState<PicPosPaymentPanel> {
                       context,
                     ).copyWith(scrollbars: false),
                     child: SingleChildScrollView(
+                      key: const Key('qs_side_scroll'),
                       controller: _scroll,
                       child: upper,
                     ),
@@ -252,8 +279,13 @@ class _PicPosPaymentPanelState extends ConsumerState<PicPosPaymentPanel> {
 class _SafeChipRow extends ConsumerWidget {
   final CartState cart;
   final double scale;
+  final bool compact;
 
-  const _SafeChipRow({required this.cart, required this.scale});
+  const _SafeChipRow({
+    required this.cart,
+    required this.scale,
+    required this.compact,
+  });
 
   static bool _isBankMethod(String m) =>
       m == 'card' || m == 'click' || m == 'mixed';
@@ -272,6 +304,7 @@ class _SafeChipRow extends ConsumerWidget {
         color: AppColors.info,
         label: _bankName(bankSafes) ?? tr('لا يوجد حساب بنكي'),
         scale: scale,
+        compact: compact,
         onTap: bankSafes.length > 1
             ? () => _pickBank(context, ref, bankSafes)
             : null,
@@ -285,6 +318,7 @@ class _SafeChipRow extends ConsumerWidget {
           'p0': cart.selectedCustomerName ?? tr('بدون عميل'),
         }),
         scale: scale,
+        compact: compact,
       );
     }
     return _SafeChip(
@@ -294,6 +328,7 @@ class _SafeChipRow extends ConsumerWidget {
           ? tr('نقدي')
           : tr('الصندوق: {p0}', {'p0': trData(cashSafes.first.name)}),
       scale: scale,
+      compact: compact,
     );
   }
 
@@ -365,6 +400,7 @@ class _SafeChip extends StatelessWidget {
   final Color color;
   final String label;
   final double scale;
+  final bool compact;
   final VoidCallback? onTap;
 
   const _SafeChip({
@@ -372,6 +408,7 @@ class _SafeChip extends StatelessWidget {
     required this.color,
     required this.label,
     required this.scale,
+    required this.compact,
     this.onTap,
   });
 
@@ -379,12 +416,15 @@ class _SafeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = PicPosText.readableOn(context, color);
     return Padding(
-      padding: const EdgeInsets.only(top: 5),
+      padding: EdgeInsets.only(top: compact ? 3 : 5),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: compact ? 1 : 4,
+          ),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.07),
             borderRadius: BorderRadius.circular(999),

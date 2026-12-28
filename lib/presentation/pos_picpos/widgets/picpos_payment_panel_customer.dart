@@ -7,12 +7,14 @@ class _CustomerSection extends ConsumerWidget {
   final double scale;
   final double btnHeight;
   final double btnFont;
+  final bool compact;
 
   const _CustomerSection({
     required this.panel,
     required this.scale,
     required this.btnHeight,
     required this.btnFont,
+    required this.compact,
   });
 
   @override
@@ -28,7 +30,7 @@ class _CustomerSection extends ConsumerWidget {
     final cart = ref.watch(cartControllerProvider);
     final cashId = ref.watch(posCashCustomerIdProvider).value;
     final returning = ref.watch(posReturnModeProvider) != null;
-    final gap = 4 * scale;
+    final gap = (compact ? 2 : 4) * scale;
 
     final customerButtons = <Widget>[
       if (showCustomer && panel.onNewCustomer != null)
@@ -101,18 +103,21 @@ class _CustomerSection extends ConsumerWidget {
     final voucher = panel.onCustomerVoucher;
     final showVoucher =
         voucher != null &&
-        hasPermissionWithAdminBypass(
+        showPicPosCustomerVoucher(
           ref.watch(currentUserPermissionsProvider).value ?? const <String>[],
-          PermissionCodes.posCustomerReceipt,
         );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showCustomer || showOrderType)
+        if (!compact && (showCustomer || showOrderType))
           _SectionTitle(tr('العميل والطلب'), scale: scale),
         if (showCustomer) ...[
-          _CustomerCard(onTap: panel.onPickCustomer, scale: scale),
+          _CustomerCard(
+            onTap: panel.onPickCustomer,
+            scale: scale,
+            compact: compact,
+          ),
           // لا يشغل مكاناً حين لا عميل أو لا برنامجَ نقاط.
           // غيرُ ثابتٍ: النسخةُ الثابتةُ لا يُعاد بناؤها عند تبديل اللغة.
           // ignore: prefer_const_constructors
@@ -142,7 +147,7 @@ class _CustomerSection extends ConsumerWidget {
               hint: tr('سند مستقل لحساب العميل دون تغيير الفاتورة'),
               shortcut: 'Alt+V',
               active: true,
-              height: btnHeight + 4,
+              height: compact ? btnHeight : btnHeight + 4,
               font: btnFont,
             ),
           ),
@@ -155,8 +160,13 @@ class _CustomerSection extends ConsumerWidget {
 class _CustomerCard extends ConsumerWidget {
   final VoidCallback onTap;
   final double scale;
+  final bool compact;
 
-  const _CustomerCard({required this.onTap, required this.scale});
+  const _CustomerCard({
+    required this.onTap,
+    required this.scale,
+    required this.compact,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -185,7 +195,10 @@ class _CustomerCard extends ConsumerWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4 * scale),
+          padding: EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: compact ? 0 : 4 * scale,
+          ),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(8),

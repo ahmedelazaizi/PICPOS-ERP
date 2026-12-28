@@ -10,6 +10,7 @@ class _OperationsSection extends ConsumerWidget {
 
   /// لا شيءَ يُحفَظ أو يُعلَّق ([_saveBlocked]).
   final bool isEmpty;
+  final bool compact;
 
   const _OperationsSection({
     required this.panel,
@@ -17,6 +18,7 @@ class _OperationsSection extends ConsumerWidget {
     required this.btnHeight,
     required this.btnFont,
     required this.isEmpty,
+    required this.compact,
   });
 
   @override
@@ -68,6 +70,23 @@ class _OperationsSection extends ConsumerWidget {
       font: btnFont,
     );
 
+    final returns = <Widget>[
+      if (showReturn)
+        button(
+          tr('مرتجع سريع'),
+          PhosphorIconsBold.arrowUUpLeft,
+          inMode ? null : panel.onQuickReturn,
+          hint: tr('إرجاع أصناف من فاتورة سابقة'),
+          shortcut: 'F10',
+        ),
+      if (showExchange)
+        button(
+          tr('استبدال'),
+          PhosphorIconsBold.arrowsLeftRight,
+          inMode ? null : panel.onExchange,
+          hint: tr('استبدال أصناف من فاتورة سابقة واحتساب الفرق'),
+        ),
+    ];
     final pairs = <Widget>[
       // غيرُ معطَّلةٍ على السلّة الفارغة: هي وقتُ استعمالها (البيعةُ خلصت
       // والعميلُ رجع يطلب الإيصال).
@@ -86,21 +105,7 @@ class _OperationsSection extends ConsumerWidget {
           panel.onPreviousInvoices,
           hint: tr('البحث في الفواتير السابقة'),
         ),
-      if (showReturn)
-        button(
-          tr('مرتجع سريع'),
-          PhosphorIconsBold.arrowUUpLeft,
-          inMode ? null : panel.onQuickReturn,
-          hint: tr('إرجاع أصناف من فاتورة سابقة'),
-          shortcut: 'F10',
-        ),
-      if (showExchange)
-        button(
-          tr('استبدال'),
-          PhosphorIconsBold.arrowsLeftRight,
-          inMode ? null : panel.onExchange,
-          hint: tr('استبدال أصناف من فاتورة سابقة واحتساب الفرق'),
-        ),
+      if (!compact) ...returns,
       if (showHold)
         button(
           tr('تعليق الفاتورة'),
@@ -117,6 +122,8 @@ class _OperationsSection extends ConsumerWidget {
           hint: tr('استعادة فاتورة معلقة'),
           shortcut: 'F7',
         ),
+      // في النافذة القصيرة قد ينزل آخرُ صفٍّ تحت الطيّة، فالتعليقُ والمعلقة قبله.
+      if (compact) ...returns,
       if (showDrawer)
         button(
           tr('فتح الدرج'),
@@ -137,10 +144,13 @@ class _OperationsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionTitle(tr('عمليات الفاتورة'), scale: scale),
+        if (compact)
+          Divider(height: 7 * scale, thickness: 1, color: QsTokens.of(context).hairline)
+        else
+          _SectionTitle(tr('عمليات الفاتورة'), scale: scale),
         if (showSaveOnly)
           Padding(
-            padding: EdgeInsets.only(bottom: 4 * scale),
+            padding: EdgeInsets.only(bottom: (compact ? 2 : 4) * scale),
             child: button(
               tr('حفظ الفاتورة'),
               PhosphorIconsBold.floppyDisk,
@@ -150,7 +160,7 @@ class _OperationsSection extends ConsumerWidget {
               active: true,
             ),
           ),
-        _PairGrid(gap: 4 * scale, children: pairs),
+        _PairGrid(gap: (compact ? 2 : 4) * scale, children: pairs),
       ],
     );
   }

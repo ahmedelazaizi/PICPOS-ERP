@@ -173,7 +173,10 @@ void main() {
           .data;
 
       // Enter وهو يكتب باركوداً، ثم F2: لا فاتورةَ بلا تأكيد حوار الدفع.
-      final barcode = find.byType(EditableText).first;
+      final barcode = find.descendant(
+        of: find.byKey(const Key('qs_scan_field')),
+        matching: find.byType(EditableText),
+      );
       await tester.enterText(barcode, '999');
       await key(LogicalKeyboardKey.enter);
       seen['enter_invoices'] = (await invoices()).length;
@@ -207,6 +210,14 @@ void main() {
         tester.element(find.byType(PosCustomerSelectionDialog).first),
       ).pop();
       await beat();
+
+      // F9 يفتح استعلام السعر.
+      await key(LogicalKeyboardKey.f9);
+      seen['f9'] = dialogs();
+      while (dialogs() > 0) {
+        Navigator.of(tester.element(find.byType(Dialog).last)).pop();
+        await beat();
+      }
 
       // حذفُ السطر السادس ثم Ctrl+Z: يعود إلى مكانه بخصمه.
       for (var i = 0; i < 6; i++) {
@@ -289,6 +300,7 @@ void main() {
       expect(seen['esc_dialogs'], 0);
       expect(seen['esc_items'], 6);
       expect(seen['f5'], 1);
+      expect(seen['f9'], 1);
       expect(seen['deleted_total'], closeTo(12.050, 1e-9));
       expect(seen['restored_total'], closeTo(15.110, 1e-9));
       expect(seen['restored_discount'], 10);

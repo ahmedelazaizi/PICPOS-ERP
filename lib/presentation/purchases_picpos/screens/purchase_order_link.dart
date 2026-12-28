@@ -1,7 +1,7 @@
 // «ربط أمر شراء» من داخل فاتورة المشتريات: أيُّ الأوامر يُعرَض، وكيف تصير
 // بنودُه بنودَ فاتورة.
 import '../../../core/i18n/tr.dart';
-import '../../../data/database/database.dart';
+import '../../../data/providers/providers.dart';
 import '../../../domain/models/picpos_invoice_draft.dart';
 import '../../../domain/repositories/purchase_orders_repository.dart';
 

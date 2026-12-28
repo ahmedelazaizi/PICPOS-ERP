@@ -26,6 +26,9 @@ import 'm1_wh/wh_error_classifier.dart' show isUniqueViolation;
 import '../../domain/models/attachment_policy.dart';
 import '../../domain/models/floor_plan_layout.dart';
 import '../cheque_receipt_jes.dart';
+import '../customer_refund_service.dart'
+    show CustomerRefundException, kCustomerRefundCategory;
+import '../pos_customer_payment_rules.dart';
 import '../pos_customer_receipt_rules.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isDeviceLocalSettingKey, isServerSecretSettingKey;
@@ -64,6 +67,7 @@ import '../../core/config/picpos_bookings_retirement.dart';
 import '../../core/config/data_dir.dart';
 
 part 'data/api_data_expenses.dart';
+part 'data/api_data_pos_payment.dart';
 part 'data/api_data_operations.dart';
 part 'data/api_data_cash.dart';
 part 'data/api_data_shift_recovery.dart';

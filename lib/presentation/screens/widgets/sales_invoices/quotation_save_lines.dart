@@ -5,7 +5,7 @@
 // travel beside the items.
 import '../../../../core/tax/effective_item_tax_rate.dart';
 import '../../../../core/utils/financial_utils.dart';
-import '../../../../data/database/database.dart';
+import '../../../../data/providers/providers.dart';
 import '../../../../domain/entities/cart_item_entity.dart';
 import '../../../../domain/models/default_tax_rate.dart';
 import '../../../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';

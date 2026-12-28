@@ -9,6 +9,14 @@ import '../../../data/providers/providers.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
+/// حوارُ «استعلام السعر» وحدَه، لزرٍّ تضعه الشاشةُ حيث تشاء. لا يضيف للسلّة.
+Future<void> showProductPricingInquiry(BuildContext context) =>
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => const _ProductPricingDialog(),
+    );
+
 /// Product pricing inquiry button — A large button below POS barcode input
 /// which opens a spacious Popup Menu (Dialog) to scan and edit item prices.
 class ProductPricingInquiry extends ConsumerWidget {
@@ -22,11 +30,7 @@ class ProductPricingInquiry extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: ElevatedButton.icon(
         onPressed: () async {
-          await showDialog(
-            context: context,
-            barrierDismissible: true,
-            builder: (_) => const _ProductPricingDialog(),
-          );
+          await showProductPricingInquiry(context);
           // Return focus to main scanner if we are in POS context
           if (context.mounted) {
             FocusScope.of(context).unfocus();
