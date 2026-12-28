@@ -13,6 +13,7 @@ import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
 import '../../domain/entities/accounting_entities.dart' show JournalLine;
 import '../../domain/models/return_reversal_request.dart';
+import 'return_cancel_host_only.dart';
 import 'sales_return_reversal_cash.dart';
 import 'sales_return_reversal_target.dart';
 
@@ -24,6 +25,7 @@ class SalesReturnReversalService {
   final Future<void> Function()? debugAfterStockWrite;
 
   Future<ReturnReversalResult> reverse(ReturnReversalRequest r) async {
+    requireHostForReturnCancel();
     if (r.reason.trim().length < ReturnReversalRequest.minReasonLength) {
       throw const ReturnReversalException('سبب العكس إلزامي');
     }
@@ -125,6 +127,9 @@ class SalesReturnReversalService {
       ],
     );
 
+    await _restoreOnAccount(original, voucher);
+    await _db.recordCancelledSalesReturns(original.id);
+
     final net = await _db.getStandaloneReturnedNetByProduct(original.id);
     if (net.values.any((q) => q < -0.0005)) {
       throw const ReturnReversalException('العكس يتجاوز كمية المرتجع المسجَّلة');
@@ -144,7 +149,8 @@ class SalesReturnReversalService {
   Future<void> _reverseWriteOff(ReturnReversalRequest r, ReturnReversalTarget t,
       String voucher, String reference, List<int> movementIds) async {
     for (final m in t.wasted) {
-      final id = await _db.reverseReturnWaste(m,
+      final id = await _db.undoReturnMovement(m,
+          type: 'waste',
           userId: r.executedBy,
           notes: 'عكس إتلاف مرتجع $voucher — السبب: ${r.reason.trim()}');
       if (id != null) movementIds.add(id);
@@ -181,6 +187,23 @@ class SalesReturnReversalService {
         .get();
     if (losses.length == 1) {
       await _db.reopenWrittenOffConsumption(r.originalInvoiceId);
+    }
+  }
+
+  /// ما نزل من المرتجع عن حساب العميل يعود عليه: R1 يعيده في الأستاذ وحدَه.
+  Future<void> _restoreOnAccount(SalesInvoiceData original, String voucher) async {
+    final customerId = original.customerId;
+    if (customerId == null) return;
+    final settled = await (_db.select(_db.safeTransactions)
+          ..where((t) =>
+              t.voucherNumber.equals(voucher) &
+              t.referenceType.equals('sales_return') &
+              t.referenceId.equals(original.id) &
+              t.category.equals('sales_return_balance') &
+              t.deletedAt.isNull()))
+        .get();
+    for (final t in settled) {
+      await _db.adjustPartyBalance(customerId, t.amount);
     }
   }
 

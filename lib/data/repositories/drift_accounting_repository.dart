@@ -584,6 +584,23 @@ class DriftAccountingRepository implements IAccountingRepository {
       _db.undoReturnWriteOff(returnId, notes: notes, userId: userId);
 
   @override
+  Future<SalesInvoiceData?> lockInvoiceForReturnCancel(int invoiceId) =>
+      _db.lockInvoiceForReturnCancel(invoiceId);
+
+  @override
+  Future<LiveSalesReturn> liveSalesReturn(SalesInvoiceData event) =>
+      _db.liveSalesReturn(event);
+
+  @override
+  Future<void> undoReturnStock(List<StockMovement> movements,
+      {required String notes, int? userId}) async {
+    for (final m in movements) {
+      await _db.undoReturnMovement(m,
+          type: 'return_cancel', notes: notes, userId: userId);
+    }
+  }
+
+  @override
   Future<void> reverseTransaction({
     required String referenceType,
     required int referenceId,

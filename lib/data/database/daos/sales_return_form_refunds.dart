@@ -11,15 +11,17 @@ extension SalesReturnFormRefunds on AppDatabase {
   ///
   /// فاتورةٌ لها مرتجعُ استمارةٍ ومرتجعُ كاشير معاً تحمل الشكلين: الوثيقةُ سجلٌّ
   /// والاستردادُ سجلٌّ آخر — ولا يُسقَط أحدهما لأنّ الآخر يشير إلى الأصل.
-  /// الفواتيرُ بلا استردادٍ لا تظهر في الخريطة. نفسُ شرطِ
+  /// الملغى مطروح، والفواتيرُ بلا استردادٍ باقٍ لا تظهر في الخريطة. نفسُ شرطِ
   /// `getReturnedAmountsForInvoices` (`deleted_at IS NULL`).
   Future<Map<int, double>> formRefundsByOriginal(Iterable<int> originalIds) async {
     final ids = originalIds.toList();
     if (ids.isEmpty) return const {};
     final rows = await customSelect(
-      'SELECT reference_id AS id, COALESCE(SUM(amount), 0) AS total '
+      "SELECT reference_id AS id, COALESCE(SUM(CASE WHEN reference_type = 'sales_return' "
+      'THEN amount ELSE -amount END), 0) AS total '
       'FROM safe_transactions '
-      "WHERE reference_type = 'sales_return' AND deleted_at IS NULL "
+      "WHERE reference_type IN ('sales_return', 'sales_return_reverse') "
+      'AND deleted_at IS NULL '
       'AND reference_id IN (${List.filled(ids.length, '?').join(',')}) '
       'GROUP BY reference_id',
       variables: [for (final id in ids) Variable.withInt(id)],

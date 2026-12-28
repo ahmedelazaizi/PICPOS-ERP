@@ -157,6 +157,10 @@ const _partyDocumentEntries = "'sale', 'sales_invoice', 'deferred_sale', 'deferr
     "'sales_invoice_void', 'sales_return', 'return_cancel', 'receipt_voucher', 'payment_voucher', "
     "'sales_return_payout'";
 
+/// قيد «عكس» مرتجع الشاشة: مستنده صف التسوية المعاكس (`sales_return_balance_reverse`)، فلا يُعد مرتين.
+const _notReturnMirror = " AND NOT (COALESCE(e.reference_type, '') = 'reversal' AND EXISTS ("
+    "SELECT 1 FROM journal_entries x WHERE x.id = e.reference_id AND x.reference_type = 'sales_return'))";
+
 List<CertQuery> _parties() {
   const signed = "CASE t.transaction_type WHEN 'receipt' THEN 1 WHEN 'payment' THEN -1 ELSE 0 END";
   const atSale = '''
@@ -217,7 +221,7 @@ LEFT JOIN (
   WHERE z.party_id IS NOT NULL
   GROUP BY z.party_id
 ) d ON d.party_id = p.id
-LEFT JOIN (${ledgerByAccount(" AND COALESCE(e.reference_type, '') NOT IN ($_partyDocumentEntries)")}) o
+LEFT JOIN (${ledgerByAccount(" AND COALESCE(e.reference_type, '') NOT IN ($_partyDocumentEntries)$_notReturnMirror")}) o
   ON o.account_id = p.account_id
 WHERE p.deleted_at IS NULL AND p.is_customer AND NOT p.is_supplier
   AND ABS(p.balance - COALESCE(d.v, 0) - COALESCE(o.v, 0)) >= $kHalfFils

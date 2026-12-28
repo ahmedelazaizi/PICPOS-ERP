@@ -171,8 +171,8 @@ extension InvoiceSettlementBuckets on AppDatabase {
       String scope, List<Variable> vars) async {
     final ids = 'SELECT id FROM sales_invoices WHERE $scope';
     final row = await customSelect(
-      'SELECT COALESCE((SELECT SUM(amount) FROM safe_transactions '
-      "WHERE reference_type = 'sales_return' AND deleted_at IS NULL "
+      'SELECT COALESCE((SELECT SUM(${_formRefundNetSql()}) FROM safe_transactions '
+      'WHERE reference_type IN $_formRefundTypesSql AND deleted_at IS NULL '
       'AND reference_id IN ($ids)), 0) '
       '+ COALESCE((SELECT SUM(l.doc_total) FROM ($_salesReturnDocLinkSql) l '
       'WHERE l.orig_id IN ($ids)), 0) AS total',

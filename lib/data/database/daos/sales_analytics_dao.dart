@@ -859,7 +859,9 @@ extension SalesAnalyticsDao on AppDatabase {
     // original invoice's date. Multi-part refunds (cash + bank) count
     // as ONE return via DISTINCT reference_id; SUM(amount) gives the
     // correct sales value. AR-only credit returns are included via
-    // `category='sales_return_balance'` memo rows.
+    // `category='sales_return_balance'` memo rows. A cancellation counts
+    // against them on its own date: the `sales_return_reverse` rows, and the
+    // cash a cancelled return DOCUMENT gave back (`return_cancel`).
     //
     // cc.filter / whFilter target `sales_invoices inv` so we join back
     // when those filters are active.
@@ -873,18 +875,26 @@ extension SalesAnalyticsDao on AppDatabase {
 
     final result = await customSelect(
       '''
-      SELECT
-        COUNT(DISTINCT st.reference_id) as return_count,
-        COALESCE(SUM(st.amount), 0) as return_total
-      FROM safe_transactions st
-      $joinSql
-      $safesJoin
-      WHERE st.created_at BETWEEN ? AND ?
-        AND (
-          st.reference_type = 'sales_return'
-          OR (st.reference_type = 'sales_invoice' AND st.category = 'return')
-        )
-        $invoiceFilter${az.filter}
+      SELECT COUNT(*) AS documents,
+        COUNT(CASE WHEN r.net > ${FinancialUtils.halfMinorUnit} THEN 1 END)
+          AS return_count,
+        COALESCE(SUM(r.net), 0) AS return_total
+      FROM (SELECT SUM(CASE WHEN st.reference_type
+                IN ('sales_return', 'sales_invoice')
+              THEN st.amount ELSE -st.amount END) AS net
+            FROM safe_transactions st
+            $joinSql
+            $safesJoin
+            WHERE st.created_at BETWEEN ? AND ?
+              AND (
+                st.reference_type IN $_formRefundTypesSql
+                OR (st.reference_type = 'sales_invoice' AND st.category = 'return')
+                OR (st.reference_type = 'return_cancel' AND EXISTS (
+                  SELECT 1 FROM sales_invoices d
+                  WHERE d.id = st.reference_id AND d.sale_type = 'return'))
+              )
+              $invoiceFilter${az.filter}
+            GROUP BY st.reference_id) r
       ''',
       variables: [
         dateVar(from),
@@ -895,7 +905,7 @@ extension SalesAnalyticsDao on AppDatabase {
       ],
       readsFrom: {
         safeTransactions,
-        if (needsInvoiceJoin) salesInvoices,
+        salesInvoices,
         if (allowedBranchIds != null) safes,
       },
     ).getSingle();
@@ -936,14 +946,16 @@ extension SalesAnalyticsDao on AppDatabase {
       readsFrom: {stockMovements},
     ).getSingle();
 
+    // Everything cancelled is zero, not a reason to read the legacy movements.
+    final recorded = ((result.data['documents'] as num?)?.toInt() ?? 0) > 0;
     final returnCount = (result.data['return_count'] as num?)?.toInt() ?? 0;
     final returnTotal = (result.data['return_total'] as num?)?.toDouble() ?? 0.0;
     final smReturnCount = (smResult.data['sm_return_count'] as num?)?.toInt() ?? 0;
     final smReturnTotal = (smResult.data['sm_return_total'] as num?)?.toDouble() ?? 0.0;
 
     return ReturnsAnalyticsSummary(
-      count: returnCount > 0 ? returnCount : smReturnCount,
-      total: returnTotal > 0 ? returnTotal : smReturnTotal,
+      count: recorded ? returnCount : smReturnCount,
+      total: recorded ? returnTotal : smReturnTotal,
     );
   }
 
