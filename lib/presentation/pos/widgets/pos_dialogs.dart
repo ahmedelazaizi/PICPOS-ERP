@@ -275,6 +275,10 @@ class PosDialogs {
     required double totalAmount,
     String initialMethod = 'cash',
     Set<String>? allowedMethods,
+
+    /// عميلُ السلّة المسجَّل: «آجل» يبدأ به بدل اختياره ثانيةً.
+    int? initialCustomerId,
+    String? initialCustomerName,
   }) async {
     return showDialog<PaymentResult>(
       context: context,
@@ -285,6 +289,8 @@ class PosDialogs {
           totalAmount: totalAmount,
           initialMethod: initialMethod,
           allowedMethods: allowedMethods,
+          initialCustomerId: initialCustomerId,
+          initialCustomerName: initialCustomerName,
         ),
       ),
     );

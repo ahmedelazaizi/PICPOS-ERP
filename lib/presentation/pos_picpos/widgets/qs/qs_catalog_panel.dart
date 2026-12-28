@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/pos_layout_policy.dart';
 import '../../../../domain/entities/product_entity.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../../../pos/widgets/pos_product_selection_panel.dart';
@@ -48,6 +49,9 @@ class QsCatalogPanel extends StatelessWidget {
               barcodeFocus: barcodeFocus,
               onSearchBarcode: onSearchBarcode,
               onProductTap: onProductTap,
+              // العمودُ 26% من الشاشة لا يتّسع للباركود والبحث في صفٍّ واحد:
+              // الباركودُ بعرضه كاملاً، والبحثُ في صفّ أزرار الشبكة.
+              layout: PosLayoutPolicy.stacked,
             ),
           ),
         ],

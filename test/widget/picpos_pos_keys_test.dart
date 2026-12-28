@@ -21,16 +21,42 @@ void main() {
       expect(
         picposShortcutLabels.keys.toSet(),
         {
+          LogicalKeyboardKey.f1,
           LogicalKeyboardKey.f2,
           LogicalKeyboardKey.f3,
           LogicalKeyboardKey.f4,
+          LogicalKeyboardKey.f5,
           LogicalKeyboardKey.f6,
+          LogicalKeyboardKey.f7,
           LogicalKeyboardKey.f8,
+          LogicalKeyboardKey.f9,
+          LogicalKeyboardKey.f10,
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.delete,
           LogicalKeyboardKey.escape,
           LogicalKeyboardKey.arrowDown,
           LogicalKeyboardKey.arrowUp,
         },
       );
+    });
+
+    // جدولُ القسم ١٦ في الوثيقة المعتمدة (ق٥). F6 وF8 تغيّرا عمّا اعتاده
+    // الكاشير: كانا تعديلَ السطر وحذفَه.
+    test('the approved table: F6 holds, F8 discounts, Enter/Delete edit the line',
+        () {
+      final labels = picposShortcutLabels;
+      expect(labels[LogicalKeyboardKey.f6], 'تعليق الفاتورة');
+      expect(labels[LogicalKeyboardKey.f7], 'الفواتير المعلقة');
+      expect(labels[LogicalKeyboardKey.f8], 'خصم الفاتورة');
+      expect(labels[LogicalKeyboardKey.f10], 'مرتجع سريع');
+      expect(labels[LogicalKeyboardKey.enter], 'تعديل السطر المحدَّد');
+      expect(labels[LogicalKeyboardKey.delete], 'حذف السطر المحدَّد');
+      expect(picposComboLabels.keys, ['Alt+V', 'Ctrl+Z']);
+    });
+
+    test('Esc no longer promises to cancel the invoice', () {
+      expect(picposShortcutLabels[LogicalKeyboardKey.escape],
+          isNot(contains('إلغاء الفاتورة')));
     });
 
     test('F3 is the last-invoice key, not print', () {

@@ -40,7 +40,7 @@
   "screenRef": "salesReturns",
   "anchors": [
     {
-      "file": "lib/presentation/pos_picpos/widgets/picpos_payment_panel.dart",
+      "file": "lib/presentation/pos_picpos/widgets/picpos_payment_panel_mini_row.dart",
       "value": "tr('مرتجع سريع')"
     },
     {

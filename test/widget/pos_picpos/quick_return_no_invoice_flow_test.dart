@@ -1,5 +1,5 @@
 // Items 3/8/9 — drive the real PicPosPosScreen for the NO-INVOICE quick return
-// (return-entry toggle → tap product → «دفع F4» → confirm): no error, back to
+// (return-entry toggle → tap product → «متابعة الدفع» → confirm): no error, back to
 // sale mode, item restocked, listed in the returns history.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,7 +99,7 @@ void main() {
     final lines = container.read(cartControllerProvider).items;
     expect(lines.where((i) => i.itemType == CartItemType.returned), hasLength(1));
 
-    await tester.tap(find.text('دفع F4'));
+    await tester.tap(find.text('متابعة الدفع'));
     await beat(30);
     // Cash-refund confirmation dialog.
     await tester.tap(find.text('تأكيد'));

@@ -10,7 +10,10 @@ import 'notification_panel.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 class NotificationBell extends ConsumerWidget {
-  const NotificationBell({super.key});
+  const NotificationBell({super.key, this.badgeColor = AppColors.error});
+
+  /// تعبئةُ شارة العدد تحت الرقم الأبيض.
+  final Color badgeColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,8 +72,8 @@ class NotificationBell extends ConsumerWidget {
                 top: 8,
                 child: Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: AppColors.error,
+                  decoration: BoxDecoration(
+                    color: badgeColor,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
