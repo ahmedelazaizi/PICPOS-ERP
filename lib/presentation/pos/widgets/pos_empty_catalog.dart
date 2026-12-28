@@ -20,7 +20,9 @@ class PosEmptyCatalog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(posGridProductsProvider((search: '', selectedCategoryId: null)));
     if (catalog.value?.isNotEmpty != false) {
-      return EmptyStateWidget(icon: PhosphorIconsBold.package, message: tr('لا توجد منتجات'));
+      // قابلٌ للتمرير: في كتالوجٍ قصير (‎1100×700) كانت الحالةُ الفارغة تفيض.
+      return Center(child: SingleChildScrollView(child: EmptyStateWidget(
+        icon: PhosphorIconsBold.package, message: tr('لا توجد منتجات'))));
     }
     final usage = TrialState.limitsActive ? ref.watch(trialUsageProvider).value : null;
     final limit = TrialState.activePolicy.maxProducts;

@@ -1,5 +1,5 @@
 // Items 3/8/9 — DRIVE the real PicPosPosScreen: invoice-linked quick return,
-// end to end (button → picker → editor → «دفع F4»), then assert the user-visible
+// end to end (button → picker → editor → «متابعة الدفع»), then assert the user-visible
 // outcome: no error toast, the screen is back in sale mode, stock restored,
 // and the return is listed in the returns history.
 import 'package:drift/drift.dart' show Value;

@@ -8,13 +8,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart' as db;
+import 'package:picpos_erp/data/providers/cashier_open_shift_provider.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_items_table.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_one_time_customer.dart';
+import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_payment_methods.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_payment_panel.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_top_bar.dart';
+import 'package:picpos_erp/presentation/pos_picpos/widgets/qs/qs_status_bar.dart';
+import 'package:picpos_erp/presentation/widgets/notifications/providers/notification_provider.dart';
 
 import '../support/contrast_audit.dart';
 
@@ -81,6 +85,12 @@ final _overrides = <Override>[
   branchCashSafesProvider.overrideWith((ref) async => []),
   branchBankSafesProvider.overrideWith((ref) async => []),
   posCashCustomerIdProvider.overrideWith((ref) async => null),
+  posEnabledPaymentMethodsProvider.overrideWith((ref) async => null),
+  qsBranchNameProvider.overrideWith((ref) async => 'الفرع الرئيسي'),
+  cashierHasOpenShiftProvider.overrideWith((ref) => Stream.value(true)),
+  unreadNotificationsCountProvider.overrideWith((ref) => Stream.value(3)),
+  // لوحةُ التحكم · الإعدادات · الفواتير · بطاقة الصنف.
+  userAllowedScreensProvider.overrideWith((ref) async => const [0, 12, 17, 90]),
 ];
 
 Widget _panel() => PicPosPaymentPanel(
@@ -96,6 +106,9 @@ Widget _panel() => PicPosPaymentPanel(
       onHeldOrders: () {},
       onQuickReturn: () {},
       onExchange: () {},
+      onPayWith: (_) {},
+      onNewCustomer: () {},
+      onCustomerVoucher: () {},
     );
 
 Widget _table() => PicPosItemsTable(
@@ -114,9 +127,10 @@ Widget _topBar() => PicPosTopBar(
 
 void main() {
   final surfaces = <String, (double, double, Widget Function())>{
-    'لوحة الدفع وأزرار الأسفل': (662, 700, _panel),
+    'لوحة الدفع وأزرار الأسفل': (300, 700, _panel),
+    'شريط الحالة': (1200, 28, () => const QsStatusBar()),
     'جدول الأصناف': (900, 400, _table),
-    'شريط الأعلى': (1200, 64, _topBar),
+    'شريط الأعلى': (1200, 94, _topBar),
   };
 
   for (final brightness in [Brightness.light, Brightness.dark]) {

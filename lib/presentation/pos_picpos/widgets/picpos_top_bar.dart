@@ -8,35 +8,41 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/brand.dart';
 import '../../../core/design_system/type_scale.dart';
-import '../../../core/permissions/permission_codes.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/enums/app_screen.dart';
+import '../../../data/providers/cashier_open_shift_provider.dart';
 import '../../../data/providers/providers.dart';
-import '../../widgets/permission_guard.dart';
+import '../../widgets/notifications/notification_bell.dart';
+import 'qs/qs_nav_bar.dart';
+import 'qs/qs_tokens.dart';
 
-/// Top strip: logo · clock/date · user · POS name · held invoices · close shift.
+/// اسمُ الفرع الفعّال، أو `null` حين لا فرعَ مسنداً للمستخدم.
+final qsBranchNameProvider = FutureProvider.autoDispose<String?>((ref) async {
+  final id = await ref.watch(activeBranchIdProvider.future);
+  if (id == null) return null;
+  final branches = await ref.watch(allBranchesProvider.future);
+  return branches.where((b) => b.id == id).firstOrNull?.name;
+});
+
+/// رأسُ البيع السريع: الشريطُ الكحليّ (الهوية · الفرع · الكاشير · الساعة ·
+/// الوردية · الإشعارات · المظهر · الإعدادات)، وتحته [QsNavBar].
 class PicPosTopBar extends ConsumerWidget {
   /// `null` يعطّل الزرَّ بصرياً (باهتٌ بلا `onTap`) — المهمّة ٧، جولةُ إصلاح
   /// ٢: استرجاعُ فاتورةٍ معلَّقةٍ أثناء وضع المرتجع يحذفها نهائياً من القاعدة
-  /// ثم تُمحى مع السلّة عند حفظ المرتجع، فلا سبيلَ لاستعادتها. المستدعي
-  /// (‏`picpos_pos_screen.dart`) يمرّر `null` طالما `posReturnModeProvider`
-  /// فعّال.
+  /// ثم تُمحى مع السلّة عند حفظ المرتجع، فلا سبيلَ لاستعادتها.
   final VoidCallback? onHeldOrders;
   final VoidCallback onBack;
   final bool showBackButton;
 
-  /// إغلاق الوردية — Task 10B: يسدّ فجوة إن كاشير PicPos ما كان عندوش أي طريقة
-  /// يقفل الوردية من البيع السريع. المُستدعي (`picpos_pos_screen.dart`) يمرّر
-  /// الفعل مباشرة (`PosCashierClosingDialog.show(context)`) بلا لف — نفس أسلوب
-  /// `onCashierClosing` في `pos_main_screen.dart` → `pos_header.dart`. حارس
-  /// الصلاحية (`PermissionCodes.posShiftClose` + `allowManagerOverride`) يعيش
-  /// هنا داخل الزر نفسه، مطابقاً لـ `_buildShiftCloseButton` في
-  /// `pos_header.dart:384-387`.
+  /// إغلاق الوردية — حارسُ الصلاحية (`pos_shift_close` بموافقة المدير) في
+  /// [QsNavBar] حول الزرّ نفسِه.
   final VoidCallback onCloseShift;
 
-  /// تحويل الوردية لكاشير تاني من غير خروج من التطبيق. الشريحة اللي بتعرض
-  /// اسم المستخدم كانت `Container` جامد بلا `onTap` — والطريقة الوحيدة
-  /// لتغيير الكاشير كانت خروج كامل ورجوع لشاشة الدخول.
+  /// تحويلُ الجلسة إلى كاشيرٍ آخر بلا خروج: الضغطُ على اسم الكاشير.
   final VoidCallback onSwitchUser;
+
+  /// بندا «العملاء» و«المصاريف» في قائمة «الحوارات»؛ `null` ⇒ لا يظهر البند.
+  final VoidCallback? onCustomers;
+  final VoidCallback? onExpenses;
 
   const PicPosTopBar({
     super.key,
@@ -45,79 +51,215 @@ class PicPosTopBar extends ConsumerWidget {
     required this.onCloseShift,
     required this.onSwitchUser,
     this.showBackButton = false,
+    this.onCustomers,
+    this.onExpenses,
   });
+
+  /// دون هذا العرض يُطوى العنوانُ الفرعيُّ ونصُّ الوردية (يبقى في التلميح).
+  static const double _wide = 1050;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).effectiveUser;
-    final heldCount = ref.watch(heldOrdersProvider).value?.length ?? 0;
-    // «فواتير معلقة» جزءٌ من «أزرار التعليق»: كانت تبقى ظاهرةً بعد إخفائها في اللوحة.
-    final showHold = ref.watch(showHoldButtonInPOSProvider).value ?? true;
+    final branch = ref.watch(qsBranchNameProvider).value;
+    final canSettings = qsCanOpenScreen(ref, AppScreen.settings);
+    final dark = isEffectivelyDark(
+      ref.watch(themeModeProvider),
+      MediaQuery.platformBrightnessOf(context),
+    );
 
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primaryDark, AppColors.primary],
-          begin: AlignmentDirectional.centerStart,
-          end: AlignmentDirectional.centerEnd,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            final wide = box.maxWidth >= _wide;
+            return Container(
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              color: QsTokens.of(context).navy,
+              child: Row(
+                children: [
+                  if (showBackButton)
+                    IconButton(
+                      onPressed: onBack,
+                      icon: const Icon(
+                        PhosphorIconsBold.arrowRight,
+                        color: QsTokens.onFill,
+                      ),
+                      tooltip: tr('رجوع'),
+                    ),
+                  // الشعارُ من `Brand` فلا يُكتب اسمُ منتجٍ هنا.
+                  // ولوحٌ أبيضُ خلفه كالشريط الجانبيّ: أزرقُه لا يُرى على الكحليّ.
+                  Container(
+                    height: 38,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: QsTokens.onFill,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Image.asset(
+                      Brand.logoAsset,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stack) =>
+                          const SizedBox.shrink(),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('البيع السريع'),
+                        style: _ink(FontScale.title, height: 1.3),
+                      ),
+                      if (wide)
+                        Text(
+                          tr('نقطة البيع · جلسة الكاشير'),
+                          style: _ink(FontScale.micro, height: 1.3),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Row(
+                        children: [
+                          if (branch != null)
+                            _BarInfo(
+                              icon: PhosphorIconsBold.storefront,
+                              label: trData(branch),
+                              tooltip: tr('الفرع'),
+                            ),
+                          _switchUserChip(
+                            label: user == null
+                                ? tr('مستخدم')
+                                : trData(user.displayName),
+                            onPressed: onSwitchUser,
+                          ),
+                          const SizedBox(width: 14),
+                          const _ClockBlock(),
+                          const SizedBox(width: 14),
+                          _ShiftStatus(showLabel: wide),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const _BarBell(),
+                  IconButton(
+                    key: const Key('qs_theme_toggle'),
+                    onPressed: () => ref
+                        .read(themeModeProvider.notifier)
+                        .toggle(MediaQuery.platformBrightnessOf(context)),
+                    icon: Icon(
+                      dark ? PhosphorIconsRegular.sun : PhosphorIconsRegular.moon,
+                      color: QsTokens.onFill,
+                    ),
+                    tooltip: dark ? tr('الوضع الفاتح') : tr('الوضع الداكن'),
+                  ),
+                  if (canSettings)
+                    IconButton(
+                      key: const Key('qs_settings'),
+                      onPressed: () => qsOpenScreen(ref, AppScreen.settings),
+                      icon: const Icon(
+                        PhosphorIconsRegular.gear,
+                        color: QsTokens.onFill,
+                      ),
+                      tooltip: tr('الإعدادات'),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
-      ),
-      child: Row(
-        children: [
-          if (showBackButton)
-            IconButton(
-              onPressed: onBack,
-              icon: const Icon(PhosphorIconsBold.arrowRight,
-                  color: Colors.white),
-              tooltip: tr('رجوع'),
-            ),
-          // Logo comes from Brand so this bar never hard-codes a product.
-          Image.asset(
-            Brand.logoAsset,
-            height: 36,
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stack) => const SizedBox.shrink(),
-          ),
-          const SizedBox(width: 16),
-          const _ClockBlock(),
-          const Spacer(),
-          // شريحة المستخدم بقت زرار «تحويل المستخدم». مبنية كدالة بترجع
-          // widgets قياسية مباشرة (زي `_closeShiftChip`) مش كلاس خاص —
-          // نفس السبب الموضّح تحت عند `PermissionGuard`.
-          _switchUserChip(
-            label: user == null ? tr('مستخدم') : trData(user.displayName),
-            onPressed: onSwitchUser,
-          ),
-          const SizedBox(width: 8),
-           _InfoChip(
-            icon: PhosphorIconsBold.storefront,
-            label: tr('البيع السريع'),
-          ),
-          if (showHold) ...[
-            const SizedBox(width: 8),
-            _HeldOrdersButton(count: heldCount, onPressed: onHeldOrders),
-          ],
-          const SizedBox(width: 8),
-          // ملحوظة تصميم: الحارس هنا يبني الـ InkWell/Container مباشرة (بدل
-          // كلاس خاص زي `_HeldOrdersButton`) لأن `PermissionGuard` مع
-          // `allowManagerOverride` بيدوّر جوه شجرة الـ widget عن onTap/onPressed
-          // (`_ManagerOverrideWrapper._extractOnPressed`) ليعترضه بعد نجاح
-          // تصريح المدير — وهو بيتعرف بس على عناصر Flutter القياسية
-          // (InkWell/TextButton/Container/إلخ)، مش على كلاس خاص. لف الفعل في
-          // كلاس زي `_HeldOrdersButton` كان هيخلي التصريح الناجح ينفّذ لا شيء
-          // بصمت. نفس بنية `_buildShiftCloseButton` في pos_header.dart.
-          PermissionGuard(
-            permission: PermissionCodes.posShiftClose,
-            allowManagerOverride: true,
-            actionName: tr('إغلاق الوردية'),
-            child: _closeShiftChip(onCloseShift),
-          ),
-        ],
-      ),
+        QsNavBar(
+          onHeldOrders: onHeldOrders,
+          onCloseShift: onCloseShift,
+          onCustomers: onCustomers,
+          onExpenses: onExpenses,
+        ),
+      ],
     );
   }
+}
+
+TextStyle _ink(double size, {double? height}) => TextStyle(
+  color: QsTokens.onFill,
+  fontSize: size,
+  height: height,
+  fontWeight: FontWeight.bold,
+  // أرقامٌ ثابتةُ العرض: لا تهتزّ الساعةُ مع كلّ ثانية.
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
+
+/// جرسُ الإشعارات القائم بحبرٍ فاتح: حبرُه يتبع سطوعَ الثيم، والشريطُ كحليٌّ في
+/// الوضعين. لوحةُ الإشعارات تُفتح في مسارٍ مستقلٍّ فتبقى على ثيم التطبيق.
+class _BarBell extends StatelessWidget {
+  const _BarBell();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(brightness: Brightness.dark),
+      ),
+      // أحمرُ الوثيقة (‎#AE293B): أحمرُ الغلاف العامّ مع رقمٍ أبيض 3.76:1.
+      child: NotificationBell(badgeColor: QsTokens.of(context).red),
+    );
+  }
+}
+
+/// حالةُ وردية المستخدم الحاليّ من القاعدة؛ لا تُعرض قبل اكتمال القراءة.
+class _ShiftStatus extends ConsumerWidget {
+  final bool showLabel;
+
+  const _ShiftStatus({required this.showLabel});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = ref.watch(cashierHasOpenShiftProvider).value;
+    if (open == null) return const SizedBox.shrink();
+    final label = open ? tr('وردية مفتوحة') : tr('لا وردية مفتوحة');
+    return _BarInfo(
+      icon: open ? PhosphorIconsBold.lockOpen : PhosphorIconsBold.lock,
+      label: showLabel ? label : null,
+      tooltip: label,
+    );
+  }
+}
+
+/// معلومةٌ للعرض في الشريط الكحليّ.
+class _BarInfo extends StatelessWidget {
+  final IconData icon;
+  final String? label;
+  final String tooltip;
+
+  const _BarInfo({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(end: 14),
+      child: Row(
+        children: [
+          Icon(icon, size: IconScale.small, color: QsTokens.onFill),
+          if (label != null) ...[
+            const SizedBox(width: 6),
+            Text(label!, style: _ink(FontScale.bodySmall)),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 /// Live clock. Ticks on its own timer rather than rebuilding the whole bar —
@@ -151,182 +293,65 @@ class _ClockBlockState extends State<_ClockBlock> {
   String _two(int v) => v.toString().padLeft(2, '0');
 
   @override
-  Widget build(BuildContext context) {
-    final time = formatClock(_now, seconds: true);
-    final date = '${_now.year}/${_two(_now.month)}/${_two(_now.day)}';
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          time,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: FontScale.section,
-            fontWeight: FontWeight.bold,
-            // Tabular figures stop the clock from jittering as digits change.
-            fontFeatures: [FontFeature.tabularFigures()],
-          ),
-        ),
-        Text(
-          date,
-          // كان `white70` — باهت على شريط داكن تحت إضاءة المحل. أبيض كامل
-          // وبولد زي باقي نصوص البيع السريع (طلب ١٠).
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: FontScale.micro,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _InfoChip({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Icon(
+        PhosphorIconsBold.clock,
+        size: IconScale.small,
+        color: QsTokens.onFill,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      const SizedBox(width: 6),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: IconScale.small, color: Colors.white),
-          const SizedBox(width: 6),
           Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: FontScale.bodySmall,
-              fontWeight: FontWeight.bold,
-            ),
+            formatClock(_now, seconds: true),
+            style: _ink(FontScale.body, height: 1.3),
+          ),
+          Text(
+            '${_now.year}/${_two(_now.month)}/${_two(_now.day)}',
+            style: _ink(FontScale.micro, height: 1.3),
           ),
         ],
       ),
-    );
-  }
+    ],
+  );
 }
 
-class _HeldOrdersButton extends StatelessWidget {
-  final int count;
-  final VoidCallback? onPressed;
-
-  const _HeldOrdersButton({required this.count, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    return Opacity(
-      opacity: enabled ? 1 : 0.4,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: enabled && count > 0
-                ? AppColors.warning
-                : Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(PhosphorIconsBold.pauseCircle,
-                  size: IconScale.small, color: Colors.white),
-              const SizedBox(width: 6),
-              Text(
-                tr('فواتير معلقة ({count})', {'count': count}),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: FontScale.bodySmall,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// شريحة المستخدم الحالي — دوس عليها يفتح «تحويل المستخدم». مبنية كدالة
-/// ترجع widgets قياسية للسبب الموضّح عند `_closeShiftChip`.
+/// اسمُ الكاشير — الضغطُ عليه يفتح «تحويل المستخدم».
 Widget _switchUserChip({
   required String label,
   required VoidCallback onPressed,
 }) {
-  return InkWell(
-    onTap: onPressed,
-    borderRadius: BorderRadius.circular(8),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(PhosphorIconsBold.user, size: IconScale.small, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: FontScale.bodySmall,
-              fontWeight: FontWeight.bold,
+  return Tooltip(
+    message: tr('تحويل المستخدم'),
+    child: InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: QsTokens.onFill.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              PhosphorIconsBold.user,
+              size: IconScale.small,
+              color: QsTokens.onFill,
             ),
-          ),
-          const SizedBox(width: 6),
-          // إشارة إن الشريحة قابلة للضغط — من غيرها بتبان زي باقي شرائح
-          // العرض الجامدة جنبها.
-          const Icon(PhosphorIconsBold.arrowsLeftRight,
-              size: IconScale.micro, color: Colors.white70),
-        ],
-      ),
-    ),
-  );
-}
-
-/// شريحة «إغلاق الوردية» — نفس أسلوب `_HeldOrdersButton` بصرياً (لون تحذير،
-/// نفس المقاسات). مبنية كدالة ترجع widgets قياسية مباشرة (مش كلاس خاص) —
-/// السبب موضّح عند نقطة الاستخدام في `PicPosTopBar.build`.
-Widget _closeShiftChip(VoidCallback onPressed) {
-  return InkWell(
-    onTap: onPressed,
-    borderRadius: BorderRadius.circular(8),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        // أحمر أغمق من `AppColors.error` ليبلغ نصُّه الأبيض ٤٫٥:١ (كان ٣٫٧٦).
-        color: const Color(0xFFDC2626),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child:  Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(PhosphorIconsBold.signOut, size: IconScale.small, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            tr('إغلاق الوردية'),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: FontScale.bodySmall,
-              fontWeight: FontWeight.bold,
+            const SizedBox(width: 6),
+            Text(label, style: _ink(FontScale.bodySmall)),
+            const SizedBox(width: 6),
+            // إشارةُ أنّ الشريحة قابلةٌ للضغط بخلاف جاراتها.
+            const Icon(
+              PhosphorIconsBold.arrowsLeftRight,
+              size: IconScale.micro,
+              color: QsTokens.onFill,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );

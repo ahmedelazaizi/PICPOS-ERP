@@ -165,7 +165,8 @@ class QsCenterPanel extends ConsumerWidget {
               ),
             )
           else
-            for (final r in const [0.30, 0.40, 0.50, 0.60])
+            // مدى نصيب الوسط 40–60% ([QsColumns]): زرُّ 30٪ كان يُقصّ إلى 40٪.
+            for (final r in const [0.40, 0.50, 0.60])
               _MiniToggle(
                 label: tr('{p0}٪', {'p0': (r * 100).round()}),
                 active: (sizeRatio - r).abs() < 0.02,
