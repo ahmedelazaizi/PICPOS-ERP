@@ -58,7 +58,10 @@ void _suite(FleetEngine engine) {
     final user = await db.createUser(
         username: 'kit', password: 'pw', displayName: 'نادل', roleId: role);
     actor = TableActor(
-        userId: user, userName: 'نادل', origin: TableOrigin.branch);
+        userId: user,
+        userName: 'نادل',
+        origin: TableOrigin.branch,
+        canCancelSent: true);
     final warehouse = await db
         .into(db.warehouses)
         .insert(WarehousesCompanion.insert(name: 'kit'));
@@ -401,6 +404,56 @@ void _suite(FleetEngine engine) {
     expect(dishes(result.order), {0: 1.0});
     expect(result.order.kitchenSent.single.quantity, 1);
   });
+
+  for (final origin in [TableOrigin.branch, TableOrigin.phone]) {
+    test('without tables_cancel a ${origin.name} cannot take back what the '
+        'kitchen has, so it cannot wipe the order either', () async {
+      final waiter = TableActor(
+          userId: actor.userId, userName: 'نادل', origin: origin);
+      final refusal = throwsA(isA<TableApiException>()
+          .having((e) => e.code, 'code', TableErrorCode.permissionDenied)
+          .having((e) => e.permission, 'permission', 'tables_cancel')
+          .having((e) => e.message, 'message', contains('المطبخ')));
+      final o = await open();
+      await host.submitCart(waiter, cart(o.gid, {}, {0: 3, 2: 1}));
+
+      for (final lines in <_Cart>[{}, {0: 3}, {0: 2, 2: 1}]) {
+        for (final send in [true, false]) {
+          await expectLater(
+              host.submitCart(
+                  waiter, cart(o.gid, {0: 3, 2: 1}, lines, send: send)),
+              refusal,
+              reason: '$lines send=$send');
+        }
+      }
+      expect(dishes(await view(o.gid)), {0: 3.0, 2: 1.0});
+      expect((await ticketsOf(o)).where((w) => w.orderNumber.startsWith('XL')),
+          isEmpty);
+      await expectLater(
+          tables.discardEmptyOrder(
+              waiter,
+              DiscardEmptyOrderCommand(
+                  idempotencyKey: k(), orderGid: o.gid)),
+          _refused(TableErrorCode.transitionRejected));
+
+      // Adding, and dropping what was never sent, are the waiter's own.
+      await host.submitCart(waiter,
+          cart(o.gid, {0: 3, 2: 1}, {0: 4, 1: 2, 2: 1}, send: false));
+      await host.submitCart(waiter,
+          cart(o.gid, {0: 4, 1: 2, 2: 1}, {0: 3, 2: 1}, send: false));
+      // What a manager took off does not hold the next waiter back.
+      await host.submitCart(
+          actor, cart(o.gid, {0: 3, 2: 1}, {0: 2, 2: 1}, send: false));
+      final after = await host.submitCart(
+          waiter, cart(o.gid, {0: 2, 2: 1}, {0: 2, 1: 1, 2: 1}));
+      expect(dishes(after.order), {0: 2.0, 1: 1.0, 2: 1.0});
+      // The main's own screen has asked for the permission before it sends.
+      await host.submitCart(
+          TableActor(
+              userId: actor.userId, userName: 'u', origin: TableOrigin.host),
+          cart(o.gid, {0: 2, 1: 1, 2: 1}, {1: 1}));
+    });
+  }
 
   test('saving without sending creates no ticket; sending later sends it all',
       () async {

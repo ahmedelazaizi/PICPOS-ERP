@@ -8,11 +8,14 @@ class _LateRefusal {
   /// answers whether the caller has stopped waiting for it.
   static const Object _key = #picposLateVerdict;
 
+  static const _savedFirst = {'sales', 'sales_returns', 'sales_exchanges'};
+
   /// BLK-1: a sale or a collection HQ refused after [_CwiCoreSupport.dispatchWrite] stopped
   /// waiting is already saved here, and the throw reaches nobody. It takes its
   /// place among the refused rows of the sync screen, with its reason, where it
   /// can be retried or deleted and where a shift close finds it. A void keeps
-  /// its own late refusals (`void_on_host.dart`).
+  /// its own late refusals (`void_on_host.dart`). BUGS-1: a return and an
+  /// exchange as well; an exchange is saved here before it is sent at all.
   static Future<void> keep(
       String tableName,
       String operation,
@@ -24,7 +27,7 @@ class _LateRefusal {
     if (gaveUp == null || !gaveUp() || db == null || WriteRouter.isWebClient) {
       return;
     }
-    if (tableName != 'sales' || operation == 'void') return;
+    if (!_savedFirst.contains(tableName) || operation == 'void') return;
     final rejection = serverRejectionOf(error);
     if (rejection == null) return;
     final reason = '$rejection';

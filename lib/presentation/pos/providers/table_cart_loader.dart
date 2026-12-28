@@ -9,6 +9,8 @@
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/entities/product_entity.dart';
+import '../../../domain/models/table_charge_check.dart' show tableMoneyUnits;
+import '../../../services/table_bill_split_service.dart';
 import '../services/pos_item_entry.dart';
 import 'cart_controller.dart';
 
@@ -140,4 +142,28 @@ Future<void> fillCartFromTableOrder(
   } else if (order.discountType == 'amount' && gross > 0) {
     cart.setDiscount(order.discountValue / gross * 100);
   }
+}
+
+/// يطابق سلّةَ ضيفٍ بحصّته [share] ويعيد إجماليَّها. خصمُ الطلب نسبةٌ تُقرَّب على
+/// كلِّ سلّةٍ وحدَها، فتزيد السلالُ أو تنقص فلساً عن الطلب: هنا يصير خصمُ هذه السلّة
+/// مبلغاً صريحاً يحمل الفلس. طلبٌ بلا خصمٍ لا يُخترَع له خصم، وفرقٌ أكبر من تقريب
+/// الأسطر ليس تقريباً فيبقى ليُرفَض.
+double alignCartToShare(PosRead read, double share) {
+  final cart = read(cartControllerProvider);
+  final off = tableMoneyUnits(cart.total) - tableMoneyUnits(share);
+  final discount = tableMoneyUnits(cart.totals.invoiceDiscount);
+  if (off == 0 || discount == 0 || off.abs() > cart.items.length + 1) {
+    return cart.total;
+  }
+  // الضريبةُ فوق الصافي قد تحرّك الإجماليَّ فلسين بفلسِ خصم.
+  for (final step in [off, off - 1, off + 1]) {
+    if (discount + step <= 0) continue;
+    final aligned = cart.copyWith(
+        discountPercent: 0,
+        invoiceDiscountAmount: TableBillSplitService.fromUnits(discount + step));
+    if (tableMoneyUnits(aligned.total) != tableMoneyUnits(share)) continue;
+    read(cartControllerProvider.notifier).state = aligned;
+    return aligned.total;
+  }
+  return cart.total;
 }

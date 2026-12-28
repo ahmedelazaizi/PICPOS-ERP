@@ -301,6 +301,7 @@ class SalesTransactionOrchestrator {
         bankAmount: bankAmount,
         clickAmount: clickAmount,
         cashSafeId: cashSafeId,
+        cashOutsideDrawer: cashOutsideDrawer,
         bankSafeId: bankSafeId,
         clickSafeId: clickSafeId,
         deliveryFee: deliveryFee,
@@ -312,8 +313,8 @@ class SalesTransactionOrchestrator {
         adhocCustomerName: adhocCustomerName,
         adhocCustomerPhone: adhocCustomerPhone,
         adhocCustomerNote: adhocCustomerNote,
-        // see SalesMutationsDao.createSalesInvoice → deferAutoPost. 025: client
-        // mode + recipe line: the server consumes/posts, so skip both locally.
+        // See createSalesInvoice's deferAutoPost. 025: client mode + recipe
+        // line: the server consumes and posts, not this device.
         deferAutoPost: isReturn ? false : (!isClientMode || clientRecipe),
         recipeComponentsOnly: isReturn ? false : (!isClientMode || clientRecipe),
         allowNegativeStock:

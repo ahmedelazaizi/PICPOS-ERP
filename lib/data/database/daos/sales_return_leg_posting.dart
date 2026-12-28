@@ -16,9 +16,15 @@ extension SalesReturnLegPosting on AppDatabase {
   /// return entry: recipe lines at the frozen materials cost
   /// (`reversalCogs`), ordinary lines at their frozen line cost. Runs inside the
   /// caller's transaction; a failure rolls the whole return back.
+  ///
+  /// [damaged] (BUGS-1): the goods came back unfit, as the device said. What
+  /// `createSalesInvoice` restocked leaves again as waste, recipe materials are
+  /// not restored, and the cost goes to the shrinkage account — the same books
+  /// as `ReturnsRepositoryImpl.processSalesReturn(isDamaged: true)`.
   Future<void> reverseAndPostReturnLeg({
     required SalesInvoiceData? original,
     required int returnId,
+    bool damaged = false,
   }) async {
     final ret = await getSalesInvoiceById(returnId);
     if (ret == null) {
@@ -28,11 +34,13 @@ extension SalesReturnLegPosting on AppDatabase {
 
     var reversal = <CogsLine>[];
     final coveredProductIds = <int>{};
+    final componentsOnlyProductIds = <int>{};
     if (original != null) {
       final origByProduct = {
         for (final i in await getSalesInvoiceItems(original.id)) i.productId: i,
       };
-      final covered = (await saleConsumptionCoverage(original.id)).covered;
+      final (:covered, :componentsOnly) =
+          await saleConsumptionCoverage(original.id);
       final fractions = <int, double>{};
       for (final ri in retItems) {
         final oi = origByProduct[ri.productId];
@@ -40,8 +48,17 @@ extension SalesReturnLegPosting on AppDatabase {
         fractions[oi.id] =
             (ri.quantity / oi.quantity).clamp(0.0, 1.0).toDouble();
         if (covered.contains(oi.id)) coveredProductIds.add(ri.productId);
+        if (componentsOnly.contains(oi.id)) {
+          componentsOnlyProductIds.add(ri.productId);
+        }
       }
-      if (fractions.isNotEmpty) {
+      if (damaged) {
+        reversal = await writeOffSaleConsumption(
+          saleInvoiceId: original.id,
+          salesReturnId: returnId,
+          itemReturnFractions: fractions,
+        );
+      } else if (fractions.isNotEmpty) {
         reversal = (await reverseSaleConsumption(
           saleInvoiceId: original.id,
           salesReturnId: returnId,
@@ -96,6 +113,29 @@ extension SalesReturnLegPosting on AppDatabase {
         reversalCogs: reversal.isEmpty ? null : reversal,
       ),
     );
+    if (!damaged) return;
+    for (final item in retItems) {
+      if (componentsOnlyProductIds.contains(item.productId)) continue;
+      final product = await getProductById(item.productId);
+      if (product == null || !product.trackInventory) continue;
+      await adjustStock(
+        productId: item.productId,
+        warehouseId: ret.warehouseId,
+        quantity: -item.quantity * item.quantityInBase,
+        type: 'waste',
+        postAdjustmentJournal: false, // the one loss entry is below
+        referenceType: 'sales_return_damaged',
+        referenceId: returnId,
+        userId: ret.userId,
+        notes: 'إتلاف مباشر مع مرتجع ${ret.invoiceNumber}',
+      );
+    }
+    final loss =
+        cogsAmount + reversal.fold<double>(0, (sum, l) => sum + l.totalCost);
+    if (loss > 0) {
+      await postSalesReturnDamagedJournal(ret, loss,
+          byPurpose: cogsByPurpose, materials: reversal);
+    }
   }
 
   /// DEFECT-023: a DAMAGED returned prepared meal does not restock its

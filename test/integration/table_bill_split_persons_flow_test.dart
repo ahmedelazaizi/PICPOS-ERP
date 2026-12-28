@@ -73,7 +73,7 @@ class _Port implements SplitSettlementPort {
     // إجماليُّ السلّة كما تحسبه السلّةُ الحقيقيّة غيرُ متاحٍ بلا Riverpod؛
     // المطابقةُ تُفحَص بعد الترحيل بمقارنة الفاتورة بالحصّة.
     if (q == null) return plan.parts.fold<double>(0, (s, p) => s + p.amount);
-    return plan.parts[_i].amount;
+    return plan.parts.firstWhere((p) => identical(p.itemQuantities, q)).amount;
   }
 
   @override

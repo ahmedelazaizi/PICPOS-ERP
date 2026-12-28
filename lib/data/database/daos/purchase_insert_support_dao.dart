@@ -191,13 +191,16 @@ extension PurchaseInsertSupportDao on AppDatabase {
       // more than one safe of the same type (e.g. main cash + secondary
       // cash till) — without it the whole purchase save crashes with
       // "Bad state: Too many elements".
+      // A user's own drawer is not the cost centre's safe (SAFE-1).
+      final owned = (await cashDrawerOwners()).keys.toList();
       targetSafe =
           await (select(safes)
                 ..where(
                   (s) =>
                       s.safeType.equals(safeType) &
                       s.costCenterId.equals(costCenterId) &
-                      s.isActive.equals(true),
+                      s.isActive.equals(true) &
+                      s.id.isNotIn(owned),
                 )
                 ..limit(1))
               .getSingleOrNull();

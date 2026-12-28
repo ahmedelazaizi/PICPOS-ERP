@@ -4,13 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_exceptions.dart';
 import '../../../core/utils/sale_rejection_text.dart';
-import '../../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../../domain/usecases/sales/cart_settlement_plan.dart';
 import '../../../domain/repositories/sales_repository.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/e_invoicing_providers.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/printing/cash_tender_tag.dart';
+import '../../screens/widgets/sales_invoices/quotation_save_lines.dart';
 import 'cart_controller.dart';
 import 'checkout_attempt_id.dart';
 
@@ -503,20 +503,20 @@ class CheckoutController extends Notifier<CheckoutState> {
     final quotationsRepo = ref.read(quotationsRepositoryProvider);
 
     try {
-      final calcUseCase = CalculateInvoiceTotalsUseCase();
-      final totals = calcUseCase.execute(
-        items: cartState.items,
-        invoiceDiscountPercent: cartState.discountPercent,
-        invoiceDiscountAmount: cartState.invoiceDiscountAmount,
-        taxPercent: cartState.taxEnabled ? cartState.taxRate * 100 : 0,
+      final (:lines, :totals, :subtotal) = await quotationSaveCart(
+        ref.read(databaseProvider),
+        cartState.items,
         taxEnabled: cartState.taxEnabled,
+        discountPercent: cartState.discountPercent,
+        discountAmount: cartState.invoiceDiscountAmount,
       );
 
       final quotationId = await quotationsRepo.saveQuotation(
-        items: cartState.items,
+        items: lines.items,
+        lineTotals: lines.lineTotals,
         customerId: cartState.selectedCustomerId,
         userId: userId,
-        subtotal: totals.subtotal,
+        subtotal: subtotal,
         discount: totals.totalDiscount,
         tax: totals.taxAmount,
         total: totals.total,

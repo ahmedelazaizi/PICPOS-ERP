@@ -582,6 +582,28 @@ void main() {
             _refused(TableErrorCode.paymentNotReserved));
       });
 
+      // ── M11 ───────────────────────────────────────────────────────────────
+
+      test('M11 a cashier who may collect but not add items collects what is on '
+          'the table, and cannot change it', () async {
+        final gid = await wireB.serve(2, {m.plain(1): 1}, taxed: false);
+        final onHost = (await m.order(gid)).id;
+        await a.start();
+        final order = await a.orderOn(2);
+        await _without(t.host, 'كاشير', PermissionCodes.tablesAddItems, () async {
+          await a.pressCollect(order);
+          await expectLater(
+              a.providers
+                  .read(tableKitchenDispatchProvider)
+                  .syncOrderToCart(order, const []),
+              _refused(TableErrorCode.permissionDenied));
+          final outcome = await a.settle(order);
+          expect(outcome.status, TableSettleStatus.success,
+              reason: outcome.message);
+        });
+        expect(await (await onMain()).session.amountDue(onHost), 0);
+      });
+
       // ── M3 ────────────────────────────────────────────────────────────────
 
       test('M3 a guest takes his time over the payment sheet of a split: the '

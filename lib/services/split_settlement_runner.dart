@@ -1,4 +1,6 @@
+import '../core/constants/app_constants.dart';
 import '../core/errors/app_exceptions.dart';
+import '../core/i18n/tr.dart';
 import '../domain/models/split_plan.dart';
 import '../domain/models/table_charge_check.dart';
 
@@ -96,6 +98,12 @@ abstract class SplitSettlementPort {
   void onPartSettled(SplitPart part);
 }
 
+/// منفذٌ يملك سلّةً حقيقيّة: يطابق المملوءةَ بحصّةِ صاحبها حين لا يفرقهما إلا
+/// تقريبُ الأسطر، ويعيد إجماليَّها. تقريبُ حصّتين لا يجمع دائماً تقريبَ الصنف كلِّه.
+abstract interface class SplitShareAligner {
+  double alignCart(double share);
+}
+
 /// حلقةُ تسوية التقسيم — استئنافٌ لا إعادةُ بدء، ورفضٌ قبل الترحيل لا بعده.
 ///
 /// ولكلّ فاتورةٍ: السلّةُ ← طريقةُ الدفع ← الحجزُ ← الترحيل، كما في التحصيل الكامل.
@@ -132,18 +140,45 @@ class SplitSettlementRunner {
         : _runSingleInvoice(plan, unsettled);
   }
 
+  /// يملأ سلّةَ [part] ويعيد سببَ الرفض إن لم تساوِ حصّتَه، وإلّا `null`.
+  Future<String?> _fillShare(SplitPart part) async {
+    var total = await _port.fillCart(part.itemQuantities);
+    if (_port case final SplitShareAligner cart) {
+      total = cart.alignCart(part.amount);
+    }
+    final mismatch = checkTableCharge(charged: total, expected: part.amount);
+    if (mismatch == null) return null;
+    // فلوسُ تقريبٍ لا سببَ لها في الطلب، فلا يُبحَث عنها فيه.
+    final reason = mismatch.difference.abs() < 0.01
+        ? tr(
+            'لا تنقسم أصنافُه بالفلس ({p0} على الفاتورة و{p1} حصّته). أسنِد الصنف كاملاً لشخص واحد أو قسّم بالتساوي.',
+            {
+                'p0': total.toStringAsFixed(AppConstants.decimalPlaces),
+                'p1': part.amount.toStringAsFixed(AppConstants.decimalPlaces),
+              })
+        : mismatch.message;
+    return 'حصّةُ ${part.label}: $reason';
+  }
+
   /// بالأصناف: لكلّ حصّةٍ فاتورتُها الخاصّة بأصنافها هي.
   Future<SplitRunResult> _runPerPartInvoices(List<SplitPart> unsettled) async {
+    // كلُّ الحصص قبل أوّل فاتورة: حصّةٌ تُرفَض بعد أن دفع غيرُها تُعلِّق الطاولة —
+    // لا تُكمَل، ولا تُحصَّل كاملةً، ولا تُلغى.
+    if (unsettled.length > 1) {
+      for (final part in unsettled) {
+        if (await _fillShare(part) case final refused?) {
+          return SplitRunResult(
+              status: SplitRunStatus.aborted, settledCount: 0, message: refused);
+        }
+      }
+    }
     var settledCount = 0;
     for (final part in unsettled) {
-      final cartTotal = await _port.fillCart(part.itemQuantities);
-      final mismatch =
-          checkTableCharge(charged: cartTotal, expected: part.amount);
-      if (mismatch != null) {
+      if (await _fillShare(part) case final refused?) {
         return SplitRunResult(
           status: SplitRunStatus.aborted,
           settledCount: settledCount,
-          message: 'حصّةُ ${part.label}: ${mismatch.message}',
+          message: refused,
         );
       }
 

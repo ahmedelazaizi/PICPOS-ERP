@@ -110,10 +110,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         params.sourceOrderId,
       ); // WH-001
       // Client: fire-and-forget (the outbox catches a failed submit).
-      // Mirror: awaited — a MirrorOfflineException propagates from here and
-      // the local cache insert below never runs. Mirror has no outbox, so a
-      // cached row for a purchase HQ never received would show the operator a
-      // saved invoice that does not exist anywhere else.
+      // Mirror: awaited — a MirrorOfflineException propagates from here and the
+      // local cache insert below never runs: a mirror has no outbox, so its row
+      // would show an invoice that exists nowhere else.
       await ClientWriteInterceptor.dispatchWrite(
         () => ClientWriteInterceptor.submitPurchase(
           supplierId: params.supplierId,
@@ -140,6 +139,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
           purchaseAccountId: params.purchaseAccountId,
           costCenterId: params.costCenterId,
           sourceOrderGlobalId: sourceOrderGid,
+          date: params.date,
         ),
         tag: 'PURCHASE-SYNC',
         surfaceRejection: true, // DEFECT-030

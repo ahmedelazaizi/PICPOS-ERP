@@ -186,7 +186,7 @@ extension TreasuryVoucherDao on AppDatabase {
               'before submit (see Phase 5B.6).');
         }
 
-        final targetSafe = await _voucherSafe(safeId, userId);
+        final targetSafe = await _voucherSafe(safeId, userId, linkedAccountId);
         if (targetSafe == null) throw Exception('No target safe found');
 
         // مركزُ تكلفة الخزنة يُورَّث حين لا يحدّده المنادي (مركزُ المنادي
@@ -307,11 +307,6 @@ extension TreasuryVoucherDao on AppDatabase {
     });
   }
 
-  /// SAFE-1: المسمّاةُ إن جازت لـ[userId]، ثم صندوقُه، ثم الافتراضي.
-  Future<Safe?> _voucherSafe(int? safeId, int? userId) async =>
-      await cashMovementSafe(userId: userId, safeId: safeId) ??
-      (safeId == null ? await getDefaultSafe() : null);
-
   /// Create a payment voucher (سند صرف)
   Future<int> createPaymentVoucher({
     required double amount,
@@ -381,7 +376,7 @@ extension TreasuryVoucherDao on AppDatabase {
               'before submit (see Phase 5B.6).');
         }
 
-        final targetSafe = await _voucherSafe(safeId, userId);
+        final targetSafe = await _voucherSafe(safeId, userId, linkedAccountId);
         if (targetSafe == null) throw Exception('No target safe found');
 
         // Note: Balance check removed - expenses allowed even with zero/negative balance

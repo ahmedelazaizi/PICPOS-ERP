@@ -234,6 +234,7 @@ class ExchangeNoInvoiceLeg {
         () => ClientWriteInterceptor.submitExchange(
             legs.build(exchangeKey: exchangeKey, originalInvoiceId: 0)),
         tag: 'EXCHANGE-SYNC',
+        alreadySaved: true,
       );
     }
     return result;

@@ -272,6 +272,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           // the original 'completed', so neither the server's invoices screen
           // nor its returns history reflected the return.
           'isFullReturn': isFullReturn,
+          'isDamaged': isDamaged,
           // Customer attribution — without these the return loses its customer
           // link on the server (resolvePartyId returns null).
           'customerId': invoice.customerId,
@@ -289,7 +290,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           // physically moved) → the customer statement showed a duplicate
           // "سند صرف" alongside the return invoice. Matches the math the
           // standalone path already runs at lines 254-285 below.
-          // نفسُ `guardSplit` الذي فحصه الحارسُ قبل قليل — لا حسابٌ رابع.
+          // نفسُ `guardSplit` الذي فحصه الحارسُ قبل قليل.
           //
           // والخادمُ يستعمل `paid` هذه لتحريكِ الدرج (‏`createSalesInvoice` ⇒
           // `_recordSalesReceipt` بمبلغٍ مُنفًى). فلو خالفت حسابَ الحارس لوَعَدَ

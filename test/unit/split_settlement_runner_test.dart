@@ -321,12 +321,15 @@ void main() {
           await SplitSettlementRunner(port).run(previewSum: _sum(plan));
 
       expect(result.status, SplitRunStatus.success);
-      expect(port.fills, hasLength(2));
+      // تُفحَص السلالُ كلُّها أوّلاً، ثم تُملأ كلٌّ لفاتورتها.
+      expect(port.fills, hasLength(4));
       expect(port.charges, [60, 40]);
       expect(port.settled.map((s) => s.label), ['ضيف 1', 'ضيف 2']);
     });
 
-    test('فرقٌ في حصّةٍ يوقف الحلقةَ عندها ويُبقي ما قبلها مسجَّلاً',
+    // BUGS-1 (م-4): كان الأوّلُ يدفع ثم تُرفض حصّةُ الثاني في كلّ محاولة، فلا
+    // تُكمَل الطاولةُ ولا تُحصَّل ولا تُلغى.
+    test('فرقٌ في حصّةٍ لاحقةٍ يُرفَض قبل أن يدفع أحد',
         () async {
       final plan = byItemsPlan();
       // السلّةُ تعود ٦٠ دوماً: الحصّةُ الأولى تطابق، والثانيةُ (٤٠) لا.
@@ -337,8 +340,8 @@ void main() {
           await SplitSettlementRunner(port).run(previewSum: _sum(plan));
 
       expect(result.status, SplitRunStatus.aborted);
-      expect(result.settledCount, 1);
-      expect(port.charges, [60], reason: 'الحصّةُ الثانية لم تُرحَّل');
+      expect(result.settledCount, 0);
+      expect(port.charges, isEmpty, reason: 'لم تصدر فاتورةٌ لأحد');
       expect(result.message, contains('ضيف 2'));
     });
   });
@@ -397,7 +400,11 @@ void main() {
         expect(
             port.events,
             separate
-                ? ['fill', 'choose', 'hold', 'post', 'fill', 'choose', 'hold', 'post']
+                ? [
+                    'fill', 'fill', // فحصُ الحصص كلِّها قبل أوّل فاتورة
+                    'fill', 'choose', 'hold', 'post',
+                    'fill', 'choose', 'hold', 'post',
+                  ]
                 : ['fill', 'choose', 'hold', 'hold', 'post']);
       });
 

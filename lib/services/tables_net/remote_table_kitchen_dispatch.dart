@@ -58,14 +58,28 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
       return super.syncOrderToCart(orderId, cart,
           byConfiguration: byConfiguration);
     }
-    await submitCart(
-      orderId: orderId,
-      lines: cart,
-      sendToKitchen: false,
-      userId: _gateway.actor.userId,
-      userName: _gateway.actor.userName,
-    );
+    final loaded = _loaded[orderId] ?? await savedLines(orderId);
+    try {
+      await submitCart(
+        orderId: orderId,
+        lines: cart,
+        sendToKitchen: false,
+        userId: _gateway.actor.userId,
+        userName: _gateway.actor.userName,
+      );
+    } on TableApiException catch (e) {
+      // م-11: من يحصّل ولا يضيف أصنافاً يُرفَض أمرُ السلّة منه. وما دام لم يغيّرها
+      // فلا شيءَ يُرسَل: الحجزُ بعدها يقارن إجماليَّ الطلب على الرئيسي بما يعرضه هنا.
+      final notAllowed = e.code == TableErrorCode.permissionDenied ||
+          e.code == TableErrorCode.approvalRequired;
+      if (!notAllowed || !sameLines(_quantities(loaded), _quantities(cart))) {
+        rethrow;
+      }
+    }
   }
+
+  static Map<OrderLineKey, double> _quantities(List<KitchenCartLine> lines) =>
+      sumLines([for (final l in lines) (l.orderKey, l.quantity)]);
 
   /// `result.allPrinted == false` ⇒ تحذيرٌ وزرُّ إعادة طباعة ([reprint])، لا «تم».
   /// [userId] و[userName] لسجلّ الرئيسي حين يعمل عليه الكاشيرُ نفسُه؛ وأمرُ الفرعي

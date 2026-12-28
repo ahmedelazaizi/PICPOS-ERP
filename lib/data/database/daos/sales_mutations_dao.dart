@@ -105,6 +105,11 @@ extension SalesMutationsDao on AppDatabase {
     /// قيمةُ خصم نقاط الولاء (جزءٌ من [discount] قبل الضريبة). `> 0` ⇒ يُطبَّق
     /// الاستبدالُ **داخل هذه المعاملة** قبل القيد، وأيُّ رفضٍ يُسقط الفاتورة.
     double loyaltyRedeemValue = 0,
+
+    /// REP-1: the cash is in the rep's custody safe [cashSafeId], not in a
+    /// drawer: [userId] only posts the document, so his own drawer (SAFE-1)
+    /// must not take it.
+    bool cashOutsideDrawer = false,
   }) async {
     final invoiceId = await transaction(() async {
       // Trial limit (invoices, sales+purchases together): returns never blocked.
@@ -549,6 +554,7 @@ extension SalesMutationsDao on AppDatabase {
               'cash',
               userId: userId,
               specificSafeId: cashSafeId,
+              cashOutsideDrawer: cashOutsideDrawer,
               warehouseId: warehouseId,
               customerId: customerId,
               paymentRate: exchangeRate,
@@ -617,6 +623,7 @@ extension SalesMutationsDao on AppDatabase {
                 : (paymentMethod == 'click'
                       ? clickSafeId
                       : (paymentMethod == 'cash' ? cashSafeId : null)),
+            cashOutsideDrawer: cashOutsideDrawer,
             warehouseId: warehouseId,
             customerId: customerId,
           );
@@ -763,6 +770,7 @@ extension SalesMutationsDao on AppDatabase {
     int? customerId, // P1-6: link safe transaction to party for traceability
     double? paymentRate,
     double? foreignAmount,
+    bool cashOutsideDrawer = false,
   }) async {
     final isNegative = amount < 0;
     final absAmount = amount.abs();
@@ -790,7 +798,10 @@ extension SalesMutationsDao on AppDatabase {
     // البيعةُ تشتقّ فرعَها من مخزنها كما كانت دائماً، فسلوكُها محفوظٌ حرفيّاً.
     // SAFE-1: نقدُ من له صندوقٌ مخصَّص يقع عليه دائماً (قبضاً ومرتجعاً)، ولو سمّى
     // الجهازُ أو العميلُ صندوقاً آخر — البيعةُ لا تُرفض لأجل إعداد جهاز.
-    final own = safeType == 'cash' ? await userCashDrawer(userId) : null;
+    // إلا نقدَ المندوب في عهدته ([cashOutsideDrawer]): صاحبُ الحساب يرحّله وحسب.
+    final own = safeType == 'cash' && !cashOutsideDrawer
+        ? await userCashDrawer(userId)
+        : null;
     final targetSafe = await resolveSafeForOperation(
       safeType: safeType,
       warehouseId: warehouseId,

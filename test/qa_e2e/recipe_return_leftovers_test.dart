@@ -464,6 +464,48 @@ void main() {
           isTrue);
     });
 
+    // BUGS-1: the same return sent by a client device (the host path).
+    test('damaged on the host path: a meal and a normal line, one loss entry',
+        () async {
+      final id = await orchSale([
+        (mealId, 3, _mealPrice),
+        (normalId, 2, _normalPrice),
+      ]);
+      final total = 3 * _mealPrice + _normalPrice;
+      final res = await api.postSalesReturn(Request(
+          'POST', Uri.parse('http://localhost/api/sales/return'),
+          body: jsonEncode({
+            'globalId': 'rr-023h-ret',
+            'invoiceNumber': 'RR-023H-RET',
+            'originalInvoiceId': id,
+            'isFullReturn': false,
+            'isDamaged': true,
+            'warehouseId': warehouseId,
+            'userId': userId,
+            'subtotal': total,
+            'total': total,
+            'paid': total,
+            'paymentMethod': 'cash',
+            'items': [retItem(mealId, 3), retItem(normalId, 1)],
+          }),
+          headers: {'content-type': 'application/json'},
+          context: {ApiUserCtx.userIdKey: userId}));
+      expect(res.statusCode, 200, reason: await res.readAsString());
+      final retId = await invoiceIdByGid('rr-023h-ret');
+      expect(await stockOf(rawId), closeTo(97, 1e-9));
+      expect(await stockOf(mealId), closeTo(50, 1e-9));
+      expect(await stockOf(normalId), closeTo(98, 1e-9));
+      const loss = 3 * _rawCost + _normalCost;
+      expect(await net(['sales_return'], retId, cogsAcc), closeTo(-loss, 0.001));
+      expect(await net(['sales_return_damaged'], retId, shrinkAcc),
+          closeTo(loss, 0.001));
+      expect(
+          await net(['sales_return', 'sales_return_damaged'], retId, invAcc),
+          closeTo(0, 0.001));
+      expect((await consumptionRows(id)).every((c) => c.reversedByReturnId != null),
+          isTrue);
+    });
+
     test('partial damaged return, then a normal return of the rest', () async {
       final id = await orchSale([(mealId, 3, _mealPrice)]);
       expect(await returnLines(id, {mealId: 1}, damaged: true), isTrue);
