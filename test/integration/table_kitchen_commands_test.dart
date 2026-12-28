@@ -8,6 +8,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/domain/models/line_config.dart';
 import 'package:picpos_erp/services/printing/pdf_compute_helper.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
 import 'package:picpos_erp/services/tables_net/table_command_service.dart';
@@ -120,9 +121,11 @@ void _suite(FleetEngine engine) {
       .orders
       .singleWhere((o) => o.gid == gid);
 
-  _Cart dishes(TableOrderView o) => {
-        for (final i in o.items) seed.productIds.indexOf(i.productId): i.quantity,
-      };
+  /// A dish ordered with a note and again without it is two rows of the order.
+  _Cart dishes(TableOrderView o) => sumLines([
+        for (final i in o.items)
+          (seed.productIds.indexOf(i.productId), i.quantity),
+      ]);
 
   Future<List<WorkOrder>> ticketsOf(TableOrderView o) =>
       (db.select(db.workOrders)
@@ -171,6 +174,14 @@ void _suite(FleetEngine engine) {
     expect(printed.single.lines.single,
         (name: 'Dish 2', quantity: 2.0, note: 'زيادة'));
     expect(dishes(second.order), {0: 1.0, 1: 2.0, 2: 3.0, 3: 1.0});
+    expect(second.order.total, 49);
+    expect([
+      for (final i in second.order.items)
+        if (i.productId == seed.productIds[2]) (i.quantity, i.notes),
+    ], [
+      (1.0, 'بلا بصل'),
+      (2.0, null),
+    ]);
     expect(await ticketsOf(o), hasLength(3));
     final log = await (db.select(db.activityLogs)
           ..where((l) => l.action.equals('send_to_kitchen'))

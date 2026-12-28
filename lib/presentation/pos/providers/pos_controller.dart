@@ -6,6 +6,7 @@ import '../../../domain/entities/cart_item_entity.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/tables_net/table_wire.dart' show TableApiException;
 import 'cart_controller.dart';
+import 'table_cart_loader.dart';
 
 // pos_controller.dart
 
@@ -151,36 +152,13 @@ class PosController extends Notifier<PosState> {
 
     try {
       final restaurantRepo = ref.read(restaurantRepositoryProvider);
-      final productsRepo = ref.read(productRepositoryProvider);
 
       final order = await restaurantRepo.getActiveOrderForTable(tableId);
       if (order != null) {
         final items = await restaurantRepo.getTableOrderItems(order.id);
         ref.read(tableKitchenDispatchProvider).cartLoaded(order.id, items);
 
-        final List<CartItemEntity> cartItems = [];
-        for (final item in items) {
-          final product = await productsRepo.getProductById(item.productId);
-          if (product != null) {
-            cartItems.add(
-              CartItemEntity(
-                productId: product.id,
-                productName: product.name,
-                productCode: product.code,
-                barcode: product.barcode,
-                unitPrice: product.salePrice,
-                quantity: item.quantity,
-                customPrice: item.unitPrice,
-                // نسبةُ البند من الطلب لا من بطاقة المنتج: لقطةٌ أُخذت ساعةَ
-                // الطلب، فلا يُعاد تسعيرُ ما طُلب لو غُيّرت البطاقةُ بعده.
-                taxRate: product.taxExempt ? 0 : item.taxRate,
-                // B3: «معفى» is the product's flag, not an order snapshot.
-                taxExempt: product.taxExempt,
-                isSoldByWeight: product.isSoldByWeight,
-              ),
-            );
-          }
-        }
+        final cartItems = await tableCartItems(ref.read, items);
 
         // السلّةُ مرآةُ الطلب في الضريبة كذلك، لا في الأصناف وحدَها: الزرُّ
         // يعرض حالةَ الطلب حين تُفتح الشاشةُ ثانيةً، وإجماليُّ الشاشة يطابق

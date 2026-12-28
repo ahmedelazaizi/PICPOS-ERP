@@ -811,7 +811,7 @@ class TableSessionService {
   }) async {
     await (_db.update(_db.tableOrderItems)
           ..where((i) => i.id.equals(orderItemId)))
-        .write(TableOrderItemsCompanion(notes: Value(notes)));
+        .write(TableOrderItemsCompanion(notes: Value(notes?.trim() ?? '')));
   }
 
   /// تسجيلُ دفعةٍ على الطلب بعد صدور فاتورتها.

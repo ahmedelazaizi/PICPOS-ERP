@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 
 import '../data/database/database.dart';
+import '../domain/models/line_config.dart';
 import '../domain/models/order_cart_rows.dart';
 import '../domain/models/table_status.dart';
 import 'table_kitchen_dispatch.dart';
@@ -22,6 +23,7 @@ class TableSessionLine {
     required this.total,
     required this.sentQuantity,
     required this.state,
+    this.note,
   });
 
   final int productId;
@@ -29,6 +31,9 @@ class TableSessionLine {
   final double quantity;
   final double unitPrice;
   final double total;
+
+  /// إضافاتُه وملاحظتُه: ما يفرّق سطرين لصنفٍ واحد.
+  final String? note;
 
   /// ما وصل المطبخَ من هذا السطر.
   final double sentQuantity;
@@ -104,9 +109,9 @@ class TableSessionSnapshot {
   /// الأحدثُ أوّلاً.
   final List<KitchenTicketInfo> tickets;
 
-  /// `صنف ← ما وصل المطبخَ منه`، وحالُه، واسمُه على التذكرة.
-  final Map<int, double> sent;
-  final Map<int, KitchenLineState> states;
+  /// `سطرٌ ← ما وصل المطبخَ منه`، وحالُه؛ واسمُ الصنف على التذكرة.
+  final Map<KitchenLineKey, double> sent;
+  final Map<KitchenLineKey, KitchenLineState> states;
   final Map<int, String> kitchenNames;
 
   double get due => total > paid ? total - paid : 0;
@@ -174,7 +179,7 @@ class TableSessionReader {
     if (orders.isEmpty) return const {};
     final ids = [for (final o in orders) o.id];
     final totals = await _session.totalsForOrders(orders);
-    final sent = await _kitchen.sentQuantitiesOf(ids);
+    final sent = await _kitchen.sentLinesOf(ids);
     final items = await _itemsOf(ids);
     final names = await _namesOf({for (final i in items) i.productId});
     final kitchen = await _kitchenOf(ids);
@@ -191,6 +196,9 @@ class TableSessionReader {
         o.tableId: () {
           final t = totals[o.id]!;
           final k = kitchen[o.id]!;
+          final states = {
+            for (final key in sent[o.id]!.keys) key: k.stateOf(key),
+          };
           return TableSessionSnapshot(
             orderId: o.id,
             tableId: o.tableId,
@@ -209,11 +217,11 @@ class TableSessionReader {
               [for (final i in items) if (i.tableOrderId == o.id) i],
               names,
               sent[o.id]!,
-              k.states,
+              states,
             ),
             tickets: k.tickets,
             sent: sent[o.id]!,
-            states: k.states,
+            states: states,
             kitchenNames: k.names,
           );
         }(),
@@ -239,12 +247,13 @@ class TableSessionReader {
   static List<TableSessionLine> _lines(
     List<TableOrderItem> items,
     Map<int, String> names,
-    Map<int, double> sent,
-    Map<int, KitchenLineState> states,
+    Map<KitchenLineKey, double> sent,
+    Map<KitchenLineKey, KitchenLineState> states,
   ) {
-    final shares = allocateSent(
-        [for (final i in items) (productId: i.productId, quantity: i.quantity)],
-        sent);
+    final keys = [for (final i in items) kitchenLineKey(i.productId, i.notes)];
+    final shares = allocateSent([
+      for (final (n, i) in items.indexed) (key: keys[n], quantity: i.quantity),
+    ], sent);
     return [
       for (final (index, i) in items.indexed)
         TableSessionLine(
@@ -256,7 +265,8 @@ class TableSessionReader {
           sentQuantity: shares[index],
           state: shares[index] == 0
               ? KitchenLineState.fresh
-              : states[i.productId] ?? KitchenLineState.sent,
+              : states[keys[index]] ?? KitchenLineState.sent,
+          note: (i.notes?.isEmpty ?? true) ? null : i.notes,
         ),
     ];
   }
@@ -289,8 +299,21 @@ class _Kitchen {
   const _Kitchen(this.tickets, this.states, this.names);
 
   final List<KitchenTicketInfo> tickets;
-  final Map<int, KitchenLineState> states;
+  final Map<KitchenLineKey, KitchenLineState> states;
   final Map<int, String> names;
+
+  /// حالُ السطر؛ وما نُسب إلى سطره بالصنف وحدَه (تذكرةٌ من إصدارٍ سابق) يأخذ
+  /// حالَ أبطأ تذاكر صنفه.
+  KitchenLineState stateOf(KitchenLineKey key) =>
+      states[key] ??
+      states.entries
+          .where((e) => e.key.productId == key.productId)
+          .fold<KitchenLineState?>(
+              null,
+              (slowest, e) => slowest == null || e.value.index < slowest.index
+                  ? e.value
+                  : slowest) ??
+      KitchenLineState.sent;
 
   static KitchenLineState _stateOf(String status) => switch (status) {
         'preparing' => KitchenLineState.preparing,
@@ -299,9 +322,9 @@ class _Kitchen {
         _ => KitchenLineState.sent,
       };
 
-  /// صنفٌ على أكثرَ من تذكرةٍ يأخذ حالَ أبطئها: «جاهز» تعني كلَّه.
+  /// سطرٌ على أكثرَ من تذكرةٍ يأخذ حالَ أبطئها: «جاهز» تعني كلَّه.
   static _Kitchen of(List<(WorkOrder, List<WorkOrderItem>)> rows) {
-    final states = <int, KitchenLineState>{};
+    final states = <KitchenLineKey, KitchenLineState>{};
     final names = <int, String>{};
     final tickets = <KitchenTicketInfo>[];
     for (final (ticket, items) in rows) {
@@ -325,9 +348,10 @@ class _Kitchen {
         final onTicket = _stateOf(ticket.status);
         final onItem = _stateOf(i.status);
         final state = onItem.index > onTicket.index ? onItem : onTicket;
-        final known = states[i.productId];
+        final key = kitchenLineKey(i.productId, i.notes);
+        final known = states[key];
         if (known == null || state.index < known.index) {
-          states[i.productId] = state;
+          states[key] = state;
         }
       }
     }

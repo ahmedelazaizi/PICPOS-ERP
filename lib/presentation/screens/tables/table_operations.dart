@@ -598,6 +598,7 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
             quantity: item.quantity,
             price: item.unitPrice,
             total: item.total,
+            note: item.notes,
           ),
         );
       }

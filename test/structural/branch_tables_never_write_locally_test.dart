@@ -23,7 +23,10 @@ const _pairs = <String, (String, Set<String>)>{
   ),
   'lib/services/table_kitchen_dispatch.dart': (
     '$_net/remote_table_kitchen_dispatch.dart',
-    {'familiesOf', 'sentQuantities', 'sentQuantitiesOf', 'plan'},
+    {
+      'familiesOf', 'sentQuantities', 'sentQuantitiesOf', 'sentLinesOf',
+      'savedLines', 'plan',
+    },
   ),
   'lib/data/repositories/restaurant_repository_impl.dart': (
     '$_net/remote_restaurant_repository.dart',

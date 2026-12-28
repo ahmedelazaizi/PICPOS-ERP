@@ -17,6 +17,7 @@ import '../../core/i18n/tr.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
+import '../../domain/models/line_config.dart';
 import '../../domain/models/table_status.dart';
 import '../api/m1_pos_catalog_tax.dart';
 import '../table_kitchen_dispatch.dart';
@@ -126,17 +127,18 @@ class TableKitchenCommands implements TableKitchenApi {
   Future<List<int>> _applyCart(
       TableActor actor, SubmitTableCartCommand command, TableOrder order) async {
     final resolved = await _resolveLines(actor, command.lines);
-    await _requireBase(order.id, {
-      for (final e in command.base.entries)
-        resolved.hostIds[e.key] ?? e.key: e.value,
-    });
+    int onHost(int id) => resolved.hostIds[id] ?? id;
+    final itemsBefore = await _dispatch.savedLines(order.id);
+    _requireBase(itemsBefore, command, onHost);
     // حارسُ `tables_dao` يرفض الحجزَ المعلّقَ أيضاً؛ وهنا يأخذ كودَه على السلك.
     final held = (await _session.pendingReservations(order.id)).firstOrNull;
     if (held != null) throw await _db.tablePaymentInProgress(held);
 
     final before = (await _session.totalsFor(order.id)).total;
-    final itemsBefore = await _quantities(order.id);
-    await _dispatch.syncOrderToCart(order.id, resolved.lines);
+    await _dispatch.syncOrderToCart(order.id, resolved.lines,
+        byConfiguration: command.baseLines != null);
+    final items =
+        await _dispatch.savedLines(order.id, named: resolved.lines);
     final after = (await _session.totalsFor(order.id)).total;
     final table = await _table(order.tableId);
     if (after < before && _units(after) < _units(order.paidAmount)) {
@@ -150,13 +152,13 @@ class TableKitchenCommands implements TableKitchenApi {
     if (command.lines.isNotEmpty && table.status == TableStatus.available) {
       await _db.updateTableStatus(table.id, TableStatus.occupied);
     }
-    if (!_sameQuantities(itemsBefore, await _quantities(order.id))) {
+    if (!sameLines(_byLine(itemsBefore), _byLine(items))) {
       await _log(actor, 'table_items', table.id,
           'تعديلُ أصناف الطلب #${order.id} على ${table.name}',
           oldValue: '$before', newValue: '$after');
     }
     if (!command.sendToKitchen) return const [];
-    return _createTickets(actor, command, order, table, resolved.lines);
+    return _createTickets(actor, command, order, table, items);
   }
 
   /// أسطرُ السلّة بمعرّفات الرئيسي، وبسعره وضريبته لأمرِ الهاتف. [hostIds]
@@ -200,24 +202,30 @@ class TableKitchenCommands implements TableKitchenApi {
     return (lines: lines, hostIds: hostIds);
   }
 
-  /// السلّةُ حالةٌ كاملة: إن غيّر جهازٌ آخر الطلبَ منذ [base] حذفت ما أضافه.
-  Future<void> _requireBase(int orderId, Map<int, double> base) async {
-    if (!_sameQuantities(await _quantities(orderId), base)) {
-      throw TableApiException(TableErrorCode.orderChanged);
-    }
+  /// السلّةُ حالةٌ كاملة: إن غيّر جهازٌ آخر الطلبَ منذ حُمِّلت حذفت ما أضافه.
+  static void _requireBase(List<KitchenCartLine> saved,
+      SubmitTableCartCommand command, int Function(int id) onHost) {
+    final lines = command.baseLines;
+    final unchanged = lines == null
+        ? sameLines(
+            sumLines([for (final l in saved) (l.productId, l.quantity)]),
+            sumLines([
+              for (final e in command.base.entries) (onHost(e.key), e.value),
+            ]))
+        : sameLines(
+            _byLine(saved),
+            sumLines([
+              for (final l in lines)
+                (
+                  orderLineKey(onHost(l.productId), l.unitPrice, l.note),
+                  l.quantity,
+                ),
+            ]));
+    if (!unchanged) throw TableApiException(TableErrorCode.orderChanged);
   }
 
-  Future<Map<int, double>> _quantities(int orderId) async {
-    final out = <int, double>{};
-    for (final i in await _db.getTableOrderItems(orderId)) {
-      out[i.productId] = (out[i.productId] ?? 0) + i.quantity;
-    }
-    return out;
-  }
-
-  static bool _sameQuantities(Map<int, double> a, Map<int, double> b) =>
-      {...a.keys, ...b.keys}
-          .every((id) => ((a[id] ?? 0) - (b[id] ?? 0)).abs() < 1e-9);
+  static Map<OrderLineKey, double> _byLine(List<KitchenCartLine> lines) =>
+      sumLines([for (final l in lines) (l.orderKey, l.quantity)]);
 
   // ── التذاكر ───────────────────────────────────────────────────────────────
 
@@ -262,7 +270,7 @@ class TableKitchenCommands implements TableKitchenApi {
               notes: [
                 if (cancel) tr('إلغاء') else if (d.isIncrease) tr('زيادة'),
                 ?d.note,
-              ].join(' — ').nullIfEmpty,
+              ].join(kKitchenMarkSeparator).nullIfEmpty,
             ),
         ],
       );

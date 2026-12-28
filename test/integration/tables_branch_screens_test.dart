@@ -23,6 +23,8 @@ import 'package:picpos_erp/presentation/screens/tables_screen.dart';
 import 'package:picpos_erp/presentation/widgets/table_host_status.dart';
 import 'package:picpos_erp/services/api/api_rate_limiter.dart';
 import 'package:picpos_erp/services/server_proxy.dart';
+import 'package:picpos_erp/services/table_session_service.dart';
+import 'package:picpos_erp/services/tables_net/table_replica_sync.dart';
 import 'package:picpos_erp/services/tables_net/table_wire.dart';
 
 import '../helpers/fleet_harness.dart';
@@ -406,6 +408,59 @@ void main() {
     await _atBranch();
     await _tap(tester, prepare);
     expect(await statuses(), contains('preparing'));
+    await _unmount(tester);
+  });
+
+  testWidgets('a payment another device left pending is released from the '
+      'order screen of a branch', (tester) async {
+    await _atMain();
+    final session = TableSessionService(t.host);
+    for (final o in await _hostOrders(3)) {
+      await (t.host.update(t.host.tableOrders)
+            ..where((x) => x.id.equals(o.id)))
+          .write(const TableOrdersCompanion(status: Value('cancelled')));
+    }
+    await t.host.updateTableStatus(t.seed.tableIds[3], 'available');
+    final order = await session.openTable(
+        tableId: t.seed.tableIds[3],
+        guestCount: 1,
+        userId: cashier.user.id,
+        userName: 'cashier');
+    await t.host.addOrUpdateTableOrderItem(
+        orderId: order,
+        productId: t.seed.productIds[0],
+        quantity: 2,
+        unitPrice: 10);
+    // Half of the bill: a table held for all of it opens no order screen.
+    await session.reservePayment(
+        orderId: order,
+        amount: 10,
+        userId: t.fleet.userIds['accountant'],
+        userName: 'المحاسب');
+    await _atBranch();
+    await TableReplicaSync(branch).refresh();
+
+    await _pump(tester, _floor());
+    await _actions!.run(await _table(3), TableAction.addItems);
+    await _until(tester, find.byKey(const Key('table_held_resolve')));
+    await _idle(tester);
+    await _tap(tester, find.byKey(const Key('table_held_resolve')));
+    await _until(tester, find.byKey(const Key('held_details')));
+    expect(
+        tester.widget<Text>(find.byKey(const Key('held_details'))).data,
+        allOf(contains('10.000'), contains('المحاسب')));
+    await tester.enterText(
+        find.byKey(const Key('held_reason')), 'انطفأ الجهاز');
+    await tester.pump();
+    await _tap(tester, find.byKey(const Key('held_release')));
+    await _untilGone(tester, find.byKey(const Key('table_held_payment')));
+
+    for (final db in [t.host, branch]) {
+      final payments = await db.select(db.tableOrderPayments).get();
+      expect(payments.where((p) => p.status == 'pending'), isEmpty);
+    }
+    final log = await t.host.select(t.host.activityLogs).get();
+    expect(log.map((l) => l.description), contains(contains('انطفأ الجهاز')));
     await _unmount(tester);
   });
 

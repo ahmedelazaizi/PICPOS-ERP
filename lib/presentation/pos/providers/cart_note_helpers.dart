@@ -6,6 +6,9 @@ import '../widgets/modifier_selection_dialog.dart';
 
 // منقولٌ حرفياً من cart_controller.dart (سقف الحجم)؛ يُعاد تصديره من هناك.
 
+/// بادئةُ ملاحظة الكاشير داخل النصّ المركّب.
+const String kCartItemNotePrefix = '📝 ';
+
 /// بادئة سطر العرض **التلقائي** — كل جولة تطبيق بتصفّره وتعيد حسابه.
 String get kAutoOfferNotePrefix => tr('عرض:');
 
@@ -157,7 +160,7 @@ String? composeCartItemNote(
     }
   }
   if (itemNote != null && itemNote.isNotEmpty) {
-    parts.add('📝 $itemNote');
+    parts.add('$kCartItemNotePrefix$itemNote');
   }
   return parts.isNotEmpty ? parts.join(' | ') : null;
 }

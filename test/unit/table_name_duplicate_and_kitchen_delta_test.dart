@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/daos/tables_checked_ext.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/domain/models/line_config.dart';
 import 'package:picpos_erp/domain/models/table_name_rules.dart';
 import 'package:picpos_erp/services/table_kitchen_dispatch.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
@@ -55,7 +56,7 @@ void main() {
     test('only new items and increases; cancellations separate', () {
       final plan = KitchenPlan.compute(
         cart: [l(1, 2), l(2, 3), l(3, 1)],
-        sent: {1: 2, 2: 1, 4: 2},
+        sent: {kitchenLineKey(1): 2, kitchenLineKey(2): 1, kitchenLineKey(4): 2},
       );
       expect({for (final d in plan.toSend) d.productId: d.quantity},
           {2: 2.0, 3: 1.0});
@@ -65,7 +66,7 @@ void main() {
     });
 
     test('nothing new ⇒ empty plan (no reprint)', () {
-      expect(KitchenPlan.compute(cart: [l(1, 2)], sent: {1: 2}).isEmpty, isTrue);
+      expect(KitchenPlan.compute(cart: [l(1, 2)], sent: {kitchenLineKey(1): 2}).isEmpty, isTrue);
     });
 
     test('after merge + add: only the new item prints; no doubling on sync',
