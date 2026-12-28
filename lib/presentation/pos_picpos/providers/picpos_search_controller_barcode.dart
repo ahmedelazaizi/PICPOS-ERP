@@ -14,16 +14,11 @@ extension PicposSearchBarcode on PicposSearchController {
       // Scanner suffix (CR/LF/Tab), spaces, invisible marks, Arabic-Indic digits.
       barcode = normalizeScannedBarcode(barcode);
 
-      // Read prevent-stacking setting once for all addItem calls in this search.
-      // It is NOT passed straight through as `forceNewEntry` any more — the
-      // setting only governs weighed items (see `resolveStackingFlags`), so each
-      // add site resolves it against the product it is actually adding.
-      final preventStacking =
-          ref.read(preventItemStackingProvider).value ?? false;
       // Scale-label paths always add a weighed product, so their flags are fixed.
       final scaleStacking = resolveStackingFlags(
         isSoldByWeight: true,
-        preventStacking: preventStacking,
+        preventStacking:
+            ref.read(preventItemStackingProvider).value ?? false,
       );
 
       if (barcode.isEmpty) {
@@ -65,15 +60,8 @@ extension PicposSearchBarcode on PicposSearchController {
           // legitimate, separate purchases. The duplicate-weight guard only
           // makes sense for the LIVE counter-scale flow (see
           // `checkAndWarnDuplicateWeight` called from `_addProductToCart`).
-          final cartCtl = ref.read(cartControllerProvider.notifier);
-          cartCtl.addItem(
-            scaleResult.product,
-            quantity: scaleResult.quantity,
-            mergeWeight: scaleStacking.mergeWeight,
-            forceNewEntry: scaleStacking.forceNewEntry,
-          );
-          state = state.copyWith(searchResults: [], clearError: true);
-          _playSuccessBeep();
+          await _enter(scaleResult.product,
+              quantity: scaleResult.quantity, stacking: scaleStacking);
           debugPrint(
             '[BarcodeSearch] ✓ Scale barcode → ${scaleResult.product.name}',
           );
@@ -105,16 +93,8 @@ extension PicposSearchBarcode on PicposSearchController {
           final valueStr = barcode.substring(7, 12);
           final rawValue = double.tryParse(valueStr) ?? 0;
           final quantity = rawValue / 1000.0; // default weight divider
-          ref
-              .read(cartControllerProvider.notifier)
-              .addItem(
-                fallbackProduct,
-                quantity: quantity > 0 ? quantity : 1,
-                mergeWeight: scaleStacking.mergeWeight,
-                forceNewEntry: scaleStacking.forceNewEntry,
-              );
-          state = state.copyWith(searchResults: [], clearError: true);
-          _playSuccessBeep();
+          await _enter(fallbackProduct,
+              quantity: quantity > 0 ? quantity : 1, stacking: scaleStacking);
           debugPrint(
             '[BarcodeSearch] ✓ Scale fallback found: ${fallbackProduct.name} (qty=$quantity)',
           );
@@ -170,78 +150,39 @@ extension PicposSearchBarcode on PicposSearchController {
             product = await productRepo.getProductById(checkUnit.productId);
           }
 
-          if (checkUnit != null && product != null) {
-            final unitPrice = checkUnit.salePrice > 0
-                ? checkUnit.salePrice
-                : product.salePrice;
-            final unitStacking = resolveStackingFlags(
-              isSoldByWeight: product.isSoldByWeight,
-              preventStacking: preventStacking,
+          if (product case final product? when checkUnit != null) {
+            await _enter(
+              product,
+              unit: PosEntryUnit(
+                id: checkUnit.id,
+                name: checkUnit.unitName,
+                quantityInBase: checkUnit.quantityInBase,
+                salePrice: checkUnit.salePrice,
+              ),
+              askQuantity: () => _resolveScanQuantity(product),
             );
-            final askedQty = await _resolveScanQuantity(product);
-            if (askedQty == null) {
-              state = state.copyWith(searchResults: [], clearError: true);
-              return;
-            }
-            _addItemWithUnit(
-              product: product,
-              unitId: checkUnit.id,
-              unitName: checkUnit.unitName,
-              quantityInBase: checkUnit.quantityInBase,
-              unitPrice: unitPrice,
-              forceNewEntry: unitStacking.forceNewEntry,
-              mergeWeight: unitStacking.mergeWeight,
-              quantity: askedQty,
-            );
-            state = state.copyWith(searchResults: [], clearError: true);
-            _playSuccessBeep();
             debugPrint(
               '[BarcodeSearch] ✓ Found Unit (trimmed zeros): ${product.name}',
             );
             return;
-          }
-
+            }
           product ??= await productRepo.getProductByCode(trimmedBarcode);
         }
       }
 
-      if (product != null) {
-        final productStacking = resolveStackingFlags(
-          isSoldByWeight: product.isSoldByWeight,
-          preventStacking: preventStacking,
+      if (product case final product?) {
+        await _enter(
+          product,
+          unit: unitRecord == null
+              ? null
+              : PosEntryUnit(
+                  id: unitRecord.id,
+                  name: unitRecord.unitName,
+                  quantityInBase: unitRecord.quantityInBase,
+                  salePrice: unitRecord.salePrice,
+                ),
+          askQuantity: () => _resolveScanQuantity(product),
         );
-        final askedQty = await _resolveScanQuantity(product);
-        if (askedQty == null) {
-          state = state.copyWith(searchResults: [], clearError: true);
-          return;
-        }
-        if (unitRecord != null) {
-          final unitPrice = unitRecord.salePrice > 0
-              ? unitRecord.salePrice
-              : product.salePrice;
-          _addItemWithUnit(
-            product: product,
-            unitId: unitRecord.id,
-            unitName: unitRecord.unitName,
-            quantityInBase: unitRecord.quantityInBase,
-            unitPrice: unitPrice,
-            forceNewEntry: productStacking.forceNewEntry,
-            mergeWeight: productStacking.mergeWeight,
-            quantity: askedQty,
-          );
-        } else {
-          ref
-              .read(cartControllerProvider.notifier)
-              .addItem(
-                product,
-                quantity: askedQty,
-                forceNewEntry: productStacking.forceNewEntry,
-                mergeWeight: productStacking.mergeWeight,
-              );
-        }
-
-        state = state.copyWith(searchResults: [], clearError: true);
-        _playSuccessBeep();
         debugPrint('[BarcodeSearch] ✓ Found: ${product.name}');
         return;
       }
@@ -354,30 +295,13 @@ extension PicposSearchBarcode on PicposSearchController {
 
             // Re-lookup from local DB to get full ProductEntity
             product = await productRepo.getProductByBarcode(barcode);
-            if (product != null) {
-              final serverStacking = resolveStackingFlags(
-                isSoldByWeight: product.isSoldByWeight,
-                preventStacking: preventStacking,
-              );
+            if (product case final product?) {
               // مسارُ السحب من الخادم يضيف صنفاً عاديّاً كسائر المسارات،
               // فيستشير الكميةَ مثلَها. وإغفالُه كان يجعل «سؤال عن الكمية»
               // يعمل محلّيّاً ويصمت على أوّل صنفٍ يأتي من المركز — أي على
               // الأصناف الجديدة تحديداً، وهي أولى ما يُسأل عن كميّته.
-              final serverQty = await _resolveScanQuantity(product);
-              if (serverQty == null) {
-                state = state.copyWith(searchResults: [], clearError: true);
-                return;
-              }
-              ref
-                  .read(cartControllerProvider.notifier)
-                  .addItem(
-                    product,
-                    quantity: serverQty,
-                    forceNewEntry: serverStacking.forceNewEntry,
-                    mergeWeight: serverStacking.mergeWeight,
-                  );
-              state = state.copyWith(searchResults: [], clearError: true);
-              _playSuccessBeep();
+              await _enter(product,
+                  askQuantity: () => _resolveScanQuantity(product));
               debugPrint(
                 '[BarcodeSearch] ✓ Found via server fallback: ${product.name}',
               );

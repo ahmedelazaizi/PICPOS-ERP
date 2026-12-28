@@ -13264,5 +13264,8 @@
   "لم تُطبع تذاكر المطبخ": "Kitchen tickets were not printed",
   "وصل الطلب إلى شاشة المطبخ ولم تُطبع هذه التذاكر: {p0}. أعد الطباعة أو سلّم الطلب يدوياً.": "The order reached the kitchen screen but these tickets were not printed: {p0}. Reprint them or hand the order over manually.",
   "أعد الطباعة": "Reprint",
-  "تغيّر إعداد «الأسعار شاملة الضريبة» والفاتورة مفتوحة. راجع الإجمالي ثم أعد الدفع.": "The «prices include tax» setting changed while the invoice was open. Check the total, then pay again."
+  "تغيّر إعداد «الأسعار شاملة الضريبة» والفاتورة مفتوحة. راجع الإجمالي ثم أعد الدفع.": "The «prices include tax» setting changed while the invoice was open. Check the total, then pay again.",
+  "إزالة مكونات": "Remove ingredients",
+  "لا يوجد سعر لوحدة «{p0}» — عرّف سعرها في بطاقة الصنف «{p1}» قبل بيعها": "Unit «{p0}» has no price — set its price on the item card of «{p1}» before selling it",
+  "«{p0}» يتطلب اختيار الإضافات الإلزامية": "«{p0}» requires choosing its mandatory options"
 }

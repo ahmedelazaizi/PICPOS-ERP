@@ -38,6 +38,7 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
     // الشاشة الحيّة، وكلفتُه إسنادُ دالّةٍ لا أكثر.
     final search = ref.read(picposSearchControllerProvider.notifier);
     search.askQuantity = _askLineQuantity;
+    search.configureLine = _configureLine;
     await search.searchBarcode(barcode);
 
     if (!mounted) return;
