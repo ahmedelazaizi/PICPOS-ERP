@@ -301,6 +301,25 @@ void main() {
         throwsA(isA<PermissionDeniedException>()));
   });
 
+  test('a conditional grant does not pay: this path takes no approval, so '
+      'nothing is written', () async {
+    final w = await ScenarioWorld.create();
+    addTearDown(w.dispose);
+    final customer = await _creditor(w);
+    await w.grant(_pay);
+    await w.db.customStatement(
+        "UPDATE role_permissions SET grant_mode = 'conditional' WHERE "
+        'permission_id = (SELECT id FROM permissions WHERE code = ?)',
+        [_pay]);
+    // ممنوحةٌ فعلاً: الرفضُ للشرط لا لغياب المنح.
+    expect(await w.db.userHasPermission(w.userId, _pay), isTrue);
+    final before = await _snapshot(w, customer);
+    await expectLater(
+        PosCustomerPaymentRules.pay(w.db, _request(w, customer, 10)),
+        throwsA(isA<PermissionDeniedException>()));
+    expect(await _snapshot(w, customer), before);
+  });
+
   group('POST /api/expenses (posPayment)', () {
     late ScenarioWorld w;
     late ApiDataHandler handler;
