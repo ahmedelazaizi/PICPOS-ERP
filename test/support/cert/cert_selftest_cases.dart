@@ -144,40 +144,40 @@ WHERE e.is_posted AND NOT e.is_deleted AND a.code = '$code' ''')).single['v'])! 
     });
   });
 
-  group('مخالفات قائمة في المنتج (إن زالت فاحذف حالتها ومدخلها في kKnownProductFindings)', () {
-    test('C17: كل فاتورة شراء على الرئيسي أو المستقل تترك صفاً معلّقاً في الطابور', () async {
-      final open = await certify(cert);
-      expect([for (final v in open) v.key], kKnownProductFindings.keys);
+  group('مخالفات كشفتها الأداة وأُصلحت', () {
+    test('C17: فاتورة الشراء على الرئيسي أو المستقل لا تترك صفاً في الطابور', () async {
+      final report = await certifyReport(cert, only: {'C17'});
+      expect(report.results.single.status, CertStatus.passed, reason: report.render());
     });
 
-    test('C08: شراء كرتونة 12 حبة بـ10.000 يُدخل 9.996 إلى المخزون و10.000 إلى الأستاذ', () async {
-      final result = await undone(db, () async {
+    test('C08: شراء كرتونة 12 حبة بـ10.000 يُدخل 10.000 إلى المخزون وإلى الأستاذ', () async {
+      final (before, after, result) = await undone(db, () async {
+        final before = await ledger('1136');
         await day.buy([
           PurchaseItemParams(
               productId: day.itemC, quantity: 1, quantityInBase: 12, unitName: 'كرتونة', unitCost: 10.000,
               salePrice: 2.320, taxRate: 0, taxAmount: 0),
         ]);
-        return (await certifyReport(cert, only: {'C08'})).results.single;
+        return (before, await ledger('1136'), (await certifyReport(cert, only: {'C08'})).results.single);
       });
-      expect(result.open.single.key, 'C08a:inventory', reason: '${result.notes}');
-      expect(result.open.single.row['diff'], closeTo(-0.004, 0.0001));
+      expect(after - before, fils(10.000));
+      expect(result.status, CertStatus.passed, reason: '${result.violations} ${result.notes}');
     });
 
-    test('C08: مرتجع تالف ثانٍ من الفاتورة نفسها يُنقص المخزون بلا قيد إتلاف', () async {
-      final (first, second) = await undone(db, () async {
-        Future<CertResult> value() async => (await certifyReport(cert, only: {'C08'})).results.single;
+    test('C08: لكل مرتجع تالف من الفاتورة نفسها قيد إتلافه', () async {
+      final (loss, result) = await undone(db, () async {
+        final before = await ledger('6216');
         await db.openShift(day.user, 0);
         await day.returnItem(day.creditSale, day.itemA, 1, damaged: true);
-        final afterFirst = await value();
         await day.returnItem(day.creditSale, day.itemA, 1, damaged: true);
-        return (afterFirst, await value());
+        return (await ledger('6216') - before, (await certifyReport(cert, only: {'C08'})).results.single);
       });
-      expect(first.status, CertStatus.passed, reason: '${first.violations}');
-      expect(second.open.single.key, 'C08a:inventory', reason: '${second.notes}');
-      expect(second.open.single.row['diff'], closeTo(-6.240, 0.0005));
+      expect(loss, fils(12.480), reason: 'قطعتان بتكلفة 6.240');
+      expect(result.status, CertStatus.passed, reason: '${result.violations} ${result.notes}');
     });
+  });
 
-    test('C08: شراء صنف لا يُتابَع مخزونه يدخل حساب المخزون بلا حركة', () async {
+  group('مخالفات قائمة في المنتج (إن زالت فانقل حالتها إلى المجموعة السابقة)', () {    test('C08: شراء صنف لا يُتابَع مخزونه يدخل حساب المخزون بلا حركة', () async {
       final result = await undone(db, () async {
         final item = await db.insertProduct(ProductsCompanion.insert(
             code: 'CERT-N', name: 'صنف بلا متابعة', costPrice: const Value(5), trackInventory: const Value(false)));

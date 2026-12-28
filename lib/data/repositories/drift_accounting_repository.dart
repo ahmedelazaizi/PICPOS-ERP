@@ -15,6 +15,7 @@ import '../../services/fiscal_activation/fiscal_year_activation_service.dart';
 import '../../services/permission_enforcer.dart';
 import '../../services/secure_storage_service.dart';
 import '../../core/permissions/permission_codes.dart';
+import '../database/daos/sales_return_leg_posting.dart';
 import '../database/database.dart';
 import '../database/fiscal_activation_store.dart';
 import '../database/sync_interceptor.dart';
@@ -577,6 +578,10 @@ class DriftAccountingRepository implements IAccountingRepository {
         invoiceId: invoiceId,
         invNumber: invNumber,
       );
+
+  @override
+  Future<void> undoReturnWriteOff(int returnId, {required String notes, int? userId}) =>
+      _db.undoReturnWriteOff(returnId, notes: notes, userId: userId);
 
   @override
   Future<void> reverseTransaction({

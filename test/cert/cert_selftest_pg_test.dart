@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/qa/certify_db.dart';
 import '../pg_e2e/pg_world.dart';
-import '../support/cert/cert_check.dart';
 import '../support/cert/cert_selftest_cases.dart';
 import '../support/cert/cert_sources.dart';
 
@@ -32,14 +31,13 @@ void main() {
   group('PostgreSQL', () {
     engineSelfTest(_open);
 
-    test('سطر الأوامر يفحصها باتصال مستقل، والرقم نفسه: مخالفة الطابور وحدها، بلا كلمة المرور', () async {
+    test('سطر الأوامر يفحصها باتصال مستقل، وبلا مخالفة، ولا تظهر كلمة المرور', () async {
       final dsn = Platform.environment['PG_TEST_DSN']!;
       final lines = <String>[];
       final code = await runCertify(['--pg'], out: lines.add, environment: {'CERT_PG_DSN': dsn});
       final text = lines.join('\n');
-      expect(code, 1, reason: text);
-      expect(text, contains(kKnownProductFindings.keys.single));
-      expect('مخالفات: '.allMatches(text), hasLength(1), reason: text);
+      expect(code, 0, reason: text);
+      expect(text, isNot(contains('مخالفات: ')));
       expect(text, isNot(contains(Uri.parse(dsn).userInfo.split(':').last)));
     });
 

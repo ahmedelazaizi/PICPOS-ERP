@@ -69,6 +69,14 @@ extension JournalEntryFactorySalesReturnCancel on JournalEntryFactory {
       }
       final eventId = event.id;
 
+      // The write-off of a damaged return comes back first: its goods never
+      // reached the shelf, so the return alone may exceed what is there.
+      await _accountingRepo.undoReturnWriteOff(
+        eventId,
+        notes: 'إلغاء إتلاف مرتجع فاتورة ${event.invoiceNumber}',
+        userId: userId,
+      );
+
       // 1. Reverse Stock
       //
       // ⚠️ مسارا المرتجع يكتبان مرجعَين مختلفَين لنفس الحركة:

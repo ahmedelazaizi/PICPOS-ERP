@@ -10,7 +10,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../tool/qa/certify_db.dart';
 import '../helpers/sqlcipher_real.dart' show looksPlain, requireSqlCipher;
 import '../pg_e2e/pg_world.dart' show AppDatabase;
-import '../support/cert/cert_check.dart';
+import '../support/cert/cert_check.dart' show parseWaivers;
 import '../support/cert/cert_compare.dart';
 import '../support/cert/cert_day.dart';
 import '../support/cert/cert_db.dart';
@@ -64,13 +64,10 @@ void _commandLine() {
   late Directory dir;
   late AppDatabase db;
   late CertDay day;
-  late File plain, waivers;
+  late File plain;
   setUpAll(() async {
     dir = Directory.systemTemp.createTempSync('cert_cli_');
     plain = File('${dir.path}/plain.db');
-    waivers = File('${dir.path}/waivers.txt')..writeAsStringSync([
-          for (final f in kKnownProductFindings.entries) '${f.key} | ${f.value}',
-        ].join('\n'));
     db = AppDatabase.forTesting();
     day = await CertDay.run(db);
     await db.customStatement("VACUUM INTO '${plain.path}'");
@@ -96,13 +93,26 @@ void _commandLine() {
 
   Map<String, Object?> json(File f) => (jsonDecode(f.readAsStringSync()) as Map).cast<String, Object?>();
 
-  test('قاعدة سليمة: 0، والملف لا يتغير، والمستثنى يبقى معروضاً', () async {
+  test('قاعدة سليمة: 0، والملف لا يتغير', () async {
     final before = plain.readAsBytesSync();
-    final (code, text) = await run(['--sqlite', plain.path, '--allow', waivers.path]);
+    final (code, text) = await run(['--sqlite', plain.path]);
     expect(code, 0, reason: text);
-    expect(text, contains(kKnownProductFindings.keys.single));
-    expect(text, contains('مستثنى'));
     expect(plain.readAsBytesSync(), before);
+  });
+
+  test('المستثنى باسمه: 0 ويبقى معروضاً، وبلا استثنائه 1', () async {
+    final copy = File('${dir.path}/waived.db');
+    plain.copySync(copy.path);
+    tamper(copy, 'INSERT INTO sync_outbox (table_name, record_id, operation, payload, status)'
+        " VALUES ('sales_invoices', '1', 'insert', '{}', 'failed')");
+    const key = 'C17a:failed/sales_invoices';
+    final waivers = File('${dir.path}/waivers.txt')..writeAsStringSync('$key | مزروع للاختبار');
+
+    final (code, text) = await run(['--sqlite', copy.path, '--allow', waivers.path]);
+    expect(code, 0, reason: text);
+    expect(text, contains(key));
+    expect(text, contains('مستثنى'));
+    expect((await run(['--sqlite', copy.path])).$1, 1);
   });
 
   test('فلس واحد في ملف حقيقي: 1 مع الصف والرقمين، وC18 وC24 يكتشفان الفرق بين الملفين', () async {
@@ -112,7 +122,7 @@ void _commandLine() {
     tamper(copy, 'UPDATE sales_invoices SET total = total + 0.001 WHERE id = $sale');
 
     final good = File('${dir.path}/good.json'), bad = File('${dir.path}/bad.json');
-    final base = ['--allow', waivers.path, '--snapshot', '--out'];
+    final base = ['--snapshot', '--out'];
     expect((await run(['--sqlite', plain.path, ...base, good.path])).$1, 0);
     final (code, text) = await run(['--sqlite', copy.path, ...base, bad.path]);
     expect(code, 1);
@@ -160,7 +170,7 @@ void _commandLine() {
 
     final key = File('${dir.path}/key.txt')..writeAsStringSync('$_testKey\n');
     final wrong = File('${dir.path}/wrong.txt')..writeAsStringSync('raw:${'f' * 64}');
-    final (code, text) = await run(['--sqlite', cipher.path, '--key-file', key.path, '--allow', waivers.path]);
+    final (code, text) = await run(['--sqlite', cipher.path, '--key-file', key.path]);
     expect(code, 0, reason: text);
     expect(text, contains('sqlcipher'));
     expect(text, isNot(contains(_testKey)));

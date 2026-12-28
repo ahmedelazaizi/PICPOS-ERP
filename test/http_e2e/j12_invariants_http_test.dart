@@ -204,7 +204,7 @@ void main() {
   test('J12.7 certification invariants on the server; C18 for each device', () async {
     await f.quiesce();
     final server = DriftCertDb(f.serverDb);
-    final open = await certify(server, allow: kKnownProductFindings.keys.toSet());
+    final open = await certify(server);
     expect([for (final v in open) '$v'], isEmpty);
     final main = await exportDocuments(server);
     for (final d in f.devices) {

@@ -4,10 +4,12 @@
 import 'dart:io' show HttpOverrides;
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database_barrel.dart';
 import 'package:picpos_erp/data/database/sync_interceptor.dart';
+import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/repositories/purchases_repository_impl.dart';
 import 'package:picpos_erp/data/repositories/exchange_repository_impl.dart';
 import 'package:picpos_erp/data/repositories/returns_repository_impl.dart';
@@ -83,10 +85,16 @@ void bugs1ClientDocumentCases({AppDatabase? Function()? mainDb}) {
   });
   tearDown(() => fleet.dispose());
 
+  /// Until [done], and until the main has answered: it is served in this
+  /// process and holds the process-wide mode while it serves, so a device call
+  /// made between its commit and its answer would run as the main's own.
   Future<void> waitFor(Future<bool> Function() done) async {
-    for (var i = 0; i < 100 && !await done(); i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+    var ready = false;
+    for (var i = 0; i < 600 && !ready; i++) {
+      if (i > 0) await Future<void>.delayed(const Duration(milliseconds: 50));
+      ready = await done() && SyncInterceptor.isClientMode;
     }
+    expect(ready, isTrue, reason: 'nothing reached the main');
     await fleet.settle();
   }
 
@@ -302,6 +310,36 @@ void bugs1ClientDocumentCases({AppDatabase? Function()? mainDb}) {
         start: now.subtract(const Duration(days: 1)),
         endExclusive: now.add(const Duration(days: 1)));
     expect((ledger.revenue, ledger.cogs, ledger.damaged), (120, 40, 20));
+  });
+
+  test('a damaged return from the device, cancelled on the main, leaves the '
+      'books as the sale left them', () async {
+    final sale = await sold();
+    final inventory = await posted('inventory');
+    final cost = await posted('cogs');
+    final returned = await posted('sales_return');
+    await giveBack(sale, 1, damaged: true);
+    await waitFor(() async => (await returnsOnMain()).length == 1);
+    expect(await posted('inventory_shrinkage'), closeTo(10, 0.001));
+
+    await fleet.useMain();
+    final services = ProviderContainer(
+        overrides: [databaseProvider.overrideWithValue(main())]);
+    addTearDown(services.dispose);
+    final original = await (main().select(main().salesInvoices)
+          ..where((s) => s.globalId.equals(sale.globalId!)))
+        .getSingle();
+    await services.read(accountingServiceProvider).cancelSalesReturn(
+        invoice: original,
+        userId: fleet.userIds['accountant']!,
+        userName: 'accountant');
+    expect(await stock(), 96);
+    expect(await posted('inventory_shrinkage'), closeTo(0, 0.001));
+    expect(await posted('inventory'), closeTo(inventory, 0.001));
+    expect(await posted('cogs'), closeTo(cost, 0.001));
+    expect(await posted('sales_return'), closeTo(returned, 0.001));
+    expect((await returnsOnMain()).single.isDeleted, isTrue);
+    expect((await main().getSalesInvoiceById(original.id))!.status, 'completed');
   });
 
   test('an exchange with a sound and a damaged line: each goes its own way',

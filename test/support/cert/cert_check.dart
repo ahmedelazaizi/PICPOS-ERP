@@ -5,10 +5,7 @@ import 'cert_queries.dart';
 
 /// مخالفات مثبتة قائمة في المنتج: المفتاح ← وصفها. موضع واحد تستثنيه اختبارات `test/cert/` منه،
 /// وتثبت كلَّ مدخل حالةٌ في مجموعة «مخالفات قائمة» فلا يبقى بعد إصلاحه.
-const Map<String, String> kKnownProductFindings = {
-  'C17a:pending/purchase_invoices':
-      'createPurchaseInvoice تكتب صفاً في sync_outbox على الرئيسي والمستقل ولا مستقبِل له',
-};
+const Map<String, String> kKnownProductFindings = {};
 
 /// ثابتٌ تعذّر فحصه لا يُحسب ناجحاً: `certify` ترمي بدل أن تعيد قائمة فارغة.
 class CertUncheckedException implements Exception {

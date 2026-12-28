@@ -5,8 +5,10 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/constants/payment_methods.dart';
+import '../../../core/constants/stock_movement_types.dart';
 import '../../../core/utils/accounting_post_failure.dart';
 import '../../../core/utils/financial_utils.dart';
+import '../../../core/utils/uuid_v7.dart';
 import '../database.dart';
 import '../created_return_loyalty.dart';
 
@@ -124,6 +126,7 @@ extension SalesReturnLegPosting on AppDatabase {
         quantity: -item.quantity * item.quantityInBase,
         type: 'waste',
         postAdjustmentJournal: false, // the one loss entry is below
+        unitCost: item.costPrice, // ... at this cost, not today's average
         referenceType: 'sales_return_damaged',
         referenceId: returnId,
         userId: ret.userId,
@@ -134,9 +137,76 @@ extension SalesReturnLegPosting on AppDatabase {
         cogsAmount + reversal.fold<double>(0, (sum, l) => sum + l.totalCost);
     if (loss > 0) {
       await postSalesReturnDamagedJournal(ret, loss,
+          returnEventId: ret.invoiceNumber,
           byPurpose: cogsByPurpose, materials: reversal);
     }
   }
+
+  /// Cancelling return [returnId]: what it wrote off is taken back. Its loss
+  /// entry is reversed with the return entry (reverseReturnAccountingEntry).
+  Future<void> undoReturnWriteOff(
+    int returnId, {
+    required String notes,
+    int? userId,
+  }) async {
+    final wasted = await (select(stockMovements)
+          ..where((m) =>
+              m.referenceType.equals('sales_return_damaged') &
+              m.referenceId.equals(returnId) &
+              m.deletedAt.isNull()))
+        .get();
+    for (final m in wasted) {
+      await reverseReturnWaste(m, notes: notes, userId: userId);
+    }
+    await reopenWrittenOffConsumption(returnId);
+  }
+
+  /// One waste movement of a damaged return, back at the cost it left with.
+  /// Stays of type 'waste': 'return_cancel' would count as a cancelled return
+  /// in the returned-quantity caps. Returns the new movement's id.
+  Future<int?> reverseReturnWaste(
+    StockMovement wasted, {
+    required String notes,
+    int? userId,
+  }) async {
+    final gid = UuidV7.generate();
+    await adjustStock(
+      productId: wasted.productId,
+      warehouseId: wasted.warehouseId,
+      quantity: wasted.quantity.abs(),
+      type: 'waste',
+      postAdjustmentJournal: false, // the loss entry is reversed as an entry
+      unitCost: wasted.unitCost,
+      referenceType: 'return_cancel',
+      referenceId: wasted.referenceId,
+      userId: userId,
+      notes: notes,
+      adjustmentEventGid: gid,
+    );
+    await (update(stockMovements)..where((m) => m.globalId.equals(gid))).write(
+        StockMovementsCompanion(
+            reversesMovementGlobalId: Value(wasted.globalId)));
+    return (await (select(stockMovements)..where((m) => m.globalId.equals(gid)))
+            .getSingleOrNull())
+        ?.id;
+  }
+
+  /// Undoes the closing done by [writeOffSaleConsumption], so the meal can be
+  /// returned again at its materials cost. Rows a sound return closed gave
+  /// their materials back (a movement says so) and stay closed.
+  Future<void> reopenWrittenOffConsumption(int returnId) => customUpdate(
+        'UPDATE sale_bom_consumptions SET reversed_by_return_id = NULL '
+        'WHERE reversed_by_return_id = ? AND NOT EXISTS ('
+        'SELECT 1 FROM stock_movements m WHERE m.reference_id = ? '
+        "AND m.reference_type = 'sales_return' AND m.movement_type = ? "
+        'AND m.product_id = sale_bom_consumptions.raw_material_id)',
+        variables: [
+          Variable<int>(returnId),
+          Variable<int>(returnId),
+          const Variable<String>(stockMovementSaleAutoDepleteReturn),
+        ],
+        updates: {saleBomConsumptions},
+      );
 
   /// DEFECT-023: a DAMAGED returned prepared meal does not restock its
   /// materials. Closes the consumption rows (so a void / later return cannot

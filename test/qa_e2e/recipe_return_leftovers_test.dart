@@ -538,6 +538,72 @@ void main() {
     });
   });
 
+  // A cancelled damaged return never happened: nothing moves on the shelf, the
+  // loss is taken back, and the meal can be returned again at its real cost.
+  group('cancelling a damaged return of a meal', () {
+    Future<void> cancel(int id) async => returns.cancelSalesReturn(
+        invoice: (await db.getSalesInvoiceById(id))!,
+        userId: userId,
+        userName: 'RR');
+
+    Future<void> expectUndone(int id, int returnRef) async {
+      expect(await stockOf(rawId), closeTo(97, 1e-9));
+      expect(await stockOf(mealId), closeTo(50, 1e-9));
+      const refs = ['sales_return', 'sales_return_damaged', 'return_cancel'];
+      for (final account in [shrinkAcc, invAcc, cogsAcc]) {
+        expect(await net(refs, returnRef, account), closeTo(0, 0.001));
+      }
+      expect((await consumptionRows(id)).map((c) => c.reversedByReturnId),
+          everyElement(isNull));
+    }
+
+    test('office return', () async {
+      final id = await orchSale([(mealId, 3, _mealPrice)]);
+      await returnLines(id, {mealId: 3}, full: true, damaged: true);
+      await cancel(id);
+      await expectUndone(id, id);
+
+      await returnLines(id, {mealId: 3}, full: true);
+      expect(await stockOf(rawId), closeTo(100, 1e-9));
+      expect(await net(['sales_return', 'return_cancel'], id, cogsAcc),
+          closeTo(-3 * _rawCost, 0.001));
+    });
+
+    test('host path', () async {
+      final id = await orchSale([(mealId, 3, _mealPrice)]);
+      const total = 3 * _mealPrice;
+      final res = await api.postSalesReturn(Request(
+          'POST', Uri.parse('http://localhost/api/sales/return'),
+          body: jsonEncode({
+            'globalId': 'rr-cancel-ret',
+            'invoiceNumber': 'RR-CANCEL-RET',
+            'originalInvoiceId': id,
+            'isFullReturn': true,
+            'isDamaged': true,
+            'warehouseId': warehouseId,
+            'userId': userId,
+            'subtotal': total,
+            'total': total,
+            'paid': total,
+            'paymentMethod': 'cash',
+            'items': [retItem(mealId, 3)],
+          }),
+          headers: {'content-type': 'application/json'},
+          context: {ApiUserCtx.userIdKey: userId}));
+      expect(res.statusCode, 200, reason: await res.readAsString());
+      await cancel(id);
+      await expectUndone(id, await invoiceIdByGid('rr-cancel-ret'));
+    });
+
+    test('a sound return keeps its consumption rows closed, as before',
+        () async {
+      final id = await orchSale([(mealId, 3, _mealPrice)]);
+      await returnLines(id, {mealId: 3}, full: true);
+      await cancel(id);
+      expect((await consumptionRows(id)).map((c) => c.reversedByReturnId),
+          everyElement(id));
+    });
+  });
   // ═══════════════════ 024 — sales order conversion ══════════════════════
   group('DEFECT-024: sales order → invoice consumes recipe components', () {
     test('order with a meal and a normal item', () async {
