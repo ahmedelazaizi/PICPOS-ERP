@@ -52,11 +52,14 @@ import 'server_return_exchange_guard.dart';
 import 'server_invoice_number.dart';
 import 'server_sale_cost.dart';
 import 'sale_line_v203_fields.dart';
-import 'server_sale_unit_factor.dart';
+import 'server_document_branch.dart';
+import 'server_return_totals.dart';
+import 'server_sale_lines.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../core/utils/client_invoice_number.dart';
 
 part 'api_sales_post_support.dart';
+part 'api_sales_refusals.dart';
 part 'api_sales_v201_fields.dart';
 
 /// Handles all sales-related API endpoints.
@@ -176,44 +179,10 @@ class ApiSalesHandler extends ApiHandlerBase {
 
       final tablePayments = _tablePaymentsOf(data);
 
-      // Resolve client/server product identity before validating the lines.
-      final itemsList = (data['items'] as List? ?? []);
-      final items = <SalesInvoiceItemsCompanion>[];
-      final resolvedSaleLines =
-          <({int productId, Map<String, dynamic> data})>[];
-      for (final item in itemsList) {
-        final m = item as Map<String, dynamic>;
-        final resolvedProductId = await resolveProductId(
-          clientProductId: parseIntNullable(m['productId']),
-          productGlobalId: m['productGlobalId'] as String?,
-          fallbackCode: m['productCode'] as String?,
-          fallbackName: m['productName'] as String?,
-        );
-        if (resolvedProductId == null) {
-          throw Exception(
-            'Validation Error: item missing productId/productGlobalId',
-          );
-        }
-        resolvedSaleLines.add((productId: resolvedProductId, data: m));
-        items.add(
-          SalesInvoiceItemsCompanion(
-            productId: Value(resolvedProductId),
-            quantity: Value(parseDouble(m['quantity'])),
-            unitPrice: Value(parseDouble(m['unitPrice'])),
-            discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
-            total: Value(parseDouble(m['total'])),
-            costPrice: untrustedSaleCost(m['costPrice']),
-            quantityInBase: Value(
-              data['saleType'] == 'return' || m['parentLineGlobalId'] != null
-                  ? parseDoubleNullable(m['quantityInBase']) ?? 1.0
-                  : await serverSaleUnitFactor(db, resolvedProductId, m),
-            ),
-            taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
-            taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
-            note: Value(m['note'] as String?),
-          ),
-        );
-      }
+      final invalid = await _refusedSale(request, data);
+      if (invalid != null) return invalid;
+      final resolvedSaleLines = await _resolveSaleLines(data['items'], 'sale');
+      final items = await _parseSale(request, data, resolvedSaleLines);
 
       // S-03: price / discount policy is enforced here, not only in the UI.
       final denied = await enforceSalePriceDiscountPolicy(
@@ -306,6 +275,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           customerId: resolvedCustomerId,
           warehouseId: resolvedWarehouseId,
           userId: resolvedUserId,
+          creditActorId: ApiUserCtx.userIdOf(request),
           subtotal: serverSubtotal,
           discount: totals.totalDiscount,
           tax: totals.taxAmount,
@@ -551,39 +521,10 @@ class ApiSalesHandler extends ApiHandlerBase {
           }
 
           final originalInvoiceId = parseInt(data['originalInvoiceId']);
-          final rawItems = (data['items'] as List);
-          final items = <SalesInvoiceItemsCompanion>[];
-          for (final item in rawItems) {
-            final m = item as Map<String, dynamic>;
-            final resolvedProductId = await resolveProductId(
-              clientProductId: parseIntNullable(m['productId']),
-              productGlobalId: m['productGlobalId'] as String?,
-              fallbackCode: m['productCode'] as String?,
-              fallbackName: m['productName'] as String?,
-            );
-            if (resolvedProductId == null) {
-              throw Exception(
-                'Validation Error: return item missing productId/productGlobalId',
-              );
-            }
-            items.add(
-              SalesInvoiceItemsCompanion(
-                productId: Value(resolvedProductId),
-                quantity: Value(parseDouble(m['quantity'])),
-                unitPrice: Value(parseDouble(m['unitPrice'])),
-                discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
-                total: Value(parseDouble(m['total'])),
-                costPrice: untrustedSaleCost(m['costPrice']),
-                // SAL-2: without this the server defaulted quantityInBase to 1.0
-                // and under-restored physical stock on non-base-unit returns.
-                quantityInBase: Value(
-                  parseDoubleNullable(m['quantityInBase']) ?? 1.0,
-                ),
-                taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
-                taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
-              ),
-            );
-          }
+          final invalid = _refusedReturn(data);
+          if (invalid != null) return invalid;
+          final items = parseReturnLines(
+              await _resolveSaleLines(data['items'], 'return'));
 
           // Resolve warehouseId for returns too
           final clientWarehouseIdRet = parseInt(data['warehouseId']);
@@ -653,6 +594,9 @@ class ApiSalesHandler extends ApiHandlerBase {
               original: original,
             );
             if (deniedReturn != null) return deniedReturn;
+            final excess = await _refusedReturnAmounts(
+                request, data, items, original);
+            if (excess != null) return excess;
 
             // DEFECT-022: create + reverse consumption + ONE entry, atomically.
             final serverId = await db.transaction(() async {
@@ -819,6 +763,8 @@ class ApiSalesHandler extends ApiHandlerBase {
               });
             }
           }
+          final invalid = await _refusedExchange(request, rawLegs, saleData);
+          if (invalid != null) return invalid;
           // الاستبدالُ لا يحمل حجزَ طاولة، فلا تصدر منه فاتورةُ طاولة.
           _tablePaymentsOf(saleData);
           // CASH-1: 422 قبل أيّ كتابة، لا 500 من داخل المعاملة.
@@ -847,6 +793,18 @@ class ApiSalesHandler extends ApiHandlerBase {
                   .getSingleOrNull();
           // نسخةٌ نهائيّةٌ كي يترقّى النوعُ داخل المُغلَقات.
           final original = lookedUp;
+          final saleLines =
+              await _resolveSaleLines(saleData['items'], 'exchange sale');
+          final saleItems = await _parseSale(request, saleData, saleLines);
+          final returnLegs = <(Map<String, dynamic>, List<SalesInvoiceItemsCompanion>)>[
+            for (final raw in rawLegs)
+              if ((raw as Map).cast<String, dynamic>() case final leg)
+                (
+                  leg,
+                  parseReturnLines(
+                      await _resolveSaleLines(leg['items'], 'exchange return')),
+                ),
+          ];
 
           // Serialize returns per original invoice: check + insert.
           final unlockExchange = await ReturnInvoiceLock.acquire(original?.id);
@@ -855,21 +813,37 @@ class ApiSalesHandler extends ApiHandlerBase {
               request,
               db,
               data,
-              legs: rawLegs,
+              returnItems: [for (final (_, items) in returnLegs) ...items],
               sale: saleData,
+              saleItems: saleItems,
               original: original,
-              parseItems: _parseExchangeItems,
             );
             if (deniedExchange != null) return deniedExchange;
+            for (final (leg, items) in returnLegs) {
+              final excess =
+                  await _refusedReturnAmounts(request, leg, items, original);
+              if (excess != null) return excess;
+            }
+            // أ3: الإجماليُّ من أسطر الرئيسي كأيّ بيع.
+            final checked = await _verifySaleTotals(
+                request, saleData, saleItems, saleLines);
+            if (checked.rejection != null) return checked.rejection!;
+            saleData.addAll({
+              'subtotal': checked.serverSubtotal,
+              'discount': checked.totals.totalDiscount,
+              'tax': checked.totals.taxAmount,
+              'total': checked.serverTotal,
+            });
 
             final returnSafeId = await hostSaleCashSafe(request, db);
             saleData['cashSafeId'] =
                 await hostSaleCashSafe(request, db, saleData['cashSafeId']);
             final serverId = await db.transaction(() async {
               int? firstReturnId;
-              for (final rawLeg in rawLegs) {
+              for (final (leg, items) in returnLegs) {
                 final legId = await _applyExchangeReturnLeg(
-                  (rawLeg as Map).cast<String, dynamic>(),
+                  leg,
+                  items: items,
                   original: original,
                   fallbackOriginalId: fallbackOriginalId,
                   exchangeKey: exchangeKey,
@@ -882,6 +856,8 @@ class ApiSalesHandler extends ApiHandlerBase {
               // هو نفسُه المرجع الذي يشير إليه شقُّ البيع.
               final saleId = await _applyExchangeSale(
                 saleData,
+                items: saleItems,
+                creditActorId: ApiUserCtx.userIdOf(request),
                 exchangeKey: exchangeKey,
                 returnDocumentId: original?.id ??
                     (fallbackOriginalId != 0
@@ -942,63 +918,24 @@ class ApiSalesHandler extends ApiHandlerBase {
       );
     } catch (e, st) {
       if (e is TableApiException) return _tableRefusal(e);
+      if (e is ComboException) {
+        return ApiErrors.failClean(e, st: st, statusCode: 422, code: e.code);
+      }
       debugPrint('[API] postSalesExchange error: $e\n$st');
       return cashCreditRefusal(e) ??
           ApiErrors.fail(e, 'Failed to process exchange');
     }
   }
 
-  /// بنودُ فاتورةٍ من حمولةٍ خام — مشتركةٌ بين شقَّي الاستبدال كي لا تنزلق
-  /// نسختان من التحويل (‏`quantityInBase` وحدَه أسقط استعادةَ المخزون مرّةً
-  /// حين غاب — اقرأ SAL-2 في [postSalesReturn]).
-  Future<List<SalesInvoiceItemsCompanion>> _parseExchangeItems(
-    List<dynamic> rawItems,
-    String label,
-  ) async {
-    final items = <SalesInvoiceItemsCompanion>[];
-    for (final item in rawItems) {
-      final m = (item as Map).cast<String, dynamic>();
-      final resolvedProductId = await resolveProductId(
-        clientProductId: parseIntNullable(m['productId']),
-        productGlobalId: m['productGlobalId'] as String?,
-        fallbackCode: m['productCode'] as String?,
-        fallbackName: m['productName'] as String?,
-      );
-      if (resolvedProductId == null) {
-        throw Exception(
-          'Validation Error: $label item missing productId/productGlobalId',
-        );
-      }
-      items.add(
-        SalesInvoiceItemsCompanion(
-          productId: Value(resolvedProductId),
-          quantity: Value(parseDouble(m['quantity'])),
-          unitPrice: Value(parseDouble(m['unitPrice'])),
-          discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
-          total: Value(parseDouble(m['total'])),
-          costPrice: untrustedSaleCost(m['costPrice']),
-          quantityInBase: Value(
-            parseDoubleNullable(m['quantityInBase']) ?? 1.0,
-          ),
-          taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
-          taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
-        ),
-      );
-    }
-    return items;
-  }
-
   /// شقُّ مردودٍ واحدٌ — يُنادى **داخل** معاملة [postSalesExchange].
   Future<int> _applyExchangeReturnLeg(
     Map<String, dynamic> leg, {
+    required List<SalesInvoiceItemsCompanion> items,
     required SalesInvoiceData? original,
     required int fallbackOriginalId,
     required String exchangeKey,
     required int? cashSafeId,
   }) async {
-    final rawItems = (leg['items'] as List?) ?? const <dynamic>[];
-    final items = await _parseExchangeItems(rawItems, 'exchange return');
-
     final clientWarehouseId = parseInt(leg['warehouseId']);
     if (clientWarehouseId == 0) {
       throw Exception('Validation Error: exchange return needs warehouseId');
@@ -1062,14 +999,14 @@ class ApiSalesHandler extends ApiHandlerBase {
   /// شقُّ البيع البديل — يُنادى **داخل** معاملة [postSalesExchange].
   Future<int> _applyExchangeSale(
     Map<String, dynamic> sale, {
+    required List<SalesInvoiceItemsCompanion> items,
+    required int? creditActorId,
     required String exchangeKey,
     required int returnDocumentId,
   }) async {
-    final rawItems = (sale['items'] as List?) ?? const <dynamic>[];
-    if (rawItems.isEmpty) {
+    if (items.isEmpty) {
       throw Exception('Validation Error: exchange sale has no items');
     }
-    final items = await _parseExchangeItems(rawItems, 'exchange sale');
 
     final clientWarehouseId = parseInt(sale['warehouseId']);
     if (clientWarehouseId == 0) {
@@ -1106,6 +1043,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       customerId: resolvedCustomerId,
       warehouseId: resolvedWarehouseId,
       userId: resolvedUserId,
+      creditActorId: creditActorId,
       subtotal: (parseDoubleNullable(sale['subtotal']))?.toDouble() ?? 0,
       discount: (parseDoubleNullable(sale['discount']))?.toDouble() ?? 0,
       tax: (parseDoubleNullable(sale['tax']))?.toDouble() ?? 0,

@@ -6,7 +6,7 @@
 // +0.300). الضريبةُ 16% مضافة. الأرقامُ بالدينار.
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/utils/uuid_v7.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
@@ -300,12 +300,35 @@ void defineComboCases({
     expect(one, share ~/ 3 + _fils(share / 3000 * 0.16));
   });
 
+  // ح7: بطاقةُ الوجبة عليها تكلفة 2.000، ومكوّناتُها تكلّف 2.000.
+  test('تكلفةُ الوجبة تكلفةُ مكوّناتها وحدها: 2.000 لا 4.000', () async {
+    await db.customStatement(
+        'UPDATE products SET cost_price = 2 WHERE id = $meal');
+    final code = await db.getMappedAccountCode(
+        'cogs', AccountingDao.accountPurposes['cogs']!);
+    Future<double> cogs() async => ((await cert.select(
+                'SELECT COALESCE(SUM(l.debit - l.credit), 0) AS n FROM '
+                'journal_entry_lines l JOIN accounts a ON a.id = l.account_id '
+                "WHERE a.code = '$code'"))
+            .single['n']! as num)
+        .toDouble();
+    final before = await cogs();
+    final sale = await sell(await cart(usual()), pay: 4.06);
+    expect(_fils(await cogs() - before), 2000);
+    expect([
+      for (final l in await db.getSalesInvoiceItems(sale))
+        if (l.productId == meal) l.costPrice,
+    ], [0.0]);
+    await invariantsHold();
+  });
+
   group('جهازٌ على الرئيسي', () {
     /// حمولةُ بيعٍ كما يبنيها الكاشير الفرعي.
     Future<(int, Map<String, dynamic>)> send(List<CartItemEntity> items,
         {Map<String, dynamic> Function(int, Map<String, dynamic>)? tamper,
         String saleType = 'default',
-        int? user}) async {
+        int? user,
+        DateTime? at}) async {
       final gid = UuidV7.generate();
       final nets = [
         for (final i in items) _fils(i.quantity * i.effectivePrice) / 1000
@@ -326,6 +349,7 @@ void defineComboCases({
             'warehouseId': day.warehouse,
             'userId': user ?? day.user,
             'saleType': saleType,
+            'invoiceDate': ?at?.toIso8601String(),
             'subtotal': subtotal,
             'discount': 0,
             'tax': tax,
@@ -470,6 +494,128 @@ void defineComboCases({
       expect(denied, 403, reason: '$why');
     });
 
+    // م4: بيعت والجهازُ بلا شبكة، ثم تغيّر شيءٌ على الرئيسي قبل وصولها.
+    group('وجبةٌ أوفلاين', () {
+      late DateTime soldAt;
+
+      // التعريفُ أقدمُ من البيع والتغييرُ بعده، والختمُ بالثانية: لا يُصدَّق
+      // الجهازُ إلا فيما عُدِّل بعد البيع.
+      setUp(() async {
+        const second = Duration(milliseconds: 1100);
+        await Future<void>.delayed(second);
+        soldAt = DateTime.now();
+        await Future<void>.delayed(second);
+      });
+      Future<void> reprice(int product, double price) async {
+        final p = (await db.getProductById(product))!;
+        await db.updateProduct(p.copyWith(salePrice: price),
+            changedBy: day.user);
+      }
+
+      Future<List<Map<String, Object?>>> reviews(int sale) => cert.select(
+          'SELECT resolution, reason, client_payload FROM sync_conflict_log '
+          "WHERE table_name = 'sales_invoices' AND record_id = '$sale'");
+
+      /// تصل [items] الآن وقد بيعت عند [soldAt]: مقبولةٌ بحصصها، وللمراجعة.
+      Future<void> acceptedForReview(List<CartItemEntity> items,
+          {required List<int> shares, required int user}) async {
+        final before = await shelves();
+        final (status, body) = await send(items, at: soldAt, user: user);
+        expect(status, 200, reason: '$body');
+        final sale = body['serverId'] as int;
+        expect([for (final l in await lines(sale)) l.$3], [0, ...shares]);
+        expect((await header(sale)).$1, _fils(shares.reduce((a, b) => a + b) * 1.16) ~/ 1000);
+        expect(await shelves(), isNot(before));
+        final review = (await reviews(sale)).single;
+        expect(review['resolution'], 'pending_review');
+        expect('${review['reason']}', contains('MEAL'));
+        await invariantsHold();
+      }
+
+      test('الشاورما من 2.500 إلى 3.000: تُقبل بحصّتها 2.188 وتُراجَع، والبيعُ '
+          'الجديد بالقديم مرفوض', () async {
+        final user = await cashier();
+        final items = await cart(usual());
+        await reprice(shawarma, 3);
+        await acceptedForReview(items, shares: [2188, 875, 437], user: user);
+        final (status, body) = await send(items, user: user);
+        expect((status, body['code']), (422, 'combo_mismatch'),
+            reason: '$body');
+        // وحصّةُ اليوم 2.333 من السلّة الجديدة، بلا مراجعة.
+        final (now, fresh) = await send(await cart(usual()), user: user);
+        expect(now, 200, reason: '$fresh');
+        expect((await lines(fresh['serverId'] as int))[1].$3, 2333);
+        expect(await reviews(fresh['serverId'] as int), isEmpty);
+      });
+
+      test('سعرُ الوجبة والمكوّن معاً: تُقبل بـ3.500', () async {
+        final user = await cashier();
+        final items = await cart(usual());
+        await reprice(shawarma, 3);
+        await reprice(meal, 4);
+        await acceptedForReview(items, shares: [2188, 875, 437], user: user);
+      });
+
+      test('إضافةُ البديل من 0.300 إلى 0.500: تُقبل بما بيعت به', () async {
+        final user = await cashier();
+        final items =
+            await cart([shawarmaItem, friesItem, juiceItem], price: 3.8);
+        final row = await (db.select(db.comboItems)
+              ..where((i) => i.globalId.equals(juiceItem)))
+            .getSingle();
+        await db.updateComboItem(row.id, extraPrice: 0.5);
+        await acceptedForReview(items, shares: [2188, 875, 737], user: user);
+      });
+
+      test('حدودُ المجموعة وكميّةُ المكوّن وحذفُ البند: تُقبل بما بيعت به',
+          () async {
+        final user = await cashier();
+        final items = await cart(usual());
+        final group = await (db.select(db.comboGroups)
+              ..where((g) => g.productId.equals(meal) & g.name.equals('الجانبي')))
+            .getSingle();
+        await db.updateComboGroup(group.id,
+            name: group.name, minSelect: 2, maxSelect: 2);
+        final row = await (db.select(db.comboItems)
+              ..where((i) => i.globalId.equals(friesItem)))
+            .getSingle();
+        await db.updateComboItem(row.id, quantity: 2);
+        await db.deleteComboItem(row.id);
+        await acceptedForReview(items, shares: [2188, 875, 437], user: user);
+      });
+
+      test('حصصٌ لم تكن في أيّ وقت: 422 ولو أُرِّخت قبل التغيير', () async {
+        final items = await cart(usual());
+        await reprice(shawarma, 3);
+        final count = await invoices();
+        const forged = [0.0, 2.0, 1.063, 0.437];
+        final (status, body) = await send(items,
+            at: soldAt,
+            tamper: (i, line) => i == 0
+                ? line
+                : {
+                    ...line,
+                    'unitPrice': forged[i],
+                    'taxAmount': _fils(forged[i] * 0.16) / 1000,
+                    'total':
+                        (_fils(forged[i]) + _fils(forged[i] * 0.16)) / 1000,
+                  });
+        expect((status, body['code']), (422, 'combo_mismatch'),
+            reason: '$body');
+        // وعُشرُ شاورما لبندٍ لم يُعدَّل، ولو قال التكوينُ إنه كذلك.
+        final (short, why) = await send(items,
+            at: soldAt,
+            tamper: (i, line) => i == 0
+                ? {
+                    ...line,
+                    'config': (line['config'] as String)
+                        .replaceFirst('"q":1.0', '"q":0.1'),
+                  }
+                : {...line, if (i == 1) 'quantityInBase': 0.1});
+        expect((short, why['code']), (422, 'combo_mismatch'), reason: '$why');
+        expect(await invoices(), count);
+      });
+    });
     test('سعرُ وجبةٍ دون سعرها بلا صلاحية تعديل السعر: 403', () async {
       final user = await cashier();
       final request = SaleRequest(

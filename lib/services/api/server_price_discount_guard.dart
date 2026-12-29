@@ -391,7 +391,7 @@ Future<Response?> enforceSalePriceDiscountPolicy(
   final isReturn = data['saleType'] == 'return';
   final at = saleInstantOf(request, data);
   // ب6: الوجبةُ سطرٌ واحدٌ بسعرها؛ مكوّناتُها لا تُقاس على كتالوجها.
-  final meals = await saleMealPrices(db, data, items);
+  final meals = await saleMealPrices(db, data, items, at: at);
   final saleLines = saleOfferLines(data, items, meals: meals);
   final offers = isReturn
       ? OfferVerification.none

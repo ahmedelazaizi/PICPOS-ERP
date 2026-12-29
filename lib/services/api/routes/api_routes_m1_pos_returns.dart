@@ -96,6 +96,8 @@ extension ApiHandlerM1PosReturns on ApiHandler {
           'discount': line.discount * ratio, 'taxRate': line.taxRate,
           'taxAmount': lineTax, 'total': line.total * ratio,
           'quantityInBase': line.quantityInBase,
+          'originalLineGlobalId': ?line.globalId,
+          'config': ?line.configJson,
         });
       }
       // DEFECT-118: نفسُ صيغةِ سطح المكتب (توزيع خصم/إجمالي رأس الفاتورة

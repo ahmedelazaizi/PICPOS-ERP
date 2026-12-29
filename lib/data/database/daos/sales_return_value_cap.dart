@@ -126,7 +126,8 @@ extension SalesReturnValueCap on AppDatabase {
   Future<double> _standaloneReturnedValue(SalesInvoiceData original) async {
     final net = await getStandaloneReturnedNetByProduct(original.id);
     net.removeWhere((_, qty) => qty <= 0);
-    if (net.isEmpty) return 0;
+    // ما رُدّ بلا حركةٍ ولا كميّةٍ مسجَّلة (سجلٌّ أقدم) تبقى قيمتُه المصروفة.
+    if (net.isEmpty) return await _recordedReturnValue(original) ?? 0;
     final items = await (select(salesInvoiceItems)
           ..where((i) => i.invoiceId.equals(original.id) & i.deletedAt.isNull()))
         .get();
@@ -161,11 +162,31 @@ extension SalesReturnValueCap on AppDatabase {
     // أيّهما رجع، والتقديرُ يخطئ بفرق السعرين — يحجب مرتجعاً مشروعاً أو يردّ
     // أكثر ممّا دُفع، حتى بعد رجوع كلّ الوحدات (السطرُ الأغلى أُرجِع مرّتين).
     // فتُقرأ القيمةُ المسجَّلةُ لكلّ مرتجع.
-    if (!_soldAtTwoPrices(items, net.keys.toSet())) return estimate;
+    final twoPrices = _soldAtTwoPrices(items, net.keys.toSet());
+    if (!twoPrices && !await _mayReturnUnseen(original, items, net)) {
+      return estimate;
+    }
     final recorded = await _recordedReturnValue(original);
     if (recorded == null) return estimate;
-    final cheapest = valueOf(_cheapestFirst(items, net));
-    return recorded > cheapest ? recorded : cheapest;
+    final least =
+        twoPrices ? valueOf(_cheapestFirst(items, net)) : estimate;
+    return recorded > least ? recorded : least;
+  }
+
+  /// أعلى الفاتورة سطرٌ لا يترك مرتجعُه حركةً، ولم تُسجَّل له كميّة؟ قد يكون
+  /// رُدّ قبل أن تُسجَّل الكميات.
+  Future<bool> _mayReturnUnseen(SalesInvoiceData original,
+      List<SalesInvoiceItem> items, Map<int, double> net) async {
+    final unseen = [
+      for (final i in items)
+        if (!net.containsKey(i.productId)) i,
+    ];
+    if (unseen.isEmpty) return false;
+    final recipes = (await saleConsumptionCoverage(original.id)).componentsOnly;
+    if (unseen.any((i) => recipes.contains(i.id))) return true;
+    final products =
+        await getProductsByIds([for (final i in unseen) i.productId]);
+    return products.values.any((p) => !p.trackInventory);
   }
 
   double _baseFactor(SalesInvoiceItem i) =>
@@ -238,6 +259,11 @@ extension SalesReturnValueCap on AppDatabase {
         live.add(l);
       }
     }
+    // القيدُ يقول أيُّ سندٍ أُلغي بعينه، ولو كان مع الإلغاء مستندُ مرتجعٍ آخر.
+    reversed.addAll(await undoneReturnVouchers(original, {
+      for (final l in logs)
+        if (l.action == 'refund') ?l.newValue,
+    }));
     // سجلٌّ قديمٌ بلا رقم سندٍ لا يقول أهو المعكوس: تكفي حينها صفوفُ الخزنة.
     final logsUsable =
         reversed.isEmpty || live.every((l) => l.newValue != null);

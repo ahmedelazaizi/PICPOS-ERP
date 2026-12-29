@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../../core/constants/payment_methods.dart';
 import 'package:drift/drift.dart';
@@ -666,6 +667,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
               saleInvoiceId: invoice.id,
               salesReturnId: invoice.id,
               itemReturnFractions: itemReturnFractions,
+              voucher: returnVoucherNumber,
             );
       final materials = [
         ...reverseResult.cogsBreakdown,
@@ -735,6 +737,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         entityId: invoice.id,
         description: 'مرتجع فاتورة ${invoice.invoiceNumber}',
         amount: totalReturn,
+        oldValue: _unmovedLines(invoiceItems, returnQuantities, productCache,
+            coverage.componentsOnly),
         newValue: returnVoucherNumber,
       );
     }));

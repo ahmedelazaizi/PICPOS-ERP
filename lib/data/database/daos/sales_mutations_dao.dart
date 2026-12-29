@@ -110,6 +110,10 @@ extension SalesMutationsDao on AppDatabase {
     /// drawer: [userId] only posts the document, so his own drawer (SAFE-1)
     /// must not take it.
     bool cashOutsideDrawer = false,
+
+    /// Whose permission may pass the credit limit: the session's user when the
+    /// sale comes from a device ([userId] is only what its body says).
+    int? creditActorId,
   }) async {
     final invoiceId = await transaction(() async {
       // Trial limit (invoices, sales+purchases together): returns never blocked.
@@ -119,7 +123,9 @@ extension SalesMutationsDao on AppDatabase {
       if (saleType == 'return' && returnOriginalIdFromNote(notes) == null) {
         await _enforceNoInvoiceReturnCap(items);
       }
-      if (saleType != 'return') await requireComboLines(items, globalId); // ب6
+      final meals = saleType == 'return'
+          ? const <int>{}
+          : await requireComboLines(items, globalId, at: invoiceDate); // ب6
 
       // Use client-provided date or current server time
       final effectiveInvoiceDate = invoiceDate ?? DateTime.now();
@@ -176,7 +182,7 @@ extension SalesMutationsDao on AppDatabase {
           this,
           partyId: customerId,
           newCredit: remaining,
-          userId: userId,
+          userId: creditActorId ?? userId,
           isSupplier: false,
           operation: 'فاتورة مبيعات',
         );
@@ -404,6 +410,7 @@ extension SalesMutationsDao on AppDatabase {
         var effectiveCostPrice = item.costPrice.present
             ? item.costPrice.value
             : (product?.costPrice ?? 0);
+        if (meals.contains(index)) effectiveCostPrice = 0; // على مكوّناتها
         if (saleType != 'return' && product != null && product.trackInventory) {
           final costs = SaleCostResolver(this);
           if (effectiveCostPrice <= 0) {

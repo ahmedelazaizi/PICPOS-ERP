@@ -11,6 +11,7 @@ import '../../../core/utils/financial_utils.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../database.dart';
 import '../created_return_loyalty.dart';
+import 'sales_return_value_cap.dart' show linkedReturnDocs;
 
 extension SalesReturnLegPosting on AppDatabase {
   /// [returnId] was created with `deferAutoPost: true`. Reverses the consumption
@@ -38,22 +39,23 @@ extension SalesReturnLegPosting on AppDatabase {
     final coveredProductIds = <int>{};
     final componentsOnlyProductIds = <int>{};
     if (original != null) {
-      final origByProduct = {
-        for (final i in await getSalesInvoiceItems(original.id)) i.productId: i,
-      };
       final (:covered, :componentsOnly) =
           await saleConsumptionCoverage(original.id);
-      final fractions = <int, double>{};
-      for (final ri in retItems) {
-        final oi = origByProduct[ri.productId];
-        if (oi == null || oi.quantity <= 0 || ri.quantity <= 0) continue;
-        fractions[oi.id] =
-            (ri.quantity / oi.quantity).clamp(0.0, 1.0).toDouble();
-        if (covered.contains(oi.id)) coveredProductIds.add(ri.productId);
+      final sold = await getSalesInvoiceItems(original.id);
+      final returned = {
+        for (final ri in retItems)
+          if (ri.quantity > 0) ri.productId,
+      };
+      for (final oi in sold) {
+        if (!returned.contains(oi.productId)) continue;
+        if (covered.contains(oi.id)) coveredProductIds.add(oi.productId);
         if (componentsOnly.contains(oi.id)) {
-          componentsOnlyProductIds.add(ri.productId);
+          componentsOnlyProductIds.add(oi.productId);
         }
       }
+      final fractions = coveredProductIds.isEmpty
+          ? const <int, double>{}
+          : await _returnedFractions(original, returnId, sold, retItems);
       if (damaged) {
         reversal = await writeOffSaleConsumption(
           saleInvoiceId: original.id,
@@ -144,6 +146,70 @@ extension SalesReturnLegPosting on AppDatabase {
     }
   }
 
+  /// {sold line id: the share of it that return document [returnId] brings back}.
+  ///
+  /// A returned line that names its sold line (`originalLineGlobalId`) is that
+  /// line; one that does not is spread over the product's lines still open, so
+  /// the same item on two lines gives back both. Earlier returns are replayed
+  /// first the same way.
+  Future<Map<int, double>> _returnedFractions(
+    SalesInvoiceData original,
+    int returnId,
+    List<SalesInvoiceItem> sold,
+    List<SalesInvoiceItem> returned,
+  ) async {
+    double base(SalesInvoiceItem i) =>
+        i.quantity * (i.quantityInBase > 0 ? i.quantityInBase : 1.0);
+    final lines = [...sold]..sort((a, b) => a.id.compareTo(b.id));
+    final open = {for (final l in lines) l.id: base(l)};
+    Map<int, double> take(List<SalesInvoiceItem> items) {
+      final taken = <int, double>{};
+      double takeFrom(SalesInvoiceItem line, double want) {
+        final left = open[line.id]!;
+        final got = want < left ? want : (left > 0 ? left : 0.0);
+        open[line.id] = left - got;
+        taken.update(line.id, (v) => v + got, ifAbsent: () => got);
+        return want - got;
+      }
+
+      final unnamed = <int, double>{};
+      for (final item in items) {
+        final named = lines
+            .where((l) =>
+                l.globalId != null &&
+                l.globalId == item.originalLineGlobalId &&
+                l.productId == item.productId)
+            .firstOrNull;
+        final rest = named == null ? base(item) : takeFrom(named, base(item));
+        unnamed.update(item.productId, (v) => v + rest, ifAbsent: () => rest);
+      }
+      for (final MapEntry(key: product, value: quantity) in unnamed.entries) {
+        var left = quantity;
+        for (final line in lines) {
+          if (left <= 1e-9) break;
+          if (line.productId == product) left = takeFrom(line, left);
+        }
+      }
+      return taken;
+    }
+
+    final screen = await returnedWithoutMovement(original);
+    for (final line in lines) {
+      final quantity = screen[returnLineKey(line)];
+      if (quantity == null || line.quantity <= 0) continue;
+      open[line.id] = open[line.id]! - quantity / line.quantity * base(line);
+    }
+    for (final doc in await linkedReturnDocs(this, original)) {
+      if (doc.id != returnId) take(await getSalesInvoiceItems(doc.id));
+    }
+    final now = take(returned);
+    return {
+      for (final line in lines)
+        if ((now[line.id] ?? 0) > 0 && base(line) > 0)
+          line.id: (now[line.id]! / base(line)).clamp(0.0, 1.0).toDouble(),
+    };
+  }
+
   /// Cancelling return [returnId]: what it wrote off is taken back. Its loss
   /// entry is reversed with the return entry (reverseReturnAccountingEntry).
   Future<void> undoReturnWriteOff(
@@ -154,8 +220,16 @@ extension SalesReturnLegPosting on AppDatabase {
     for (final m in await liveReturnWaste(returnId)) {
       await undoReturnMovement(m, type: 'waste', notes: notes, userId: userId);
     }
-    await reopenWrittenOffConsumption(returnId);
+    await reopenUnreturnedConsumption(returnId);
   }
+
+  /// How the taking back of [written] is recorded: goods as 'return_cancel', and
+  /// recipe materials as consumed again. ('return_cancel' would count against
+  /// the material's own returned quantity if the invoice also sells it.)
+  String undoneMovementType(StockMovement written) =>
+      written.movementType == stockMovementSaleAutoDepleteReturn
+          ? stockMovementSaleAutoDeplete
+          : 'return_cancel';
 
   /// Takes back one movement of a return at the cost it was written with, and
   /// points at it, so no later cancellation takes it back again. Returned goods
@@ -190,15 +264,20 @@ extension SalesReturnLegPosting on AppDatabase {
         ?.id;
   }
 
-  /// Undoes the closing done by [writeOffSaleConsumption], so the meal can be
-  /// returned again at its materials cost. Rows a sound return closed gave
-  /// their materials back (a movement says so) and stay closed.
-  Future<void> reopenWrittenOffConsumption(int returnId) => customUpdate(
+  /// Opens the consumption rows that return [returnId] closed, so the meal can be
+  /// returned again at its materials cost: a written-off meal, or a sound one
+  /// whose materials were taken back. Rows whose materials are still on the
+  /// shelf (a live movement says so) stay closed.
+  Future<void> reopenUnreturnedConsumption(int returnId) => customUpdate(
         'UPDATE sale_bom_consumptions SET reversed_by_return_id = NULL '
         'WHERE reversed_by_return_id = ? AND NOT EXISTS ('
         'SELECT 1 FROM stock_movements m WHERE m.reference_id = ? '
         "AND m.reference_type = 'sales_return' AND m.movement_type = ? "
-        'AND m.product_id = sale_bom_consumptions.raw_material_id)',
+        'AND m.product_id = sale_bom_consumptions.raw_material_id '
+        'AND m.deleted_at IS NULL AND NOT EXISTS ('
+        'SELECT 1 FROM stock_movements u '
+        'WHERE u.reverses_movement_global_id = m.global_id '
+        'AND u.deleted_at IS NULL))',
         variables: [
           Variable<int>(returnId),
           Variable<int>(returnId),
