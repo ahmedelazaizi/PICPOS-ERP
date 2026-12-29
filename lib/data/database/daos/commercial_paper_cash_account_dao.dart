@@ -1,59 +1,114 @@
 part of '../database.dart';
 
 extension CommercialPaperCashAccountDao on AppDatabase {
+  /// The JE's contra leg: the chosen account, else the collecting safe's.
   Future<({Account? cash, Account? bank})> _cpResolvePaperCashAccounts(
-    CommercialPaperData paper,
-    String oldStatus,
-    String newStatus,
+    Safe? till,
     Account? counterOverride,
   ) async {
-    final defaultCash = await _cpResolveAccount('cash');
-    final defaultBank = await _cpResolveAccount('bank');
-    final cash = counterOverride ?? defaultCash;
-    final bank = counterOverride ?? defaultBank;
-    if (counterOverride != null ||
-        (newStatus != 'cashed' && newStatus != 'collected')) {
-      return (cash: cash, bank: bank);
-    }
-    return _cpResolvePaperCollectionAccounts(paper, oldStatus, defaultCash, defaultBank);
+    final linked = counterOverride != null || till?.linkedAccountId == null
+        ? null
+        : await accountingDao.getAccountById(till!.linkedAccountId!);
+    return (
+      cash: counterOverride ?? linked ?? await _cpResolveAccount('cash'),
+      bank: counterOverride ?? linked ?? await _cpResolveAccount('bank'),
+    );
   }
 
-  Future<({Account? cash, Account? bank})> _cpResolvePaperCollectionAccounts(
-    CommercialPaperData paper,
-    String oldStatus,
-    Account? defaultCash,
-    Account? defaultBank,
-  ) {
-    final viaBank = paper.direction != 'received' ||
+  /// H8/H9: the one safe a collection (or an issued payment) moves, used by the
+  /// JE and the movement alike. A chosen account names the safe that holds it
+  /// (`null` when none does). Otherwise: a direct counter collection goes to
+  /// the actor's own drawer, else a non-drawer cash safe of his branch; a
+  /// deposited or issued cheque goes to its bank safe.
+  Future<Safe?> _cpCollectionSafe(CommercialPaperData paper, String oldStatus,
+      int? userId, Account? chosen) async {
+    final bank = paper.direction != 'received' ||
         oldStatus == 'deposited' ||
         oldStatus == 'deposited_for_collection';
-    return viaBank
-        ? _cpResolveBankCollectionAccounts(paper, defaultCash, defaultBank)
-        : _cpResolveCashCollectionAccounts(paper, defaultCash, defaultBank);
+    final drawer = await userCashDrawer(userId);
+    final mine = userId == null
+        ? const <int>[]
+        : await getUserAccessibleBranchIds(userId);
+    final shift = userId == null ? null : await getCurrentOpenShift(userId);
+    final branch = shift?.branchId ??
+        paper.branchId ??
+        (mine.length == 1 ? mine.first : null);
+    bool allowed(Safe s) =>
+        mine.isEmpty || s.branchId == null || mine.contains(s.branchId);
+    int rank(Safe s) => (s.id == paper.safeId && bank ? 0 : 16) +
+        (s.id == drawer?.id ? 0 : 8) +
+        (branch != null && s.branchId == branch
+            ? 0
+            : (s.branchId == null ? 2 : 4)) +
+        (s.isDefault ? 0 : 1);
+
+    if (chosen != null) {
+      final holders = <Safe>[];
+      for (final s in await _cpActiveSafes()) {
+        final account = s.linkedAccountId ??
+            (await _cpGetAccountByCode(kSafeTypeAccountCode[s.safeType] ?? ''))
+                ?.id;
+        if (account == chosen.id) holders.add(s);
+      }
+      if (holders.isEmpty) {
+        await guardTreasuryAccount(userId, chosen.id); // SAFE-1
+        return null;
+      }
+      holders.sort((a, b) => rank(a).compareTo(rank(b)));
+      final safe = holders.firstWhere(allowed,
+          orElse: () => throw CashDrawerException(
+              tr('الحساب المختار يتبع فرعاً آخر'),
+              code: 'safe_other_branch'));
+      await cashMovementSafe(userId: userId, safeId: safe.id); // SAFE-1
+      return safe;
+    }
+    if (bank) {
+      final safe = await _cpResolveSafeForPaper(paper);
+      return safe ?? (throw _cpNoSafe(true));
+    }
+    if (drawer != null) return drawer;
+    final drawers = (await cashDrawerOwners()).keys.toSet();
+    final tills = [
+      for (final s in await _cpActiveSafes())
+        if (s.safeType == 'cash' &&
+            !drawers.contains(s.id) &&
+            allowed(s) &&
+            (branch == null || s.branchId == null || s.branchId == branch))
+          s,
+    ]..sort((a, b) => rank(a).compareTo(rank(b)));
+    return tills.isEmpty ? throw _cpNoSafe(false) : tills.first;
   }
 
-  Future<({Account? cash, Account? bank})> _cpResolveCashCollectionAccounts(
-    CommercialPaperData paper,
-    Account? defaultCash,
-    Account? defaultBank,
-  ) async {
-    final safe = await _cpResolveSafeForPaper(paper, bank: false);
-    final linked = safe?.linkedAccountId == null
-        ? null
-        : await accountingDao.getAccountById(safe!.linkedAccountId!);
-    return (cash: linked ?? defaultCash, bank: defaultBank);
-  }
+  Future<List<Safe>> _cpActiveSafes() => (select(safes)
+        ..where((s) => s.isActive.equals(true) & s.deletedAt.isNull())
+        ..orderBy([(s) => OrderingTerm.asc(s.id)]))
+      .get();
 
-  Future<({Account? cash, Account? bank})> _cpResolveBankCollectionAccounts(
-    CommercialPaperData paper,
-    Account? defaultCash,
-    Account? defaultBank,
-  ) async {
-    final safe = await _cpResolveSafeForPaper(paper, bank: true);
-    final linked = safe?.linkedAccountId == null
-        ? null
-        : await accountingDao.getAccountById(safe!.linkedAccountId!);
-    return (cash: defaultCash, bank: linked ?? defaultBank);
+  Exception _cpNoSafe(bool bank) => Exception(bank
+      ? 'لا يوجد صندوق بنكي مسجل. يرجى إضافة حساب بنكي في الخزن.'
+      : 'لا يوجد صندوق نقدي مسجل. يرجى إضافة صندوق نقدي في الخزن.');
+
+  /// Spec 136: the channel's safe when no collection choice applies — the bank
+  /// named at deposit, else the default safe of the channel's type.
+  Future<Safe?> _cpResolveSafeForPaper(CommercialPaperData paper,
+      {bool bank = true}) async {
+    if (bank && paper.safeId != null) {
+      final explicit = await (select(safes)
+            ..where((s) => s.id.equals(paper.safeId!))
+            ..limit(1))
+          .getSingleOrNull();
+      if (explicit != null) return explicit;
+    }
+    return (select(safes)
+          ..where((s) =>
+              s.safeType.equals(bank ? 'bank' : 'cash') &
+              s.isActive.equals(true))
+          ..orderBy([
+            (s) => OrderingTerm(
+                expression: s.isDefault, mode: OrderingMode.desc)
+          ])
+          ..limit(1))
+        .getSingleOrNull();
   }
 }
 

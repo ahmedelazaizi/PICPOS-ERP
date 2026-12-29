@@ -182,11 +182,13 @@ void main() {
       expect(await jeGids(id), gids);
     });
 
-    test('endorsed ← bounced يبقى مسموحاً عمداً حتى CH-1 (الارتداد بعد التظهير)',
+    test('endorsed ← bounced مرفوض بلا أثر حتى CH-1 (لا يعود دين المورد)',
         () async {
       final id = await endorsedPaper(300);
-      await go(id, 'bounced');
-      expect((await db.getCommercialPaper(id))!.status, 'bounced');
+      final gids = await jeGids(id);
+      await expectLater(go(id, 'bounced'), throwsStateError);
+      expect((await db.getCommercialPaper(id))!.status, 'endorsed');
+      expect(await jeGids(id), gids);
     });
 
     test('الصادرة لا تتأثر: issued ← cashed/collected ما زالت مسموحة', () async {

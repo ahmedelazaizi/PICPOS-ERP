@@ -450,6 +450,38 @@ void main() {
     });
   });
 
+  test('أ9: cost history stays off a mirror or phone cashier; entries travel',
+      () async {
+    for (final (key, was, now) in [
+      ('cost_price', '3.0000', '3.2000'),
+      ('salePrice', '20.000', '21.000'),
+    ]) {
+      await w.db.logFieldChange(
+          entityType: 'product',
+          entityId: productId,
+          fieldName: key,
+          fieldKey: key,
+          oldValue: was,
+          newValue: now,
+          changedBy: _admin,
+          changedByName: 'admin',
+          transactionId: 'a9');
+    }
+    Future<Set<Object?>> keys(_Caller c) async => {
+          for (final row in rowsOf((await pull('field_audit_logs', c))['rows']))
+            row['field_key'],
+        };
+    for (final kind in ['mirror', 'pos']) {
+      final c = (label: kind, user: w.userId, kind: kind);
+      expect(await keys(c), contains('salePrice'), reason: kind);
+      expect(await keys(c), isNot(contains('cost_price')), reason: kind);
+      final entries = await pull('journal_entries', c);
+      expect(rowsOf(entries['rows']), isNotEmpty, reason: kind);
+    }
+    expect(await keys((label: '-', user: w.userId, kind: 'client')),
+        contains('cost_price'));
+  });
+
   group('policy guards', () {
     test('an omitted column is nullable or defaulted on the receiver', () async {
       final omitted = {

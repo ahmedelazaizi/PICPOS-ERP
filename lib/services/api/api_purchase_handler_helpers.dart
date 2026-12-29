@@ -1,6 +1,31 @@
 part of 'api_purchase_handler.dart';
 
 extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
+  /// ح12: the replay record is written inside the return's own transaction,
+  /// behind a lock on the invoice, so two requests arriving together post once
+  /// (and two different returns validate one after the other).
+  /// `false` = this return is already saved.
+  Future<bool> _claimPurchaseReturn(String? gid, int invoiceId) async {
+    if (db.isPostgres) {
+      await db.customSelect(
+          'SELECT id FROM purchase_invoices WHERE id = ? FOR UPDATE',
+          variables: [Variable<int>(invoiceId)]).getSingleOrNull();
+    }
+    if (gid == null || gid.isEmpty) return true;
+    final saved = await (db.select(db.processedMessages)
+          ..where((m) => m.idempotencyKey.equals(gid))
+          ..limit(1))
+        .getSingleOrNull();
+    if (saved != null) return false;
+    await db.into(db.processedMessages).insert(
+          ProcessedMessagesCompanion.insert(
+            idempotencyKey: gid,
+            responsePayload: '{"success":true,"serverId":$invoiceId}',
+            actionType: const Value('purchase_return'),
+          ),
+        );
+    return true;
+  }
   /// The answer when saving [gid] failed because another request saved it
   /// first: the original if it is the same purchase, 409 if it is not, and
   /// `null` when nothing holds [gid] (the failure stands).

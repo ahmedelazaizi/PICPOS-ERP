@@ -18,6 +18,7 @@ import '../../data/repositories/offer_price_verifier.dart';
 import '../../domain/pricing/line_price_resolver.dart';
 import '../tables_net/table_wire.dart' show kTableSaleType;
 import 'server_channel_price.dart';
+import 'server_channel_review.dart';
 
 /// The lines of a sale under the prices of the moment it was made.
 class LateSale {
@@ -82,6 +83,8 @@ Future<void> recordLatePriceReview(
   required DateTime at,
   int? branchId,
 }) async {
+  await recordCheaperChannelReview(db, data, items,
+      saleId: saleId, at: at, branchId: branchId);
   // A table order keeps the price it was ordered at; that is no late sale.
   if (data['saleType'] == kTableSaleType) return;
   final sale = await loadLateSale(db, data, items, at: at, branchId: branchId);

@@ -243,6 +243,9 @@ extension ApiHandlerSyncPull on ApiHandler {
           vars.addAll(wh.map(Variable.withInt));
         }
       }
+      if (redaction.skipCostHistory) {
+        conditions.add("(field_key IS NULL OR field_key NOT LIKE '%cost%')");
+      }
       if (cursorActive) {
         conditions.add('(COALESCE(last_modified_at, 0) > ? OR '
             '(COALESCE(last_modified_at, 0) = ? AND id > ?))');

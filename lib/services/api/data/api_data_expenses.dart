@@ -152,6 +152,18 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
         );
       }
 
+      // أ6: paying a pure customer is a refund (its own controls, by category)
+      // or a payment voucher — never just a till expense.
+      if (resolvedPartyId != null &&
+          data['category'] != kCustomerRefundCategory) {
+        final payee = await db.getPartyById(resolvedPartyId);
+        if (payee != null && payee.isCustomer && !payee.isSupplier) {
+          final denied = await ApiUserCtx.requirePermission(
+              request, db, PermissionCodes.treasuryPaymentsCreate);
+          if (denied != null) return denied;
+        }
+      }
+
       final (id, allocation) = await db.transaction(() async {
       final id = await db.createPaymentVoucher(
         amount: parseDouble(data['amount']),

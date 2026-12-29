@@ -41,6 +41,7 @@ class ExpensesSource implements ReportSource {
     final centers = await costCenterTree(book.sql, query.ids('cost_center'));
     final rows = [
       ...await _operational(book, query),
+      ...await _deleted(book, query),
       ...await _vouchers(book, query),
     ];
     return [
@@ -101,7 +102,78 @@ class ExpensesSource implements ReportSource {
     ];
   }
 
-  /// مدين حسابات المصروف في قيود نوع واحد، بمعرّف مرجعها.
+  /// A deleted operating expense keeps its month: its row is gone, so it is
+  /// read from the ledger, and its reversal takes it off on the reversal's date.
+  Future<List<_Expense>> _deleted(CashBook book, ReportQuery query) async {
+    final period = query.period!;
+    final db = book.db;
+    bool within(DateTime at) =>
+        !at.isBefore(period.start) && at.isBefore(period.endExclusive);
+    final rows = await book.sql.select(
+      'SELECT o.id AS entry_id, o.reference_id, o.entry_date AS at, '
+      'o.entry_number, o.created_by, o.description, '
+      'r.entry_date AS reversed_at, l.debit, l.credit, l.cost_center_id, '
+      'a.code, a.name, a.account_type, '
+      'COALESCE(l.branch_id, o.branch_id) AS eff_branch '
+      'FROM journal_entries o '
+      'JOIN journal_entries r ON r.reference_id = o.id '
+      "AND r.reference_type = 'reversal' "
+      'JOIN journal_entry_lines l ON l.entry_id = o.id '
+      'JOIN accounts a ON a.id = l.account_id '
+      "WHERE o.reference_type = 'op_expense' "
+      'AND o.is_deleted = ${db.sqlBool(false)} '
+      'AND r.is_deleted = ${db.sqlBool(false)} '
+      'AND NOT EXISTS (SELECT 1 FROM op_expenses x WHERE x.id = o.reference_id) '
+      'AND ((o.entry_date >= ? AND o.entry_date < ?) '
+      'OR (r.entry_date >= ? AND r.entry_date < ?)) '
+      'ORDER BY o.id, l.id',
+      [
+        db.dateVar(period.start),
+        db.dateVar(period.endExclusive),
+        db.dateVar(period.start),
+        db.dateVar(period.endExclusive),
+      ],
+    );
+    final byEntry = <int, List<Map<String, dynamic>>>{};
+    for (final r in rows) {
+      byEntry.putIfAbsent(SalesQueries.intOf(r['entry_id'])!, () => []).add(r);
+    }
+    final out = <_Expense>[];
+    for (final MapEntry(key: entryId, value: lines) in byEntry.entries) {
+      final expense = [
+        for (final l in lines)
+          if (l['account_type'] == 'expense') l,
+      ];
+      if (expense.isEmpty) continue;
+      final at = SalesQueries.momentOf(expense.first['at']);
+      final reversedAt = SalesQueries.momentOf(expense.first['reversed_at']);
+      // Entered and deleted inside the period: nothing to show.
+      if (within(at) && within(reversedAt)) continue;
+      final amount = expense.fold<int>(
+          0, (sum, l) => sum + minorOf(l['debit']) - minorOf(l['credit']));
+      final byBank = lines.any(
+          (l) => minorOf(l['credit']) > 0 && '${l['code']}'.startsWith('1113'));
+      final sign = within(at) ? 1 : -1;
+      out.add((
+        key: 'd$entryId',
+        id: SalesQueries.intOf(expense.first['reference_id'])!,
+        date: sign > 0 ? at : reversedAt,
+        number: '${expense.first['entry_number']}',
+        category: ReportCell('${expense.first['name']}',
+            key: 'a${expense.first['code']}'),
+        categoryId: null,
+        method: PaymentMethods.canonical(byBank ? 'bank' : 'cash'),
+        branchId: SalesQueries.intOf(expense.first['eff_branch']),
+        userId: SalesQueries.intOf(expense.first['created_by']),
+        centerId: SalesQueries.intOf(expense.first['cost_center_id']),
+        description: expense.first['description'] as String?,
+        amount: sign * amount,
+      ));
+    }
+    return out;
+  }
+
+  /// مدين حسابات المصروف في قيود نوعٍ واحد، بمعرّف مرجعها.
   static Future<Map<int, _Posted>> _expenseEntries(
     CashBook book,
     String type,

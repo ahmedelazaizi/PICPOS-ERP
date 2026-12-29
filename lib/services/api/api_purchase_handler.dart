@@ -425,7 +425,10 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       // the dependent inserts so the counter rolls back on failure.
       double totalVatReturn = 0;
 
+      var replay = false;
       await db.transaction(() async {
+        replay = !await _claimPurchaseReturn(returnGlobalId, invoice.id);
+        if (replay) return;
         await _validateCumulativePurchaseReturn(invoice.id, items);
         final returnVoucherNumber = await db.generateInvoiceNumber('PRET-');
         bool isFullReturn = true;
@@ -593,27 +596,9 @@ class ApiPurchaseHandler extends ApiHandlerBase {
 
       db.markTablesUpdated({db.purchaseInvoices});
 
-      // FIX 2026-04-28: Mark this globalId as processed so retries become
-      // idempotent. Without this, a retry that arrived after the initial
-      // success-but-network-failed would re-reverse stock again.
-      if (returnGlobalId != null && returnGlobalId.isNotEmpty) {
-        try {
-          await db.into(db.processedMessages).insert(
-            ProcessedMessagesCompanion.insert(
-              idempotencyKey: returnGlobalId,
-              responsePayload: '{"success":true,"serverId":${invoice.id}}',
-              actionType: const Value('purchase_return'),
-            ),
-            // Bare `ON CONFLICT DO NOTHING` — drift drops `insertOrIgnore` on
-            // postgres. The enclosing catch would swallow the resulting 23505,
-            // but then the idempotency record is never written and the next
-            // retry re-runs the whole return: re-reverses stock, re-posts the
-            // JE, re-adjusts the supplier balance.
-            onConflict: DoNothing(target: []),
-          );
-        } catch (e) {
-          debugPrint('[API] postPurchaseReturn: idempotency record failed (non-fatal): $e');
-        }
+      if (replay) {
+        return jsonResponse(
+            {'success': true, 'serverId': invoice.id, 'idempotent': true});
       }
 
       // FIX 2026-04-28: Return serverId so client's _tryOrQueueVoid can

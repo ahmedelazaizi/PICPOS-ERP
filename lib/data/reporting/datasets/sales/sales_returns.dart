@@ -127,6 +127,9 @@ class SalesReturns {
     final vat = await code('output_vat');
     final cogs = await code('cogs');
     final shrinkage = await code('inventory_shrinkage');
+    final redeemed =
+        (await db.accountingDao.getLeafAccountByPurpose('loyalty_liability'))
+            ?.code;
     final notRevenue = {
       await code('cash_rounding'),
       await code('loyalty_deferral'),
@@ -169,6 +172,10 @@ class SalesReturns {
         entry.cost -= net;
       } else if (account == shrinkage) {
         entry.cost -= net;
+      } else if (account == redeemed) {
+        // The returns debit carries the points given back; the sale never
+        // counted them, so neither does the return.
+        entry.exTax += net;
       } else if (const {'revenue', 'contra_revenue'}
               .contains(r['account_type']) &&
           !notRevenue.contains(account)) {

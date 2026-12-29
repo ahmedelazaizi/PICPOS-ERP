@@ -23,6 +23,7 @@ class SyncPullRedaction {
     this.omit = const {},
     this.zero = const {},
     this.holdWatermark = false,
+    this.skipCostHistory = false,
   });
 
   static const none = SyncPullRedaction();
@@ -39,6 +40,9 @@ class SyncPullRedaction {
   /// A later session on the same device may be entitled to what was held back:
   /// answer `serverTime: null` so its watermark does not move past these rows.
   final bool holdWatermark;
+
+  /// `field_audit_logs`: the rows that record a cost change stay home.
+  final bool skipCostHistory;
 
   Map<String, dynamic> apply(Map<String, dynamic> row) {
     for (final column in omit) {
@@ -155,6 +159,16 @@ class ConfidentialReadPolicy {
       return extraCodes == null
           ? const SyncPullRedaction(omit: salaryColumns, holdWatermark: true)
           : const SyncPullRedaction(withholdRows: true, holdWatermark: true);
+    }
+
+    // أ9: the change log says what the columns withhold. Journal entries still
+    // travel: device screens and return limits are computed from them.
+    if (table == 'field_audit_logs') {
+      if (await mayReceiveCost(request, db)) return SyncPullRedaction.none;
+      return SyncPullRedaction(
+        skipCostHistory: true,
+        holdWatermark: userId == null && deviceMayHoldCost(request),
+      );
     }
 
     final omit = omittedCostColumns[table];

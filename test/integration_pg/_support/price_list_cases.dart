@@ -329,6 +329,33 @@ void definePriceListCases({
       expect(await sell(cashier, 0.7, saleType: 'default'), isNot(ok()));
     });
 
+    test('dine-in 5.000 sold at the delivery price 4.000 is kept and left for '
+        'review', () async {
+      await seedPrice(await seedList(channel: 'pos'), 5);
+      await seedPrice(await seedList(), 4);
+      Future<int> reviews() async => (await (db.select(db.syncConflictLog)
+                ..where((c) => c.resolution.equals('pending_review')))
+              .get())
+          .length;
+      final before = await reviews();
+      expect(await sell(cashier, 5, saleType: 'default'), ok());
+      expect(await reviews(), before, reason: 'its own channel');
+      expect(
+          await sell(cashier, 4,
+              saleType: 'default', line: {'priceChannel': 'delivery'}),
+          ok());
+      expect(await reviews(), before + 1);
+    });
+
+    test('an unknown channel name is the invoice\'s channel: not the card '
+        'prices, wholesale 0.900 among them', () async {
+      await seedPrice(await seedList(channel: 'pos'), 5);
+      expect(
+          await sell(cashier, 0.9,
+              saleType: 'default', line: {'priceChannel': 'no-such-channel'}),
+          refusedPrice());
+    });
+
     test('a price raised over the network is remembered: the sale made before '
         'it is kept and reviewed, one made after it is refused', () async {
       final buyer = await userWith(

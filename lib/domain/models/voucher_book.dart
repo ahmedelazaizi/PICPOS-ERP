@@ -18,6 +18,24 @@ class VoucherBookException implements Exception {
   String toString() => message;
 }
 
+/// أ5: a voucher moves a positive amount; a negative one turns a receipt into a
+/// payout (and back) under the other direction's permission.
+class VoucherAmountException implements Exception {
+  const VoucherAmountException();
+  static const code = 'amount_not_positive';
+  String get message => tr('المبلغ يجب أن يكون أكبر من صفر.');
+
+  @override
+  String toString() => message;
+}
+
+void requireVoucherAmounts(double amount, double discount) {
+  if (amount.isFinite && amount >= 0.0005 && discount.isFinite && discount >= 0) {
+    return;
+  }
+  throw const VoucherAmountException();
+}
+
 /// A burnt (damaged / void) leaf.
 class VoucherBookCancelledLeaf {
   const VoucherBookCancelledLeaf({
