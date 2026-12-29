@@ -185,8 +185,9 @@ class JofotaraService {
             sellerTrn: config.registrationNumber,
             invoiceDate:
                 invoicePayload['issueDate'] ?? DateTime.now().toIso8601String(),
-            totalAmount: (invoicePayload['total'] as num?)?.toDouble() ?? 0,
-            vatAmount: (invoicePayload['tax'] as num?)?.toDouble() ?? 0,
+            // مجاميعُ المستند المرسَل (سطورٌ مقرَّبة) لا مجاميعُ الحمولة الخام.
+            totalAmount: (jofotaraDoc['totalAmount'] as num).toDouble(),
+            vatAmount: (jofotaraDoc['totalTax'] as num).toDouble(),
           );
 
           return JofotaraSubmissionResult(

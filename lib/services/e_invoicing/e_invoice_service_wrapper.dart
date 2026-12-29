@@ -93,10 +93,15 @@ class UnifiedLineItem {
     this.taxSubtype = 'V009',
     required this.taxRate,
     this.taxExempt = false,
+    this.recordedTax,
   });
 
+  /// ضريبةُ السطر كما حُفظت على الفاتورة؛ `null` = تُحسب من النسبة. إعادةُ
+  /// حسابها من الصافي المقرَّب تخالف الإيصالَ بفلس.
+  final double? recordedTax;
+
   double get netAmount => (quantity * unitPrice) - discount;
-  double get taxAmount => netAmount * taxRate / 100;
+  double get taxAmount => recordedTax ?? netAmount * taxRate / 100;
   double get totalAmount => netAmount + taxAmount;
 
   Map<String, dynamic> toMap() => {
@@ -110,6 +115,7 @@ class UnifiedLineItem {
     'taxType': taxType,
     'taxSubtype': taxSubtype,
     'taxRate': taxRate,
+    if (recordedTax != null) 'taxAmount': recordedTax,
     if (taxExempt) 'taxExempt': true,
   };
 }
@@ -173,6 +179,7 @@ class UnifiedInvoice {
           taxSubtype: str(m['taxSubtype'], 'V009'),
           taxRate: num_(m['taxRate'], 14),
           taxExempt: m['taxExempt'] == true,
+          recordedTax: (m['taxAmount'] as num?)?.toDouble(),
         ));
       }
     }

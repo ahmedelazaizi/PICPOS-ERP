@@ -99,7 +99,7 @@ class SalesQueries {
         header(r),
     ];
     final lines = await select(
-      'SELECT si.*, $_productFacts FROM sales_invoice_items si '
+      'SELECT $_lineColumns, $_productFacts FROM sales_invoice_items si '
       'JOIN sales_invoices inv ON inv.id = si.invoice_id '
       'LEFT JOIN products p ON p.id = si.product_id '
       'WHERE $where ORDER BY si.id',
@@ -129,7 +129,7 @@ class SalesQueries {
         header(r)..originalNumber = r['original_id']?.toString(),
     ];
     final lines = await selectByIds(
-      'SELECT si.*, $_productFacts FROM sales_invoice_items si '
+      'SELECT $_lineColumns, $_productFacts FROM sales_invoice_items si '
       'LEFT JOIN products p ON p.id = si.product_id '
       'WHERE si.invoice_id IN (?*) ORDER BY si.id',
       ids,
@@ -147,6 +147,12 @@ class SalesQueries {
             '$_addOnColumns WHERE m.reference_id IN (?*) $_addOnGroup', ids));
     return {for (final d in docs) d.invoiceId: d};
   }
+
+  /// ما يقرؤه [_attach] من السطر؛ `si.*` كان يضاعف زمنَ أكبر استعلامٍ في التقرير.
+  static const String _lineColumns =
+      'si.id, si.invoice_id, si.product_id, si.quantity, si.quantity_in_base, '
+      'si.cost_price, si.total, si.tax_amount, si.discount, si.global_id, '
+      'si.parent_line_global_id, si.original_line_global_id';
 
   String get _productFacts => 'p.product_type AS pt, CASE WHEN '
       'p.track_inventory = ${db.sqlBool(true)} THEN 1 ELSE 0 END AS stocked';
