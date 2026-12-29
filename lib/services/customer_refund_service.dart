@@ -128,6 +128,16 @@ class CustomerRefundCheck {
 
 int _milli(double v) => (v * 1000).round();
 
+/// أ5 يرفض كلَّ مبلغٍ ≤ 0 برمزٍ عامّ؛ وللاسترداد رمزُه الذي تقرأه الواجهةُ والـAPI،
+/// فيُفحص **قبل** الفحص العامّ. لا أثرَ على الفئات الأخرى.
+void requireRefundAmount(String category, double amount) {
+  if (category != kCustomerRefundCategory) return;
+  if (amount.isNaN || amount.isInfinite || _milli(amount) <= 0) {
+    throw const CustomerRefundException(
+        'refund_amount_invalid', 'مبلغ الاسترداد يجب أن يكون أكبر من صفر.');
+  }
+}
+
 extension CustomerRefundGuard on AppDatabase {
   /// المتاحُ للاسترداد لطرفٍ **على مستوى الشركة** — قراءةٌ بلا قفل (للواجهة).
   Future<PartyBalanceBreakdown> customerRefundBreakdown(int partyId) async {
@@ -173,10 +183,7 @@ extension CustomerRefundGuard on AppDatabase {
       throw const CustomerRefundException(
           'refund_party_required', 'استرداد العميل يتطلب اختيار العميل.');
     }
-    if (amount.isNaN || amount.isInfinite || _milli(amount) <= 0) {
-      throw const CustomerRefundException(
-          'refund_amount_invalid', 'مبلغ الاسترداد يجب أن يكون أكبر من صفر.');
-    }
+    requireRefundAmount(category, amount);
     if (viaCheque) {
       throw const CustomerRefundException('refund_no_cheque',
           'لا يجوز الاسترداد بشيك: لا صرف نقدي مقابل شيك غير محصَّل، '

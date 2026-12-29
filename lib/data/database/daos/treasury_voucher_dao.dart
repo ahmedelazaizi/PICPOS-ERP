@@ -340,6 +340,7 @@ extension TreasuryVoucherDao on AppDatabase {
   }) async {
     return transaction(() async {
       await accountingDao.validateFinancialPeriod(issueDate ?? DateTime.now(), operation: 'سند صرف');
+      requireRefundAmount(category, amount); // رمزُه قبل الفحص العامّ
       requireVoucherAmounts(amount, discount);
       amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-210)
       discount = FinancialUtils.writerRound(discount);
