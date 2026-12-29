@@ -144,6 +144,9 @@ class ReportAggregator {
   }
 
   /// فرز متعدد؛ والفارغ آخراً في الاتجاهين، والتعادل بترتيب المصدر الثابت.
+  ///
+  /// سجلان باسم واحد يُفصلان بمعرّفهما قبل عمود الفرز التالي، فلا تتداخل
+  /// صفوف مجموعتين.
   void sort(List<ReportGroup> groups, List<ReportSort> sorts) {
     final keys = <ReportGroup, List<Object?>>{
       for (final g in groups)
@@ -157,15 +160,21 @@ class ReportAggregator {
     groups.sort((a, b) {
       for (var i = 0; i < sorts.length; i++) {
         final x = keys[a]![i], y = keys[b]![i];
-        if (x == null || y == null) {
-          if (x == null && y == null) continue;
-          return x == null ? 1 : -1;
-        }
-        final order = compare(x, y);
+        if ((x == null) != (y == null)) return x == null ? 1 : -1;
+        final order = x == null ? 0 : compare(x, y);
         if (order != 0) return sorts[i].descending ? -order : order;
+        final same = _identity(a.cells[sorts[i].id], b.cells[sorts[i].id]);
+        if (same != 0) return same;
       }
       return a.facts.first.order.compareTo(b.facts.first.order);
     });
+  }
+
+  static int _identity(ReportCell? a, ReportCell? b) {
+    final x = a?.id, y = b?.id;
+    if (x != null && y != null) return x.compareTo(y);
+    if (x != null || y != null) return x == null ? 1 : -1;
+    return '${a?.key ?? ''}'.compareTo('${b?.key ?? ''}');
   }
 
   static int compare(Object? a, Object? b) {
@@ -186,8 +195,11 @@ class ReportAggregator {
         buckets.putIfAbsent('${g.cells[id]?.key}', () => []).add(g);
       }
       final ordered = buckets.values.toList()
-        ..sort((a, b) =>
-            compare(a.first.cells[id]?.value, b.first.cells[id]?.value));
+        ..sort((a, b) {
+          final x = a.first.cells[id], y = b.first.cells[id];
+          final order = compare(x?.value, y?.value);
+          return order != 0 ? order : _identity(x, y);
+        });
       for (final bucket in ordered) {
         final cell = bucket.first.cells[id];
         out.add(ReportSubtotal(

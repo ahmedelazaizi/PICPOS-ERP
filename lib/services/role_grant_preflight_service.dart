@@ -20,6 +20,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../core/permissions/role_grant_matrix.dart';
 import '../data/database/database.dart';
@@ -197,6 +198,12 @@ class RoleGrantPreflightService {
       await grantPosCustomerReceiptOnce(db);
     } catch (_) {
       // غير قاتلة: العلَم لا يُختم فتُعاد في الإقلاع التالي.
+    }
+    // مركز التقارير: رموزه لمن كان يرى تقاريره، مرة واحدة (لا عبر المصفوفة).
+    try {
+      await db.grantReportCodesToViewersOnce();
+    } catch (e) {
+      debugPrint('[Startup] report codes grant failed: $e'); // تُعاد لاحقاً
     }
     final fingerprint = computeRoleGrantMatrixFingerprint();
     if (await db.getSettingValue(kRoleGrantMatrixFingerprint) == fingerprint) {

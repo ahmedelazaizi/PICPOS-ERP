@@ -33,11 +33,13 @@ class LanDeviceRoutePolicy {
   /// Exact paths or `<prefix>/...` the Cashier phone may call, any method; the
   /// warehouse API inside `/api/m1` stays closed. `mobile_pos` +
   /// `picpos_api_client` call nothing else (public routes and
-  /// `/api/devices/self-revoke` never reach this policy).
+  /// `/api/devices/self-revoke` never reach this policy). `/api/reports` only
+  /// reads: the signed-in user's permissions and branches decide the answer.
   static const List<String> phonePaths = [
     '/api/m1',
     '/api/auth/session',
     '/api/approvals/grant',
+    '/api/reports',
   ];
   /// Exact paths the phone may only READ: is it still paired, and is this a
   /// restaurant (`tables_gate.dart`).

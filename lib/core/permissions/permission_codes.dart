@@ -858,6 +858,15 @@ class PermissionCodes {
   /// قبض من عميل مسجَّل من شاشة البيع السريع على درج ورديّة الكاشير
   static const String posCustomerReceipt = 'pos_customer_receipt';
 
+  /// جدولة تقرير يُنفَّذ ويُرسل آلياً (مركز التقارير)
+  static const String reportsSchedule = 'reports_schedule';
+
+  /// إرسال تقرير بالبريد أو واتساب (مركز التقارير)
+  static const String reportsShare = 'reports_share';
+
+  /// إنشاء تقرير مخصص من المصمم (مركز التقارير)
+  static const String reportsDesign = 'reports_design';
+
   // ── نمطُ منح الصلاحية ───────────────────────────────────────────────────
 
   /// منحٌ بلا شرط — الافتراض.
@@ -948,14 +957,6 @@ class PermissionCodes {
       'مغطّى بالخمس pos_payment_cash/pos_payment_card/pos_payment_transfer/pos_payment_credit/pos_payment_multiple',
     ),
     'pos_split_payment': tr('مغطّى بـ pos_payment_multiple'),
-    'reports_customers': tr('الشاشة كلها مبوّبة بـ reports_view'),
-    'reports_inventory': tr('الشاشة كلها مبوّبة بـ reports_view'),
-    'reports_products': tr('الشاشة كلها مبوّبة بـ reports_view'),
-    'reports_profit': tr(
-      'مغطّى بـ reports_view (وبعض البطاقات بـ reports_category_profit)',
-    ),
-    'reports_purchases': tr('الشاشة كلها مبوّبة بـ reports_view'),
-    'reports_shifts': tr('مغطّى بـ reports_sales'),
     'settings_restore': tr('مغطّى بـ settings_backup'),
     'suppliers_view': tr('مغطّى بـ customers_view'),
     'system_audit_log': tr('مغطّى بـ audit_view'),
@@ -1909,6 +1910,21 @@ class PermissionCodes {
       'code': posCustomerReceipt,
       'name': tr('سند قبض من عميل في البيع السريع'),
       'category': 'pos',
+    },
+    {
+      'code': reportsSchedule,
+      'name': tr('جدولة التقارير'),
+      'category': 'reports',
+    },
+    {
+      'code': reportsShare,
+      'name': tr('مشاركة التقارير'),
+      'category': 'reports',
+    },
+    {
+      'code': reportsDesign,
+      'name': tr('تصميم التقارير'),
+      'category': 'reports',
     },
   ];
 

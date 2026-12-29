@@ -643,7 +643,7 @@ category	treasury	name=الخزينة والمالية	icon=59018/PhosphorBold/p
 6	treasury_balance_view	عرض الأرصدة
 7	treasury_transactions_view	عرض حركات الخزينة
 category	reports	name=التقارير	icon=57684/PhosphorBold/phosphor_flutter	color=4283072744
-## category[reports].permissions (14)
+## category[reports].permissions (17)
 0	reports_view	الوصول لشاشة التقارير
 1	reports_export	تصدير التقارير PDF/Excel
 2	reports_sales	تقرير المبيعات
@@ -658,6 +658,9 @@ category	reports	name=التقارير	icon=57684/PhosphorBold/phosphor_flutter	
 11	reports_taxes	تقرير الضرائب
 12	reports_category_profit	تقرير أرباح التصنيفات
 13	reports_delivery_recon	مطابقة حسابات شركات التوصيل
+14	reports_schedule	جدولة التقارير
+15	reports_share	مشاركة التقارير
+16	reports_design	تصميم التقارير
 category	settings	name=الإعدادات والنظام	icon=57968/PhosphorBold/phosphor_flutter	color=4285231744
 ## category[settings].permissions (35)
 0	settings_view	الوصول للإعدادات
@@ -719,7 +722,7 @@ category	warehouse_mobile	name=تطبيق المخازن والأجهزة	icon=5
 9	audit
 10	warehouse_mobile
 # ENFORCEMENT REGISTRIES
-## knownUnenforced (14)
+## knownUnenforced (17)
 0	dashboard_sales_today
 1	pos_keyboard
 2	pos_low_stock_alert
@@ -727,13 +730,16 @@ category	warehouse_mobile	name=تطبيق المخازن والأجهزة	icon=5
 4	pos_offers
 5	pos_table_bill
 6	pos_table_select
-7	sales_orders_create
-8	sales_orders_edit
-9	sales_orders_delete
-10	sales_orders_edit_approved
-11	sales_orders_attach
-12	quotes_edit_prices
-13	sales_invoice_correct_payment
+7	reports_schedule
+8	reports_share
+9	reports_design
+10	sales_orders_create
+11	sales_orders_edit
+12	sales_orders_delete
+13	sales_orders_edit_approved
+14	sales_orders_attach
+15	quotes_edit_prices
+16	sales_invoice_correct_payment
 ## picposParityGaps (3)
 0	pos_deleted_items
 1	tables_add_items
@@ -1227,7 +1233,7 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 47	report_schedules
 48	report_runs
 # SEED: SQLite path (fresh in-memory database)
-## permissions(id,code,name,category) (280)
+## permissions(id,code,name,category) (283)
 0	1	pos_access	الوصول للبيع السريع	pos
 1	2	pos_discount	تطبيق خصم	pos
 2	3	pos_return	مرتجعات المبيعات	pos
@@ -1508,6 +1514,9 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 277	279	stock_adjust_approve	اعتماد الجرد والسندات وطلبات التحويل من تطبيق المخازن	warehouse_mobile
 278	280	mirror_console	الدخول على كونسول مدير الفروع (المرآة)	warehouse_mobile
 279	281	pos_customer_receipt	سند قبض من عميل في البيع السريع	pos
+280	282	reports_schedule	جدولة التقارير	reports
+281	283	reports_share	مشاركة التقارير	reports
+282	284	reports_design	تصميم التقارير	reports
 ## roles(id,name,description,is_system_role) (11)
 0	1	مدير النظام	صلاحيات كاملة للنظام	1
 1	2	كاشير	البيع السريع فقط	1
@@ -1520,7 +1529,7 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 8	9	مدير مخزون	إدارة المخزون والتحويلات والمشتريات	0
 9	10	موظف مخزن	عدّ واستلام المخزون من تطبيق المخازن	1
 10	11	مشرف مخزن	الإشراف على المخزن واعتماد الحركات من تطبيق المخازن	1
-## role_permissions(role,code) in insertion order (531)
+## role_permissions(role,code) in insertion order (597)
 0	مدير النظام	pos_access
 1	مدير النظام	pos_discount
 2	مدير النظام	pos_return
@@ -1935,125 +1944,191 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 411	مدير النظام	purchase_orders_view
 412	مدير النظام	purchases_return_view
 413	مدير النظام	purchases_return_approve
-414	مدير النظام	reports_category_profit
-415	مدير النظام	reports_order_type
-416	مدير النظام	reports_delivery_recon
-417	مدير النظام	sales_return_create
-418	مدير النظام	sales_return_edit
-419	مدير النظام	sales_return_delete
-420	مدير النظام	sales_return_print
-421	مدير النظام	returns_view
-422	مدير النظام	sales_orders_view
-423	مدير النظام	quotes_view
-424	مدير النظام	sales_return_view
-425	مدير النظام	sales_return_approve
-426	مدير النظام	modifiers_manage
-427	مدير النظام	settings_access
-428	مدير النظام	settings_pos_edit
-429	مدير النظام	tables_add_items
-430	مدير النظام	tables_cancel
-431	مدير النظام	tables_pos_access
-432	مدير النظام	tables_checkout
-433	مدير النظام	tables_split_bill
-434	مدير النظام	tables_discount
-435	مدير النظام	tables_merge
-436	مدير النظام	tables_print_bill
-437	مدير النظام	tables_transfer
-438	مدير النظام	treasury_commission
-439	مدير النظام	users_manage_cross_branch
-440	مدير النظام	stock_count_submit
-441	مدير النظام	warehouse_mobile_access
-442	مدير النظام	goods_receipt_mobile
-443	مدير النظام	stock_adjust_approve
-444	مدير النظام	mirror_console
-445	مدير النظام	devices_pair_manage
-446	محاسب	fiscal_period_close
-447	محاسب	fiscal_year_close
-448	مدير مالي	fiscal_period_close
-449	مدير مالي	fiscal_year_close
-450	محاسب	pos_customer_receipt
-451	مدير مالي	pos_customer_receipt
-452	كاشير متقدم	pos_customer_receipt
-453	مدير فرع	pos_customer_receipt
-454	كاشير	pos_payment_cash
-455	كاشير	pos_payment_card
-456	كاشير	pos_payment_transfer
-457	كاشير	pos_payment_multiple
-458	كاشير	quotes_view
-459	كاشير	sales_return_print
-460	مخزني	warehouse_mobile_access
-461	مخزني	goods_receipt_mobile
-462	مخزني	stock_count_submit
-463	مخزني	inventory_transfer
-464	مخزني	purchases_print
-465	مخزني	purchases_return_print
-466	محاسب	purchases_cost_edit
-467	محاسب	customer_message_send
-468	محاسب	quotes_view
-469	محاسب	sales_return_print
-470	محاسب	purchases_print
-471	محاسب	purchases_return_print
-472	محاسب	sales_orders_view
-473	مدير مالي	purchases_cost_edit
-474	مدير مالي	inventory_reclassify
-475	مدير مالي	customer_message_send
-476	مدير مالي	mirror_console
-477	مدير مالي	quotes_view
-478	مدير مالي	sales_return_print
-479	مدير مالي	purchases_print
-480	مدير مالي	purchases_return_print
-481	كاشير متقدم	pos_payment_cash
-482	كاشير متقدم	pos_payment_card
-483	كاشير متقدم	pos_payment_transfer
-484	كاشير متقدم	pos_payment_multiple
-485	كاشير متقدم	quotes_view
-486	كاشير متقدم	sales_return_print
-487	كاشير متقدم	sales_return_create
-488	كاشير متقدم	sales_orders_view
-489	مدير فرع	sales_return_create
-490	مدير فرع	customer_message_send
-491	مدير فرع	pos_payment_cash
-492	مدير فرع	pos_payment_card
-493	مدير فرع	pos_payment_transfer
-494	مدير فرع	pos_payment_multiple
-495	مدير فرع	pos_payment_credit
-496	مدير فرع	quotes_view
-497	مدير فرع	sales_return_print
-498	مدير فرع	purchases_print
-499	مدير فرع	purchases_return_print
-500	مدير فرع	sales_orders_view
-501	محاسب متقدم	customer_message_send
-502	محاسب متقدم	quotes_view
-503	محاسب متقدم	sales_return_print
-504	محاسب متقدم	purchases_print
-505	محاسب متقدم	purchases_return_print
-506	مدير مخزون	inventory_edit
-507	مدير مخزون	inventory_transfer
-508	مدير مخزون	warehouse_mobile_access
-509	مدير مخزون	goods_receipt_mobile
-510	مدير مخزون	stock_count_submit
-511	مدير مخزون	stock_adjust_approve
-512	مدير مخزون	quotes_view
-513	مدير مخزون	sales_return_print
-514	مدير مخزون	purchases_print
-515	مدير مخزون	purchases_return_print
-516	موظف مخزن	warehouse_mobile_access
-517	موظف مخزن	inventory_view
-518	موظف مخزن	goods_receipt_mobile
-519	موظف مخزن	stock_count_submit
-520	مشرف مخزن	warehouse_mobile_access
-521	مشرف مخزن	inventory_view
-522	مشرف مخزن	stock_view
-523	مشرف مخزن	inventory_edit
-524	مشرف مخزن	inventory_transfer
-525	مشرف مخزن	goods_receipt_mobile
-526	مشرف مخزن	stock_count_submit
-527	مشرف مخزن	stock_adjust_approve
-528	مشرف مخزن	delivery_notes_view
-529	مشرف مخزن	delivery_notes_issue
-530	مشرف مخزن	delivery_notes_confirm
+414	مدير النظام	reports_design
+415	مدير النظام	reports_category_profit
+416	مدير النظام	reports_order_type
+417	مدير النظام	reports_schedule
+418	مدير النظام	reports_share
+419	مدير النظام	reports_delivery_recon
+420	مدير النظام	sales_return_create
+421	مدير النظام	sales_return_edit
+422	مدير النظام	sales_return_delete
+423	مدير النظام	sales_return_print
+424	مدير النظام	returns_view
+425	مدير النظام	sales_orders_view
+426	مدير النظام	quotes_view
+427	مدير النظام	sales_return_view
+428	مدير النظام	sales_return_approve
+429	مدير النظام	modifiers_manage
+430	مدير النظام	settings_access
+431	مدير النظام	settings_pos_edit
+432	مدير النظام	tables_add_items
+433	مدير النظام	tables_cancel
+434	مدير النظام	tables_pos_access
+435	مدير النظام	tables_checkout
+436	مدير النظام	tables_split_bill
+437	مدير النظام	tables_discount
+438	مدير النظام	tables_merge
+439	مدير النظام	tables_print_bill
+440	مدير النظام	tables_transfer
+441	مدير النظام	treasury_commission
+442	مدير النظام	users_manage_cross_branch
+443	مدير النظام	stock_count_submit
+444	مدير النظام	warehouse_mobile_access
+445	مدير النظام	goods_receipt_mobile
+446	مدير النظام	stock_adjust_approve
+447	مدير النظام	mirror_console
+448	مدير النظام	devices_pair_manage
+449	محاسب	fiscal_period_close
+450	محاسب	fiscal_year_close
+451	مدير مالي	fiscal_period_close
+452	مدير مالي	fiscal_year_close
+453	محاسب	pos_customer_receipt
+454	مدير مالي	pos_customer_receipt
+455	كاشير متقدم	pos_customer_receipt
+456	مدير فرع	pos_customer_receipt
+457	محاسب	reports_sales
+458	محاسب	reports_products
+459	محاسب	reports_profit
+460	محاسب	reports_category_profit
+461	محاسب	reports_purchases
+462	محاسب	reports_inventory
+463	محاسب	reports_customers
+464	محاسب	reports_shifts
+465	محاسب	reports_treasury
+466	محاسب	reports_taxes
+467	محاسب	reports_order_type
+468	محاسب	products_cost_view
+469	محاسب	audit_view
+470	مدير مالي	reports_sales
+471	مدير مالي	reports_products
+472	مدير مالي	reports_profit
+473	مدير مالي	reports_category_profit
+474	مدير مالي	reports_purchases
+475	مدير مالي	reports_inventory
+476	مدير مالي	reports_customers
+477	مدير مالي	reports_shifts
+478	مدير مالي	reports_treasury
+479	مدير مالي	reports_taxes
+480	مدير مالي	reports_order_type
+481	مدير مالي	products_cost_view
+482	مدير مالي	audit_view
+483	مدير فرع	reports_sales
+484	مدير فرع	reports_products
+485	مدير فرع	reports_profit
+486	مدير فرع	reports_category_profit
+487	مدير فرع	reports_purchases
+488	مدير فرع	reports_inventory
+489	مدير فرع	reports_customers
+490	مدير فرع	reports_shifts
+491	مدير فرع	reports_treasury
+492	مدير فرع	reports_taxes
+493	مدير فرع	reports_order_type
+494	مدير فرع	audit_view
+495	محاسب متقدم	reports_sales
+496	محاسب متقدم	reports_products
+497	محاسب متقدم	reports_profit
+498	محاسب متقدم	reports_category_profit
+499	محاسب متقدم	reports_purchases
+500	محاسب متقدم	reports_inventory
+501	محاسب متقدم	reports_customers
+502	محاسب متقدم	reports_shifts
+503	محاسب متقدم	reports_treasury
+504	محاسب متقدم	reports_taxes
+505	محاسب متقدم	reports_order_type
+506	محاسب متقدم	products_cost_view
+507	محاسب متقدم	audit_view
+508	مدير مخزون	reports_sales
+509	مدير مخزون	reports_products
+510	مدير مخزون	reports_profit
+511	مدير مخزون	reports_category_profit
+512	مدير مخزون	reports_purchases
+513	مدير مخزون	reports_inventory
+514	مدير مخزون	reports_customers
+515	مدير مخزون	reports_shifts
+516	مدير مخزون	reports_treasury
+517	مدير مخزون	reports_taxes
+518	مدير مخزون	reports_order_type
+519	مدير مخزون	audit_view
+520	كاشير	pos_payment_cash
+521	كاشير	pos_payment_card
+522	كاشير	pos_payment_transfer
+523	كاشير	pos_payment_multiple
+524	كاشير	quotes_view
+525	كاشير	sales_return_print
+526	مخزني	warehouse_mobile_access
+527	مخزني	goods_receipt_mobile
+528	مخزني	stock_count_submit
+529	مخزني	inventory_transfer
+530	مخزني	purchases_print
+531	مخزني	purchases_return_print
+532	محاسب	purchases_cost_edit
+533	محاسب	customer_message_send
+534	محاسب	quotes_view
+535	محاسب	sales_return_print
+536	محاسب	purchases_print
+537	محاسب	purchases_return_print
+538	محاسب	sales_orders_view
+539	مدير مالي	purchases_cost_edit
+540	مدير مالي	inventory_reclassify
+541	مدير مالي	customer_message_send
+542	مدير مالي	mirror_console
+543	مدير مالي	quotes_view
+544	مدير مالي	sales_return_print
+545	مدير مالي	purchases_print
+546	مدير مالي	purchases_return_print
+547	كاشير متقدم	pos_payment_cash
+548	كاشير متقدم	pos_payment_card
+549	كاشير متقدم	pos_payment_transfer
+550	كاشير متقدم	pos_payment_multiple
+551	كاشير متقدم	quotes_view
+552	كاشير متقدم	sales_return_print
+553	كاشير متقدم	sales_return_create
+554	كاشير متقدم	sales_orders_view
+555	مدير فرع	sales_return_create
+556	مدير فرع	customer_message_send
+557	مدير فرع	pos_payment_cash
+558	مدير فرع	pos_payment_card
+559	مدير فرع	pos_payment_transfer
+560	مدير فرع	pos_payment_multiple
+561	مدير فرع	pos_payment_credit
+562	مدير فرع	quotes_view
+563	مدير فرع	sales_return_print
+564	مدير فرع	purchases_print
+565	مدير فرع	purchases_return_print
+566	مدير فرع	sales_orders_view
+567	محاسب متقدم	customer_message_send
+568	محاسب متقدم	quotes_view
+569	محاسب متقدم	sales_return_print
+570	محاسب متقدم	purchases_print
+571	محاسب متقدم	purchases_return_print
+572	مدير مخزون	inventory_edit
+573	مدير مخزون	inventory_transfer
+574	مدير مخزون	warehouse_mobile_access
+575	مدير مخزون	goods_receipt_mobile
+576	مدير مخزون	stock_count_submit
+577	مدير مخزون	stock_adjust_approve
+578	مدير مخزون	quotes_view
+579	مدير مخزون	sales_return_print
+580	مدير مخزون	purchases_print
+581	مدير مخزون	purchases_return_print
+582	موظف مخزن	warehouse_mobile_access
+583	موظف مخزن	inventory_view
+584	موظف مخزن	goods_receipt_mobile
+585	موظف مخزن	stock_count_submit
+586	مشرف مخزن	warehouse_mobile_access
+587	مشرف مخزن	inventory_view
+588	مشرف مخزن	stock_view
+589	مشرف مخزن	inventory_edit
+590	مشرف مخزن	inventory_transfer
+591	مشرف مخزن	goods_receipt_mobile
+592	مشرف مخزن	stock_count_submit
+593	مشرف مخزن	stock_adjust_approve
+594	مشرف مخزن	delivery_notes_view
+595	مشرف مخزن	delivery_notes_issue
+596	مشرف مخزن	delivery_notes_confirm
 # SEED: PostgreSQL seeder code path (empty role_permissions)
-## role_permissions(role,code) in insertion order (375)
+## role_permissions(role,code) in insertion order (378)
 0	مدير النظام	pos_access
 1	مدير النظام	pos_discount
 2	مدير النظام	pos_return
@@ -2334,98 +2409,101 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 277	مدير النظام	stock_adjust_approve
 278	مدير النظام	mirror_console
 279	مدير النظام	pos_customer_receipt
-280	كاشير	pos_payment_cash
-281	كاشير	pos_payment_card
-282	كاشير	pos_payment_transfer
-283	كاشير	pos_payment_multiple
-284	كاشير	pos_access
-285	كاشير	pos_hold_order
-286	كاشير	pos_save
-287	كاشير	pos_print
-288	كاشير	pos_shift_close
-289	كاشير	pos_delivery
-290	كاشير	pos_item_plus
-291	كاشير	pos_item_minus
-292	مخزني	inventory_view
-293	مخزني	inventory_edit
-294	مخزني	products_view
-295	مخزني	products_add
-296	مخزني	products_edit
-297	مخزني	suppliers_view
-298	مخزني	purchases_create
-299	مخزني	categories_view
-300	محاسب	reports_view
-301	محاسب	reports_export
-302	محاسب	treasury_view
-303	محاسب	customers_view
-304	محاسب	suppliers_view
-305	محاسب	sales_view
-306	محاسب	purchases_view
-307	محاسب	dashboard_access
-308	محاسب	mobile_admin_access
-309	محاسب	pos_customer_receipt
-310	مدير مالي	reports_view
-311	مدير مالي	reports_export
-312	مدير مالي	treasury_view
-313	مدير مالي	customers_view
-314	مدير مالي	suppliers_view
-315	مدير مالي	sales_view
-316	مدير مالي	purchases_view
-317	مدير مالي	dashboard_access
-318	مدير مالي	mobile_admin_access
-319	مدير مالي	pos_customer_receipt
-320	كاشير متقدم	pos_access
-321	كاشير متقدم	pos_discount
-322	كاشير متقدم	pos_return
-323	كاشير متقدم	pos_payment_cash
-324	كاشير متقدم	pos_payment_card
-325	كاشير متقدم	pos_payment_transfer
-326	كاشير متقدم	pos_payment_multiple
-327	كاشير متقدم	pos_hold_order
-328	كاشير متقدم	customers_view
-329	كاشير متقدم	pos_shift_close
-330	كاشير متقدم	pos_item_plus
-331	كاشير متقدم	pos_item_minus
-332	كاشير متقدم	pos_exchange
-333	كاشير متقدم	sales_return_create
-334	كاشير متقدم	pos_customer_receipt
-335	مدير فرع	pos_access
-336	مدير فرع	pos_discount
-337	مدير فرع	pos_return
-338	مدير فرع	pos_payment_cash
-339	مدير فرع	pos_payment_card
-340	مدير فرع	pos_payment_transfer
-341	مدير فرع	pos_payment_multiple
-342	مدير فرع	pos_hold_order
-343	مدير فرع	customers_view
-344	مدير فرع	pos_shift_close
-345	مدير فرع	pos_item_plus
-346	مدير فرع	pos_item_minus
-347	مدير فرع	pos_exchange
-348	مدير فرع	sales_return_create
-349	مدير فرع	pos_customer_receipt
-350	مدير فرع	pos_payment_credit
-351	مدير فرع	inventory_view
-352	مدير فرع	reports_view
-353	مدير فرع	treasury_view
-354	مدير فرع	pos_closing_view_details
-355	مدير فرع	products_add
-356	مدير فرع	branches_manage
-357	مدير فرع	users_manage
-358	مدير فرع	sales_view
-359	مدير فرع	purchases_create
-360	مدير فرع	settings_view
-361	محاسب متقدم	treasury_view
-362	محاسب متقدم	reports_view
-363	محاسب متقدم	settings_view
-364	محاسب متقدم	pos_closing_view_details
-365	محاسب متقدم	sales_view
-366	محاسب متقدم	purchases_create
-367	محاسب متقدم	inventory_view
-368	محاسب متقدم	analytics_view
-369	مدير مخزون	inventory_view
-370	مدير مخزون	inventory_transfer
-371	مدير مخزون	products_add
-372	مدير مخزون	purchases_create
-373	مدير مخزون	reports_view
-374	مدير مخزون	sales_view
+280	مدير النظام	reports_schedule
+281	مدير النظام	reports_share
+282	مدير النظام	reports_design
+283	كاشير	pos_payment_cash
+284	كاشير	pos_payment_card
+285	كاشير	pos_payment_transfer
+286	كاشير	pos_payment_multiple
+287	كاشير	pos_access
+288	كاشير	pos_hold_order
+289	كاشير	pos_save
+290	كاشير	pos_print
+291	كاشير	pos_shift_close
+292	كاشير	pos_delivery
+293	كاشير	pos_item_plus
+294	كاشير	pos_item_minus
+295	مخزني	inventory_view
+296	مخزني	inventory_edit
+297	مخزني	products_view
+298	مخزني	products_add
+299	مخزني	products_edit
+300	مخزني	suppliers_view
+301	مخزني	purchases_create
+302	مخزني	categories_view
+303	محاسب	reports_view
+304	محاسب	reports_export
+305	محاسب	treasury_view
+306	محاسب	customers_view
+307	محاسب	suppliers_view
+308	محاسب	sales_view
+309	محاسب	purchases_view
+310	محاسب	dashboard_access
+311	محاسب	mobile_admin_access
+312	محاسب	pos_customer_receipt
+313	مدير مالي	reports_view
+314	مدير مالي	reports_export
+315	مدير مالي	treasury_view
+316	مدير مالي	customers_view
+317	مدير مالي	suppliers_view
+318	مدير مالي	sales_view
+319	مدير مالي	purchases_view
+320	مدير مالي	dashboard_access
+321	مدير مالي	mobile_admin_access
+322	مدير مالي	pos_customer_receipt
+323	كاشير متقدم	pos_access
+324	كاشير متقدم	pos_discount
+325	كاشير متقدم	pos_return
+326	كاشير متقدم	pos_payment_cash
+327	كاشير متقدم	pos_payment_card
+328	كاشير متقدم	pos_payment_transfer
+329	كاشير متقدم	pos_payment_multiple
+330	كاشير متقدم	pos_hold_order
+331	كاشير متقدم	customers_view
+332	كاشير متقدم	pos_shift_close
+333	كاشير متقدم	pos_item_plus
+334	كاشير متقدم	pos_item_minus
+335	كاشير متقدم	pos_exchange
+336	كاشير متقدم	sales_return_create
+337	كاشير متقدم	pos_customer_receipt
+338	مدير فرع	pos_access
+339	مدير فرع	pos_discount
+340	مدير فرع	pos_return
+341	مدير فرع	pos_payment_cash
+342	مدير فرع	pos_payment_card
+343	مدير فرع	pos_payment_transfer
+344	مدير فرع	pos_payment_multiple
+345	مدير فرع	pos_hold_order
+346	مدير فرع	customers_view
+347	مدير فرع	pos_shift_close
+348	مدير فرع	pos_item_plus
+349	مدير فرع	pos_item_minus
+350	مدير فرع	pos_exchange
+351	مدير فرع	sales_return_create
+352	مدير فرع	pos_customer_receipt
+353	مدير فرع	pos_payment_credit
+354	مدير فرع	inventory_view
+355	مدير فرع	reports_view
+356	مدير فرع	treasury_view
+357	مدير فرع	pos_closing_view_details
+358	مدير فرع	products_add
+359	مدير فرع	branches_manage
+360	مدير فرع	users_manage
+361	مدير فرع	sales_view
+362	مدير فرع	purchases_create
+363	مدير فرع	settings_view
+364	محاسب متقدم	treasury_view
+365	محاسب متقدم	reports_view
+366	محاسب متقدم	settings_view
+367	محاسب متقدم	pos_closing_view_details
+368	محاسب متقدم	sales_view
+369	محاسب متقدم	purchases_create
+370	محاسب متقدم	inventory_view
+371	محاسب متقدم	analytics_view
+372	مدير مخزون	inventory_view
+373	مدير مخزون	inventory_transfer
+374	مدير مخزون	products_add
+375	مدير مخزون	purchases_create
+376	مدير مخزون	reports_view
+377	مدير مخزون	sales_view

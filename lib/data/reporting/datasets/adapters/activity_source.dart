@@ -28,7 +28,7 @@ bool _ofKind(String kind, String action) => switch (kind) {
     };
 
 /// ما ليس هنا يظهر برمزه المخزَّن.
-String _label(String action) => switch (action) {
+String activityActionLabel(String action) => switch (action) {
       'login' => tr('تسجيل دخول'),
       'logout' => tr('تسجيل خروج'),
       'edit_purchase' => tr('تعديل فاتورة شراء'),
@@ -95,7 +95,7 @@ class ActivityLogSource implements ReportSource {
       for (final l in logs)
         ReportFact(order: sequence(l.id), cells: {
           'date_time': ReportCell(l.createdAt),
-          'action': ReportCell(_label(l.action), key: l.action),
+          'action': ReportCell(activityActionLabel(l.action), key: l.action),
           'document': ReportCell(document(l),
               key: '${l.entityType}:${l.entityId}', id: l.entityId),
           'details': textCell(l.description),

@@ -13,6 +13,7 @@ export 'replaced_reports.dart';
 export 'report_access.dart';
 export 'report_contract.dart';
 export 'report_engine.dart';
+export 'report_filter_options.dart';
 export 'report_grain.dart';
 export 'report_math.dart';
 export 'report_period.dart';

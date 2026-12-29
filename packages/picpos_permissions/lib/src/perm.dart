@@ -569,4 +569,10 @@ abstract final class Perm {
   static const String mirrorConsole = 'mirror_console';
 
   static const String posCustomerReceipt = 'pos_customer_receipt';
+
+  static const String reportsSchedule = 'reports_schedule';
+
+  static const String reportsShare = 'reports_share';
+
+  static const String reportsDesign = 'reports_design';
 }

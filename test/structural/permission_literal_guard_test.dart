@@ -278,8 +278,8 @@ class _DartStrings {
 void main() {
   final found = _scan();
 
-  test('the registry still has the 280 codes this guard matches', () {
-    expect(PermissionRegistry.legacyCodes.length, 280);
+  test('the registry still has the 283 codes this guard matches', () {
+    expect(PermissionRegistry.legacyCodes.length, 283);
   });
 
   test('no permission-code literal outside the documented lists', () {

@@ -67,12 +67,14 @@ void main() {
   // بـ`sales_view`. صارت شاشةً مستقلّةً مبوّبةً بـ`quotes_view` نفسه في
   // `screenPermissionMap`، فخرج الكودُ من السجلّ لأنه صار مُنفَّذاً فعلاً.
   // ٤٢ → ٣٨ (SEC-3، ق-10): خرج stock_view وstock_audit وdelivery_view وproducts_scale_upload$nl  // — صارت مفروضةً فعلاً على المضيف/المستودع المحلي ولها مربع في مصفوفة الأدوار.
-  test('nonToggleable فيه ٣٨ كود بالظبط (نتيجة الفرز — بكت ب+ج+د)', () {
+  // ٣٨ → ٣٢ (مركز التقارير، ت9): رموز العملاء والمخزون والأصناف والأرباح
+  // والمشتريات والورديات تفتح تقاريرها الآن في المسجّل وعلى الخادم.
+  test('nonToggleable فيه ٣٢ كود بالظبط (نتيجة الفرز — بكت ب+ج+د)', () {
     expect(
       PermissionCodes.nonToggleable.length,
-      38,
+      32,
       reason:
-          'عدد الأكواد المستحيل حلّها بإنفاذ لازم يفضل ٣٨ (٤٢ ناقص الأربعة التي فُعِّلت في SEC-3؛ ٣٤ من الفرز + ١٠ '
+          'عدد الأكواد المستحيل حلّها بإنفاذ لازم يفضل ٣٢ (٣٨ ناقص ستة التقارير؛ و٣٨ = ٤٢ ناقص الأربعة التي فُعِّلت في SEC-3؛ ٣٤ من الفرز + ١٠ '
           'كانت مربوطةً بخدمةٍ ميّتة اتحذفت 2026-08-13، ناقص tables_print_bill '
           'اللي خرج في Task 8، وناقص quotes_view اللي صار مُنفَّذاً بشاشة '
           'عروض الأسعار المستقلّة) — لو اتغيّر، يبقى فيه كود اتضاف/اتشال من غير '
@@ -86,9 +88,15 @@ void main() {
       PermissionCodes.stockAudit,
       PermissionCodes.deliveryView,
       PermissionCodes.productsScaleUpload,
+      PermissionCodes.reportsCustomers,
+      PermissionCodes.reportsInventory,
+      PermissionCodes.reportsProducts,
+      PermissionCodes.reportsProfit,
+      PermissionCodes.reportsPurchases,
+      PermissionCodes.reportsShifts,
     ]) {
       expect(PermissionCodes.nonToggleable.containsKey(c), isFalse,
-          reason: '$c مفروضٌ في SEC-3 فيُمنح من مصفوفة الأدوار');
+          reason: '$c مفروضٌ فيُمنح من مصفوفة الأدوار');
     }
   });
 
@@ -175,6 +183,10 @@ void main() {
         // 14 → 15 (ع-3/B3، DEFECT-202): `dashboard_sales_today` كان إنفاذه
         // الوحيد في `screens/dashboard_screen.dart` (حُذف؛ توأمه PicPos لا يذكره).
         'dashboard_sales_today',
+        // مركز التقارير (ت9): تُفرض مع واجهاتها في ت11 وت12-ب وت14.
+        'reports_schedule',
+        'reports_share',
+        'reports_design',
         // 9 → 8 (موجة الاسترداد د): customer_refund صار منفَّذاً
         // (`customer_refund_service.dart` + بوّابة المضيف + حوار سند الصرف) فخرج.
         // 17 → 16 (P3-ب2): user_permissions_manage صار منفَّذاً (شاشة

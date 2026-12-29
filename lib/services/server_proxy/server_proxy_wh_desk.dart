@@ -10,6 +10,7 @@ extension ServerProxyWhDesk on ServerProxy {
     String path, {
     String? idempotencyKey,
     Map<String, Object?>? body, // JSON body of a POST (default `{}`)
+    Duration? timeout, // the report center waits longer than a write
   }) async {
     final headers = Map<String, String>.from(_authHeaders);
     if (idempotencyKey != null) headers['X-Idempotency-Key'] = idempotencyKey;
@@ -18,7 +19,7 @@ extension ServerProxyWhDesk on ServerProxy {
     final response = await (method == 'GET'
             ? client.get(url, headers: headers)
             : client.post(url, headers: headers, body: body == null ? '{}' : json.encode(body)))
-        .timeout(ServerProxy.requestTimeout);
+        .timeout(timeout ?? ServerProxy.requestTimeout);
     var decoded = <String, dynamic>{};
     try {
       final d = json.decode(response.body);

@@ -281,3 +281,6 @@ stock_count_submit|UNMAPPED.262|none|warehouse_mobile|true
 stock_adjust_approve|UNMAPPED.263|none|warehouse_mobile|true
 mirror_console|UNMAPPED.264|none|warehouse_mobile|true
 pos_customer_receipt|UNMAPPED.265|none|pos|true
+reports_schedule|UNMAPPED.266|none|reports|true
+reports_share|UNMAPPED.267|none|reports|true
+reports_design|UNMAPPED.268|none|reports|true

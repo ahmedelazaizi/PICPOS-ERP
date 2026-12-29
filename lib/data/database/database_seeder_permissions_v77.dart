@@ -141,3 +141,99 @@ extension DatabaseSeederPermissionsV77 on AppDatabase {
     }
   }
 }
+
+/// علَم المنحة في `settings`: تعمل مرة واحدة لكل قاعدة، فنزعُ رمز بعدها يبقى.
+const kReportCodesGrantFlag = 'report_center_codes_grant_done';
+
+/// رموز يطلبها مركز التقارير لتقارير كانت مفتوحة لكل من له `reports_view`.
+const kReportCodesForViewers = <String>[
+  PermissionCodes.reportsSales,
+  PermissionCodes.reportsProducts,
+  PermissionCodes.reportsProfit,
+  PermissionCodes.reportsCategoryProfit,
+  PermissionCodes.reportsPurchases,
+  PermissionCodes.reportsInventory,
+  PermissionCodes.reportsCustomers,
+  PermissionCodes.reportsShifts,
+  PermissionCodes.reportsTreasury,
+  PermissionCodes.reportsTaxes,
+  PermissionCodes.reportsOrderType,
+  PermissionCodes.productsCostView,
+  PermissionCodes.auditView,
+];
+
+/// قرار المالك 28-12: من كان يرى هذه التقارير يحتفظ بها بعد الترقية.
+///
+/// ليست في `RoleGrantMatrix`: تغيير بصمتها يعيد كل منحة نزعها المشغّل،
+/// ولا تشمل الأدوار المخصصة.
+extension ReportCodesGrant on AppDatabase {
+  Future<void> grantReportCodesToViewersOnce() async {
+    if (await getSettingValue(kReportCodesGrantFlag) == 'true') return;
+    await transaction(() async {
+      final rows = await (select(permissions)
+            ..where((p) => p.code.isIn([
+                  PermissionCodes.reportsView,
+                  ...kReportCodesForViewers,
+                ])))
+          .get();
+      final ids = {for (final p in rows) p.code: p.id};
+      // قاعدة لم تُزرع بعد: بلا ختم، فتُعاد في الإقلاع التالي.
+      if (ids.length <= kReportCodesForViewers.length) return;
+      if ((await (select(roles)..limit(1)).get()).isEmpty) return;
+
+      final viewers = await (select(rolePermissions)
+            ..where((g) =>
+                g.permissionId.equals(ids[PermissionCodes.reportsView]!)))
+          .get();
+      for (final viewer in viewers) {
+        for (final code in kReportCodesForViewers) {
+          await into(rolePermissions).insert(
+            RolePermissionsCompanion.insert(
+              roleId: viewer.roleId,
+              permissionId: ids[code]!,
+              // المشروط يبقى مشروطاً.
+              grantMode: Value(viewer.grantMode),
+            ),
+            onConflict: DoNothing(target: []),
+          );
+        }
+      }
+      await _grantReportCodesToIndividuals();
+      await setSetting(kReportCodesGrantFlag, 'true');
+    });
+  }
+
+  /// منح `reports_view` الفردية (مستخدم وفرع). الصف القائم، ومنه المنع
+  /// الصريح، لا يُمس.
+  Future<void> _grantReportCodesToIndividuals() async {
+    final live = await (select(userBranchPermissions)
+          ..where((g) => g.deletedAt.isNull()))
+        .get();
+    final taken = {
+      for (final g in live) (g.userId, g.branchId, g.permissionCode),
+    };
+    final now = DateTime.now();
+    for (final g in live) {
+      if (g.permissionCode != PermissionCodes.reportsView ||
+          g.effect != BranchGrant.allowEffect) {
+        continue;
+      }
+      for (final code in kReportCodesForViewers) {
+        if (taken.contains((g.userId, g.branchId, code))) continue;
+        await into(userBranchPermissions).insert(
+          UserBranchPermissionsCompanion.insert(
+            userId: g.userId,
+            branchId: Value(g.branchId),
+            permissionCode: code,
+            effect: const Value(BranchGrant.allowEffect),
+            grantedBy: Value(g.grantedBy),
+            reason: const Value('ترقية: يحتفظ بتقارير كان يراها'),
+            globalId: Value(UuidV7.generate()),
+            createdAt: Value(now),
+            lastModifiedAt: Value(now),
+          ),
+        );
+      }
+    }
+  }
+}
