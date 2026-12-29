@@ -511,6 +511,9 @@ void main() {
               row.toEntity().copyWith(salePrice: price, wholesalePrice: price));
         }
 
+        // Earlier tests leave reviews of their own sales behind.
+        setUp(() => t.host.customStatement('DELETE FROM sync_conflict_log'));
+
         tearDown(() async {
           await runAsMain(t);
           final row = (await t.host.getProductById(juice))!;
