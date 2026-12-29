@@ -10,6 +10,7 @@ import '../data/database/database.dart';
 import '../data/repositories/void_on_host.dart';
 import '../domain/models/purchase_edit_change.dart' show kPurchaseHasReturnCode;
 import 'api/client_schema_gate.dart';
+import 'approval/approval_proof_carrier.dart';
 import '../domain/models/return_original_link.dart'
     show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage, kInvoiceLockedCode, kInvoiceLockedMessage, kDeliveryNoteBlocksInvoiceMessage;
 import 'client_write_interceptor.dart' show ClientAllocationWire;

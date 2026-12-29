@@ -161,6 +161,36 @@ void main() {
     expect(await newestInvoice(db), last + 1);
   });
 
+  test('FIXH-3: استعادة النسخة نفسها (ولها هوية) مرتين لا تعيد رقم صف أُعطي '
+      'بينهما', () async {
+    final fx = await bootPgTestSchema();
+    var db = fx.db;
+    final seed = await seedBusiness(db);
+    final epoch = await HostDataEpoch.current(db);
+    final path = await SettingsRepositoryImpl(db).createBackup();
+    expect(path, isNotNull, reason: BackupDiagnostics.lastFailure);
+    await db.close();
+
+    await restore(path!);
+    db = openExtraPgConnection();
+    final first = await HostDataEpoch.current(db);
+    expect(first.id, isNot(epoch.id));
+    await sellPicture(db, seed);
+    final used = await newestInvoice(db);
+    await db.close();
+
+    await restore(path);
+    db = openExtraPgConnection();
+    addTearDown(() => db.close());
+    final second = await HostDataEpoch.current(db);
+    expect(second.id, isNot(first.id));
+    await sellPicture(db, seed);
+    final again = await newestInvoice(db);
+    // ignore: avoid_print
+    print('FIXH twice: after first restore id=$used, after second id=$again');
+    expect(again, greaterThan(used));
+  });
+
   test('أدوات PostgreSQL المثبتة على هذا الجهاز تنسخ وتفحص', () async {
     if (postgresBinFolders().isEmpty) {
       markTestSkipped('لا تثبيت لـPostgreSQL على هذا الجهاز');

@@ -259,6 +259,11 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
             voucherNumber: payload['voucherNumber'] as String?,
             safeGlobalId: payload['safeGlobalId'] as String?,
             costCenterId: payload['costCenterId'] as int?,
+            partyId: payload['partyId'] as int?,
+            partyGlobalId: payload['partyGlobalId'] as String?,
+            currencyId: payload['currencyId'] as int?,
+            exchangeRate: (payload['exchangeRate'] as num?)?.toDouble(),
+            foreignAmount: (payload['foreignAmount'] as num?)?.toDouble(),
             idempotencyKey: idempotencyKey,
           );
         }

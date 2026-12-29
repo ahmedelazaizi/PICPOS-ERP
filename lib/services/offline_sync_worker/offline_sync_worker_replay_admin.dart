@@ -49,17 +49,22 @@ extension OfflineSyncWorkerReplayAdmin on OfflineSyncWorker {
             roleId: payload['roleId'] as int?,
             branchIds: (payload['branchIds'] as List?)?.cast<int>(),
             globalId: payload['globalId'] as String?,
+            cardCode: payload['cardCode'] as String?,
           );
         } else if (operation == 'update') {
           final id = payload['id'] as int;
           // Three possible shapes from ClientWriteInterceptor: full field update,
           // password-only update, or pin-only update. Dispatch by which key is
-          // the sole payload field after stripping 'id'.
-          final fields = Map<String, dynamic>.from(payload)..remove('id');
-          if (fields.length == 1 && fields.containsKey('password')) {
+          // the sole payload field after stripping 'id' and the queue's own
+          // keys (with them counted, a PIN went to the general edit and was lost).
+          final fields = OfflineSyncWorker._withoutId(payload);
+          final keys = fields.keys
+              .where((k) => k != ApprovalProofCarrier.payloadKey)
+              .toList();
+          if (keys.length == 1 && keys.single == 'password') {
             await proxy.updateUserPassword(id, fields['password'] as String,
                 idempotencyKey: idempotencyKey);
-          } else if (fields.length == 1 && fields.containsKey('pin')) {
+          } else if (keys.length == 1 && keys.single == 'pin') {
             await proxy.updateUserPin(id, fields['pin'] as String?,
                 idempotencyKey: idempotencyKey);
           } else {

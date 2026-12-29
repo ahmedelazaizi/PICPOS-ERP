@@ -126,7 +126,8 @@ class FatalSetupErrorScreen extends StatelessWidget {
   /// and no command runs on it.
   bool get _offersReset => switch (result.kind) {
         ReconcileFatalKind.upgradeBackupFailed ||
-        ReconcileFatalKind.databaseKeyMissing =>
+        ReconcileFatalKind.databaseKeyMissing ||
+        ReconcileFatalKind.databasePrivilegeMissing =>
           false,
         ReconcileFatalKind.pgSchemaParity =>
           onEnterDevTools != null || onResetWizard != null,
@@ -160,9 +161,11 @@ class FatalSetupErrorScreen extends StatelessWidget {
     final isUpgradeBackup =
         result.kind == ReconcileFatalKind.upgradeBackupFailed;
     final isKeyMissing = result.kind == ReconcileFatalKind.databaseKeyMissing;
+    final isPrivilege =
+        result.kind == ReconcileFatalKind.databasePrivilegeMissing;
     final titleAr = isUpgradeBackup
         ? tr('أُوقفت ترقية قاعدة البيانات')
-        : isKeyMissing
+        : isKeyMissing || isPrivilege
         ? tr('تعذّر فتح قاعدة البيانات')
         : isPgParity
         ? tr('فشل التهيئة الذاتية لقاعدة البيانات')
@@ -173,6 +176,8 @@ class FatalSetupErrorScreen extends StatelessWidget {
         ? tr('لم تؤخذ النسخة الاحتياطية التي تسبق الترقية، فلم يتغير شيء في بياناتك. عالج السبب أدناه، ثم أغلق البرنامج وافتحه.')
         : isKeyMissing
         ? tr('مفتاح تشفير القاعدة غير متاح، فلم تُفتح ولم يتغير شيء في بياناتك.')
+        : isPrivilege
+        ? tr('مستخدم PostgreSQL تنقصه صلاحية، فلم تُقرأ القاعدة ولم يتغير شيء في بياناتك. امنحه الصلاحية المذكورة أدناه، ثم أغلق البرنامج وافتحه.')
         : isPgParity
         ? tr('تم اكتشاف انحراف فى مخطط قاعدة بيانات PostgreSQL لم يستطع الإصلاح الذاتى معالجته. الكتابة والقراءة محظورتان حتى الإصلاح.')
         : isMirrorDivergence
