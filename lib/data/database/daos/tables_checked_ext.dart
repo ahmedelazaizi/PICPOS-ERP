@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/utils/uuid_v7.dart';
 import '../../../domain/models/line_config.dart';
+import '../../../domain/models/line_extras.dart';
 import '../../../domain/models/table_name_rules.dart';
 import '../database.dart';
 
@@ -63,9 +64,9 @@ extension TablesCheckedDao on AppDatabase {
         name: name, sectionId: sectionId, capacity: capacity);
   }
 
-  /// يضيف [quantity] إلى السطر الذي له الصنفُ والسعرُ والنصُّ أنفسُها، أو سطراً
-  /// جديداً. النصُّ يُحفظ فارغاً لسطرٍ عاديّ: NULL تعني «كتبه إصدارٌ سابقٌ لا
-  /// يعرف النصوص».
+  /// يضيف [quantity] إلى السطر الذي له الصنفُ والسعرُ والنصُّ والوحدةُ أنفسُها، أو
+  /// سطراً جديداً. النصُّ يُحفظ فارغاً لسطرٍ عاديّ: NULL تعني «كتبه إصدارٌ سابقٌ لا
+  /// يعرف النصوص». وتكوينُ السطر القائم لا يُطمَس؛ يُملأ الفارغُ وحدَه.
   Future<void> addTableOrderLine({
     required int orderId,
     required int productId,
@@ -73,16 +74,17 @@ extension TablesCheckedDao on AppDatabase {
     required double unitPrice,
     double taxRate = 0,
     String? note,
+    LineExtras extras = LineExtras.plain,
   }) {
     return transaction(() async {
       await lockOpenTableOrder(orderId);
-      final key = orderLineKey(productId, unitPrice, note);
+      final key = orderLineKey(productId, unitPrice, note, extras.unit);
       final existing = (await (select(tableOrderItems)
                 ..where((i) => i.tableOrderId.equals(orderId))
                 ..where((i) => i.productId.equals(productId))
                 ..orderBy([(i) => OrderingTerm.asc(i.id)]))
               .get())
-          .where((i) => orderLineKey(i.productId, i.unitPrice, i.notes) == key)
+          .where((i) => _keyOf(i) == key)
           .firstOrNull;
       if (existing == null) {
         await into(tableOrderItems).insert(TableOrderItemsCompanion.insert(
@@ -93,22 +95,37 @@ extension TablesCheckedDao on AppDatabase {
           total: quantity * unitPrice,
           taxRate: Value(taxRate),
           notes: Value(key.note),
+          unitName: Value(extras.unitName),
+          quantityInBase: Value(extras.quantityInBase),
+          configJson: Value(extras.config),
+          priceListId: Value(extras.priceListId),
+          offerId: Value(extras.offerId),
           globalId: Value(UuidV7.generate()),
         ));
       } else {
         final sum = existing.quantity + quantity;
         // لا تُطمَس نسبةٌ محفوظة: تُملأ الخانةُ الفارغةُ فقط.
         final fillsBlankRate = existing.taxRate <= 0 && taxRate > 0;
+        final fillsConfig =
+            existing.configJson == null && extras.config != null;
         await (update(tableOrderItems)..where((i) => i.id.equals(existing.id)))
             .write(TableOrderItemsCompanion(
           quantity: Value(sum),
           total: Value(sum * existing.unitPrice),
           taxRate: fillsBlankRate ? Value(taxRate) : const Value.absent(),
+          configJson:
+              fillsConfig ? Value(extras.config) : const Value.absent(),
+          priceListId:
+              fillsConfig ? Value(extras.priceListId) : const Value.absent(),
+          offerId: fillsConfig ? Value(extras.offerId) : const Value.absent(),
         ));
       }
       await _refreshOrderTotal(orderId);
     });
   }
+
+  static OrderLineKey _keyOf(TableOrderItem row) => orderLineKey(row.productId,
+      row.unitPrice, row.notes, unitTag(row.unitName, row.quantityInBase));
 
   Future<void> _refreshOrderTotal(int orderId) async {
     final items = await getTableOrderItems(orderId);
@@ -137,10 +154,7 @@ extension TablesCheckedDao on AppDatabase {
       var remaining = quantity;
       for (final row in rows) {
         if (remaining <= 1e-9) break;
-        if (line != null &&
-            orderLineKey(row.productId, row.unitPrice, row.notes) != line) {
-          continue;
-        }
+        if (line != null && _keyOf(row) != line) continue;
         final take = remaining < row.quantity ? remaining : row.quantity;
         final left = row.quantity - take;
         if (left <= 1e-9) {

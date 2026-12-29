@@ -594,7 +594,10 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
         final product = await productRepo.getProductById(item.productId);
         invoiceItems.add(
           InvoiceItem(
-            name: product?.name ?? tr('صنف #{p0}', {'p0': item.productId}),
+            name: lineTitle(
+                product?.name ?? tr('صنف #{p0}', {'p0': item.productId}),
+                item.unitName,
+                item.quantityInBase),
             quantity: item.quantity,
             price: item.unitPrice,
             total: item.total,

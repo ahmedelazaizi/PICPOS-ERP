@@ -44,11 +44,27 @@ class M1TableItem {
       quantity = _d(m['quantity']),
       unitPrice = _d(m['unitPrice']),
       total = _d(m['total']),
-      notes = m['notes'] as String?;
+      notes = m['notes'] as String?,
+      unitName = m['unitName'] as String?,
+      quantityInBase = (m['quantityInBase'] as num?)?.toDouble() ?? 1,
+      config = m['config'] as String?;
   final String gid, productName;
   final int productId;
   final String? productGid, notes;
   final double quantity, unitPrice, total;
+
+  /// The selling unit and the pieces in one of it (1 for a piece or an older
+  /// main).
+  final String? unitName;
+  final double quantityInBase;
+
+  /// The additions of the line as the main stored them. Sent back untouched.
+  final String? config;
+
+  /// The product, named by its unit when it is not a piece.
+  String get title => quantityInBase == 1 || (unitName ?? '').isEmpty
+      ? productName
+      : '$productName ($unitName)';
 }
 
 class M1TableOrder {
@@ -135,7 +151,9 @@ class M1TableCartResult {
   bool get allPrinted => tickets.every((t) => t.printed);
 }
 
-/// One line of the wanted order. It carries no price: the main prices it.
+/// One line of the wanted order. A new one carries no price: the main prices
+/// it. One already on the order ([M1TableCartLine.of]) names the price it was
+/// ordered at, and the main keeps that line as it is.
 class M1TableCartLine {
   const M1TableCartLine({
     required this.productId,
@@ -143,20 +161,41 @@ class M1TableCartLine {
     required this.productName,
     required this.quantity,
     this.note,
+    this.unitPrice = 0,
+    this.unitName,
+    this.quantityInBase = 1,
+    this.config,
   });
+
+  M1TableCartLine.of(M1TableItem item)
+    : this(
+        productId: item.productId,
+        productGid: item.productGid,
+        productName: item.productName,
+        quantity: item.quantity,
+        note: item.notes,
+        unitPrice: item.unitPrice,
+        unitName: item.unitName,
+        quantityInBase: item.quantityInBase,
+        config: item.config,
+      );
+
   final int productId;
-  final String? productGid, note;
+  final String? productGid, note, unitName, config;
   final String productName;
-  final double quantity;
+  final double quantity, unitPrice, quantityInBase;
 
   Map<String, Object?> toJson() => {
     'productId': productId,
     'productGid': ?productGid,
     'productName': productName,
     'quantity': quantity,
-    // Required by the wire format and ignored on the phone routes.
-    'unitPrice': 0,
+    // Required by the wire format; it only identifies a line already ordered.
+    'unitPrice': unitPrice,
     'note': ?note,
+    'unitName': ?unitName,
+    if (quantityInBase != 1) 'quantityInBase': quantityInBase,
+    'config': ?config,
   };
 }
 
@@ -183,11 +222,14 @@ abstract final class M1TableCommands {
   );
 
   /// [lines] is the WHOLE wanted order and [base] the quantities it was built
-  /// on ([M1TableOrder.quantities]; empty for a new order).
+  /// on ([M1TableOrder.quantities]; empty for a new order). [baseLines] are the
+  /// lines it was built on: with them the main matches line by line, so a carton
+  /// or a configured dish is never taken for a plain one.
   static M1TableCommand<M1TableCartResult> cart(
     String orderGid, {
     required Map<int, double> base,
     required List<M1TableCartLine> lines,
+    List<M1TableCartLine>? baseLines,
     bool sendToKitchen = true,
     String? orderNote,
   }) => M1TableCommand._(M1TableRoutes.cart(orderGid), {
@@ -195,6 +237,8 @@ abstract final class M1TableCommands {
       for (final e in base.entries) {'productId': e.key, 'quantity': e.value},
     ],
     'lines': [for (final line in lines) line.toJson()],
+    if (baseLines != null)
+      'baseLines': [for (final line in baseLines) line.toJson()],
     'sendToKitchen': sendToKitchen,
     'orderNote': ?orderNote,
   }, M1TableCartResult.fromJson);

@@ -396,6 +396,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
           discount: Value(calculationItems[i].discountPercent),
           total: Value(calculatedTotal),
           costPrice: items[i].costPrice,
+          unitName: Value(line.data['unitName'] as String?),
           quantityInBase: items[i].quantityInBase,
           taxRate: Value(calculationItems[i].taxRate),
           taxAmount: Value(totals.lineTaxes[i]),

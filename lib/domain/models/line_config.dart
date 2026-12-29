@@ -2,21 +2,62 @@
 // واحدٌ بسعرين ونصَّين. النصُّ هو ملاحظةُ السطر المركّبة (الإضافاتُ وملاحظةُ
 // الكاشير) كما تُحفَظ في `table_order_items.notes` و`work_order_items.notes`.
 
-/// سطرٌ كما يعرفه المطبخ: بلا سعر، فالتذكرةُ لا تحمله.
-typedef KitchenLineKey = ({int productId, String note});
+/// سطرٌ كما يعرفه المطبخ: بلا سعر، فالتذكرةُ لا تحمله. `unit` من [unitTag].
+typedef KitchenLineKey = ({int productId, String unit, String note});
 
-/// سطرٌ على الطلب: التكوينُ نفسُه بسعرين سطران.
-typedef OrderLineKey = ({int productId, String price, String note});
+/// سطرٌ على الطلب: التكوينُ نفسُه بسعرين سطران، والكرتونةُ غيرُ الحبّة.
+typedef OrderLineKey = ({
+  int productId,
+  String price,
+  String note,
+  String unit,
+});
 
-KitchenLineKey kitchenLineKey(int productId, [String? note]) =>
-    (productId: productId, note: kitchenNote(note));
+/// [note] نصُّ السطر أو نصُّ التذكرة ([kitchenText])؛ والتذكرةُ تحمل وحدتَها فيه.
+KitchenLineKey kitchenLineKey(int productId,
+    [String? note, String unit = '']) {
+  final text = kitchenNote(note);
+  final tag = unit.isEmpty ? _unitInText.firstMatch(text) : null;
+  return (
+    productId: productId,
+    unit: tag?[1] ?? unit,
+    note: tag == null ? text : text.substring(tag.end),
+  );
+}
 
-OrderLineKey orderLineKey(int productId, double unitPrice, [String? note]) => (
+OrderLineKey orderLineKey(int productId, double unitPrice,
+        [String? note, String unit = '']) =>
+    (
       productId: productId,
       // نصٌّ لا كسرٌ ثنائيّ: السعرُ يعبر السلكَ وقاعدتين.
       price: unitPrice.toStringAsFixed(6),
       note: note?.trim() ?? '',
+      unit: unit,
     );
+
+/// وسمُ وحدة البيع: «كرتونة ×12». فارغٌ للحبّة مهما كان اسمُها.
+String unitTag(String? name, double quantityInBase) {
+  if (quantityInBase == 1) return '';
+  final factor = quantityInBase == quantityInBase.roundToDouble()
+      ? quantityInBase.toStringAsFixed(0)
+      : '$quantityInBase';
+  final plain = (name ?? '').replaceAll(RegExp(r'[\[\]]'), '').trim();
+  return '$plain ×$factor'.trim();
+}
+
+final RegExp _unitInText = RegExp(r'^\[([^\]]*×[\d.]+)\](?: \| |$)');
+
+/// نصُّ السطر على التذكرة: لا عمودَ للوحدة عليها، فتسبق النصَّ.
+String kitchenText(KitchenLineKey key) => [
+      if (key.unit.isNotEmpty) '[${key.unit}]',
+      if (key.note.isNotEmpty) key.note,
+    ].join(' | ');
+
+/// اسمُ الصنف بوحدته حيث يُعرض السطر: «كولا (كرتونة ×12)».
+String lineTitle(String productName, String? unitName, double quantityInBase) {
+  final unit = unitTag(unitName, quantityInBase);
+  return unit.isEmpty ? productName : '$productName ($unit)';
+}
 
 /// وسما التذكرة قبل نصِّ السطر («زيادة — +جبنة»)، بلغتَي الواجهة: التذكرةُ
 /// تُكتب بلغة الرئيسي وتُقرأ على جهازٍ قد تكون لغتُه أخرى.

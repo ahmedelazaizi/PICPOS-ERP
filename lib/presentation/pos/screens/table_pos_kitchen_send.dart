@@ -7,19 +7,8 @@ part of 'pos_table_service_screen.dart';
 /// السلّة يُقارَن بما أُرسل فعلاً: تُطبع السطورُ الجديدةُ وزياداتُ الكمّيّات
 /// («زيادة»)، وما نقص أو حُذف بعد إرساله يُطبع تذكرةَ إلغاء. وإعادةُ طباعة الطلب
 /// كاملاً فعلٌ يدويٌّ صريحٌ في نافذة الطلب.
-List<KitchenCartLine> _kitchenCartLinesOf(WidgetRef ref) => [
-      for (final i in ref.read(cartControllerProvider).items)
-        KitchenCartLine(
-          productId: i.productId,
-          productName: i.productName,
-          quantity: i.quantity,
-          unitPrice: i.effectivePrice,
-          // نسبةُ الصنف تُثبَّت على البند ساعةَ الطلب — هي التي تجعل
-          // حسابَ الطاولة يطابق حسابَ السلّة عند التحصيل.
-          taxRate: i.taxRate,
-          note: tableLineNote(i),
-        ),
-    ];
+List<KitchenCartLine> _kitchenCartLinesOf(WidgetRef ref) =>
+    tableOrderLines(ref.read(cartControllerProvider).items);
 
 mixin _TablePosKitchenMixin on ConsumerState<TablePosScreen> {
   /// صنفٌ وصل المطبخَ ثم حُذف، ولم تصله تذكرةُ إلغائه.

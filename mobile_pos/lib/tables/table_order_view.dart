@@ -262,7 +262,7 @@ class TableOrderView extends StatelessWidget {
           sent[item.productId] = (sent[item.productId] ?? 0) - reached;
           return ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('${quantity(item.quantity)} × ${item.productName}'),
+            title: Text('${quantity(item.quantity)} × ${item.title}'),
             subtitle: Text(
               [
                 reached > 0

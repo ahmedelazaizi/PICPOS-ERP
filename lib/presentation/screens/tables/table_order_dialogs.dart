@@ -371,9 +371,11 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                             dense: true,
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(PhosphorIconsBold.package),
-                            title: Text(
-                              product?.name ?? tr('صنف #{p0}', {'p0': item.productId}),
-                            ),
+                            title: Text(lineTitle(
+                                product?.name ??
+                                    tr('صنف #{p0}', {'p0': item.productId}),
+                                item.unitName,
+                                item.quantityInBase)),
                             subtitle: Text(
                               '${item.unitPrice.toStringAsFixed(AppConstants.decimalPlaces)} × ${item.quantity.toStringAsFixed(0)}',
                             ),
@@ -495,7 +497,10 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
         final product = await productRepo.getProductById(item.productId);
         invoiceItems.add(
           InvoiceItem(
-            name: product?.name ?? tr('صنف #{p0}', {'p0': item.productId}),
+            name: lineTitle(
+                product?.name ?? tr('صنف #{p0}', {'p0': item.productId}),
+                item.unitName,
+                item.quantityInBase),
             quantity: item.quantity,
             price: item.unitPrice,
             total: item.total,

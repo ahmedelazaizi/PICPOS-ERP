@@ -19,10 +19,14 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
+import '../../data/repositories/line_price_loader.dart';
 import '../../domain/models/line_config.dart';
+import '../../domain/models/line_extras.dart';
 import '../../domain/models/table_status.dart';
+import '../../domain/pricing/line_price_resolver.dart' show PriceChannel;
 import '../api/m1_pos_catalog_tax.dart';
 import '../table_kitchen_dispatch.dart';
+import '../table_line_settlement.dart';
 import '../table_session_service.dart';
 import '../templated_invoice_service.dart' show TemplatePrintException;
 import 'table_command_runner.dart';
@@ -128,18 +132,21 @@ class TableKitchenCommands implements TableKitchenApi {
   /// يطابق [order] المقفولَ بالسلّة، ويعيد معرّفاتِ التذاكر التي أنشأها.
   Future<List<int>> _applyCart(
       TableActor actor, SubmitTableCartCommand command, TableOrder order) async {
-    final resolved = await _resolveLines(actor, command.lines);
-    int onHost(int id) => resolved.hostIds[id] ?? id;
     final itemsBefore = await _dispatch.savedLines(order.id);
+    final byLine = command.baseLines != null;
+    final resolved = await _resolveLines(
+        actor, command.lines, byLine ? itemsBefore : const []);
+    int onHost(int id) => resolved.hostIds[id] ?? id;
     _requireBase(itemsBefore, command, onHost);
-    await _requireMayReduceSent(actor, order.id, itemsBefore, resolved.lines);
+    await _requireMayReduceSent(actor, order.id, itemsBefore, resolved.lines,
+        byUnit: byLine);
     // حارسُ `tables_dao` يرفض الحجزَ المعلّقَ أيضاً؛ وهنا يأخذ كودَه على السلك.
     final held = (await _session.pendingReservations(order.id)).firstOrNull;
     if (held != null) throw await _db.tablePaymentInProgress(held);
 
     final before = (await _session.totalsFor(order.id)).total;
     await _dispatch.syncOrderToCart(order.id, resolved.lines,
-        byConfiguration: command.baseLines != null);
+        byConfiguration: byLine, branchId: actor.branchId);
     final items =
         await _dispatch.savedLines(order.id, named: resolved.lines);
     final after = (await _session.totalsFor(order.id)).total;
@@ -164,10 +171,13 @@ class TableKitchenCommands implements TableKitchenApi {
     return _createTickets(actor, command, order, table, items);
   }
 
-  /// أسطرُ السلّة بمعرّفات الرئيسي، وبسعره وضريبته لأمرِ الهاتف. [hostIds]
-  /// ما أرسله الجهازُ ← معرّفُ الرئيسي، حيث اختلفا.
+  /// أسطرُ السلّة بمعرّفات الرئيسي، وبسعره وضريبته لأمرِ الهاتف: سطرٌ من [saved]
+  /// أعاده الهاتفُ كما هو يبقى بسعر طلبه، والجديدُ يُسعَّر. [hostIds] ما أرسله
+  /// الجهازُ ← معرّفُ الرئيسي، حيث اختلفا.
   Future<({List<KitchenCartLine> lines, Map<int, int> hostIds})> _resolveLines(
-      TableActor actor, List<TableCartLine> cart) async {
+      TableActor actor,
+      List<TableCartLine> cart,
+      List<KitchenCartLine> saved) async {
     final products = await (_db.select(_db.products)
           ..where((p) =>
               p.id.isIn({for (final l in cart) l.productId}) |
@@ -179,30 +189,86 @@ class TableKitchenCommands implements TableKitchenApi {
         ? await m1PosCatalogTaxRates(
             _db, products, await _db.getTaxExemptProductIds([...byId.keys]))
         : const <int, double>{};
+    final prices = actor.repricesOnHost
+        ? await _db.loadLinePriceFacts({...byId.keys}, at: DateTime.now())
+        : null;
 
     final lines = <KitchenCartLine>[];
     final hostIds = <int, int>{};
     for (final l in cart) {
       final product =
           l.productGid == null ? byId[l.productId] : byGid[l.productGid];
-      if (product == null || (actor.repricesOnHost && !product.isActive)) {
-        throw TableApiException(TableErrorCode.validationFailed,
-            serverMessage: tr('الصنف «{p0}» غير متاح على الجهاز الرئيسي.',
-                {'p0': product?.name ?? l.productName}));
-      }
+      if (product == null) throw _unavailable(l.productName);
       if (product.id != l.productId) hostIds[l.productId] = product.id;
-      final phone = actor.repricesOnHost;
-      lines.add(KitchenCartLine(
+      final line = KitchenCartLine(
         productId: product.id,
-        productName:
-            phone || l.productName.isEmpty ? product.name : l.productName,
+        productName: l.productName.isEmpty ? product.name : l.productName,
         quantity: l.quantity,
-        unitPrice: phone ? product.salePrice : l.unitPrice,
-        taxRate: phone ? rates[product.id]! : l.taxRate,
+        unitPrice: l.unitPrice,
+        taxRate: l.taxRate,
         note: l.note,
-      ));
+        extras: l.extras,
+      );
+      lines.add(prices == null
+          ? line
+          : await _pricedHere(line, product, rates[product.id]!, prices,
+              saved, actor.branchId));
     }
     return (lines: lines, hostIds: hostIds);
+  }
+
+  static TableApiException _unavailable(String productName) =>
+      TableApiException(TableErrorCode.validationFailed,
+          serverMessage: tr('الصنف «{p0}» غير متاح على الجهاز الرئيسي.',
+              {'p0': productName}));
+
+  /// سطرُ الهاتف: سعرُه من الرئيسي، بقائمة الطاولات إن سرت، ولا عرضَ عليه.
+  Future<KitchenCartLine> _pricedHere(
+      KitchenCartLine line,
+      Product product,
+      double taxRate,
+      LinePriceFacts prices,
+      List<KitchenCartLine> saved,
+      int? branchId) async {
+    final kept = saved.where((s) => s.orderKey == line.orderKey).firstOrNull;
+    if (kept == null && !product.isActive) throw _unavailable(product.name);
+    final unit =
+        kept == null ? hostUnitOf(prices, product.id, line.extras) : null;
+    final config = kept == null
+        ? await hostConfigOf(_db, line.extras.config, saved)
+        : null;
+    final price = kept?.unitPrice ??
+        prices
+            .quote(
+              productId: product.id,
+              channel: PriceChannel.tables,
+              branchId: branchId,
+              unitId: unit?.id,
+              quantity: line.quantity,
+              offerIds: const {},
+              addOns: config?.addOnsPrice ?? 0,
+            )
+            ?.price;
+    if (price == null) {
+      throw TableApiException(TableErrorCode.validationFailed,
+          serverMessage: tr(
+              'لا يوجد سعر لوحدة «{p0}» — عرّف سعرها في بطاقة الصنف «{p1}» قبل بيعها',
+              {'p0': unit?.unitName ?? '', 'p1': product.name}));
+    }
+    return KitchenCartLine(
+      productId: product.id,
+      productName: product.name,
+      quantity: line.quantity,
+      unitPrice: price,
+      taxRate: kept?.taxRate ?? taxRate,
+      note: line.note,
+      extras: kept?.extras ??
+          LineExtras(
+            unitName: unit?.unitName,
+            quantityInBase: unit?.quantityInBase ?? 1,
+            config: config?.encode(),
+          ),
+    );
   }
 
   /// السلّةُ حالةٌ كاملة: إن غيّر جهازٌ آخر الطلبَ منذ حُمِّلت حذفت ما أضافه.
@@ -220,7 +286,8 @@ class TableKitchenCommands implements TableKitchenApi {
             sumLines([
               for (final l in lines)
                 (
-                  orderLineKey(onHost(l.productId), l.unitPrice, l.note),
+                  orderLineKey(onHost(l.productId), l.unitPrice, l.note,
+                      l.extras.unit),
                   l.quantity,
                 ),
             ]));
@@ -229,14 +296,21 @@ class TableKitchenCommands implements TableKitchenApi {
 
   /// ما وصل المطبخَ لا ينقص إلا بصلاحية الإلغاء: وإلا أفرغت سلّةٌ فارغةٌ الطلبَ
   /// بتذاكر إلغاءٍ ثم مُسح كأنه لم يكن. وما أُنقص بإذنٍ وبقي تصحيحُه غيرَ مرسَلٍ
-  /// لا يحبس من يضيف بعده: المقياسُ ما يُنقصه **هذا** الأمر.
+  /// لا يحبس من يضيف بعده: المقياسُ ما يُنقصه **هذا** الأمر. [byUnit]: الحبّةُ لا
+  /// تعوّض كرتونة؛ وجهازٌ من إصدارٍ سابقٍ لا يعرف الوحدات فيُقاس بالصنف وحدَه.
   Future<void> _requireMayReduceSent(TableActor actor, int orderId,
-      List<KitchenCartLine> saved, List<KitchenCartLine> cart) async {
+      List<KitchenCartLine> saved, List<KitchenCartLine> cart,
+      {required bool byUnit}) async {
     if (actor.mayReduceSent) return;
-    Map<int, double> byProduct(List<KitchenCartLine> of) =>
-        sumLines([for (final l in of) (l.productId, l.quantity)]);
-    final (before, after) = (byProduct(saved), byProduct(cart));
-    for (final sent in (await _dispatch.sentQuantities(orderId)).entries) {
+    (int, String) packOf(KitchenLineKey key) =>
+        (key.productId, byUnit ? key.unit : '');
+    Map<(int, String), double> byPack(List<KitchenCartLine> of) =>
+        sumLines([for (final l in of) (packOf(l.kitchenKey), l.quantity)]);
+    final (before, after) = (byPack(saved), byPack(cart));
+    final lines = (await _dispatch.sentLinesOf([orderId]))[orderId]!;
+    for (final sent
+        in sumLines([for (final e in lines.entries) (packOf(e.key), e.value)])
+            .entries) {
       final had = before[sent.key] ?? 0;
       final floor = had < sent.value ? had : sent.value;
       if ((after[sent.key] ?? 0) >= floor - 1e-9) continue;

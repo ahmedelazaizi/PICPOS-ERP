@@ -4,7 +4,9 @@
 // الرئيسي ويعيد نتيجةَ كلِّ تذكرة. على الفرعي يُرسَل؛ وعلى الرئيسي والمستقلّ ينفّذه
 // `TableKitchenCommands` في مكانه.
 import '../../data/database/database.dart';
+import '../../data/repositories/line_config_loader.dart';
 import '../../domain/models/line_config.dart';
+import '../../domain/models/line_extras.dart';
 import '../table_kitchen_dispatch.dart';
 import 'branch_table_gateway.dart';
 import 'table_kitchen_commands.dart';
@@ -44,6 +46,7 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
             quantity: i.quantity,
             unitPrice: i.unitPrice,
             note: i.notes,
+            extras: i.extras,
           ),
       ];
 
@@ -51,12 +54,12 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
   /// هذا الجهاز تُحسَم قبلها، وإلا وقف التحصيلُ هنا ولم يبلغ حسمَها أبداً.
   @override
   Future<void> syncOrderToCart(int orderId, List<KitchenCartLine> cart,
-      {bool byConfiguration = true}) async {
+      {bool byConfiguration = true, int? branchId}) async {
     final remote = _remote;
     await _resolveLeftOvers?.call(orderId);
     if (!remote) {
       return super.syncOrderToCart(orderId, cart,
-          byConfiguration: byConfiguration);
+          byConfiguration: byConfiguration, branchId: branchId);
     }
     final loaded = _loaded[orderId] ?? await savedLines(orderId);
     try {
@@ -105,6 +108,7 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
               unitPrice: l.unitPrice,
               taxRate: l.taxRate,
               note: l.note,
+              extras: await _wireExtras(l),
             ),
         ];
     final command = SubmitTableCartCommand(
@@ -130,6 +134,14 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
     _loaded[orderId] = lines;
     return result;
   }
+
+  Future<LineExtras> _wireExtras(KitchenCartLine line) async => LineExtras(
+        unitName: line.extras.unitName,
+        quantityInBase: line.extras.quantityInBase,
+        config: line.extras.config ??
+            (await _db.lineConfigOf(line.modifiers))?.encode(),
+        offerId: line.extras.offerId,
+      );
 
   Future<KitchenTicketResult> reprint(String workOrderGid,
       {required int userId, required String userName}) async {

@@ -98,6 +98,7 @@ import '../../domain/entities/shift_closing_snapshot.dart';
 import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../domain/printing/cash_tender_tag.dart';
 import 'm1_cash_tender_guard.dart';
+import '../../domain/models/line_config.dart' show lineTitle;
 import '../../domain/models/return_refund_calculator.dart';
 import '../../data/database/return_line_tax_prorator.dart';
 import '../tables_net/table_wire.dart';

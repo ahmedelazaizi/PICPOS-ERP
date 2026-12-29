@@ -130,7 +130,8 @@ extension ApiHandlerTableGuestRoutes on ApiHandler {
         'items': [
           for (var i = 0; i < items.length; i++)
             {
-              'name': products[items[i].productId] ?? '—',
+              'name': lineTitle(products[items[i].productId] ?? '—',
+                  items[i].unitName, items[i].quantityInBase),
               'qty': items[i].quantity,
               'unitPrice': items[i].unitPrice,
               // حصّةُ البند من المستحقّ — نصيبُه من الخصم وضريبتُه فوقه،

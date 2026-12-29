@@ -4,6 +4,7 @@
 // بناءَ الأمر من الثلاثة، فالتحويلان في موضعٍ واحدٍ للمسارات والعملاء.
 import 'dart:convert';
 
+import '../../domain/models/line_extras.dart';
 import 'table_wire.dart';
 
 String _reqString(Map<String, dynamic> m, String key) {
@@ -266,6 +267,7 @@ class TableCartLine {
     required this.unitPrice,
     this.taxRate = 0,
     this.note,
+    this.extras = LineExtras.plain,
   });
 
   /// معرّفُ الصنف على الرئيسي؛ ويُقدَّم [productGid] عليه متى وُجد.
@@ -281,6 +283,10 @@ class TableCartLine {
   final double taxRate;
   final String? note;
 
+  /// وحدتُه وتكوينُه وعرضُه: ما يقوله الجهاز، ويسوّيه الرئيسي قبل الحفظ. غيابُها
+  /// من جهازٍ أقدم = حبّةٌ بلا تكوين.
+  final LineExtras extras;
+
   Map<String, dynamic> toJson() => {
         'productId': productId,
         'productGid': ?productGid,
@@ -289,12 +295,19 @@ class TableCartLine {
         'unitPrice': unitPrice,
         'taxRate': taxRate,
         'note': ?note,
+        ...extras.toJson(),
       };
 
   factory TableCartLine.fromJson(Map<String, dynamic> m) {
     final quantity = _reqNum(m, 'quantity').toDouble();
     final unitPrice = _reqNum(m, 'unitPrice').toDouble();
     if (quantity <= 0 || unitPrice < 0) {
+      throw TableApiException(TableErrorCode.validationFailed);
+    }
+    final LineExtras extras;
+    try {
+      extras = LineExtras.fromJson(m);
+    } on FormatException {
       throw TableApiException(TableErrorCode.validationFailed);
     }
     return TableCartLine(
@@ -305,6 +318,7 @@ class TableCartLine {
       unitPrice: unitPrice,
       taxRate: (m['taxRate'] as num?)?.toDouble() ?? 0,
       note: m['note'] as String?,
+      extras: extras,
     );
   }
 }

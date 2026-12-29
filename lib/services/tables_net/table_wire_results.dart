@@ -1,6 +1,7 @@
 // نتائجُ الأوامر واللقطةُ الحيّة. تُستورَد عبر `table_wire.dart`.
 //
 // كلُّ `gid` هنا غيرُ فارغ: الرئيسي يولّد الناقصَ قبل أن يعيد الصفّ.
+import '../../domain/models/line_extras.dart';
 import '../table_merge_discount.dart' show MergeDiscountPlan;
 
 double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
@@ -85,6 +86,7 @@ class TableItemView {
     required this.taxRate,
     required this.total,
     this.notes,
+    this.extras = LineExtras.plain,
   });
   final String gid;
   final int id;
@@ -96,6 +98,7 @@ class TableItemView {
   final double taxRate;
   final double total;
   final String? notes;
+  final LineExtras extras;
 
   Map<String, dynamic> toJson() => {
         'gid': gid,
@@ -108,6 +111,7 @@ class TableItemView {
         'taxRate': taxRate,
         'total': total,
         'notes': ?notes,
+        ...extras.toJson(),
       };
   factory TableItemView.fromJson(Map<String, dynamic> m) => TableItemView(
         gid: m['gid'] as String,
@@ -120,6 +124,7 @@ class TableItemView {
         taxRate: _d(m['taxRate']),
         total: _d(m['total']),
         notes: m['notes'] as String?,
+        extras: LineExtras.fromJson(m),
       );
 }
 

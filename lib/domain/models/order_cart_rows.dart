@@ -78,7 +78,11 @@ List<OrderCartRow> orderCartRows({
   Map<KitchenLineKey, KitchenLineState> states = const {},
   Map<int, String> names = const {},
 }) {
-  final keys = [for (final i in items) kitchenLineKey(i.productId, i.note)];
+  final keys = [
+    for (final i in items)
+      kitchenLineKey(
+          i.productId, i.note, unitTag(i.selectedUnitName, i.quantityInBase)),
+  ];
   final shares = allocateSent([
     for (final (n, i) in items.indexed) (key: keys[n], quantity: i.quantity),
   ], sent);
@@ -97,7 +101,8 @@ List<OrderCartRow> orderCartRows({
         OrderCartRow(
           kind: kind,
           productId: item.productId,
-          name: item.productName,
+          name: lineTitle(
+              item.productName, item.selectedUnitName, item.quantityInBase),
           quantity: quantity,
           total: total,
           cartIndex: index,
@@ -125,7 +130,7 @@ List<OrderCartRow> orderCartRows({
           name: names[e.key.productId] ?? '',
           quantity: e.value - (wanted[e.key] ?? 0),
           total: 0,
-          note: e.key.note.isEmpty ? null : e.key.note,
+          note: kitchenText(e.key).isEmpty ? null : kitchenText(e.key),
         ),
   ];
 }

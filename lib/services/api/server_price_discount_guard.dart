@@ -22,6 +22,7 @@ import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
 import '../../data/repositories/offer_price_verifier.dart';
+import '../../data/repositories/table_order_prices.dart';
 import '../../domain/models/quick_sale_policy.dart';
 import '../audit_log.dart';
 import '../clock/client_instant.dart';
@@ -29,6 +30,7 @@ import '../clock/clock_skew.dart' show parseClockSample;
 import 'approval_proof.dart';
 import 'api_request_branch.dart';
 import 'api_user_context.dart';
+import '../tables_net/table_wire.dart' show kSaleTablePaymentGidsField;
 import 'server_channel_price.dart';
 
 /// Tolerance for comparing prices (rounding), in currency units.
@@ -66,7 +68,8 @@ class GuardLine {
     this.channelPrice,
   });
 
-  /// The server recomputed this price from a live offer — not a manual edit.
+  /// The server recomputed this price from a live offer, or agreed to it when
+  /// the table ordered it — not a manual edit.
   final bool offerVerified;
 
   /// Set when a channel price list settles this line: only its price is then a
@@ -402,10 +405,13 @@ Future<Response?> enforceSalePriceDiscountPolicy(
   num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
   final isReturn = data['saleType'] == 'return';
   final at = saleInstantOf(request, data);
+  final saleLines = saleOfferLines(data, items);
   final offers = isReturn
       ? OfferVerification.none
-      : await verifyOfferLines(db, saleOfferLines(data, items),
-          at: at, enforceUsageLimit: false);
+      : await verifyOfferLines(db, saleLines, at: at, enforceUsageLimit: false);
+  final payments = data[kSaleTablePaymentGidsField];
+  final ordered = await orderedPriceLines(
+      db, [if (payments is List) for (final g in payments) '$g'], saleLines);
   final channelPrices = isReturn
       ? const <int, ChannelLinePrice>{}
       : await loadChannelLinePrices(request, db, data, items,
@@ -418,7 +424,8 @@ Future<Response?> enforceSalePriceDiscountPolicy(
         unitPrice: i.unitPrice.value,
         discountPercent: i.discount.present ? i.discount.value : 0,
         quantityInBase: i.quantityInBase.present ? i.quantityInBase.value : 1,
-        offerVerified: offers.verified.contains(index),
+        offerVerified:
+            offers.verified.contains(index) || ordered.contains(index),
         channelPrice: channelPrices[index],
       ),
   ];

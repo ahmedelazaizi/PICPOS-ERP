@@ -1,6 +1,10 @@
 import '../data/database/daos/tables_checked_ext.dart';
 import '../data/database/database.dart';
+import '../data/repositories/line_config_loader.dart';
+import '../domain/entities/selected_modifier.dart';
 import '../domain/models/line_config.dart';
+import '../domain/models/line_extras.dart';
+import 'table_line_settlement.dart';
 
 /// بادئةُ `WorkOrders.orderNumber` التي تميّز **تذكرةَ إلغاءٍ** عن تذكرة
 /// تحضير (الملاحظاتُ نصٌّ يقرؤه الطبّاخ فلا تصلح علامةً).
@@ -20,6 +24,8 @@ class KitchenCartLine {
     required this.unitPrice,
     this.taxRate = 0,
     this.note,
+    this.extras = LineExtras.plain,
+    this.modifiers = const [],
   });
 
   final int productId;
@@ -31,8 +37,26 @@ class KitchenCartLine {
   /// إضافاتُ السطر وملاحظتُه نصّاً مركّباً: جزءٌ من هويّته لا زينةٌ عليه.
   final String? note;
 
-  OrderLineKey get orderKey => orderLineKey(productId, unitPrice, note);
-  KitchenLineKey get kitchenKey => kitchenLineKey(productId, note);
+  /// وحدتُه وتكوينُه ومصدرُ سعره.
+  final LineExtras extras;
+
+  /// إضافاتُ سطر السلّة، قبل أن تصير تكويناً في [extras].
+  final List<SelectedModifier> modifiers;
+
+  OrderLineKey get orderKey =>
+      orderLineKey(productId, unitPrice, note, extras.unit);
+  KitchenLineKey get kitchenKey =>
+      kitchenLineKey(productId, note, extras.unit);
+
+  KitchenCartLine withExtras(LineExtras extras) => KitchenCartLine(
+        productId: productId,
+        productName: productName,
+        quantity: quantity,
+        unitPrice: unitPrice,
+        taxRate: taxRate,
+        note: note,
+        extras: extras,
+      );
 }
 
 /// ما يجب أن يصل المطبخَ لسطرٍ واحد.
@@ -81,7 +105,7 @@ class KitchenPlan {
     }
     final known = {
       for (final e in sent.entries)
-        if (e.value > eps) e.key.productId,
+        if (e.value > eps) (e.key.productId, e.key.unit),
     };
 
     final send = <KitchenDelta>[];
@@ -89,12 +113,13 @@ class KitchenPlan {
     for (final key in {...desired.keys, ...sent.keys}) {
       final diff = (desired[key] ?? 0) - (sent[key] ?? 0);
       if (diff.abs() <= eps) continue;
+      final text = kitchenText(key);
       (diff > 0 ? send : cancel).add(KitchenDelta(
         productId: key.productId,
         productName: names[key.productId] ?? '',
         quantity: diff.abs(),
-        isIncrease: diff > 0 && known.contains(key.productId),
-        note: key.note.isEmpty ? null : key.note,
+        isIncrease: diff > 0 && known.contains((key.productId, key.unit)),
+        note: text.isEmpty ? null : text,
       ));
     }
     return KitchenPlan(toSend: send, toCancel: cancel);
@@ -195,13 +220,17 @@ class TableKitchenDispatch {
       out[to] = (out[to] ?? 0) + quantity;
     }
 
-    final texts = {for (final r in rows) kitchenLineKey(r.productId, r.notes)};
+    final texts = {
+      for (final r in rows)
+        kitchenLineKey(r.productId, r.notes, r.extras.unit),
+    };
     final untold = {
       for (final r in rows)
         if (r.notes == null) r.productId,
     };
     for (final key in [...out.keys]) {
       if (key.note.isNotEmpty &&
+          key.unit.isEmpty &&
           untold.contains(key.productId) &&
           !texts.contains(key)) {
         move(key, kitchenLineKey(key.productId), out[key]!);
@@ -212,7 +241,10 @@ class TableKitchenDispatch {
         final short = -(out[key] ?? 0);
         if (short <= eps) break;
         final spare = out[other]!;
-        if (other == key || other.productId != key.productId || spare <= eps) {
+        if (other == key ||
+            other.productId != key.productId ||
+            other.unit != key.unit ||
+            spare <= eps) {
           continue;
         }
         move(other, key, spare < short ? spare : short);
@@ -243,6 +275,7 @@ class TableKitchenDispatch {
           unitPrice: r.unitPrice,
           taxRate: r.taxRate,
           note: r.notes,
+          extras: r.extras,
         ),
     ];
   }
@@ -256,14 +289,19 @@ class TableKitchenDispatch {
   ///
   /// وما حُذف من السلّة يُحذف من الطلب. صنفٌ ليس في السلّة لأنه لم يُحمَّل
   /// (منتجٌ محذوف) يُترك — الحذفُ فقط لما أمكن تحميلُه.
+  ///
+  /// السطرُ الجديدُ يُسوّى قبل حفظه ([settleOrderLines])؛ [branchId] فرعُ البيع
+  /// لقوائم الأسعار المقيّدة بفرع.
   Future<void> syncOrderToCart(int orderId, List<KitchenCartLine> cart,
-          {bool byConfiguration = true}) =>
+          {bool byConfiguration = true, int? branchId}) =>
       _db.transaction(() async {
         final rows = await savedLines(orderId);
+        final lines =
+            await settleOrderLines(_db, cart, rows, branchId: branchId);
         if (byConfiguration) {
-          await _syncLines(orderId, cart, rows);
+          await _syncLines(orderId, lines, rows);
         } else {
-          await _syncProducts(orderId, cart, rows);
+          await _syncProducts(orderId, lines, rows);
         }
       });
 
@@ -326,6 +364,7 @@ class TableKitchenDispatch {
         unitPrice: line.unitPrice,
         taxRate: line.taxRate,
         note: note ?? line.note,
+        extras: line.extras,
       );
 
   Future<Set<int>> _missingProducts(Set<int> ids) async {

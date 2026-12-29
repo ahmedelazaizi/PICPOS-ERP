@@ -8,6 +8,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
+import '../../../domain/models/line_config.dart' show lineTitle;
 import '../../../domain/models/split_plan.dart';
 import '../../../domain/repositories/restaurant_repository.dart';
 import '../../../services/split_settlement_runner.dart';
@@ -97,7 +98,7 @@ class _SplitBillPersonsDialogState
       named.add((
         itemId: i.id,
         name: [
-          p?.name ?? '#${i.productId}',
+          lineTitle(p?.name ?? '#${i.productId}', i.unitName, i.quantityInBase),
           if (i.notes?.isNotEmpty ?? false) i.notes!,
         ].join(' — '),
         quantity: i.quantity,

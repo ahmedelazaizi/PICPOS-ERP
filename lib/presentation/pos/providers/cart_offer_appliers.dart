@@ -87,8 +87,9 @@ Future<void> _applyBundleOffer(
   }
 }
 
-/// السعرُ عدّله الكاشيرُ بيده: لا يُطبَّق فوقه خصمُ عرض.
+/// السعرُ عدّله الكاشيرُ بيده، أو حُفظ على طلب طاولة: لا يُطبَّق فوقه خصمُ عرض.
 bool _isManuallyPriced(CartItemEntity i) =>
+    i.priceFixed ||
     i.selectedUnitId == null &&
     i.quantityInBase == 1 &&
     (i.effectivePrice -
