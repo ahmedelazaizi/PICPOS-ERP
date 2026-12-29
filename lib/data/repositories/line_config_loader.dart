@@ -2,6 +2,7 @@
 // العامّ، وصفوفُ الإضافات في القاعدة بأرقام الجهاز.
 import 'package:drift/drift.dart';
 
+import '../../core/utils/uuid_v7.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/entities/selected_modifier.dart';
 import '../../domain/models/line_extras.dart';
@@ -111,10 +112,22 @@ extension LineConfigLoading on AppDatabase {
     ];
   }
 
-  /// سطورُ فاتورةٍ ومعها تكوينُ [items] ومصدرُ سعرها، بالترتيب نفسِه.
+  /// تكوينُ سطر السلّة كما يُحفظ على الفاتورة: إضافاتُه، واختياراتُ وجبته.
+  Future<String?> soldConfigOf(CartItemEntity item) async {
+    final addOns = await lineConfigOf(item.modifiers);
+    final combo = item.combo;
+    if (combo == null) return addOns?.encode();
+    return LineConfig(
+      addOns: addOns?.addOns ?? const [],
+      combo: [for (final p in combo.portions) p.toJson()],
+    ).encode();
+  }
+
+  /// سطورُ فاتورةٍ ومعها تكوينُ [items] ومصدرُ سعرها، بالترتيب نفسِه، وكلُّ
+  /// مكوّنِ وجبةٍ مربوطٌ بأبيه في الفاتورة [invoiceGid].
   Future<List<SalesInvoiceItemsCompanion>> withSoldConfig(
-      List<SalesInvoiceItemsCompanion> lines,
-      List<CartItemEntity> items) async {
+      List<SalesInvoiceItemsCompanion> lines, List<CartItemEntity> items,
+      {String? invoiceGid}) async {
     assert(lines.length == items.length);
     // سعرُ الطقم من العرض لا من قائمة، ولو كان الصنفُ على قائمة.
     final offerIds = {for (final i in items) ?i.offerId};
@@ -124,16 +137,41 @@ extension LineConfigLoading on AppDatabase {
             .get())
           if (!isLineDiscountOffer(o)) o.id,
     };
+    final meals = comboLineGids(items, invoiceGid);
     return [
       for (final (index, line) in lines.indexed)
         line.copyWith(
-          configJson: Value.absentIfNull(
-              (await lineConfigOf(items[index].modifiers))?.encode()),
+          configJson: Value.absentIfNull(await soldConfigOf(items[index])),
           offerId: Value.absentIfNull(items[index].offerId),
           priceListId: Value.absentIfNull(sets.contains(items[index].offerId)
               ? null
               : items[index].priceListId),
+          globalId: items[index].combo == null
+              ? line.globalId
+              : Value(meals.own[index]),
+          parentLineGlobalId: Value.absentIfNull(meals.parent[index]),
         ),
     ];
   }
+}
+
+/// هويّةُ كلِّ سطرِ وجبةٍ، وأبُ كلِّ مكوّنٍ تحته. هويّةُ الأب كهويّة أيِّ سطرٍ من
+/// هويّة الفاتورة، فيشتقّها الرئيسي نفسَها.
+({Map<int, String> own, Map<int, String> parent}) comboLineGids(
+    List<CartItemEntity> items, String? invoiceGid) {
+  final own = <int, String>{};
+  final parent = <int, String>{};
+  String? meal;
+  for (final (index, item) in items.indexed) {
+    if (item.combo != null) {
+      meal = own[index] = invoiceGid == null || invoiceGid.isEmpty
+          ? UuidV7.generate()
+          : saleLineGlobalId(invoiceGid, index);
+    } else if (item.comboPortion && meal != null) {
+      parent[index] = meal;
+    } else {
+      meal = null;
+    }
+  }
+  return (own: own, parent: parent);
 }

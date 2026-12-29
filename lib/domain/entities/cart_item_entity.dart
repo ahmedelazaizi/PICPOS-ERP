@@ -1,5 +1,6 @@
 import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/utils/number_utils.dart';
+import '../pricing/combo_allocation.dart';
 import 'selected_modifier.dart';
 
 /// Item type for exchange operations
@@ -62,6 +63,13 @@ class CartItemEntity {
   /// this line nor take it back to the catalog price.
   final bool priceFixed;
 
+  /// The line is a combo meal: its own price is 0 and its components follow it
+  /// as [comboPortion] lines; the meal's price and choices are here.
+  final ComboMeal? combo;
+
+  /// A component of the meal line above it.
+  final bool comboPortion;
+
   const CartItemEntity({
     required this.productId,
     this.categoryId,
@@ -90,6 +98,8 @@ class CartItemEntity {
     this.priceListId,
     this.priceChannel,
     this.priceFixed = false,
+    this.combo,
+    this.comboPortion = false,
   });
 
   /// Effective price per unit
@@ -148,6 +158,7 @@ class CartItemEntity {
     int? priceListId,
     String? priceChannel,
     bool? priceFixed,
+    ComboMeal? combo,
     // `x ?? this.x` معناها إن `null` = «ما تغيّرش»، فمفيش طريقة تمسح ملاحظة
     // اتكتبت غلط: الكاشير يمسحها ويحفظ وهي تفضل مكتوبة وتتطبع على تذكرة
     // المطبخ. العلمين دول المخرج الوحيد. القيمة الافتراضية `false` =
@@ -189,6 +200,8 @@ class CartItemEntity {
       priceChannel:
           clearPriceList ? null : (priceChannel ?? this.priceChannel),
       priceFixed: !clearOffer && (priceFixed ?? this.priceFixed),
+      combo: combo ?? this.combo,
+      comboPortion: comboPortion,
     );
   }
 

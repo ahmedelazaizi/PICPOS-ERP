@@ -295,7 +295,8 @@ class SalesTransactionOrchestrator {
         paid: paid,
         roundingAdjustment: roundingAdjustment,
         paymentMethod: paymentMethod,
-        items: await _db.withSoldConfig(itemCompanions, items),
+        items: await _db.withSoldConfig(itemCompanions, items,
+            invoiceGid: saleGlobalId),
         saleType: saleType ?? 'default',
         costCenterId: costCenterId,
         cashAmount: cashAmount,
@@ -704,9 +705,15 @@ class SalesTransactionOrchestrator {
     final perLineBeforeTax = totals.lineNets;
     final perLineRate = request.items.map(lineRate).toList();
     // ALWAYS build sync items in client mode (even if SyncService is null)
+    // 3. UUID-First — one globalId shared between server and local cache; the
+    // meal lines of a combo take theirs from it.
+    final saleGlobalId = request.globalId ?? UuidV7.generate(); // R3 retry-stable
     final syncItems = isClientMode
         ? await buildPosSyncItems(_db, request.items,
-            nets: perLineBeforeTax, taxes: perLineTax, rates: perLineRate)
+            nets: perLineBeforeTax,
+            taxes: perLineTax,
+            rates: perLineRate,
+            invoiceGid: saleGlobalId)
         : const <SyncSaleItem>[];
 
     final finalDiscount = totalDiscountValue;
@@ -901,9 +908,6 @@ class SalesTransactionOrchestrator {
         await _db.resolveOpenShiftForDrawer(request.userId) == null) {
       throw ShiftRequiredException(cashAmount: drawerCash);
     }
-
-    // 3. UUID-First — mint one globalId shared between server and local cache
-    final saleGlobalId = request.globalId ?? UuidV7.generate(); // R3 retry-stable
 
     // ── رقمٌ واحدٌ للبيعة الواحدة ───────────────────────────────────────────
     // ⚠️ كان يُولَّد **مرّتين** بمقدّمتَين مختلفتَين: الرقمُ المُرسَل للسيرفر
@@ -1175,7 +1179,8 @@ class SalesTransactionOrchestrator {
             saleType: Value(request.saleType ?? 'default'),
             originClientId: Value(_deviceName()),
           ),
-          items: await _db.withSoldConfig(itemCompanions, request.items),
+          items: await _db.withSoldConfig(itemCompanions, request.items,
+              invoiceGid: saleGlobalId),
         );
         if (!isReturn) {
           await _db.recordCartOfferUses(request.items);

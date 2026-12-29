@@ -14143,5 +14143,10 @@
   "لم تفتح تقريراً بعد": "You have not opened a report yet",
   "التحليل البياني": "Chart",
   "المقارنة": "Comparison",
-  "مسار التفاصيل": "Drill-down"
+  "مسار التفاصيل": "Drill-down",
+  "صنف الكومبو لا يتتبّع مخزوناً: مكوّناتُه هي التي تُخصم.": "A combo item does not track stock: its components are deducted.",
+  "مكوّنُ الكومبو صنفٌ عاديٌّ بكميّةٍ موجبة.": "A combo component is an ordinary item with a positive quantity.",
+  "اختياراتُ الوجبة لا تطابق تعريفَها على هذا الجهاز.": "The meal choices do not match its definition on this device.",
+  "هذا الصنف يحتاج تحديث التطبيق": "This item needs an app update",
+  "حصصُ مكوّنات الوجبة لا تطابق حسابَ هذا الجهاز.": "The meal component shares do not match this device's calculation."
 }

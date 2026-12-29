@@ -29,7 +29,8 @@ Future<List<SalesInvoiceItemsCompanion>> withHostPriceSources(
       (i.offerId.present && i.offerId.value != null));
   if (!claimed && !await db.hasLiveChannelPriceList(at)) return items;
 
-  final lines = saleOfferLines(data, items);
+  final lines = saleOfferLines(data, items,
+      meals: await saleMealPrices(db, data, items));
   final offers =
       await verifyOfferLines(db, lines, at: at, enforceUsageLimit: false);
   final listed = await loadChannelLinePrices(request, db, data, items,

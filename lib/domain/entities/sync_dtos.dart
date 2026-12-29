@@ -26,6 +26,9 @@ class SyncSaleItem {
   /// `config_json` of the line (its additions by global id), as text.
   final String? config;
 
+  /// The combo meal line this component belongs to.
+  final String? parentLineGlobalId;
+
   SyncSaleItem({
     required this.productId,
     required this.quantity,
@@ -42,6 +45,7 @@ class SyncSaleItem {
     this.priceChannel,
     this.unitName,
     this.config,
+    this.parentLineGlobalId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -60,6 +64,7 @@ class SyncSaleItem {
     'priceChannel': ?priceChannel,
     'unitName': ?unitName,
     'config': ?config,
+    'parentLineGlobalId': ?parentLineGlobalId,
   };
 }
 

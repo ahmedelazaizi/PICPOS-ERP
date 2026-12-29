@@ -18,18 +18,22 @@ class PricedSaleLine {
     this.offerId,
     this.addOns,
     this.channel,
+    this.mealPortion = false,
   });
 
+  /// الوجبةُ سطرٌ واحدٌ بسعرها، و`extra_price` بدائلها إضافاتٌ عليه.
   PricedSaleLine.ofCart(CartItemEntity i)
       : this(
           productId: i.productId,
           quantity: i.quantity,
-          unitPrice: i.effectivePrice,
+          unitPrice: i.combo?.price ?? i.effectivePrice,
           factor: i.quantityInBase > 0 ? i.quantityInBase : 1,
           unitName: i.selectedUnitName,
           offerId: i.offerId,
-          addOns: i.modifiers.fold<double>(0, (sum, m) => sum + m.extraPrice),
+          addOns: i.modifiers.fold<double>(
+              i.combo?.extras ?? 0, (sum, m) => sum + m.extraPrice),
           channel: i.priceChannel,
+          mealPortion: i.comboPortion,
         );
 
   final int productId;
@@ -45,6 +49,9 @@ class PricedSaleLine {
   /// القناةُ التي سُعِّر بها السطر، أو `null`: قناةُ الفاتورة. تغييرُ نوع البيع
   /// لا يعيد تسعيرَ سطرٍ قائم، فقد تحمل فاتورةٌ واحدةٌ قناتين.
   final String? channel;
+
+  /// مكوّنُ وجبةٍ فوقه: سعرُه حصّةٌ منها، فلا تسعّره قائمةٌ ولا بطاقة.
+  final bool mealPortion;
 }
 
 /// من أين جاء سعرٌ مقبول.
@@ -130,7 +137,7 @@ extension SoldLineFacts on LinePriceFacts {
     String channelOf(PricedSaleLine l) => l.channel ?? channel;
     final out = <int, ChannelLinePrice>{};
     for (final (index, line) in lines.indexed) {
-      if (ordered.contains(index)) continue;
+      if (ordered.contains(index) || line.mealPortion) continue;
       final unit = soldUnit(line);
       if (unit == null && line.factor != 1) continue;
       final discounted = namesLineOffer(line);
@@ -138,6 +145,7 @@ extension SoldLineFacts on LinePriceFacts {
 
       final together = lines
           .where((l) =>
+              !l.mealPortion &&
               l.productId == line.productId &&
               l.factor == line.factor &&
               channelOf(l) == channelOf(line))
@@ -171,6 +179,7 @@ extension SoldLineFacts on LinePriceFacts {
 
   /// أسعارُ بطاقة الصنف لوحدة [line] على كلّ مستوى، قبل العرض وبعده.
   List<double> cardPrices(PricedSaleLine line) {
+    if (line.mealPortion) return const [];
     final unit = soldUnit(line);
     if (unit == null && line.factor != 1) return const [];
     return [
