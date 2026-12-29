@@ -100,6 +100,7 @@ const Set<ScreenId> kWebDeferredScreenIds = {
   // قاعدة البيانات مباشرةً ولا ترجمةَ لها للويب بعد.
   ScreenId.inventoryIssueBond,
   ScreenId.itemCard,
+  ScreenId.priceLists,
   ScreenId.warehousesLocations,
   ScreenId.warehouseCard,
   ScreenId.payroll,

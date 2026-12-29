@@ -21,6 +21,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'presentation/picpos_shell/quick_sale_classic_scope.dart';
 import 'presentation/pos_picpos/screens/picpos_pos_screen.dart';
 import 'presentation/offers_picpos/offers_picpos_screen.dart';
+import 'presentation/price_lists_picpos/price_lists_picpos_screen.dart';
 import 'presentation/accounting_picpos/journal_templates_picpos_screen.dart';
 import 'presentation/accounting_picpos/account_mapping_picpos_screen.dart';
 import 'presentation/accounting_picpos/bank_reconciliation_picpos_screen.dart';

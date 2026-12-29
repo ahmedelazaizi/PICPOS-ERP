@@ -1,4 +1,4 @@
-// ApiDataHandler - purchase orders, sales orders, quotations and price lists endpoints.
+// ApiDataHandler - purchase orders, sales orders and quotations endpoints.
 part of '../api_data_handler.dart';
 
 /// Trade-document endpoints of [ApiDataHandler].
@@ -510,105 +510,6 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       return jsonResponse({'success': true});
     } catch (e) {
       return ApiErrors.fail(e, 'Failed to delete quotation');
-    }
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // S4.2: Price Lists
-  // ═══════════════════════════════════════════════════════════════
-
-  Future<Response> postPriceList(Request request) async {
-    try {
-      // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.priceListsManage);
-      if (perm != null) return perm;
-      final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
-      final incomingGid = data['globalId'] as String?;
-
-      if (incomingGid != null && incomingGid.isNotEmpty) {
-        final existing = await (db.select(db.priceLists)
-              ..where((p) => p.globalId.equals(incomingGid))
-              ..limit(1))
-            .getSingleOrNull();
-        if (existing != null) {
-          broadcast('price_lists');
-          return jsonResponse({'success': true, 'id': existing.id, 'global_id': incomingGid});
-        }
-      }
-
-      final gid = (incomingGid != null && incomingGid.isNotEmpty) ? incomingGid : UuidV7.generate();
-      final isDefault = parseBool(data['isDefault'], false);
-      if (isDefault) {
-        await db.update(db.priceLists).write(const PriceListsCompanion(isDefault: Value(false)));
-      }
-      final id = await db.into(db.priceLists).insert(
-        PriceListsCompanion.insert(
-          name: data['name'] as String,
-          code: data['code'] as String? ?? gid.substring(0, 8),
-          isDefault: Value(isDefault),
-          currencyId: Value(parseIntNullable(data['currencyId'])),
-          startDate: Value(DateTime.tryParse(data['startDate'] as String? ?? '')),
-          endDate: Value(DateTime.tryParse(data['endDate'] as String? ?? '')),
-          globalId: Value(gid),
-        ),
-      );
-      broadcast('price_lists');
-      return jsonResponse({'success': true, 'id': id, 'global_id': gid});
-    } catch (e) {
-      debugPrint('[API] postPriceList error: $e');
-      return ApiErrors.fail(e, 'Failed to create price list');
-    }
-  }
-
-  Future<Response> putPriceList(Request request, String id) async {
-    try {
-      // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.priceListsManage);
-      if (perm != null) return perm;
-      final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
-      await (db.update(db.priceLists)..where((p) => p.id.equals(int.parse(id)))).write(
-        PriceListsCompanion(
-          name: data.containsKey('name') ? Value(data['name'] as String) : const Value.absent(),
-          isActive: data.containsKey('isActive') ? Value(parseBool(data['isActive'], true)) : const Value.absent(),
-        ),
-      );
-      broadcast('price_lists');
-      return jsonResponse({'success': true});
-    } catch (e) {
-      return ApiErrors.fail(e, 'Failed to update price list');
-    }
-  }
-
-  Future<Response> postPriceListItem(Request request) async {
-    try {
-      // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.priceListsManage);
-      if (perm != null) return perm;
-      final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
-      final incomingGid = data['globalId'] as String?;
-      final priceListId = parseInt(data['priceListId']);
-      final productId = parseInt(data['productId']);
-
-      await (db.delete(db.priceListItems)
-            ..where((i) => i.priceListId.equals(priceListId) & i.productId.equals(productId)))
-          .go();
-      await db.into(db.priceListItems).insert(
-        PriceListItemsCompanion.insert(
-          priceListId: priceListId,
-          productId: productId,
-          price: parseDouble(data['price']),
-          minQuantity: Value(parseDouble(data['minQuantity'], 1.0)),
-          maxDiscount: Value(parseDouble(data['maxDiscount'])),
-          globalId: Value(incomingGid != null && incomingGid.isNotEmpty ? incomingGid : UuidV7.generate()),
-        ),
-      );
-      broadcast('price_list_items');
-      return jsonResponse({'success': true});
-    } catch (e) {
-      return ApiErrors.fail(e, 'Failed to set price list item');
     }
   }
 }

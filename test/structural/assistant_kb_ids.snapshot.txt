@@ -410,6 +410,7 @@ screen.offers
 screen.operationalExpenses
 screen.paymentVoucher
 screen.pos
+screen.priceLists
 screen.products
 screen.purchaseInvoiceCreate
 screen.purchaseOrders

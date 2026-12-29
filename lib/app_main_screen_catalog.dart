@@ -290,6 +290,12 @@ extension _MainScreenCatalog on _MainScreenState {
         icon: PhosphorIconsBold.arrowCircleUp,
       ),
       ScreenConfig(
+        appScreen: AppScreen.priceLists,
+        builder: (_) => const PriceListsPicPosScreen(),
+        label: tr('قوائم الأسعار'),
+        icon: PhosphorIconsBold.currencyCircleDollar,
+      ),
+      ScreenConfig(
         appScreen: AppScreen.itemCard,
         builder: (_) => const ItemCardPicposScreen(),
         label: tr('بطاقة الصنف'),

@@ -56,7 +56,7 @@ const Map<String, int> _baselineDirectBroadcastCounts = <String, int>{
   // legacy calls now live in these files (sum unchanged).
   'lib/services/api/data/api_data_accounting.dart': 8,
   'lib/services/api/data/api_data_commercial_papers.dart': 2,
-  'lib/services/api/data/api_data_documents.dart': 15,
+  'lib/services/api/data/api_data_documents.dart': 11,
   // PO-1: the record_deleted event of deletePurchaseOrder, moved from the file
   // above (its data_changed calls went through the wrapper on the way).
   'lib/services/api/data/api_data_purchase_orders.dart': 1,

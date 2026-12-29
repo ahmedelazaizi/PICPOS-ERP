@@ -487,12 +487,13 @@ class ScreenRegistry {
         ],
       ];
 
-  /// «المخزون والمستودعات» (PicPos وحدَها): «بطاقة الصنف» بعد «المخزون»، و«سند
+  /// «المخزون والمستودعات» (PicPos وحدَها): «قوائم الأسعار» بعد «الأصناف»، و«بطاقة الصنف» بعد «المخزون»، و«سند
   /// إخراج» بعد «سند إدخال» مباشرةً، و«إدارة المستودعات والمواقع» و«بطاقة
   /// المستودع» بعد «سند تحويل اصناف» — في كلّ نطاقٍ يحمل الشاشةَ الأمّ فقط.
   static List<ScreenId> withPicposInventoryScreens(List<ScreenId> screens) => [
         for (final screen in screens) ...[
           screen,
+          if (screen == ScreenId.products) ScreenId.priceLists,
           if (screen == ScreenId.inventory) ScreenId.itemCard,
           if (screen == ScreenId.inventoryBonds) ScreenId.inventoryIssueBond,
           if (screen == ScreenId.stockTransfer) ...[

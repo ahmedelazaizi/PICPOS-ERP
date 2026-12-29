@@ -198,9 +198,13 @@ extension ApiHandlerWriteRoutes on ApiHandler {
     router.put('/api/quotations/<id>', _data.putQuotation);
     router.delete('/api/quotations/<id>', _data.deleteQuotation);
     // S4.2: Price Lists
+    router.get('/api/price-lists', _data.getPriceLists);
+    router.get('/api/price-lists/<id>/items', _data.getPriceListItems);
     router.post('/api/price-lists', _data.postPriceList);
     router.put('/api/price-lists/<id>', _data.putPriceList);
+    router.delete('/api/price-lists/<id>', _data.deletePriceList);
     router.post('/api/price-list-items', _data.postPriceListItem);
+    router.delete('/api/price-list-items/<id>', _data.deletePriceListItem);
     // S4.2: Printers
     router.post('/api/printers', _data.postPrinter);
     router.put('/api/printers/<id>', _data.putPrinter);

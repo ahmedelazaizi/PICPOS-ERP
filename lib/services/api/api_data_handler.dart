@@ -25,11 +25,13 @@ import '../inventory_service.dart' show InventoryService;
 import 'm1_wh/wh_error_classifier.dart' show isUniqueViolation;
 import '../../domain/models/attachment_policy.dart';
 import '../../domain/models/floor_plan_layout.dart';
+import '../../domain/models/price_list_admin.dart' show PriceListFailure;
 import '../cheque_receipt_jes.dart';
 import '../customer_refund_service.dart'
     show CustomerRefundException, kCustomerRefundCategory;
 import '../pos_customer_payment_rules.dart';
 import '../pos_customer_receipt_rules.dart';
+import '../price_list_admin_service.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isDeviceLocalSettingKey, isServerSecretSettingKey;
 import '../sync/host_owned_setting_keys.dart' show isEditionConfigSettingKey, isHostOwnedSettingKey;
@@ -79,6 +81,7 @@ part 'data/api_data_accounting.dart';
 part 'data/api_data_treasury.dart';
 part 'data/api_data_commercial_papers.dart';
 part 'data/api_data_documents.dart';
+part 'data/api_data_price_lists.dart';
 part 'data/api_data_purchase_orders.dart';
 part 'data/api_data_system.dart';
 part 'data/api_data_attachments.dart';

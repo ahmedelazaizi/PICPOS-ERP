@@ -30,6 +30,14 @@ const kInventoryNavItemDefs = <NavItemDef>[
   ),
   // PicPos وحدَها.
   NavItemDef(
+    icon: PhosphorIconsBold.currencyCircleDollar,
+    label: 'قوائم الأسعار',
+    permission: PermissionCodes.priceListsManage,
+    index: 99,
+    group: 'inventory',
+  ),
+  // PicPos وحدَها.
+  NavItemDef(
     icon: PhosphorIconsBold.identificationCard,
     label: 'بطاقة الصنف',
     permission: PermissionCodes.inventoryView,
@@ -130,7 +138,8 @@ const kInventoryScreenPermissions = <ScreenId, String>{
   ScreenId.itemCard: PermissionCodes.inventoryView,
   ScreenId.warehousesLocations: PermissionCodes.warehousesView,
   ScreenId.warehouseCard: PermissionCodes.warehousesView,
+  ScreenId.priceLists: PermissionCodes.priceListsManage,
 };
 
 /// فهارسُ لا يراها UralCash أبداً (`kPicPosOnlyNavIndexes`).
-const kInventoryPicPosOnlyNavIndexes = <int>{89, 90, 91, 92};
+const kInventoryPicPosOnlyNavIndexes = <int>{89, 90, 91, 92, 99};
