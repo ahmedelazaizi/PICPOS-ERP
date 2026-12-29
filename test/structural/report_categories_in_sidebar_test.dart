@@ -1,24 +1,15 @@
-// حارسُ العقد: فئاتُ التقارير في الشريط — مصدرٌ واحدٌ ومسارُ فتحٍ محروس.
+// حارسُ العقد: أقسامُ التقارير في الشريط — مصدرٌ واحدٌ ومسارُ فتحٍ محروس.
 //
 // ═══ فئتا العطب ═══
 //
-// **١ — مصدرٌ ثانٍ للكتالوج.** الشريطُ يعرض عناوينَ الفئات وتقاريرَها، وأسهلُ
-// طريقةٍ لكتابته نسخُ العناوين في قائمةٍ جديدة. والملفُّ يحمل أصلاً تحذيراً
-// من ازدواجٍ قائمٍ بين هويّتَي الشاشة («الكتالوجُ وحدَه مفروك، فالبطاقةُ
-// تُضاف في الاثنين معاً وإلّا ظهر التقريرُ في هويّةٍ وغاب عن الأخرى») —
-// فثالثٌ يضاعف الانحراف: تقريرٌ يُضاف في الشاشة ولا يظهر في الشريط، أو
-// عنوانٌ يُصحَّح في موضعٍ ويبقى خطأً في الآخر.
+// **١ — مصدرٌ ثانٍ للعناوين.** الشريطُ يعرض أقسامَ المركز وتقاريرَها، وأسهلُ
+// طريقةٍ لكتابته نسخُ العناوين في قائمةٍ جديدة: تقريرٌ يُضاف في المركز ولا
+// يظهر في الشريط. والمصدرُ مسجّلُ التقارير (`ReportRegistry`) مُرشَّحاً
+// بصلاحيات المستخدم.
 //
-// **٢ — تخطّي حارس الصلاحية.** بطاقاتُ التقارير في الشاشة ملفوفةٌ بـ
-// `PermissionGuard` مع `allowManagerOverride`، فمن لا يملك الصلاحيةَ يُسأل
-// كلمةَ مرورِ المسؤول. و`PicposReportEntry.action` **دالّةٌ عاريةٌ** تفتح
-// الشاشةَ بلا سؤال؛ فنقرةٌ في الشريط تستدعيها مباشرةً تفتح تقريراً محجوباً
-// بلا كلمةِ مرورٍ ولا أثر. والإغراءُ قائمٌ لأنّ `action` في متناول اليد:
-// الكتالوجُ الذي يقرأه الشريطُ يحملها.
-//
-// ولذلك يُستدعى الكتالوجُ بـ`PicposReportActions.inert` — أفعالٌ فارغةٌ —
-// فحتى استدعاءٌ سهواً لا يفتح شيئاً. والفتحُ يمرّ بطلبٍ تستهلكه الشاشةُ بعد
-// `ensurePermission`.
+// **٢ — تخطّي حارس الصلاحية.** الشريطُ يطلب ولا يفتح: الطلبُ يستهلكه المركزُ
+// عبر `ReportsCenterController.open` الذي يفحص الإصدارَ والصلاحية. والشاشةُ
+// السابقةُ باقيةٌ للويب، ففحوصُ فتحها باقيةٌ معها.
 
 import 'dart:io';
 
@@ -33,6 +24,8 @@ import '../helpers/library_source.dart';
 const _navPath = 'lib/presentation/shell/report_category_nav.dart';
 const _screenPath =
     'lib/presentation/reports_picpos/screens/reports_picpos_screen.dart';
+const _centerPath =
+    'lib/presentation/reports_center/reports_center_screen.dart';
 
 /// جسمُ الدالّة المسمّاة — بموازنة الأقواس.
 ///
@@ -75,27 +68,35 @@ String _body(String src, String signature) {
 void main() {
   late String nav;
   late String screen;
+  late String center;
 
   setUpAll(() {
     nav = File(_navPath).readAsStringSync();
     screen = readLibrarySource(_screenPath);
+    center = File(_centerPath).readAsStringSync();
   });
 
-  test('الشريطُ يقرأ الكتالوجَ من مصدره ولا ينسخه', () {
-    expect(nav.contains('buildPicposReportCatalog('), isTrue,
-        reason: 'الشريطُ لا يقرأ الكتالوجَ — عناوينُه منسوخةٌ غالباً');
-    expect(nav.contains("title: 'تقارير المبيعات'"), isFalse,
-        reason: 'عنوانُ فئةٍ مكتوبٌ في الشريط — مصدرٌ ثانٍ ينحرف');
+  test('الشريطُ يقرأ المسجّلَ المُرشَّحَ ولا ينسخه', () {
+    expect(nav.contains('ReportRegistry.standard.available('), isTrue,
+        reason: 'الشريطُ لا يقرأ المسجّلَ — عناوينُه منسوخةٌ غالباً');
+    expect(nav.contains('buildPicposReportCatalog'), isFalse,
+        reason: 'الكتالوجُ السابقُ يعرض ما لا يفتحه المستخدم');
   });
 
-  test('ويستدعيه بأفعالٍ خاملةٍ لا بأفعالٍ حقيقيّة', () {
-    expect(nav.contains('PicposReportActions.inert'), isTrue,
-        reason: 'الشريطُ يبني الكتالوجَ بأفعالٍ تفتح — و`action` في متناوله');
+  test('والملاحةُ تفتح المركزَ الجديدَ خلف كلمة مرور التقارير نفسها', () {
+    final catalog =
+        File('lib/app_main_screen_catalog.dart').readAsStringSync();
+    final at = catalog.indexOf('appScreen: AppScreen.reports,');
+    final entry = catalog.substring(at, at + 400);
+    expect(entry, contains("settingKey: 'reports_access_password'"));
+    expect(entry, contains('child: const ReportsCenterScreen()'));
+    expect(catalog, isNot(contains('const ReportsPicposScreen()')));
   });
 
-  test('ولا يستدعي `action` بحال', () {
-    expect(RegExp(r'\.action\(\)').hasMatch(nav), isFalse,
-        reason: 'فتحٌ مباشرٌ من الشريط يتخطّى `PermissionGuard` كاملاً');
+  test('والمركزُ يستهلك الطلبَ وينزع مستمِعَه', () {
+    expect(_body(center, 'void _consumePending'),
+        contains('pendingPicposReport.take()'));
+    expect(center, contains('pendingPicposReport.removeListener'));
   });
 
   test('والشاشةُ تفتح الطلبَ بعد فحصِ الصلاحية لا قبله', () {

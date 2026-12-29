@@ -12,7 +12,7 @@ import 'user_report_grants.dart';
 /// الشبكة ولواجهة الجهاز نفسه.
 ///
 /// لا يلزمها `settings_edit`: كل مستخدم يكتب ما يخصه. والمشاركة وحدها تلزمها
-/// `reports_share` في الفرع المشارَك معه.
+/// `reports_share` في الفرع المشارَك معه، وتقرير المصمم يلزمه `reports_design`.
 class ReportLibraryService {
   ReportLibraryService(
     this.db, {
@@ -77,6 +77,7 @@ class ReportLibraryService {
         ReportIssue(ReportIssueCode.permissionDenied, draft.reportId),
       ]);
     }
+    if (report.isCustom) await _ensureDesign(user, report, draft.config);
     final name = draft.name.trim();
     final config = draft.config.encode();
     if (name.isEmpty ||
@@ -110,11 +111,12 @@ class ReportLibraryService {
         configJson: Value(config),
         visibility: Value(draft.visibility.name),
         branchId: Value(branchId),
-        isDefault: Value(draft.isDefault),
+        isDefault: Value(draft.isDefault && !report.isCustom),
       );
       if (existing == null) {
         await db.insertReportView(row.copyWith(
           userId: Value(userId),
+          kind: Value(report.isCustom ? 'custom' : 'view'),
           reportKey: Value(draft.reportId),
           globalId: Value(id),
           lastModifiedAt: Value(DateTime.now()),
@@ -123,7 +125,7 @@ class ReportLibraryService {
       } else if (!await db.updateReportView(userId, id, draft.version, row)) {
         throw const ReportLibraryRejected(ReportLibraryIssue.viewConflict);
       }
-      if (draft.isDefault) {
+      if (draft.isDefault && !report.isCustom) {
         await db.clearDefaultReportViews(userId, draft.reportId, id);
       }
       return (await db.ownReportView(userId, id))!;
@@ -149,6 +151,29 @@ class ReportLibraryService {
     if (!deleted) {
       throw const ReportLibraryRejected(ReportLibraryIssue.viewConflict);
     }
+  }
+
+  /// التصميم كما كُتب يمر بفحص المسجّل: مقياس تتكرر قيمته على المصدر، وعمود
+  /// مجهول أو محجوب عن المصمم، تُرفض عند الحفظ لا عند الفتح.
+  Future<void> _ensureDesign(
+    _User user,
+    ReportDefinition base,
+    ReportViewConfig config,
+  ) async {
+    if (!user.designs) {
+      throw ReportRejected(const [
+        ReportIssue(
+            ReportIssueCode.permissionDenied, PermissionCodes.reportsDesign),
+      ]);
+    }
+    if (config.order.every(config.hidden.contains)) {
+      throw const ReportLibraryRejected(ReportLibraryIssue.invalidView);
+    }
+    registry.ensureValid(
+      customReportRequest(registry, base, config, DateTime.now()),
+      access: user.accessTo(base),
+      environment: await _environment(),
+    );
   }
 
   /// عروض المستخدم وما شورك معه، من تقارير يفتحها الآن.
@@ -253,6 +278,9 @@ class _User {
 
   bool _inScope(int? branchId) =>
       _grants.branchIds == null || _grants.branchIds!.contains(branchId);
+
+  bool get designs => _grants.canAt(PermissionCodes.reportsDesign, null);
+  ReportAccess accessTo(ReportDefinition report) => _grants.forReport(report);
 
   /// عرض شاركه غيره. قيمة مشاركة غير معروفة تُعدّ خاصة.
   bool sees(ReportViewData view) =>

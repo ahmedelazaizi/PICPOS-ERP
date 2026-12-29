@@ -1,28 +1,42 @@
-// اختبارُ سطحٍ لفئات التقارير في الشريط — بلاغُ المالك 2026-09-12:
+// اختبارُ سطحٍ لأقسام التقارير في الشريط — بلاغُ المالك 2026-09-12:
 // «شاشة التقارير موجود اختيارها ولكن ليس تحتها باقى الشاشات الداخليه».
 //
-// ⚠️ **ولم يكن لهذا البلاغ حارسٌ ممكن.** الودجتُ كانت صنفاً خاصّاً في
-// `part` من `app_shell.dart`، والحارسُ الموجودُ بنيويٌّ يقرأ النصَّ — فيرى
-// `setState` و`if (isOpen)` ويطمئنّ، ولا يرى نقرةً لا تصل ولا طفلاً لا
-// يُرسَم. فالسؤالُ الوحيدُ المُجدي: **أنقر رأساً فهل يظهر تقريرٌ تحته؟**
+// السؤالُ الوحيدُ المُجدي: **أنقر رأساً فهل يظهر تقريرٌ تحته؟** والمصدرُ منذ
+// ت15 مسجّلُ مركز التقارير مُرشَّحاً بصلاحيات المستخدم.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/data/providers/e_invoicing_providers.dart';
-import 'package:picpos_erp/presentation/reports_picpos/screens/reports_picpos_screen.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
+import 'package:picpos_erp/data/providers/report_center_providers.dart';
+import 'package:picpos_erp/domain/reporting/reporting.dart';
 import 'package:picpos_erp/presentation/shell/report_category_nav.dart';
+
+final _environment = ReportEnvironment(
+  isLite: false,
+  featureEnabled: (_) => true,
+  eInvoicePlatform: null,
+);
 
 /// الشريطُ الجانبيّ أرضيّتُه داكنةٌ وألوانُ الودجت بيضاءُ الشفافية، فتُوضَع
 /// في حاضنٍ داكنٍ كما في الشلّ — وإلّا صار الفحصُ يقرأ نصّاً غيرَ مرئيّ.
 Future<void> _pump(
   WidgetTester tester,
-  void Function(String, String?) onOpen,
-) async {
+  void Function(String, String?) onOpen, {
+  bool Function(String code)? can,
+  bool lite = false,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        activeEInvoicePlatformProvider.overrideWith((ref) async => null),
+        reportMenuAccessProvider
+            .overrideWith((ref) async => ReportAccess(can: can ?? (_) => true)),
+        reportEnvironmentProvider.overrideWith((ref) async => lite
+            ? ReportEnvironment(
+                isLite: true,
+                featureEnabled: (_) => false,
+                eInvoicePlatform: null)
+            : _environment),
       ],
       child: MaterialApp(
         home: Directionality(
@@ -43,86 +57,95 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-List<PicposReportCategory> _cats() => buildPicposReportCatalog(
-      actions: PicposReportActions.inert,
-      eInvoicePlatform: null,
-    );
+List<ReportDefinition> _in(ReportSection section) => [
+      for (final r in ReportRegistry.standard
+          .available(ReportAccess(can: (_) => true), _environment))
+        if (r.section == section) r,
+    ];
 
 void main() {
-  testWidgets('مرساةٌ — رؤوسُ الفئات تُرسَم كلُّها', (tester) async {
-    await _pump(tester, (_, _) {});
-    final cats = _cats();
-    expect(cats.length, greaterThanOrEqualTo(10),
-        reason: 'الكتالوجُ قُرئ فارغاً — الفحوصُ تحته تقرأ لا شيء');
-    for (final c in cats) {
-      expect(find.text(c.title), findsOneWidget, reason: c.title);
-    }
-  });
+  const sales = ReportSection.sales;
 
-  testWidgets('ولا تقريرَ مرئيٌّ قبل النقر', (tester) async {
+  testWidgets('رؤوسُ الأقسام الثمانية تُرسَم، ولا تقريرَ قبل النقر',
+      (tester) async {
     await _pump(tester, (_, _) {});
-    final cat = _cats().first;
-    for (final r in cat.mainReports) {
-      expect(find.text(r.title), findsNothing, reason: r.title);
+    expect(ReportSection.values, hasLength(8));
+    for (final s in ReportSection.values) {
+      expect(find.text(s.label), findsOneWidget, reason: s.name);
+    }
+    for (final r in _in(sales)) {
+      expect(find.text(r.title()), findsNothing, reason: r.id);
     }
   });
 
   testWidgets('ونقرُ الرأس يُظهر تقاريرَه — عينُ ما بلّغ عنه المالك',
       (tester) async {
     await _pump(tester, (_, _) {});
-    final cat = _cats().first;
-    expect(cat.mainReports, isNotEmpty, reason: 'فئةٌ بلا تقارير');
-
-    await tester.tap(find.text(cat.title));
+    await tester.tap(find.text(sales.label));
     await tester.pumpAndSettle();
-
-    for (final r in cat.mainReports) {
-      expect(find.text(r.title), findsOneWidget,
-          reason: 'نُقر «${cat.title}» ولم يظهر «${r.title}»');
+    expect(_in(sales), isNotEmpty);
+    for (final r in _in(sales)) {
+      expect(find.text(r.title()), findsOneWidget, reason: r.id);
     }
   });
 
-  testWidgets('ونقرُ تقريرٍ يُبلِّغ الفئةَ والتقرير', (tester) async {
+  testWidgets('ونقرُ تقريرٍ يُبلِّغ القسمَ والتقرير', (tester) async {
     final opened = <String>[];
     await _pump(tester, (c, r) => opened.add('$c/$r'));
-    final cat = _cats().first;
-    await tester.tap(find.text(cat.title));
+    await tester.tap(find.text(sales.label));
     await tester.pumpAndSettle();
-
-    final r = cat.mainReports.first;
-    await tester.tap(find.text(r.title));
+    await tester.tap(find.text(_in(sales).first.title()));
     await tester.pumpAndSettle();
-
-    expect(opened, ['${cat.id}/${r.id}']);
+    expect(opened, ['sales/${_in(sales).first.id}']);
   });
 
-  testWidgets('ونقرُ رأسٍ ثانٍ يطوي الأوّل — رأسٌ واحدٌ مفتوحٌ في الحين',
+  testWidgets('رأسٌ واحدٌ مفتوحٌ في الحين، وإعادةُ النقر تطويه',
       (tester) async {
     await _pump(tester, (_, _) {});
-    final cats = _cats();
-    final a = cats[0];
-    final b = cats[1];
+    const other = ReportSection.inventory;
+    final a = _in(sales).first.title(), b = _in(other).first.title();
 
-    await tester.tap(find.text(a.title));
+    await tester.tap(find.text(sales.label));
     await tester.pumpAndSettle();
-    expect(find.text(a.mainReports.first.title), findsOneWidget);
+    expect(find.text(a), findsOneWidget);
 
-    await tester.tap(find.text(b.title));
+    await tester.tap(find.text(other.label));
     await tester.pumpAndSettle();
-    expect(find.text(a.mainReports.first.title), findsNothing,
+    expect(find.text(a), findsNothing,
         reason: 'الأوّلُ بقي مفتوحاً فتراكمت الرؤوسُ في شريطٍ ضيّق');
-    expect(find.text(b.mainReports.first.title), findsOneWidget);
+    expect(find.text(b), findsOneWidget);
+
+    await tester.tap(find.text(other.label));
+    await tester.pumpAndSettle();
+    expect(find.text(b), findsNothing);
   });
 
-  testWidgets('وإعادةُ النقر على الرأس المفتوح تطويه', (tester) async {
-    await _pump(tester, (_, _) {});
-    final cat = _cats().first;
-    await tester.tap(find.text(cat.title));
+  testWidgets('قسمٌ لا يفتح المستخدمُ منه تقريراً لا يُذكر، والمحجوبُ كذلك',
+      (tester) async {
+    await _pump(
+      tester,
+      (_, _) {},
+      can: (c) =>
+          c == PermissionCodes.reportsView || c == PermissionCodes.reportsSales,
+    );
+    expect(find.text(sales.label), findsOneWidget);
+    expect(find.text(ReportSection.purchases.label), findsNothing);
+    expect(find.text(ReportSection.profit.label), findsNothing);
+    await tester.tap(find.text(sales.label));
     await tester.pumpAndSettle();
-    expect(find.text(cat.mainReports.first.title), findsOneWidget);
+    final byItem = ReportRegistry.standard.report('sales_by_item')!;
+    expect(find.text(byItem.title()), findsNothing,
+        reason: 'مبيعاتُ الأصناف تلزمها reports_products');
+  });
 
-    await tester.tap(find.text(cat.title));
+  testWidgets('«لايت»: لا قوائمَ ماليةً ولا مطابقاتٍ في الشريط',
+      (tester) async {
+    await _pump(tester, (_, _) {}, lite: true);
+    await tester.tap(find.text(ReportSection.accounting.label));
     await tester.pumpAndSettle();
-    expect(find.text(cat.mainReports.first.title), findsNothing);
+    for (final id in ['trial_balance', 'income_statement', 'tx_vat_recon']) {
+      final title = ReportRegistry.standard.report(id)!.title();
+      expect(find.text(title), findsNothing, reason: id);
+    }
   });
 }

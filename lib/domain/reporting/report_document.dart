@@ -119,4 +119,31 @@ class ReportEntryLine {
 abstract interface class ReportDocumentSource {
   /// [reportId] التقرير الذي فُتح منه المستند: صلاحيته ونطاقه شرط للمعاينة.
   Future<ReportDocument> open(String reportId, int documentId);
+
+  /// مستندات رقمها [number] مما يحق للمستخدم فتحه. الموجود المحجوب لا يعود، فلا
+  /// يُعرف وجوده.
+  Future<List<ReportDocumentMatch>> find(String number);
+}
+
+/// مستند وُجد برقمه، والتقرير الذي يُفتح منه.
+class ReportDocumentMatch {
+  const ReportDocumentMatch({
+    required this.kind,
+    required this.id,
+    required this.reportId,
+    required this.number,
+    required this.date,
+    required this.isReturn,
+    this.party,
+    this.branch,
+  });
+
+  final ReportDocumentKind kind;
+  final int id;
+  final String reportId;
+  final String number;
+  final DateTime date;
+  final bool isReturn;
+  final String? party;
+  final String? branch;
 }

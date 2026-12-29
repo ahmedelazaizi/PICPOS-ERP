@@ -260,9 +260,10 @@ class ReportDefinition {
     this.defaultComparison,
     this.availability = const ReportAvailability(),
     this.orientation = ReportOrientation.landscape,
+    this.isCustom = false,
   });
 
-  /// ثابت: تُخزَّن به المفضلة والعروض والجدولة.
+  /// ثابت: تُخزَّن به المفضلة والعروض والجدولة. ولتقرير من المصمم معرّف مصدره.
   final String id;
   final ReportSection section;
   final String datasetId;
@@ -298,6 +299,9 @@ class ReportDefinition {
   final List<String> permissions;
   final ReportAvailability availability;
   final ReportOrientation orientation;
+
+  /// من المصمم: لا يظهر في القوائم، واسمه اسم عرضه المحفوظ.
+  final bool isCustom;
 
   /// الفلاتر التي ينفّذها المحرك: ما طلبه المستخدم مع المقفل.
   Map<String, Object> filtersFor(ReportRequest request) =>

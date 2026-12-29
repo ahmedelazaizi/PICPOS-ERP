@@ -84,7 +84,7 @@ class ReportFilterBar extends StatelessWidget {
           child: Tooltip(
             message: _definition.subtitle(),
             child: Text(
-              _definition.title(),
+              session.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

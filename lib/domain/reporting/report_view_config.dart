@@ -20,6 +20,7 @@ class ReportViewConfig {
     this.hidden = const {},
     this.pinned = const {},
     this.groupBy,
+    this.rows = const [],
     this.sort = const [],
   });
 
@@ -38,6 +39,9 @@ class ReportViewConfig {
   final Set<String> hidden;
   final Set<String> pinned;
   final String? groupBy;
+
+  /// لتقرير من المصمم وحده: صف واحد لكل قيمة من هذه الحقول. فارغة = تفصيلي.
+  final List<String> rows;
   final List<ReportSort> sort;
 
   /// ترمي [FormatException] لصيغة خاطئة أو أحدث من هذا الإصدار.
@@ -72,6 +76,7 @@ class ReportViewConfig {
         hidden: _texts(json['hidden']).toSet(),
         pinned: _texts(json['pinned']).toSet(),
         groupBy: json['group_by'] as String?,
+        rows: _texts(json['rows']),
         sort: [
           for (final s in json['sort'] as List<Object?>? ?? const [])
             ReportSort((s as Map<String, Object?>)['id'] as String,
@@ -99,6 +104,7 @@ class ReportViewConfig {
         'hidden': [...hidden],
         'pinned': [...pinned],
         'group_by': ?groupBy,
+        if (rows.isNotEmpty) 'rows': rows,
         'sort': [
           for (final s in sort) {'id': s.id, 'desc': s.descending},
         ],
@@ -108,6 +114,7 @@ class ReportViewConfig {
   /// والقيم يفحصها المنفّذ؛ وهنا ما لا يصح تخزينه أصلاً.
   bool fits(ReportDefinition definition) =>
       filters.keys.every(definition.filters.contains) &&
+      (rows.isEmpty || definition.isCustom) &&
       (definition.timing != ReportTiming.period
           ? relativePeriod == null && from == null && comparison == null
           : relativePeriod != null ||

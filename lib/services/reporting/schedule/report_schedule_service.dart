@@ -189,6 +189,7 @@ class ReportScheduleService {
       hidden: source.hidden,
       pinned: source.pinned,
       groupBy: source.groupBy,
+      rows: source.rows,
       sort: source.sort,
     );
     final encoded = config.encode();

@@ -111,6 +111,7 @@ class _ReportsCenterShellState extends State<ReportsCenterShell> {
   Widget _list() => ReportListPanel(
         controller: _controller,
         favorites: widget.slots.favorites,
+        onFindDocument: widget.slots.onFindDocument,
         onCollapse: () => setState(() {
           if (_drawerOpen) {
             _drawerOpen = false;

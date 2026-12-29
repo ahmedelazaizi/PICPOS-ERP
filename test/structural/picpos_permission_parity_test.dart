@@ -671,9 +671,12 @@ void main() {
     // بأيّ أصل: يؤكّد أن التوائمَ الخمسة نفسها **حيّةٌ في الكتالوج** الذي
     // يبنيه التطبيق، ومحروسةٌ على سطحها بخطّ الأساس الموجب
     // `picpos_permission_baseline_test.dart` (مفاتيحُها فيه).
+    // ت15: الخامس (`ReportBuilderPicposScreen`) صار للويب وحده؛ وسطحُ المكتب
+    // يفتح مصمم مركز التقارير مكانه.
     test('والتوائمُ الخمسةُ نفسُها حيّةٌ في كتالوج الشاشات', () {
       final catalog = File('lib/app_main_screen_catalog.dart')
-          .readAsStringSync();
+              .readAsStringSync() +
+          File('lib/web/web_screen_registry.dart').readAsStringSync();
       for (final cls in const [
         'LandedCostPicposScreen',
         'FixedAssetsPicposScreen',

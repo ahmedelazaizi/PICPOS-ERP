@@ -68,7 +68,8 @@ class ReportExportJob {
       _guard(() async {
         final request = session.request(session.applied!);
         final target = await output.choosePath(
-            reportFileName(session.definition, request, choice.format),
+            reportFileName(session.definition, request, choice.format,
+                title: session.title),
             choice.format);
         if (_cancelled) return ReportExportEnd.cancelled;
         if (target == null) return ReportExportEnd.dismissed;
@@ -114,6 +115,7 @@ class ReportExportJob {
       order: order,
       selection: selection,
       registry: registry,
+      title: session.title,
     );
     if (_cancelled) return (Uint8List(0), sheet);
     onStage(ReportExportStage.writing);

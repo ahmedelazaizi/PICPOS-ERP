@@ -1,39 +1,58 @@
 // lib/presentation/shell/report_category_nav.dart
 //
-// فئاتُ التقارير في الشريط الجانبيّ — البندُ التاسع من أمر المالك 2026-09-12.
+// أقسامُ التقارير في الشريط الجانبيّ، ومداخلُها في بحثه.
 //
-// ⚠️ **أُخرِجَت من `nav_widgets.dart` لتصير قابلةَ القياس.** كانت صنفاً
-// خاصّاً داخل `part` من `app_shell.dart`، فلا اختبارَ ودجتٍ يصل إليها —
-// وبلاغُ المالك «ليس تحتها باقى الشاشات الداخليه» لم يكن لي سبيلٌ إلى
-// إثباته أو نفيه إلّا بإخراجها. والصنفُ الخاصُّ في `part` ليس تفصيلَ
-// تنظيم: هو سطحُ واجهةٍ بلا حارسٍ ممكن.
+// المصدرُ مسجّلُ مركز التقارير (`ReportRegistry`) مُرشَّحاً بصلاحيات المستخدم
+// وإصدار الجهاز: ما لا يفتحه لا يُذكر اسمُه. وملفٌّ مستقلٌّ عن `app_shell.dart`
+// كي تصل إليه اختباراتُ الودجت.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/design_system/type_scale.dart';
-import '../../data/providers/e_invoicing_providers.dart';
+import '../../core/i18n/tr.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/providers/report_center_providers.dart';
 import '../../domain/models/nav_search.dart';
-import '../reports_picpos/screens/reports_picpos_screen.dart';
+import '../../domain/reporting/reporting.dart';
+import '../providers/pending_picpos_report.dart';
 
-// ═══════════════════════════════════════════════════════════════════════════
-// فئاتُ التقارير في الشريط — البندُ التاسع من أمر المالك 2026-09-12
-// ═══════════════════════════════════════════════════════════════════════════
+/// تقاريرُ المستخدم الحاليّ على هذا الجهاز. فارغةٌ حتى تُقرأ صلاحياتُه.
+List<ReportDefinition> watchReportMenu(WidgetRef ref) {
+  final access = ref.watch(reportMenuAccessProvider).value;
+  final environment = ref.watch(reportEnvironmentProvider).value;
+  return access == null || environment == null
+      ? const []
+      : ReportRegistry.standard.available(access, environment);
+}
 
-/// رؤوسُ فئات التقارير تحت مجموعة «التقارير»، وتحت كلِّ رأسٍ تقاريرُه.
+(IconData, Color) _styleOf(ReportSection section) => switch (section) {
+      ReportSection.sales => (PhosphorIconsBold.chartLineUp, AppColors.success),
+      ReportSection.purchases => (
+          PhosphorIconsBold.shoppingCart,
+          AppColors.warningDark
+        ),
+      ReportSection.inventory => (PhosphorIconsBold.warehouse, AppColors.info),
+      ReportSection.accounting => (
+          PhosphorIconsBold.scales,
+          AppColors.primaryLight
+        ),
+      ReportSection.profit => (PhosphorIconsBold.money, AppColors.successDark),
+      ReportSection.parties => (PhosphorIconsBold.users, AppColors.booking),
+      ReportSection.operations => (PhosphorIconsBold.factory, AppColors.warning),
+      ReportSection.control => (
+          PhosphorIconsBold.listChecks,
+          AppColors.errorDark
+        ),
+    };
+
+/// رؤوسُ أقسام التقارير تحت مجموعة «التقارير»، وتحت كلِّ رأسٍ تقاريرُه.
 ///
-/// ⚠️ **الكتالوجُ يُقرأ من مصدره لا يُنسَخ.** `buildPicposReportCatalog` هي
-/// عينُ ما تبنيه شاشةُ التقارير؛ ونسخُ العناوين هنا كان يُنتج مصدراً ثالثاً
-/// في ملفٍّ يحمل أصلاً تحذيراً من ازدواجٍ قائم. وتُستدعى بـ
-/// [PicposReportActions.inert] لأن الوصفَ لا يفتح شيئاً.
-///
-/// ⚠️ **والفتحُ يمرّ بشاشة التقارير لا بـ`action()`.** بطاقاتُ التقارير
-/// هناك ملفوفةٌ بـ`PermissionGuard` مع تجاوزِ المسؤول؛ ونقرةٌ من الشريط
-/// تستدعي الفعلَ مباشرةً كانت تفتح تقريراً محجوباً بلا كلمةِ مرور. فالشريطُ
-/// **يطلب** والشاشةُ تفتح بعد `ensurePermission`.
+/// ⚠️ **الشريطُ يطلب ولا يفتح**: [onOpen] تُسجّل طلباً يستهلكه المركزُ، وهو
+/// الذي يفحص الصلاحيةَ عند الفتح وعند كلِّ تنفيذ.
 class ReportCategoryNav extends ConsumerStatefulWidget {
-  /// فتحُ التقرير: يُسجَّل الطلبُ ويُنتقَل إلى شاشة التقارير.
+  /// قسمُ التقرير ومعرّفُه. يُسجَّل الطلبُ ويُنتقَل إلى شاشة التقارير.
   final void Function(String categoryId, String? reportId) onOpen;
 
   const ReportCategoryNav({super.key, required this.onOpen});
@@ -43,21 +62,19 @@ class ReportCategoryNav extends ConsumerStatefulWidget {
 }
 
 class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
-  String? _openCatId;
+  ReportSection? _openSection;
 
-  /// مفتاحُ رأسِ كلِّ فئةٍ — للتمرير إليه عند فتحها.
-  final _headKeys = <String, GlobalKey>{};
+  /// مفتاحُ رأسِ كلِّ قسمٍ — للتمرير إليه عند فتحه.
+  final _headKeys = <ReportSection, GlobalKey>{};
 
-  /// يُمرِّر رأسَ الفئة المفتوحة إلى أعلى النافذة فتظهر تقاريرُها تحته.
+  /// يُمرِّر رأسَ القسم المفتوح إلى أعلى النافذة فتظهر تقاريرُه تحته.
   ///
   /// ⚠️ **وهذا ليس تزييناً.** الشريطُ قائمةٌ مُمرَّرةٌ أطولُ من النافذة،
   /// ورأسٌ عند حدّها الأسفل تُفتَح تقاريرُه **أسفلَ الحدّ** — فلا يتغيّر
-  /// شيءٌ في المرئيّ، والنقرةُ تبدو ميّتة. وهي الحالةُ الوحيدةُ الباقيةُ
-  /// التي تفسّر بلاغَ المالك: القياسُ أثبت أنّ الفتحَ نفسَه يعمل — معزولاً
-  /// وفي تعشيش `ListView › AnimatedCrossFade › Column` بعينه.
-  void _revealHead(String catId) {
+  /// شيءٌ في المرئيّ، والنقرةُ تبدو ميّتة.
+  void _revealHead(ReportSection section) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _headKeys[catId]?.currentContext;
+      final ctx = _headKeys[section]?.currentContext;
       if (ctx == null || !mounted) return;
       Scrollable.ensureVisible(
         ctx,
@@ -70,29 +87,34 @@ class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
 
   @override
   Widget build(BuildContext context) {
-    final platform = ref.watch(activeEInvoicePlatformProvider).value;
-    final cats = hideLiteReportEntries(buildPicposReportCatalog(
-      actions: PicposReportActions.inert,
-      eInvoicePlatform: platform,
-    ));
-
+    final reports = watchReportMenu(ref);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final cat in cats) ..._buildCategory(cat),
+        for (final section in ReportSection.values)
+          if ([
+            for (final r in reports)
+              if (r.section == section) r,
+          ]
+              case final own when own.isNotEmpty)
+            ..._buildSection(section, own),
       ],
     );
   }
 
-  List<Widget> _buildCategory(PicposReportCategory cat) {
-    final isOpen = _openCatId == cat.id;
-    final headKey = _headKeys.putIfAbsent(cat.id, GlobalKey.new);
+  List<Widget> _buildSection(
+    ReportSection section,
+    List<ReportDefinition> reports,
+  ) {
+    final isOpen = _openSection == section;
+    final headKey = _headKeys.putIfAbsent(section, GlobalKey.new);
+    final (icon, color) = _styleOf(section);
     return [
       InkWell(
         key: headKey,
         onTap: () {
-          setState(() => _openCatId = isOpen ? null : cat.id);
-          if (!isOpen) _revealHead(cat.id);
+          setState(() => _openSection = isOpen ? null : section);
+          if (!isOpen) _revealHead(section);
         },
         child: Container(
           height: 32,
@@ -106,11 +128,11 @@ class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
           ),
           child: Row(
             children: [
-              Icon(cat.icon, size: 13, color: cat.color.withValues(alpha: 0.9)),
+              Icon(icon, size: 13, color: color.withValues(alpha: 0.9)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  cat.title,
+                  section.label,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: isOpen ? 0.95 : 0.72),
@@ -133,9 +155,9 @@ class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
         ),
       ),
       if (isOpen)
-        for (final r in cat.mainReports)
+        for (final r in reports)
           InkWell(
-            onTap: () => widget.onOpen(cat.id, r.id),
+            onTap: () => widget.onOpen(section.name, r.id),
             child: Container(
               height: 28,
               margin: const EdgeInsetsDirectional.only(start: 30, end: 6, bottom: 1),
@@ -146,14 +168,14 @@ class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
                     width: 4,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: cat.color.withValues(alpha: 0.7),
+                      color: color.withValues(alpha: 0.7),
                       shape: BoxShape.circle,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      r.title,
+                      r.title(),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.62),
@@ -169,49 +191,51 @@ class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// مداخلُ البحث — البندُ الأوّل من بلاغ المالك 2026-09-12
-// ═══════════════════════════════════════════════════════════════════════════
+final RegExp _digit = RegExp('[0-9\u0660-\u0669\u06F0-\u06F9]');
 
-/// يحوّل كتالوجَ التقارير إلى مداخلَ يفهمها بحثُ الشريط.
+/// يحوّل [reports] إلى مداخلَ يفهمها بحثُ الشريط: الأقسامُ والتقارير، وفتحُ
+/// مستندٍ برقمه حين يحوي [query] رقماً.
 ///
-/// ⚠️ **مُشتقٌّ من الكتالوج لا مكتوبٌ بيد.** `kNavSearchKeywords` خريطةٌ
-/// يدويّةٌ تحمل لشاشة التقارير أربعَ كلماتٍ، وتحت الشاشة ثلاثةَ عشرَ فئةً
-/// وستّةٌ وأربعون تقريراً. وإضافةُ عناوينِها يدويّاً تُنتج مصدراً ثانياً
-/// يتخلّف: تقريرٌ جديدٌ في الكتالوج لا أحدَ يذكر كلمتَه هنا، فيصير غيرَ
-/// قابلٍ للبحث بلا بلاغ. فالاشتقاقُ هو الحارس.
-///
-/// ⚠️ **وكلُّها تحمل [reportsScreenIndex]**: لا `ScreenId` لتقرير، والوجهةُ
-/// شاشةُ التقارير نفسُها مع طلبٍ تستهلكه — وهو عينُ مسارِ فتحِ الشريط
-/// المحروسِ بـ`ensurePermission`.
-///
-/// ووصفُ التقرير يدخل [NavSearchEntry.keywords] لأنّه «ما بداخله» حقّاً:
-/// من يبحث عن «عمولة» لا يعرف أنّ التقريرَ اسمُه «أداء المندوبين».
+/// كلُّها تحمل [reportsScreenIndex]: لا `ScreenId` لتقرير، والوجهةُ شاشةُ
+/// التقارير نفسُها مع طلبٍ تستهلكه. ووصفُ التقرير كلمةُ بحثٍ أيضاً. ومدخلُ
+/// المستند لا يقول إنه موجود: البحثُ عنه يقع بعد الضغط، بصلاحيات المستخدم.
 List<NavSearchEntry> reportSearchEntries({
   required int reportsScreenIndex,
-  required List<PicposReportCategory> categories,
+  required List<ReportDefinition> reports,
+  String query = '',
 }) {
-  final out = <NavSearchEntry>[];
-  for (final cat in categories) {
-    out.add(NavSearchEntry(
-      index: reportsScreenIndex,
-      label: cat.title,
-      group: 'reports',
-      kind: NavSearchKind.reportCategory,
-      reportCategoryId: cat.id,
-    ));
-    for (final r in cat.mainReports) {
-      out.add(NavSearchEntry(
+  final number = query.trim();
+  return [
+    if (reports.isNotEmpty && number.contains(_digit))
+      NavSearchEntry(
         index: reportsScreenIndex,
-        label: r.title,
+        label: tr('فتح المستند رقم {number}', {'number': number}),
         group: 'reports',
         kind: NavSearchKind.report,
-        reportCategoryId: cat.id,
-        reportId: r.id,
-        parentLabel: cat.title,
-        keywords: [if (r.subtitle.trim().isNotEmpty) r.subtitle],
-      ));
-    }
-  }
-  return out;
+        reportCategoryId: kReportDocumentRequest,
+        reportId: number,
+      ),
+    for (final section in ReportSection.values)
+      if (reports.any((r) => r.section == section)) ...[
+        NavSearchEntry(
+          index: reportsScreenIndex,
+          label: section.label,
+          group: 'reports',
+          kind: NavSearchKind.reportCategory,
+          reportCategoryId: section.name,
+        ),
+        for (final r in reports)
+          if (r.section == section)
+            NavSearchEntry(
+              index: reportsScreenIndex,
+              label: r.title(),
+              group: 'reports',
+              kind: NavSearchKind.report,
+              reportCategoryId: section.name,
+              reportId: r.id,
+              parentLabel: section.label,
+              keywords: [r.subtitle()],
+            ),
+      ],
+  ];
 }

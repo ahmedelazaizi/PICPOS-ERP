@@ -52,8 +52,9 @@ Future<Uint8List> _inIsolate(FutureOr<Uint8List> Function() write) =>
 String reportFileName(
   ReportDefinition definition,
   ReportRequest request,
-  ReportFileFormat format,
-) {
+  ReportFileFormat format, {
+  String? title,
+}) {
   final period = request.period, asOf = request.asOf;
   final dates = [
     if (period != null) ...{
@@ -62,10 +63,9 @@ String reportFileName(
     },
     if (asOf != null) ReportValueFormat.day(asOf),
   ].join('_');
-  final title = definition
-      .title()
+  final name = (title ?? definition.title())
       .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  return '${[title, if (dates.isNotEmpty) dates].join(' ')}.${format.extension}';
+  return '${[name, if (dates.isNotEmpty) dates].join(' ')}.${format.extension}';
 }

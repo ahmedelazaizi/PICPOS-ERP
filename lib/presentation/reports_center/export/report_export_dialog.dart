@@ -97,7 +97,7 @@ class _ReportExportDialogState extends State<_ReportExportDialog> {
           ? PhosphorIconsBold.printer
           : PhosphorIconsBold.export,
       title: widget.printing ? tr('طباعة التقرير') : tr('تصدير التقرير'),
-      subtitle: _job.session.definition.title(),
+      subtitle: _job.session.title,
       width: 520,
       cancelLabel: _busy
           ? tr('إيقاف')

@@ -55,14 +55,8 @@ class ReportDocumentService {
     if (header == null || scope != null && !scope.contains(branchId)) {
       throw rejected(ReportIssueCode.documentNotFound);
     }
-    final isReturn = kind == ReportDocumentKind.sale &&
-        header['sale_type'] == 'return';
-    final code = switch (kind) {
-      ReportDocumentKind.sale when isReturn => PermissionCodes.salesReturnView,
-      ReportDocumentKind.sale => PermissionCodes.salesView,
-      ReportDocumentKind.purchase => PermissionCodes.purchasesView,
-    };
-    if (!grants.canAt(code, branchId)) {
+    final isReturn = _isReturn(kind, header);
+    if (!grants.canAt(_viewCode(kind, isReturn: isReturn), branchId)) {
       throw rejected(ReportIssueCode.permissionDenied);
     }
     final document = await _document(
@@ -78,6 +72,112 @@ class ReportDocumentService {
   }
 
   static Variable<int> _id(int id) => Variable<int>(id);
+
+  static bool _isReturn(ReportDocumentKind kind, Map<String, dynamic> row) =>
+      kind == ReportDocumentKind.sale && row['sale_type'] == 'return';
+
+  static String _viewCode(ReportDocumentKind kind, {required bool isReturn}) =>
+      switch (kind) {
+        ReportDocumentKind.sale when isReturn => PermissionCodes.salesReturnView,
+        ReportDocumentKind.sale => PermissionCodes.salesView,
+        ReportDocumentKind.purchase => PermissionCodes.purchasesView,
+      };
+
+  // ── البحث بالرقم ─────────────────────────────────────────────────────────
+
+  /// أحدث ما يطابق. رقم أكثر تكراراً من هذا لا يُختار من قائمة أصلاً.
+  static const int _maxMatches = 20;
+
+  /// مستندات رقمها [number] كاملاً، أو تنتهي به بعد بادئتها وأصفارها:
+  /// `457` يجد `INV-000457` ولا يجد `INV-100457`.
+  ///
+  /// الشروط شروط [open] نفسها، وما لا يحققها يسقط بصمت كغير الموجود.
+  Future<List<ReportDocumentMatch>> find(
+    String number, {
+    required int userId,
+  }) async {
+    final wanted = _westernDigits(number.trim());
+    if (wanted.isEmpty) return const [];
+    final environment = await _environment();
+    final grants = await UserReportGrants.load(db, userId);
+    final found = <ReportDocumentMatch>[];
+    for (final kind in ReportDocumentKind.values) {
+      final reports = [
+        for (final r in registry.definitions)
+          if (ReportDocumentKind.ofDataset(r.datasetId) == kind &&
+              environment.allows(r) &&
+              grants.forReport(r).canOpen(r))
+            r,
+      ];
+      if (reports.isEmpty) continue;
+      for (final row in await _numbered(kind, wanted)) {
+        final branchId = SalesQueries.intOf(row['eff_branch']);
+        final isReturn = _isReturn(kind, row);
+        final report = reports.where((r) {
+          final scope = grants.forReport(r).allowedBranchIds;
+          return scope == null || scope.contains(branchId);
+        }).firstOrNull;
+        if (report == null ||
+            !grants.canAt(_viewCode(kind, isReturn: isReturn), branchId)) {
+          continue;
+        }
+        found.add(ReportDocumentMatch(
+          kind: kind,
+          id: SalesQueries.intOf(row['id'])!,
+          reportId: report.id,
+          number: '${row['invoice_number']}',
+          date: SalesQueries.momentOf(row['invoice_date']),
+          isReturn: isReturn,
+          party: row['party_name'] as String?,
+          branch: row['branch_name'] as String?,
+        ));
+      }
+    }
+    return found.take(_maxMatches).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _numbered(
+    ReportDocumentKind kind,
+    String wanted,
+  ) async {
+    final (table, party, type) = switch (kind) {
+      ReportDocumentKind.sale =>
+        ('sales_invoices', 'customer_id', ', inv.sale_type'),
+      ReportDocumentKind.purchase => ('purchase_invoices', 'supplier_id', ''),
+    };
+    final isSerial = RegExp(r'^\d+$').hasMatch(wanted);
+    final rows = await _sql.select(
+      'SELECT inv.id, inv.invoice_number, inv.invoice_date$type, '
+      'COALESCE(inv.branch_id, w.branch_id) AS eff_branch, '
+      'b.name AS branch_name, p.name AS party_name FROM $table inv '
+      'LEFT JOIN warehouses w ON w.id = inv.warehouse_id '
+      'LEFT JOIN branches b ON b.id = COALESCE(inv.branch_id, w.branch_id) '
+      'LEFT JOIN parties p ON p.id = inv.$party '
+      'WHERE inv.is_deleted = ${db.sqlBool(false)} AND '
+      '(inv.invoice_number = ?${isSerial ? ' OR inv.invoice_number LIKE ?' : ''}) '
+      'ORDER BY inv.id DESC',
+      [
+        Variable<String>(wanted),
+        if (isSerial) Variable<String>('%$wanted'),
+      ],
+    );
+    if (!isSerial) return rows;
+    final serial = BigInt.parse(wanted);
+    return [
+      for (final r in rows)
+        if (RegExp(r'(\d+)$').firstMatch('${r['invoice_number']}')
+            case final match? when BigInt.parse(match[1]!) == serial)
+          r,
+    ];
+  }
+
+  static String _westernDigits(String text) =>
+      text.replaceAllMapped(RegExp('[\u0660-\u0669\u06F0-\u06F9]'), (m) {
+        final unit = m[0]!.codeUnitAt(0);
+        return '${unit - (unit >= 0x06F0 ? 0x06F0 : 0x0660)}';
+      });
+
+  // ── المستند ──────────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>?> _header(ReportDocumentKind kind, int id) async {
     // فاتورة المشتريات لا تحفظ مستخدمها.
@@ -248,4 +348,8 @@ class HostReportDocuments implements ReportDocumentSource {
   @override
   Future<ReportDocument> open(String reportId, int documentId) =>
       service.open(reportId, documentId, userId: userId);
+
+  @override
+  Future<List<ReportDocumentMatch>> find(String number) =>
+      service.find(number, userId: userId);
 }

@@ -45,6 +45,8 @@ ReportSchedulePlan planScheduledReport({
             if (!config.pinned.contains(id)) id,
         ];
   final group = order.contains(config.groupBy) ? config.groupBy : null;
+  // صفوف المصمم مفتاح التجميع نفسه، فلا تسقط بإخفاء عمودها.
+  final rows = definition.isCustom ? config.rows : const <String>[];
   final resolved = period.resolve(due);
   return (
     order: order,
@@ -61,6 +63,7 @@ ReportSchedulePlan planScheduledReport({
         for (final id in order)
           if (registry.measure(id) != null) id,
       ],
+      groupBy: rows.isEmpty ? null : rows,
       sort: _sort(registry, definition, access, config, order, group),
       subtotalBy: [?group],
       allRows: true,

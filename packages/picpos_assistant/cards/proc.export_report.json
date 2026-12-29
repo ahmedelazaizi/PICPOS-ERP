@@ -2,12 +2,11 @@
   "id": "proc.export_report",
   "kind": "procedure",
   "title": "كيف أصدّر تقريراً إلى Excel؟",
-  "body": "في شاشات التقارير زر التصدير أيقونة Excel بتلميح «تصدير Excel»، ويحرسه صلاحية «تصدير التقارير». من لا يملكها يظهر له الزر وتُطلب منه موافقة مسؤول عند الضغط. عند النجاح تظهر رسالة “تم تصدير التقرير بنجاح: …” ومعها مسار الملف، وعند الفشل «تعذّر تصدير التقرير». المتاح من هذا الزر ملف Excel. وشاشة «سجل العمليات» لها تلميح «تصدير إلى Excel».",
+  "body": "في مركز التقارير زر «تصدير» فوق النتائج يحفظ التقرير ملف Excel أو CSV أو PDF، لكل النتائج أو للصفوف المحددة، ويحرسه صلاحية «تصدير التقارير»؛ من لا يملكها لا يظهر له الزر، وتبقى له «طباعة». والتصدير لما عُرض بفلاتره. وشاشة «سجل العمليات» لها تلميح «تصدير إلى Excel».",
   "steps": [
-    "افتح التقرير المطلوب من «التقارير».",
-    "اضغط أيقونة Excel «تصدير Excel» في رأس الشاشة.",
-    "إن طُلبت موافقة مسؤول فاطلب من مسؤول يملك صلاحية «تصدير التقارير» إدخال كلمة مروره.",
-    "اقرأ رسالة «تم تصدير التقرير بنجاح» لمعرفة مسار الملف."
+    "افتح التقرير المطلوب من «التقارير» واضغط «عرض التقرير».",
+    "اضغط «تصدير» فوق النتائج (أو من قائمة النقاط الثلاث حين يضيق الشريط).",
+    "اختر صيغة Excel والصفوف، ثم مكان حفظ الملف."
   ],
   "keywords": [
     "تصدير التقرير",
@@ -26,16 +25,8 @@
   "screenRef": "reports",
   "anchors": [
     {
-      "file": "lib/presentation/screens/reports/report_export_guard.dart",
-      "value": "String tooltip = 'تصدير Excel'"
-    },
-    {
-      "file": "lib/presentation/screens/reports/report_export_guard.dart",
-      "value": "tr('تصدير التقرير إلى Excel')"
-    },
-    {
-      "file": "lib/presentation/reports_picpos/screens/picpos_report_export.dart",
-      "value": "tr('تم تصدير التقرير بنجاح: {path}', {'path': path})"
+      "file": "lib/presentation/reports_center/export/report_export_actions.dart",
+      "value": "label: tr('تصدير')"
     },
     {
       "file": "lib/core/permissions/permission_codes.dart",

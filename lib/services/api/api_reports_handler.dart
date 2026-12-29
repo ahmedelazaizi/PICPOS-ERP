@@ -2,7 +2,7 @@
 //
 //  POST /api/reports/run      تنفيذ تقرير
 //  POST /api/reports/options  خيارات فلتر
-//  POST /api/reports/document معاينة مستند من تقرير
+//  POST /api/reports/document معاينة مستند من تقرير، أو البحث عنه برقمه (ت15)
 //  POST /api/reports/export   كل صفوف تقرير لملف أو طباعة (ت10)
 //
 // قراءة بفعل POST لأن الطلب أكبر من عنوان. الهوية من الجلسة الموقَّعة وحدها،
@@ -102,6 +102,10 @@ class ApiReportsHandler extends ApiHandlerBase {
   Future<Response> document(Request request) =>
       guardReportRequest(db, request, 'Failed to open report document',
           (userId, body) async {
+        if (body['number'] case final String number) {
+          return jsonResponse(ReportDocumentWire.matches(
+              await _documents.find(number, userId: userId)));
+        }
         final report = body['report'], id = body['id'];
         if (report is! String || id is! int) {
           throw const FormatException('document');

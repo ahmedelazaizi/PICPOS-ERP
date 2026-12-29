@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/i18n/tr.dart';
+import '../../core/permissions/permission_codes.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../domain/reporting/reporting.dart';
 import '../picpos_shell/picpos_header_actions.dart';
@@ -9,6 +10,7 @@ import 'analysis/report_breakdown.dart';
 import 'analysis/report_chart_view.dart';
 import 'analysis/report_comparison_view.dart';
 import 'drill/report_document_dialog.dart';
+import 'drill/report_document_search.dart';
 import 'drill/report_drill.dart';
 import 'drill/report_drill_view.dart';
 import 'grid/report_grid.dart';
@@ -44,7 +46,10 @@ class ReportsCenterWorkspace extends StatelessWidget {
           controller: library.center,
           slots: ReportsCenterSlots(
             links: [..._links(context), ...extra.links],
-            resultActions: [_saveAction(context), ...extra.resultActions],
+            resultActions: [
+              if (_savesOpen) _saveAction(context),
+              ...extra.resultActions,
+            ],
             views: [..._views(context), ...extra.views],
             favorites: library.isLoaded
                 ? ReportFavorites(
@@ -54,6 +59,8 @@ class ReportsCenterWorkspace extends StatelessWidget {
                   )
                 : null,
             onOpenDocument: (cell) => _openDocument(context, cell),
+            onFindDocument: (number) =>
+                findReportDocument(context, documents, number),
             selectsRows: extra.selectsRows,
           ),
         ),
@@ -100,6 +107,11 @@ class ReportsCenterWorkspace extends StatelessWidget {
         ? [PicPosHeaderChoice(label: empty, onSelected: () {}, enabled: false)]
         : entries;
   }
+
+  /// تقرير المصمم المشترك يفتحه من شورك معه، ويحفظه من يصمم وحده.
+  bool get _savesOpen =>
+      !(library.center.current?.definition.isCustom ?? false) ||
+      library.center.access.can(PermissionCodes.reportsDesign);
 
   PicPosHeaderAction _saveAction(BuildContext context) => PicPosHeaderAction(
         buttonKey: const Key('report_save_view'),
