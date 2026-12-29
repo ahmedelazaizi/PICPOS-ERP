@@ -125,3 +125,39 @@ powershell -NoProfile -File D:\PICPOS-lanes\bkp\tool\qa\with_sqlcipher.ps1 flutt
 `pg_schema_v203_upgrade_pg_test` و`pg_schema_v203_from_published_build_pg_test`: يضبطان `preMigrationBackupOverride`، لأن الترقية صارت تلزمها نسخة.
 
 ستة اختبارات (`f12_mirror_close_fleet`، `fleet_sales_return_void_sync`، `f06_mirror`، `wh_po_host_authority`، `dec1_customer_refund_approval`، `qs_customer_payment`) كانت تشترط أن الصادر فارغ بعد إرسال متصل؛ صارت تشترط ألا يبقى فيه ما لم يُرسل (`test/support/unsent_outbox.dart`). ومثلها `cash2_client_sale_void_waits` و`perm1_client_void_waits` و`TableFleet.branchTableRows`.
+
+## الجولة الرابعة: إخفاق `po1_client_po_test` (لم يُصلح، ينتظر قراراً)
+
+**السبب في عدّة الاختبار لا في الإنتاج.** لم يتغير كود ولا اختبار في هذه الجولة.
+
+- الرئيسي والجهاز في عملية واحدة. `hostIsolation()` في `test/helpers/fleet_harness.dart` يجعل `SyncInterceptor.currentUserId` فارغاً للعملية كلها ما دام الرئيسي يجيب طلباً.
+- إنشاء الأمر يطلق `pullAll` في الخلفية، والاختبار يبدأ `fleet.deltaPull` فوراً، فيعمل السحبان معاً.
+- قيس: دخل طلب `accounts` من سحب الخلفية، وبعد 4 مللي ثانية قرر سحب الاختبار في `purchase_orders`، فرأى المستخدم `null` والوضع `server`، وتخطى الجدول: `skipped — no session token`. لم يُرسل طلب للجدول، ولم تتحرك علامته. فلا دور لمؤشر «وقت+معرّف».
+- في الإنتاج الرئيسي عملية أخرى، فلا يُفرغ هوية الجهاز.
+
+| التجربة (مؤقتة، أُزيلت) على كود الفرع نفسه | النتيجة |
+|---|---|
+| بلا تغيير في السلوك، مع سطور قياس | فشلت الحالة |
+| السحبان متزامنان، و`hostIsolation` لا يُفرغ `currentUserId` | نجحت الحالة 1/1 |
+| `Fleet.deltaPull` ينتظر `settle()` قبل السحب | نجح الملف 4/4 |
+
+نجاحه على `int45` توقيت: سجله يظهر سحب `purchase_orders` بعد `products` بلا تخطٍّ. الأرجح أن الفرع غيّر التوقيت (حفظ المُرسل قبل السحب، وفحص الهوية قبل كل جدول). لم يُقس أيهما.
+
+**لم أضع تعديلاً في الإنتاج:** لا عيب فيه يصلحه، وأي تعديل كان سيغيّر التوقيت فقط ويخفي السباق. ولهذا لا اختبار جديد «يفشل أولاً». المهمة منعت الإصلاح في الاختبار، فتركته. الإصلاح المقترح سطر واحد في `Fleet.deltaPull`، وهو ما تفعله `quiesce()` في `pg_fleet.dart`:
+
+```dart
+    await use(d);
+    await settle(); // the background pull of the last write (hostIsolation)
+    DeltaPullService.instance.initialize(d.db);
+```
+
+جُرّب على `po1` وحده، لا على بقية من ينادي `deltaPull`.
+
+| ما شُغّل على الكود دون تعديل | النتيجة |
+|---|---|
+| `po1_client_po_test` | 3 نجحت و**1 فشلت** (الحالة أعلاه) |
+| بقية تشغيل SQLite: `blk1_outbox_refusal` و`host_restore_fleet` وملفات `delta_pull` و`sync_pull` و`watermark` | بلا فشل (التشغيل كله 93 نجاحاً وفشل واحد، ومنه `po1`) |
+| إعادة منفردة: `host_restored_notice` و`c04_delta_pull_policy_gate` و`delta_only_watermark_guard` و`delta_pull_failure_tracker` و`master_watermark_guard` | 25/25 |
+| PostgreSQL، `--run-skipped -j 1`: `j25_host_restore_http` (S01) و`j11_delta_pull_http` و`sync_delta_watermark_pg` و`sync_pull_master_scope_pg` | 31/31 |
+
+`dart analyze` لم يُشغَّل: لا ملف Dart معدّل.

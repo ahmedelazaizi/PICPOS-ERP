@@ -751,6 +751,9 @@ class Fleet {
   /// The production delta pull (/api/sync/pull) of [tables] on [d].
   Future<void> deltaPull(FleetDevice d, List<String> tables) async {
     await use(d);
+    // The main answers in this process and clears the device session while it
+    // does: a pull started beside the background one would skip guarded tables.
+    await settle();
     DeltaPullService.instance.initialize(d.db);
     await DeltaPullService.instance.pullMultiple(tables);
   }
