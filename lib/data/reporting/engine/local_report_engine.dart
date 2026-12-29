@@ -61,6 +61,7 @@ class LocalReportEngine implements ReportEngine {
           period: period,
           filters: definition.filtersFor(request),
           allowedBranchIds: access.allowedBranchIds,
+          asOf: request.asOf,
         );
     final query = queryFor(request.period);
     final comparison = request.comparison;

@@ -30,6 +30,12 @@ const int kReportScale = 1000000;
 
 int scaled(num value) => (value * kReportScale).round();
 
+/// أيام تقويمية من [from] إلى [to]، لا يغيّرها التوقيت الصيفي.
+int calendarDays(DateTime from, DateTime to) =>
+    DateTime.utc(to.year, to.month, to.day)
+        .difference(DateTime.utc(from.year, from.month, from.day))
+        .inDays;
+
 /// قيمة حقل: ما يُعرض [value]، وما يُجمَّع به [key]، ومعرّف السجل [id].
 class ReportCell {
   const ReportCell(this.value, {Object? key, this.id}) : _key = key;
