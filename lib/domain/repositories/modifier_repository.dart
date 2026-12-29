@@ -19,6 +19,7 @@ abstract class IModifierRepository {
     required bool isDefault,
   });
   Future<void> deleteItem(int id);
+  Future<void> setItemStockLink(int itemId, {int? productId, double quantity});
   Future<List<db.Product>> getAllProducts();
   Future<List<db.Category>> getAllCategories();
   Future<List<int>> getLinkedProductIdsForGroup(int groupId);

@@ -133,12 +133,14 @@ extension SalesReturnLegPosting on AppDatabase {
         notes: 'إتلاف مباشر مع مرتجع ${ret.invoiceNumber}',
       );
     }
+    final addOns = await wasteReturnedAddOns(ret);
     final loss =
-        cogsAmount + reversal.fold<double>(0, (sum, l) => sum + l.totalCost);
+        cogsAmount +
+        [...reversal, ...addOns].fold<double>(0, (sum, l) => sum + l.totalCost);
     if (loss > 0) {
       await postSalesReturnDamagedJournal(ret, loss,
           returnEventId: ret.invoiceNumber,
-          byPurpose: cogsByPurpose, materials: reversal);
+          byPurpose: cogsByPurpose, materials: [...reversal, ...addOns]);
     }
   }
 
@@ -181,6 +183,7 @@ extension SalesReturnLegPosting on AppDatabase {
     );
     await (update(stockMovements)..where((m) => m.globalId.equals(gid))).write(
         StockMovementsCompanion(
+            sourceLineGlobalId: Value(written.sourceLineGlobalId),
             reversesMovementGlobalId: Value(written.globalId)));
     return (await (select(stockMovements)..where((m) => m.globalId.equals(gid)))
             .getSingleOrNull())

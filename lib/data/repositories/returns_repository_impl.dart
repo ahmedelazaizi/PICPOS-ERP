@@ -245,6 +245,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           'quantityInBase': item.quantityInBase,
           'taxRate': item.taxRate,
           'taxAmount': itemTax,
+          'originalLineGlobalId': ?item.globalId, // ب4
+          'config': ?item.configJson,
         });
       }
 
@@ -651,15 +653,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           returnVoucherNumber, invoice.id, invoice.customerId);
       onReturnVoucher?.call(returnVoucherNumber);
 
-      // Feature 009 / T031 (Issue 6 / Cluster 021): if the original sale used
-      // BOM auto-deplete, reverse the raw-material consumption at the FROZEN
-      // unit_cost_at_sale and feed the cost map into autoPostSalesReturn so
-      // the JE uses the original cost instead of the legacy
-      // `item.costPrice × returnQty` (which can drift if WAC moved). For
-      // sales without auto-deplete consumption rows the call is a silent
-      // no-op (empty map → empty result) and the legacy COGS path runs.
-      // DEFECT-023: damaged meal ⇒ materials are NOT restocked; their frozen
-      // cost is written off to shrinkage below.
+      // T031: BOM materials and linked add-ons (ب4) come back at their frozen
+      // sale cost; DEFECT-023: damaged ones are written off, not restocked.
       final reverseResult = isDamaged
           ? SaleAutoDepleteResult(
               cogsBreakdown: await _db.writeOffSaleConsumption(
@@ -672,9 +667,13 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
               salesReturnId: invoice.id,
               itemReturnFractions: itemReturnFractions,
             );
+      final materials = [
+        ...reverseResult.cogsBreakdown,
+        ...await _db.returnSoldAddOns(invoice, invoiceItems, returnQuantities,
+            voucher: returnVoucherNumber, damaged: isDamaged, userId: userId),
+      ];
       if (isDamaged) {
-        totalDamagedCogs +=
-            reverseResult.cogsBreakdown.fold(0.0, (s, l) => s + l.totalCost);
+        totalDamagedCogs += materials.fold(0.0, (s, l) => s + l.totalCost);
       }
 
       // Auto-post return journal entry (IFRS 15.B20)
@@ -693,9 +692,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         bankRefund: bankRefund,
         arRefund: arRefund,
         vatAmount: totalTaxReturn,
-        reversalCogs: reverseResult.cogsBreakdown.isEmpty
-            ? null
-            : reverseResult.cogsBreakdown,
+        reversalCogs: materials.isEmpty ? null : materials,
         // A-01 (Spec 151): thread the return's own sequential SRET-N voucher as
         // the dedup discriminator so two DISTINCT partial returns of the SAME
         // amount on one invoice don't collide (the JE is now keyed on the
@@ -721,7 +718,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           totalDamagedCogs,
           returnEventId: returnVoucherNumber,
           byPurpose: damagedByPurpose,
-          materials: reverseResult.cogsBreakdown,
+          materials: materials,
         );
       }
 

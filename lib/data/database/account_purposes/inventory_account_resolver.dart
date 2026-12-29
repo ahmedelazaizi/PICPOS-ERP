@@ -159,6 +159,21 @@ extension InventoryAccountResolver on AppDatabase {
     for (final r in matRows) {
       add(r.data['pt'] as String?, r.data['total'] as num?);
     }
+    // ب4: أصنافُ الإضافات المرتبطة، بحساب نوع كلٍّ منها فوق تكلفة السطر.
+    final addOnRows = await customSelect(
+      'SELECT p.product_type AS pt, '
+      'SUM(-m.quantity * m.unit_cost) AS total '
+      'FROM stock_movements m '
+      'LEFT JOIN products p ON p.id = m.product_id '
+      "WHERE m.reference_type = 'sales_invoice' AND m.reference_id = ? "
+      'AND m.source_line_global_id IS NOT NULL AND m.deleted_at IS NULL '
+      'GROUP BY p.product_type',
+      variables: [Variable(saleId)],
+      readsFrom: {stockMovements, products},
+    ).get();
+    for (final r in addOnRows) {
+      add(r.data['pt'] as String?, r.data['total'] as num?);
+    }
     return out;
   }
 

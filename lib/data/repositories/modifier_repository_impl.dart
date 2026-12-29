@@ -1,7 +1,9 @@
 import '../../core/permissions/permission_codes.dart';
+import '../../core/i18n/tr.dart';
 import 'ambient_permission_gate.dart';
 import '../../domain/repositories/modifier_repository.dart';
 import '../database/database.dart' as db;
+import '../database/sync_interceptor.dart';
 
 class ModifierRepositoryImpl implements IModifierRepository {
   final db.AppDatabase _db;
@@ -61,6 +63,19 @@ class ModifierRepositoryImpl implements IModifierRepository {
   Future<void> deleteItem(int id) async {
     await _db.requireAmbientPermission(PermissionCodes.modifiersManage, 'إدارة المعدِّلات');
     return _db.deleteModifierItem(id);
+  }
+
+  @override
+  Future<void> setItemStockLink(int itemId,
+      {int? productId, double quantity = 0}) async {
+    // الربطُ يغيّر المخزونَ والتكلفة: صلاحيةُ تعديل الأصناف (تصميم 203 §5).
+    await _db.requireAmbientPermission(PermissionCodes.productsEdit, 'ربط الإضافة بمخزون');
+    if (SyncInterceptor.isClientMode) {
+      // تعديلٌ محلّيّ على الفرعي يمحوه السحبُ التالي ولا يصل الرئيسي.
+      throw StateError(tr('يُضبط ربط الإضافة بالمخزون من الجهاز الرئيسي.'));
+    }
+    await _db.setModifierItemStockLink(itemId,
+        linkedProductId: productId, stockQuantity: quantity);
   }
 
   @override

@@ -10,14 +10,23 @@
 
 part of '../database.dart';
 
+/// ب4: صافي تكلفة الإضافات المرتبطة التي حرّكها سطرُ المستند `si` (بيعاً أو
+/// مستندَ مرتجع)، موجبةً.
+const String _lineAddOnCostSql = 'ABS(COALESCE((SELECT SUM(am.quantity * '
+    'am.unit_cost) FROM stock_movements am '
+    'WHERE am.source_line_global_id = si.global_id '
+    "AND am.reference_type = 'sales_invoice' "
+    'AND am.reference_id = si.invoice_id AND am.deleted_at IS NULL), 0))';
+
 /// تكلفةُ سطر البيع `si` كما قيّدها الأستاذ (`saleCogsByPurpose`): موادُّ
-/// الوصفة من `sale_bom_consumptions` إن وُجدت، وإلا تكلفةُ السطر المجمَّدة.
+/// الوصفة من `sale_bom_consumptions` إن وُجدت، وإلا تكلفةُ السطر المجمَّدة،
+/// ومعها تكلفةُ إضافاته المرتبطة.
 /// صفوفُ الاستهلاك المعكوسةُ بمرتجعٍ تبقى: المرتجعُ يُطرح مستقلاً بتاريخه.
-const String _saleLineCostSql = 'COALESCE((SELECT SUM(bc.consumed_qty * '
+const String _saleLineCostSql = '(COALESCE((SELECT SUM(bc.consumed_qty * '
     'bc.unit_cost_at_sale) FROM sale_bom_consumptions bc '
     'WHERE bc.sale_invoice_id = si.invoice_id '
     'AND bc.sale_invoice_item_id = si.id), '
-    'si.quantity * si.quantity_in_base * si.cost_price)';
+    'si.quantity * si.quantity_in_base * si.cost_price) + $_lineAddOnCostSql)';
 
 /// معاملُ توزيع خصم رأس الفاتورة `inv` على سطورها بنسبة صافي كلِّ سطر.
 const String _headerDiscountFactorSql = 'CASE WHEN inv.discount > 0 THEN '
@@ -285,8 +294,9 @@ extension SalesNettingDao on AppDatabase {
                  WHERE w.reference_type = 'sales_return_damaged'
                    AND w.reference_id = inv.id
                    AND w.product_id = si.product_id) THEN 0
-                  ELSE -inv.event_sign * si.quantity * si.quantity_in_base
-                    * si.cost_price END
+                   ELSE -inv.event_sign * si.quantity * si.quantity_in_base
+                     * si.cost_price
+                     - inv.event_sign * $_lineAddOnCostSql END
       FROM sales_invoice_items si
       JOIN ($_returnDocEventsSql) inv ON si.invoice_id = inv.id
       WHERE inv.event_at BETWEEN ? AND ?
@@ -294,12 +304,18 @@ extension SalesNettingDao on AppDatabase {
              OR inv.notes LIKE 'Return for invoice #%')
         $filters
       UNION ALL
-      SELECT m.product_id,
-             CASE WHEN m.movement_type IN ('return', 'return_cancel')
+      SELECT s.product_id,
+             CASE WHEN m.source_line_global_id IS NULL
+                   AND m.movement_type IN ('return', 'return_cancel')
                   THEN $sign * ($share) * s.qty ELSE 0 END,
-             CASE WHEN m.movement_type IN ('return', 'return_cancel')
+             CASE WHEN m.source_line_global_id IS NULL
+                   AND m.movement_type IN ('return', 'return_cancel')
                   THEN $sign * ($share) * s.net ELSE 0 END,
-             CASE WHEN m.movement_type IN ('return', 'return_cancel')
+             CASE WHEN m.source_line_global_id IS NOT NULL
+                  THEN (CASE WHEN m.movement_type IN ('return', 'return_cancel')
+                             THEN $sign ELSE -$sign END)
+                    * ABS(m.quantity) * m.unit_cost
+                  WHEN m.movement_type IN ('return', 'return_cancel')
                   THEN $sign * ABS(m.quantity)
                     * COALESCE(m.unit_cost, s.cost / s.qty_base)
                   ELSE -$sign * ($share) * s.cost END
@@ -314,7 +330,10 @@ extension SalesNettingDao on AppDatabase {
             WHERE si.invoice_id IN (SELECT reference_id FROM stock_movements
                 WHERE reference_type = 'sales_return')
             GROUP BY si.invoice_id, si.product_id) s
-        ON s.invoice_id = m.reference_id AND s.product_id = m.product_id
+        ON s.invoice_id = m.reference_id AND s.product_id = COALESCE(
+          (SELECT x.product_id FROM sales_invoice_items x
+            WHERE x.global_id = m.source_line_global_id
+              AND x.invoice_id = m.reference_id LIMIT 1), m.product_id)
       WHERE ((m.reference_type = 'sales_return' AND m.movement_type = 'return')
              OR m.reference_type = 'sales_return_damaged'
              OR (m.reference_type = 'return_cancel'

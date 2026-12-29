@@ -304,6 +304,7 @@ class SalesReturns {
         "((reference_type = 'sales_return' AND movement_type = 'return') OR "
         "(reference_type = 'return_cancel' AND movement_type = "
         "'return_cancel')) AND deleted_at IS NULL AND reference_id IN (?*) "
+        'AND source_line_global_id IS NULL '
         'ORDER BY id',
         [for (final e in events) e.invoiceId])) {
       final at = SalesQueries.momentOf(r['created_at']);
