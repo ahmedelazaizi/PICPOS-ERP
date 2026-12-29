@@ -395,7 +395,16 @@ void schemaV203SyncCases({
   test('حقول سطر البيع تُدفع ثم تُسحب، والسطر واحد على الطرفين', () async {
     await fleet.use(fleet.cashier);
     const gid = 'v203-sale-1';
-    const config = '{"v":1,"mods":[],"combo":[]}';
+    final combo = await main().insertProduct(ProductsCompanion.insert(
+        code: 'V203-SALE-COMBO', name: 'وجبة البيع',
+        salePrice: const Value(1), trackInventory: const Value(false)));
+    await main().customStatement('UPDATE products SET tax_exempt = 1 WHERE id = $combo');
+    final group = await main().saveComboGroup(productId: combo, name: 'مكوّن البيع');
+    final choice = await main().addComboItem(
+        groupId: group, componentProductId: fleet.saleProductId);
+    final config = jsonEncode({'v': 1, 'mods': [], 'combo': [{'i': choice}]});
+    final comboGid = (await main().getProductById(combo))!.globalId;
+    await pull(['products']);
     // المعرّفان المحفوظان ما وجده الرئيسي وراء السعر، لا ما أرسله الجهاز (7).
     final list = await main().into(main().priceLists).insert(
         PriceListsCompanion.insert(
@@ -403,17 +412,27 @@ void schemaV203SyncCases({
     await main().into(main().priceListItems).insert(
         PriceListItemsCompanion.insert(
             priceListId: list, productId: fleet.saleProductId, price: 1));
+    await main().into(main().priceListItems).insert(
+        PriceListItemsCompanion.insert(
+            priceListId: list, productId: combo, price: 1));
     final offer = await lineOffer();
     final payload = {
       ...sale(gid, [
+        line(2, {
+          'productId': combo,
+          'productGlobalId': comboGid,
+          'unitPrice': 0.0,
+          'total': 0.0,
+          'priceListId': 7,
+          'config': config,
+        }),
+        line(2, {'parentLineGlobalId': '$gid:0', 'originalLineGlobalId': 'old:3'}),
         line(2, {
           'unitPrice': 0.9,
           'total': 1.8,
           'priceListId': 7,
           'offerId': offer,
-          'config': config,
         }),
-        line(2, {'parentLineGlobalId': '$gid:0', 'originalLineGlobalId': 'old:3'}),
       ]),
       'saleType': 'delivery',
     };
@@ -425,35 +444,36 @@ void schemaV203SyncCases({
           warehouseId: 1,
           userId: SyncInterceptor.currentUserId ?? 1,
           invoiceDate: DateTime.now(),
-          subtotal: const Value(4),
-          total: const Value(4),
+          subtotal: const Value(3.8),
+          total: const Value(3.8),
           globalId: const Value(gid)),
       items: [
-        for (var i = 0; i < 2; i++)
+        for (var i = 0; i < 3; i++)
           SalesInvoiceItemsCompanion.insert(
               invoiceId: 0,
-              productId: (await branch().getProductByCode('FLEET-LINE'))!.id,
+              productId: (await branch().getProductByCode(
+                  i == 0 ? 'V203-SALE-COMBO' : 'FLEET-LINE'))!.id,
               quantity: 2,
-              unitPrice: 1,
-              total: 2),
+              unitPrice: i == 0 ? 0 : (i == 1 ? 1 : 0.9),
+              total: i == 0 ? 0 : (i == 1 ? 2 : 1.8)),
       ],
     );
     // إعادة الإرسال بمفتاح آخر.
     await ClientWriteInterceptor.submitSale({...payload});
 
     void check(List<Map<String, Object?>> rows, String side) {
-      expect([for (final r in rows) r['global_id']], ['$gid:0', '$gid:1'],
+      expect([for (final r in rows) r['global_id']], ['$gid:0', '$gid:1', '$gid:2'],
           reason: side);
-      expect([for (final r in rows) r['config_json']], [config, null],
+      expect([for (final r in rows) r['config_json']], [config, null, null],
           reason: side);
       expect([for (final r in rows) r['price_list_id']],
-          [list.toDouble(), list.toDouble()], reason: side);
-      expect([for (final r in rows) r['offer_id']], [offer.toDouble(), null],
+          [list.toDouble(), null, list.toDouble()], reason: side);
+      expect([for (final r in rows) r['offer_id']], [null, null, offer.toDouble()],
           reason: side);
       expect([for (final r in rows) r['parent_line_global_id']],
-          [null, '$gid:0'], reason: side);
+          [null, '$gid:0', null], reason: side);
       expect([for (final r in rows) r['original_line_global_id']],
-          [null, 'old:3'], reason: side);
+          [null, 'old:3', null], reason: side);
     }
 
     const mine = "global_id LIKE 'v203-sale-1%'";
@@ -466,7 +486,7 @@ void schemaV203SyncCases({
     expect(
         await _rows(branch(), 'sales_invoice_items',
             where: 'invoice_id = ${(local['id'] as double).toInt()}'),
-        hasLength(2),
+        hasLength(3),
         reason: 'لا سطر مكرر');
   }, skip: skip);
 

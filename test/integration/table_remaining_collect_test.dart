@@ -72,7 +72,7 @@ Future<void> _idle(WidgetTester tester) async {
 }
 
 Future<void> _until(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 300; i++) {
+  for (var i = 0; i < 1200; i++) {
     await tester.pump(const Duration(milliseconds: 50));
     if (finder.evaluate().isNotEmpty) return;
   }
@@ -202,13 +202,14 @@ Future<int> _payShare(int order, Map<int, double> quantities) async {
 Future<void> _press(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('table_checkout')));
   await _idle(tester);
-  for (var i = 0;
-      i < 200 &&
-          _confirm.evaluate().isEmpty &&
-          find.textContaining('تقسيم الفاتورة').evaluate().isEmpty;
-      i++) {
+  // Checkout includes network/database work; an idle frame is not its result.
+  for (var i = 0; i < 1200; i++) {
+    if (_confirm.evaluate().isNotEmpty ||
+        find.textContaining('تقسيم الفاتورة').evaluate().isNotEmpty ||
+        find.textContaining('دفعة معلّقة').evaluate().isNotEmpty) return;
     await tester.pump(const Duration(milliseconds: 50));
   }
+  fail('checkout showed no remaining confirmation or payment warning');
 }
 
 final _confirm = find.byKey(const Key('table_remaining_confirm'));
