@@ -183,10 +183,9 @@ void main() {
         // 14 → 15 (ع-3/B3، DEFECT-202): `dashboard_sales_today` كان إنفاذه
         // الوحيد في `screens/dashboard_screen.dart` (حُذف؛ توأمه PicPos لا يذكره).
         'dashboard_sales_today',
-        // مركز التقارير (ت9): المصمم يُفرض مع واجهته في ت14. و`reports_share`
-        // خرج في ت5 (`ReportLibraryService`)، و`reports_schedule` في ت11
-        // (`ReportScheduleService`).
-        'reports_design',
+        // أكواد مركز التقارير الثلاثة خرجت كلها: `reports_share` في ت5
+        // و`reports_design` في ت14 (`ReportLibraryService`)، و`reports_schedule`
+        // في ت11 (`ReportScheduleService`).
         // 9 → 8 (موجة الاسترداد د): customer_refund صار منفَّذاً
         // (`customer_refund_service.dart` + بوّابة المضيف + حوار سند الصرف) فخرج.
         // 17 → 16 (P3-ب2): user_permissions_manage صار منفَّذاً (شاشة

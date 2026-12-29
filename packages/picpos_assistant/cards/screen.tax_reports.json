@@ -2,10 +2,10 @@
   "id": "screen.tax_reports",
   "kind": "screen",
   "title": "أين تقرير ضريبة المبيعات؟",
-  "body": "يوجد «تقرير ضريبة المبيعات» (ووصفه «الضرائب المحصلة والمدفوعة وصافي الالتزام») في شاشة «التقارير» ضمن فئة «تقارير الضرائب». وفي الفئة نفسها «تسوية ضريبة القيمة المضافة»، و«تقرير الفوترة الإلكترونية» الذي يظهر فقط إذا وُجدت منصة فوترة مفعّلة. ويحتاج التقريران الأولان صلاحية «تقرير الضرائب».",
+  "body": "تقرير ضريبة المبيعات اسمه «ضريبة المبيعات والمشتريات» (الوعاء والضريبة لكل نسبة وصافي المستحق) في شاشة «التقارير» ضمن قسم «المحاسبة والضرائب». وفي القسم نفسه «مطابقة ضريبة القيمة المضافة»، و«الفوترة الإلكترونية» الذي يظهر فقط إذا وُجدت منصة فوترة مفعّلة. وتحتاج هذه التقارير صلاحية «تقرير الضرائب».",
   "steps": [
     "من القائمة الجانبية افتح «التقارير».",
-    "افتح فئة «تقارير الضرائب» ثم اختر «تقرير ضريبة المبيعات»."
+    "افتح قسم «المحاسبة والضرائب» ثم اختر «ضريبة المبيعات والمشتريات»."
   ],
   "keywords": [
     "تقرير ضريبة المبيعات",
@@ -26,20 +26,20 @@
   "screenRef": "reports",
   "anchors": [
     {
-      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
-      "value": "tr('تقرير ضريبة المبيعات')"
+      "file": "lib/domain/reporting/catalog/report_definitions_finance.dart",
+      "value": "tr('ضريبة المبيعات والمشتريات')"
     },
     {
-      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
-      "value": "tr('الضرائب المحصلة والمدفوعة وصافي الالتزام')"
+      "file": "lib/domain/reporting/catalog/report_definitions_finance.dart",
+      "value": "tr('مطابقة ضريبة القيمة المضافة')"
     },
     {
-      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
-      "value": "tr('تقارير الضرائب')"
+      "file": "lib/domain/reporting/report_contract.dart",
+      "value": "tr('المحاسبة والضرائب')"
     },
     {
-      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
-      "value": "tr('تقرير الفوترة الإلكترونية')"
+      "file": "lib/domain/reporting/catalog/report_definitions_finance.dart",
+      "value": "tr('الفوترة الإلكترونية')"
     },
     {
       "file": "lib/data/providers/auth_providers.dart",

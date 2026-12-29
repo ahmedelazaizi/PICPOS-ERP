@@ -64,6 +64,9 @@ class _ReportViewDialogState extends State<_ReportViewDialog> {
   String get _reportId =>
       widget.existing?.reportId ?? widget.library.center.current!.definition.id;
 
+  bool get _isCustom =>
+      widget.library.center.registry.report(_reportId)?.isCustom ?? false;
+
   /// الفترات النسبية التي تساوي فترة التقرير اليوم، وفترته الافتراضية أولاً.
   List<ReportRelativePeriod> _matchingPeriods() {
     if (_keepsConfig) return const [];
@@ -126,7 +129,11 @@ class _ReportViewDialogState extends State<_ReportViewDialog> {
     final failure = _failure;
     return PicPosDialog(
       icon: PhosphorIconsBold.bookmarkSimple,
-      title: _keepsConfig ? tr('تعديل العرض') : tr('حفظ العرض'),
+      title: _keepsConfig
+          ? tr('تعديل العرض')
+          : _isCustom
+              ? tr('حفظ التقرير المخصص')
+              : tr('حفظ العرض'),
       subtitle: widget.library.reportTitle(_reportId),
       width: 480,
       onCancel: _busy ? null : () => Navigator.pop(context),
@@ -192,14 +199,16 @@ class _ReportViewDialogState extends State<_ReportViewDialog> {
           ),
           const SizedBox(height: 4),
         ],
-        CheckboxListTile(
-          key: const Key('report_view_default'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: _isDefault,
-          title: Text(tr('افتح به هذا التقرير دائماً')),
-          onChanged: (value) => setState(() => _isDefault = value!),
-        ),
+        // المخصص يُفتح باسمه، ولا تقرير تحته يُفتح به.
+        if (!_isCustom)
+          CheckboxListTile(
+            key: const Key('report_view_default'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _isDefault,
+            title: Text(tr('افتح به هذا التقرير دائماً')),
+            onChanged: (value) => setState(() => _isDefault = value!),
+          ),
       ],
     );
   }

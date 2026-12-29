@@ -9,6 +9,7 @@ export 'catalog/report_definitions.dart';
 export 'catalog/report_fields.dart';
 export 'catalog/report_filters.dart';
 export 'catalog/report_measures.dart';
+export 'custom/custom_reports.dart';
 export 'replaced_reports.dart';
 export 'report_access.dart';
 export 'report_contract.dart';

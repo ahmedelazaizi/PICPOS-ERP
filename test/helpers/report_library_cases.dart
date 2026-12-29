@@ -16,6 +16,7 @@ import 'package:picpos_erp/domain/entities/accounting_entities.dart';
 import 'package:picpos_erp/domain/reporting/reporting.dart';
 import 'package:picpos_erp/presentation/reports_center/analysis/report_breakdown.dart';
 import 'package:picpos_erp/presentation/reports_center/drill/report_drill.dart';
+import 'package:picpos_erp/presentation/reports_center/library/report_library_controller.dart';
 import 'package:picpos_erp/presentation/reports_center/shell/report_session.dart';
 import 'package:picpos_erp/presentation/reports_center/shell/reports_center_controller.dart';
 import 'package:picpos_erp/services/api/api_rate_limiter.dart';
@@ -458,12 +459,13 @@ void reportLibraryCases({
     DateTime? to,
     String report = 'sales_main',
     String search = '',
+    ReportAccess access = _everything,
   }) async {
     final center = ReportsCenterController(
       engine: RemoteReportCenter(transport: transport(as)),
       optionSource: FakeOptionSource(),
       layoutStore: MemoryLayoutStore(),
-      access: _everything,
+      access: access,
       environment: ReportEnvironment(
           isLite: false, featureEnabled: (_) => true, eInvoicePlatform: null),
       clock: () => DateTime(2026, 12, 27, 18),
@@ -641,6 +643,258 @@ void reportLibraryCases({
           RemoteReportDocuments(transport: transport(buyer))
               .open('purch_main', id),
           refuses(ReportIssueCode.permissionDenied));
+    });
+
+    test('ت15: البحث برقم 100457 يجدها للمخوّل وحده، والمحجوب كغير الموجود',
+        () async {
+      Future<List<(String, String, int)>> find(int as, String number) async => [
+            for (final m in await RemoteReportDocuments(transport: transport(as))
+                .find(number))
+              (m.reportId, m.number, m.id),
+          ];
+      final id = invoices['100457']!;
+      final mine = ('sales_main', '100457', id);
+      expect(await find(owner, '100457'), [mine]);
+      expect(await find(accountant, ' ١٠٠٤٥٧ '), [mine]);
+      expect(
+          (await RemoteReportDocuments(transport: transport(accountant))
+                  .open(mine.$1, mine.$3))
+              .total,
+          877400);
+
+      // يفتح التقارير ولا يملك عرض الفواتير؛ ثم يملكه في فرع آخر.
+      expect(await find(cashier, '100457'), isEmpty);
+      final elsewhere = await user(
+          'zarqa_sales_r8',
+          await newRole([..._viewer, PermissionCodes.salesView]),
+          [zarqa]);
+      expect(await find(elsewhere, '100457'), isEmpty);
+      expect(await find(elsewhere, '100455'), hasLength(1));
+      final raw = await post(ReportDocumentWire.path,
+          {'number': '100457', 'user_id': owner, 'branch_id': irbid},
+          as: elsewhere);
+      expect(raw.status, 200, reason: '$raw');
+      expect(raw.json['matches'], isEmpty);
+      expect((await post(ReportDocumentWire.path, {'number': '1'})).status, 401);
+
+      // الرقم التسلسلي بلا بادئته، ولا جزء من رقم أطول، ولا نص يُنفَّذ.
+      expect((await find(owner, '1')).map((m) => m.$2), ['N-1']);
+      expect(await find(owner, '457'), isEmpty);
+      expect(await find(owner, "' OR 1=1 --"), isEmpty);
+      expect(await find(owner, '%'), isEmpty);
+      expect(await find(owner, '  '), isEmpty);
+    });
+  });
+
+  group('ت14: المصمم', () {
+    ReportViewDraft design(
+      String name,
+      String source, {
+      required List<String> order,
+      List<String> rows = const [],
+      List<ReportSort> sort = const [],
+      Map<String, List<Object>> filters = const {},
+      ReportViewVisibility visibility = ReportViewVisibility.private,
+    }) =>
+        ReportViewDraft(
+          reportId: source,
+          name: name,
+          visibility: visibility,
+          config: ReportViewConfig(
+            relativePeriod: ReportRelativePeriod.thisMonth,
+            order: order,
+            rows: rows,
+            sort: sort,
+            filters: filters,
+          ),
+        );
+    const byBranch = ['branch', 'sales_total', 'sales_count'];
+    late int designer;
+
+    setUpAll(() async {
+      designer = await user(
+          'designer_r14',
+          await newRole([
+            ..._viewer,
+            PermissionCodes.reportsProducts,
+            PermissionCodes.reportsDesign,
+          ]),
+          [irbid]);
+    });
+
+    test('بلا reports_design: الحفظ 403 ولا يُكتب شيء', () async {
+      final r = await post(
+          ReportLibraryWire.savePath,
+          ReportLibraryWire.draft(design('ممنوع', 'sales_documents',
+              order: byBranch, rows: const ['branch'])),
+          as: cashier);
+      expect(r.status, 403, reason: '$r');
+      expect(await names(cashier), isEmpty);
+    });
+
+    test('كمية مع إجمالي الفاتورة: مرفوض عند الحفظ وعند التنفيذ', () async {
+      for (final source in ['sales_lines', 'sales_documents']) {
+        await expectLater(
+            library(owner).saveView(design('خلط', source,
+                order: const ['branch', 'sold_quantity', 'sales_total'],
+                rows: const ['branch'])),
+            throwsA(isA<ReportRejected>()));
+        final run = await post(
+            '/api/reports/run',
+            {
+              'report': source,
+              'period': {'from': '2026-12-01', 'to': '2026-12-31'},
+              'columns': ['branch'],
+              'group_by': ['branch'],
+              'measures': ['sold_quantity', 'sales_total'],
+            },
+            as: owner);
+        expect(run.status, 422, reason: '$source $run');
+        expect(run.body, isNot(contains('"totals"')));
+      }
+      // المصدر الذي فيه الكمية لا يعرض إجمالي الفاتورة أصلاً.
+      final lines = CustomReportChoices.of(
+              ReportRegistry.standard,
+              _everything,
+              ReportEnvironment(
+                  isLite: false,
+                  featureEnabled: (_) => true,
+                  eInvoicePlatform: null))
+          .firstWhere((c) => c.source.datasetId == 'sales_lines');
+      final ids = [for (final m in lines.measures) m.id];
+      expect(ids, contains('sold_quantity'));
+      expect(ids, isNot(contains('sales_total')));
+    });
+
+    test('التكلفة بلا صلاحيتها مرفوضة في التصميم، ولا نص يصل استعلاماً',
+        () async {
+      for (final (order, rows, sort) in [
+        (['branch', 'gross_profit'], ['branch'], const <ReportSort>[]),
+        (byBranch, ['branch'], const [ReportSort('gross_profit')]),
+        (["branch; DROP TABLE users", 'sales_total'], <String>[], const []),
+        (byBranch, ['1=1) OR (1=1'], const []),
+        (<String>[], <String>[], const []),
+      ]) {
+        final r = await post(
+            ReportLibraryWire.savePath,
+            ReportLibraryWire.draft(design('مرفوض', 'sales_documents',
+                order: order, rows: rows, sort: [...sort])),
+            as: designer);
+        expect(r.status, inInclusiveRange(400, 422), reason: '$order $rows $r');
+      }
+      expect(await names(designer), isEmpty);
+    });
+
+    test('حفظ ثم فتح من جهاز آخر يعيد الفلاتر والصفوف والمقاييس والفرز',
+        () async {
+      final saved = await library(designer).saveView(design(
+        'مبيعات العملاء',
+        'sales_documents',
+        order: const ['customer', 'sales_total', 'average_invoice'],
+        rows: const ['customer'],
+        sort: const [ReportSort('sales_total', descending: true)],
+        filters: const {
+          'document_kind': ['invoice'],
+        },
+      ));
+      final row = await (db.select(db.reportViews)
+            ..where((v) => v.globalId.equals(saved.id)))
+          .getSingle();
+      expect((row.kind, row.reportKey), ('custom', 'sales_documents'));
+
+      final (center, _) = await opened(designer);
+      final shelf = ReportLibraryController(
+          store: library(designer, second), center: center);
+      addTearDown(shelf.dispose);
+      await shelf.load();
+      shelf.open(saved.key);
+      await pumpEventQueue(times: 200);
+      final session = center.current!;
+      while (session.isBusy) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(session.failure, isNull);
+      expect(session.title, 'مبيعات العملاء');
+      expect(session.definition.groupBy, ['customer']);
+      expect([for (final c in session.visibleColumns) c.id],
+          ['customer', 'sales_total', 'average_invoice']);
+      expect(session.applied!.values, {
+        'document_kind': ['invoice'],
+      });
+      expect(session.applied!.period, ReportPeriod(DateTime(2026, 12), DateTime(2026, 12, 27)));
+      // إربد وحدها، مرتبة تنازلياً، وإجماليها كما في التقرير الجاهز.
+      expect([for (final r in session.result!.rows) r['sales_total']],
+          [1872500, 877400, 422650]);
+      expect(session.result!.totals['sales_total'], 3172550);
+      expect(center.captureView(relativePeriod: ReportRelativePeriod.thisMonth)
+          .rows, ['customer']);
+      await library(designer).deleteView(saved.id, version: 1);
+    });
+
+    test('المشترك يُفتح لمن يملك مصدره ولا يصمم، ولا يظهر لغيره', () async {
+      final shared = await library(owner).saveView(design(
+          'للجميع ت14', 'sales_documents',
+          order: const ['branch', 'sales_total', 'gross_profit'],
+          rows: const ['branch'],
+          visibility: ReportViewVisibility.all));
+      final stock = await library(owner).saveView(design(
+          'مخزون ت14', 'stock_movements',
+          order: const ['product', 'quantity_in'],
+          rows: const ['product'],
+          visibility: ReportViewVisibility.all));
+      expect(await names(cashier), ['للجميع ت14']);
+
+      final (center, _) =
+          await opened(cashier, access: ReportAccess(can: _viewer.contains));
+      center.openCustom(shared.reportId, shared.config);
+      await center.run();
+      final result = center.current!.result!;
+      expect(result.totals['sales_total'], 3172550);
+      expect(result.rows.single.keys, isNot(contains('gross_profit')));
+      await library(owner).deleteView(shared.id, version: 1);
+      await library(owner).deleteView(stock.id, version: 1);
+    });
+
+    test('كل مصدر بكل تقسيم يعرضه المصمم: مجموع صفوفه = إجماليه المفصّل',
+        () async {
+      final center = RemoteReportCenter(transport: transport(owner));
+      final environment = ReportEnvironment(
+          isLite: false, featureEnabled: (_) => true, eInvoicePlatform: null);
+      final sources = CustomReportChoices.of(
+          ReportRegistry.standard, _everything, environment);
+      expect(sources, hasLength(customReportSources().length));
+      for (final source in sources) {
+        final base = source.base;
+        ReportRequest request(List<String>? rows) => ReportRequest(
+              reportId: base.id,
+              period: base.timing == ReportTiming.period
+                  ? ReportPeriod(DateTime(2026, 11), DateTime(2026, 12, 31))
+                  : null,
+              asOf: base.timing == ReportTiming.asOf
+                  ? DateTime(2026, 12, 31)
+                  : null,
+              columns: rows ?? base.columns,
+              groupBy: rows,
+              measures: [for (final m in source.measures) m.id],
+              sort: const [],
+              allRows: true,
+            );
+        final detail = await center.run(request(null), access: _everything);
+        for (final by in source.dimensions) {
+          final grouped =
+              await center.run(request([by.id]), access: _everything);
+          final where = '${base.id} حسب ${by.id}';
+          expect(grouped.totals, detail.totals, reason: where);
+          for (final m in source.measures) {
+            if (m.aggregation != ReportAggregation.sum) continue;
+            final sum = grouped.rows
+                .fold<num>(0, (total, r) => total + (r[m.id] as num? ?? 0));
+            expect(sum, closeTo(detail.totals[m.id] ?? 0, 1e-6),
+                reason: '$where ${m.id}');
+          }
+          ApiRateLimiter.reset();
+        }
+      }
     });
   });
 

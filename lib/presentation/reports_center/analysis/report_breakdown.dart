@@ -136,7 +136,7 @@ class ReportBreakdowns {
       asOf: base.asOf,
       filters: base.filters,
       columns: asTable ? base.columns : [by.id],
-      groupBy: asTable ? null : [by.id],
+      groupBy: asTable ? base.groupBy : [by.id],
       measures: base.measures,
       sort: const [],
       subtotalBy: [?by?.id],

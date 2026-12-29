@@ -2,145 +2,102 @@
 // «خانة البحث فى القائمة لا تظهر البحث عن الشاشات الداخلية مثل شاشات
 // التقارير».
 //
-// ⚠️ **والحقلُ يَعِد بهذا في نصّه**: «ابحث عن شاشة أو ما بداخلها…». وما كان
-// «بداخلها» إلّا `kNavSearchKeywords` — كلماتٍ مكتوبةً بيدي، أربعُ كلماتٍ
-// لشاشة التقارير كلِّها. وتحتها **ثلاثةَ عشرَ فئةً وستّةٌ وأربعون تقريراً**
-// لها عناوينُ حقيقيّةٌ في كتالوجٍ قائم — لا أحدَ يبحث عنها بكلمةِ «تقرير»
-// المجرّدة، بل باسم التقرير الذي يريده.
-//
-// ═══ ولماذا لا يكفي «أضِف كلماتٍ» ═══
-//
-// لأن الكلماتَ اليدويّةَ مصدرٌ ثانٍ يتخلّف: تقريرٌ يُضاف إلى الكتالوج ولا
-// أحدَ يذكر أن يضيف كلمتَه هنا، فيصير غيرَ قابلٍ للبحث بلا أن يُبلَّغ. فهذا
-// الملفُّ يشترط أن تُشتَقَّ المداخلُ من **الكتالوج نفسِه**.
+// المداخلُ تُشتَقُّ من مسجّل التقارير نفسِه لا من كلماتٍ مكتوبةٍ بيد: تقريرٌ
+// يُضاف إلى المسجّل يصير قابلاً للبحث بلا أن يذكره أحد.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/domain/models/nav_search.dart';
-import 'package:picpos_erp/presentation/reports_picpos/screens/reports_picpos_screen.dart';
+import 'package:picpos_erp/domain/reporting/reporting.dart';
+import 'package:picpos_erp/presentation/providers/pending_picpos_report.dart';
 import 'package:picpos_erp/presentation/shell/report_category_nav.dart';
 
 final _reportsIndex = ScreenId.reports.navigationIndex;
+final _reports = [...ReportRegistry.standard.definitions];
 
-List<PicposReportCategory> _cats() => buildPicposReportCatalog(
-      actions: PicposReportActions.inert,
-      eInvoicePlatform: null,
-    );
-
-List<NavSearchEntry> _entries() => reportSearchEntries(
+List<NavSearchEntry> _entries({
+  String query = '',
+  List<ReportDefinition>? reports,
+}) =>
+    reportSearchEntries(
       reportsScreenIndex: _reportsIndex,
-      categories: _cats(),
+      reports: reports ?? _reports,
+      query: query,
     );
 
 void main() {
-  test('مرساةٌ — الكتالوجُ يُقرأ غيرَ فارغ', () {
-    final cats = _cats();
-    expect(cats.length, greaterThanOrEqualTo(10));
-    final reports = cats.expand((c) => c.mainReports).length;
-    expect(reports, greaterThanOrEqualTo(30),
-        reason: 'قُرئ أقلَّ من ٣٠ تقريراً — الفحوصُ تحته تقرأ لا شيء');
-  });
-
-  test('وكلُّ فئةٍ وكلُّ تقريرٍ يصير مدخلاً قابلاً للبحث', () {
-    final cats = _cats();
+  test('كلُّ قسمٍ وكلُّ تقريرٍ مدخلٌ واحد، ولا مدخلَ مكرر', () {
     final entries = _entries();
-    final labels = entries.map((e) => e.label).toSet();
-
-    for (final c in cats) {
-      expect(labels, contains(c.title), reason: 'فئةٌ غيرُ قابلةٍ للبحث: ${c.title}');
-      for (final r in c.mainReports) {
-        expect(labels, contains(r.title),
-            reason: 'تقريرٌ غيرُ قابلٍ للبحث: ${r.title}');
-      }
-    }
+    expect(_reports.length, greaterThanOrEqualTo(70));
+    expect(entries, hasLength(_reports.length + ReportSection.values.length));
+    expect(entries.map((e) => e.reportId).nonNulls.toSet(),
+        {for (final r in _reports) r.id});
+    // الاسمُ وقسمُه معاً لا يتكرران: لا مدخلان لا يُفرَّق بينهما.
+    final seen = {for (final e in entries) (e.label, e.parentLabel)};
+    expect(seen, hasLength(entries.length));
   });
 
   test('وكلُّها تحمل فهرسَ شاشة التقارير — فالنقرةُ لها وجهة', () {
-    for (final e in _entries()) {
+    for (final e in _entries(query: '5')) {
       expect(e.index, _reportsIndex, reason: e.label);
     }
   });
 
-  test('ومدخلُ التقرير يحمل معرّفَ فئته ومعرّفَه', () {
-    final cats = _cats();
-    final cat = cats.first;
-    final rep = cat.mainReports.first;
-
-    final hit = _entries().firstWhere((e) => e.label == rep.title);
-    expect(hit.reportCategoryId, cat.id);
-    expect(hit.reportId, rep.id);
-    expect(hit.parentLabel, cat.title,
-        reason: 'بلا اسمِ الفئة يظهر «تقرير المبيعات» بلا سياقٍ يميّزه');
+  test('ومدخلُ التقرير يحمل قسمَه ومعرّفَه، ومدخلُ القسم بلا تقرير', () {
+    final r = ReportRegistry.standard.report('sales_main')!;
+    final report = _entries().firstWhere((e) => e.reportId == r.id);
+    expect((report.reportCategoryId, report.label, report.parentLabel),
+        ('sales', r.title(), ReportSection.sales.label));
+    final section =
+        _entries().firstWhere((e) => e.label == ReportSection.sales.label);
+    expect((section.kind, section.reportCategoryId, section.reportId),
+        (NavSearchKind.reportCategory, 'sales', null));
   });
 
-  test('ومدخلُ الفئة يحمل معرّفَها بلا معرّفِ تقرير', () {
-    final cat = _cats().first;
-    final hit = _entries().firstWhere((e) => e.label == cat.title);
-    expect(hit.reportCategoryId, cat.id);
-    expect(hit.reportId, isNull,
-        reason: 'فئةٌ تحمل معرّفَ تقريرٍ تفتح تقريراً لم يُطلَب');
+  test('والمحجوبُ لا يدخل البحثَ، ولا المستندُ لمن لا تقريرَ له', () {
+    final one = [ReportRegistry.standard.report('sales_main')!];
+    final entries = _entries(reports: one);
+    expect(entries.map((e) => e.reportId).nonNulls, ['sales_main']);
+    expect(_entries(reports: const [], query: '100457'), isEmpty);
   });
 
-  test('والبحثُ باسم تقريرٍ داخليٍّ يجده — عينُ ما بلّغ عنه المالك', () {
-    final cats = _cats();
-    final rep = cats.first.mainReports.first;
-
-    // قبل الإصلاح: مداخلُ التنقّل وحدَها، فالاستعلامُ لا يطابق شيئاً.
-    final screensOnly = <NavSearchEntry>[
-      NavSearchEntry(
-        index: _reportsIndex,
-        label: 'التقارير',
-        group: 'reports',
-        keywords: const ['تقرير', 'ارباح', 'مبيعات', 'احصائية'],
-      ),
-    ];
-    expect(searchNavEntries(rep.title, screensOnly), isEmpty,
-        reason: 'مرساةٌ: هذا هو السلوكُ المُبلَّغُ عنه');
-
-    final hits = searchNavEntries(rep.title, [...screensOnly, ..._entries()]);
-    expect(hits.map((h) => h.label), contains(rep.title));
+  test('ورقمُ المستند مدخلٌ يطلبه من المركز، ولا يقول إنه موجود', () {
+    final hits =
+        searchNavEntries('100457', _entries(query: '100457'));
+    final hit = hits.singleWhere((h) => h.reportCategoryId == kReportDocumentRequest);
+    expect(hit.reportId, '100457');
+    expect(hit.label, contains('100457'));
+    expect(
+        _entries(query: 'مبيعات')
+            .where((e) => e.reportCategoryId == kReportDocumentRequest),
+        isEmpty);
   });
 
-  test('والترتيبُ يضع الشاشةَ ثمّ الفئةَ ثمّ التقرير', () {
-    // «مبيعات» تطابق الشاشةَ (كلمةً) والفئةَ «تقارير المبيعات» (اسماً)
-    // وتقاريرَ عدّة. ومن يكتبها يريد الشاشةَ أو الفئةَ قبل تقريرٍ بعينه.
-    final entries = [
-      const NavSearchEntry(
-        index: 17,
-        label: 'فواتير المبيعات',
-        group: 'sales',
-      ),
+  test('والترتيبُ يضع الشاشةَ ثمّ القسمَ ثمّ التقرير', () {
+    final hits = searchNavEntries('المبيعات', [
+      const NavSearchEntry(index: 17, label: 'فواتير المبيعات', group: 'sales'),
       ..._entries(),
-    ];
-    final hits = searchNavEntries('المبيعات', entries);
-    expect(hits, isNotEmpty);
+    ]);
     expect(hits.first.kind, NavSearchKind.screen,
         reason: 'تقريرٌ سبق شاشةً تطابق اسمُها');
-
-    final firstCat = hits.indexWhere((h) => h.kind == NavSearchKind.reportCategory);
-    final firstRep = hits.indexWhere((h) => h.kind == NavSearchKind.report);
-    expect(firstCat, greaterThan(-1));
-    expect(firstRep, greaterThan(-1));
-    expect(firstCat, lessThan(firstRep),
-        reason: 'التقاريرُ سبقت فئاتَها فغرقت الفئةُ في تقاريرها');
+    final firstSection =
+        hits.indexWhere((h) => h.kind == NavSearchKind.reportCategory);
+    final firstReport = hits.indexWhere((h) => h.kind == NavSearchKind.report);
+    expect(firstSection, greaterThan(-1));
+    expect(firstReport, greaterThan(firstSection));
   });
 
   test('ووصفُ التقرير يُبحَث فيه لا عنوانُه وحدَه', () {
-    final cats = _cats();
-    final rep = cats
-        .expand((c) => c.mainReports)
-        .firstWhere((r) => r.subtitle.trim().length > 8);
-    final word = rep.subtitle.trim().split(RegExp(r'\s+')).first;
-
-    final hits = searchNavEntries(word, _entries());
-    expect(hits.map((h) => h.label), contains(rep.title),
-        reason: 'الوصفُ «${rep.subtitle}» غيرُ مفهرسٍ — وهو «ما بداخلها»');
+    final r = ReportRegistry.standard.report('rep_coverage')!;
+    final hits = searchNavEntries('آخر زيارة', _entries());
+    expect(hits.map((h) => h.reportId), contains(r.id),
+        reason: 'الوصفُ «${r.subtitle()}» غيرُ مفهرس');
   });
 
   test('ومدخلُ التقرير مطابقةُ اسمٍ لا مطابقةُ كلمة', () {
-    final rep = _cats().first.mainReports.first;
-    final hits = searchNavEntries(rep.title, _entries());
-    final hit = hits.firstWhere((h) => h.label == rep.title);
+    final title = ReportRegistry.standard.report('sales_main')!.title();
+    final hit = searchNavEntries(title, _entries())
+        .firstWhere((h) => h.label == title);
     expect(hit.matchedInLabel, isTrue);
   });
 }

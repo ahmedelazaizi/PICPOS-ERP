@@ -48,7 +48,8 @@ class _ReportScheduleDialogState extends State<_ReportScheduleDialog> {
     null => widget.schedules.center.current!.definition,
   };
   late final TextEditingController _name = TextEditingController(
-      text: widget.existing?.name ?? _definition.title());
+      text: widget.existing?.name ??
+          widget.schedules.center.current!.title);
   late final List<ReportRelativePeriod> _periods =
       reportSchedulePeriods(_definition.timing);
   late ReportRelativePeriod _period =

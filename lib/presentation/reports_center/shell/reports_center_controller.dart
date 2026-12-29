@@ -89,6 +89,18 @@ class ReportsCenterController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// يفتح تقريراً من المصمم بشكله في [config]. لكل فتح جلسة جديدة: تقريران من
+  /// مصدر واحد لا يتشاركان أعمدة ولا نتيجة.
+  void openCustom(String sourceId, ReportViewConfig config) {
+    final base = registry.report(sourceId);
+    final issue = _openIssue(base, sourceId);
+    _blocked = issue;
+    _current = issue == null
+        ? _newSession(shapeCustomReport(registry, base!, config))
+        : null;
+    notifyListeners();
+  }
+
   ReportIssue? _openIssue(ReportDefinition? definition, String reportId) {
     if (definition == null) {
       return ReportIssue(ReportIssueCode.unknownReport, reportId);
@@ -116,6 +128,8 @@ class ReportsCenterController extends ChangeNotifier {
       defaultSort: registry.defaultSort(definition, access),
       draft: ReportFilterDraft.initial(definition, _now()),
     );
+    // أعمدة المخصص من تصميمه، لا من تفضيل محفوظ على الجهاز.
+    session.layoutTouched = definition.isCustom;
     session.layoutLoaded = _loadLayout(session);
     return session;
   }
@@ -234,6 +248,7 @@ class ReportsCenterController extends ChangeNotifier {
       hidden: session.layout.hidden,
       pinned: session.layout.pinned,
       groupBy: session.groupBy,
+      rows: session.definition.isCustom ? session.definition.groupBy : const [],
       sort: session.sort,
     );
   }
@@ -542,6 +557,7 @@ class ReportsCenterController extends ChangeNotifier {
   }
 
   Future<void> _saveLayout(ReportSession session) async {
+    if (session.definition.isCustom) return;
     final layout = session.layout;
     try {
       await layoutStore.save(session.definition.id,

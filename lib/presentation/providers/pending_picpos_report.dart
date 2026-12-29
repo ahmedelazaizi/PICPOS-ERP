@@ -2,10 +2,14 @@ import 'package:flutter/foundation.dart';
 
 import 'screen_prefill.dart';
 
+/// فئةٌ تعني أن `reportId` رقمُ مستندٍ يُبحَث عنه لا معرّفُ تقرير.
+const String kReportDocumentRequest = 'document';
+
 /// طلبُ فتحِ تقريرٍ بعينه — من الشريط الجانبيّ إلى شاشة التقارير.
 @immutable
 class PicposReportRequest {
-  /// معرّفُ فئة التقارير (‏`sales` · `profit` …) كما في `buildPicposReportCatalog`.
+  /// قسمُ التقارير (اسمُ `ReportSection`)، أو فئةٌ من الكتالوج السابق يرسلها
+  /// المساعد، أو [kReportDocumentRequest].
   final String categoryId;
 
   /// معرّفُ التقرير داخلَها، أو `null` لفتح الفئة وحدَها.
