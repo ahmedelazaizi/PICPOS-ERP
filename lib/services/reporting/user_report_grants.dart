@@ -65,6 +65,15 @@ class UserReportGrants {
 
   ReportAccess forReport(ReportDefinition report) => forAnyOf([report]);
 
+  /// هل يملك المستخدم [code] في فرع بعينه؟ و`null` = على مستوى الشركة.
+  bool canAt(String code, int? branchId) =>
+      (branchId == null || _byBranch.isEmpty
+              ? _everywhere
+              : _byBranch[branchId])
+          ?.granted
+          .contains(code) ??
+      false;
+
   /// هل يفتح المستخدم تقريراً واحداً من [reports] في فرع واحد على الأقل؟
   bool opensAnyOf(Iterable<ReportDefinition> reports) =>
       (_byBranch.isEmpty ? [_everywhere] : _byBranch.values)

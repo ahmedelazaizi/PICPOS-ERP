@@ -38,6 +38,7 @@ class ReportGrid extends StatefulWidget {
     required this.onSort,
     required this.onPage,
     this.groupBy,
+    this.drillField,
     this.onOpenDocument,
   });
 
@@ -53,6 +54,9 @@ class ReportGrid extends StatefulWidget {
   /// `Ctrl+PageDown` و`Ctrl+PageUp`: صفحة نتائج تالية أو سابقة.
   final ValueChanged<int> onPage;
   final String? groupBy;
+
+  /// حقل تفتح خليته مستوى التفاصيل التالي، فتُرسم رابطاً كرقم المستند.
+  final String? drillField;
   final ValueChanged<ReportDocumentRef>? onOpenDocument;
 
   @override
@@ -195,9 +199,10 @@ class _ReportGridState extends State<ReportGrid> {
 
   VoidCallback? _opener(ReportGridColumn column, Map<String, Object?> row) {
     final open = widget.onOpenDocument;
-    if (open == null || !column.isDocument || row[column.id] == null) {
-      return null;
-    }
+    // رقم بلا معرّف سجل لا يفتح شيئاً، فلا يُرسم رابطاً.
+    final opens = column.id == widget.drillField ||
+        column.isDocument && row['${column.id}.id'] != null;
+    if (open == null || !opens || row[column.id] == null) return null;
     return () => open(ReportDocumentRef(fieldId: column.id, row: row));
   }
 

@@ -183,9 +183,9 @@ void main() {
         // 14 → 15 (ع-3/B3، DEFECT-202): `dashboard_sales_today` كان إنفاذه
         // الوحيد في `screens/dashboard_screen.dart` (حُذف؛ توأمه PicPos لا يذكره).
         'dashboard_sales_today',
-        // مركز التقارير (ت9): تُفرض مع واجهاتها في ت11 وت12-ب وت14.
+        // مركز التقارير (ت9): تُفرض مع واجهاتها في ت11 وت14. و`reports_share`
+        // خرج في ت5: مشاركة العروض المحفوظة تفرضه (`ReportLibraryService`).
         'reports_schedule',
-        'reports_share',
         'reports_design',
         // 9 → 8 (موجة الاسترداد د): customer_refund صار منفَّذاً
         // (`customer_refund_service.dart` + بوّابة المضيف + حوار سند الصرف) فخرج.

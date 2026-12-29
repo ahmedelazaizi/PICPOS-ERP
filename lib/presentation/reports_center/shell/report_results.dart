@@ -16,7 +16,7 @@ import 'reports_center_controller.dart';
 import 'reports_center_slots.dart';
 
 /// المؤشرات والجدول، أو الحالة التي تمنعهما. لا رقم يُعرض بلا نتيجة ناجحة.
-class ReportResults extends StatefulWidget {
+class ReportResults extends StatelessWidget {
   const ReportResults({
     super.key,
     required this.controller,
@@ -33,18 +33,8 @@ class ReportResults extends StatefulWidget {
   final VoidCallback onExpand;
 
   @override
-  State<ReportResults> createState() => _ReportResultsState();
-}
-
-class _ReportResultsState extends State<ReportResults> {
-  String? _viewId;
-
-  ReportsCenterController get _controller => widget.controller;
-  ReportSession get _session => widget.session;
-
-  @override
   Widget build(BuildContext context) {
-    final result = _session.result;
+    final result = session.result;
     if (result == null) return PicPosBox(radius: 17, child: _state());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,40 +48,44 @@ class _ReportResultsState extends State<ReportResults> {
           ),
           const SizedBox(height: 8),
         ],
-        if (!widget.expanded) ...[
+        if (!expanded) ...[
           ReportKpiRow(
-            registry: _controller.registry,
-            definition: _session.definition,
+            registry: controller.registry,
+            definition: session.definition,
             result: result,
           ),
           const SizedBox(height: 8),
         ],
-        Expanded(child: _box(result)),
+        Expanded(child: _box(context, result)),
       ],
     );
   }
 
-  Widget _box(ReportResult result) {
-    final view =
-        widget.slots.views.where((v) => v.id == _viewId).firstOrNull;
+  Widget _box(BuildContext context, ReportResult result) {
+    final views = [
+      for (final v in slots.views)
+        if (v.appliesTo?.call(session) ?? true) v,
+    ];
+    final view = views.where((v) => v.id == session.viewId).firstOrNull;
     return PicPosBox(
       radius: 17,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ReportResultToolbar(
-            controller: _controller,
-            session: _session,
-            slots: widget.slots,
+            controller: controller,
+            session: session,
+            views: views,
+            resultActions: slots.resultActions,
             viewId: view?.id,
-            onView: (id) => setState(() => _viewId = id),
-            expanded: widget.expanded,
-            onExpand: widget.onExpand,
+            onView: controller.showView,
+            expanded: expanded,
+            onExpand: onExpand,
           ),
           // ارتفاع ثابت كي لا يقفز الجدول عند بدء التحديث وانتهائه.
           SizedBox(
             height: 2,
-            child: _session.isBusy ? const LinearProgressIndicator() : null,
+            child: session.isBusy ? const LinearProgressIndicator() : null,
           ),
           Expanded(
             child: view != null
@@ -100,39 +94,44 @@ class _ReportResultsState extends State<ReportResults> {
                     ? _empty()
                     : _grid(result),
           ),
-          ReportStatusBar(
-            result: result,
-            busy: _session.isBusy,
-            onPage: _controller.goToPage,
-            onPageSize: _controller.setPageSize,
-          ),
+          // صفحات الجدول لا معنى لها فوق رسم أو مقارنة.
+          if (view == null)
+            ReportStatusBar(
+              result: result,
+              busy: session.isBusy,
+              onPage: controller.goToPage,
+              onPageSize: controller.setPageSize,
+            ),
         ],
       ),
     );
   }
 
   Widget _grid(ReportResult result) => ReportGrid(
-        key: ValueKey('report_grid_${_session.definition.id}'),
-        registry: _controller.registry,
+        key: ValueKey('report_grid_${session.definition.id}'),
+        registry: controller.registry,
         result: result,
-        columns: _session.visibleColumns,
-        pinned: _session.layout.pinned,
-        sort: _session.effectiveSort,
-        groupBy: _session.groupBy,
-        onSort: _controller.toggleSort,
-        onPage: (delta) => _controller.goToPage(_session.page + delta),
-        onOpenDocument: widget.slots.onOpenDocument,
+        columns: session.visibleColumns,
+        pinned: session.layout.pinned,
+        sort: session.effectiveSort,
+        groupBy: session.groupBy,
+        onSort: controller.toggleSort,
+        onPage: (delta) => controller.goToPage(session.page + delta),
+        onOpenDocument:
+            ReportDocumentKind.ofDataset(session.definition.datasetId) == null
+                ? null
+                : slots.onOpenDocument,
       );
 
   Widget _empty() => PicPosEmptyState(
         icon: PhosphorIconsBold.magnifyingGlass,
         title: tr('لا توجد نتائج'),
-        hint: _session.search.isEmpty
+        hint: session.search.isEmpty
             ? tr('وسّع الفترة أو خفف الفلاتر ثم اعرض التقرير.')
             : tr('لا يطابق البحث أي صف من النتائج.'),
       );
 
-  Widget _state() => switch (_session.status) {
+  Widget _state() => switch (session.status) {
         ReportRunStatus.loading || ReportRunStatus.refreshing => Semantics(
             label: tr('جارٍ تنفيذ التقرير'),
             child: const Column(children: [
@@ -145,15 +144,15 @@ class _ReportResultsState extends State<ReportResults> {
           ),
         ReportRunStatus.denied => PicPosEmptyState(
             icon: PhosphorIconsBold.lockSimple,
-            title: _session.failure!,
+            title: session.failure!,
           ),
         ReportRunStatus.failed => PicPosEmptyState(
             icon: PhosphorIconsBold.warningCircle,
             title: tr('لم يُعرض التقرير'),
-            hint: _session.failure,
+            hint: session.failure,
             action: FilledButton.icon(
               key: const Key('report_retry'),
-              onPressed: _controller.retry,
+              onPressed: controller.retry,
               icon: const Icon(PhosphorIconsBold.arrowClockwise),
               label: Text(tr('إعادة المحاولة')),
             ),
@@ -161,7 +160,7 @@ class _ReportResultsState extends State<ReportResults> {
         ReportRunStatus.idle || ReportRunStatus.ready => PicPosEmptyState(
             icon: PhosphorIconsBold.chartBar,
             title: tr('اضبط الفلاتر ثم اضغط «عرض التقرير»'),
-            hint: _session.definition.subtitle(),
+            hint: session.definition.subtitle(),
           ),
       };
 }

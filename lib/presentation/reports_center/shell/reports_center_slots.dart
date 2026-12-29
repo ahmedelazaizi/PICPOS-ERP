@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../picpos_shell/picpos_header_actions.dart';
 import '../grid/report_grid.dart';
+import 'report_session.dart';
 
 /// ما تضيفه بقية وحدات المركز إلى الهيكل. الغائب لا يُرسم له مدخل، فلا زر بلا
 /// عمل.
@@ -33,11 +34,15 @@ class ReportsCenterView {
     required this.id,
     required this.label,
     required this.builder,
+    this.appliesTo,
   });
 
   final String id;
   final String label;
   final WidgetBuilder builder;
+
+  /// هل يصح العرض على التقرير المفتوح؟ `null` = كل تقرير.
+  final bool Function(ReportSession session)? appliesTo;
 }
 
 /// مفضلة المستخدم الحالي.

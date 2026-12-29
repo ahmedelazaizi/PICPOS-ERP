@@ -23,14 +23,14 @@ class ReportServerException implements Exception {
 /// خطأ يُعرض؛ لا تُحسب أرقام من نسخة الجهاز لأنها قد تنقصها مستندات.
 class RemoteReportCenter implements ReportEngine, ReportFilterOptionSource {
   RemoteReportCenter({ReportTransport? transport})
-      : _send = transport ?? _viaProxy;
+      : _send = transport ?? viaProxy;
 
   /// التقرير الثقيل يتجاوز مهلة الكتابة (8 ثوانٍ)، ولا طابور له.
   static const Duration timeout = Duration(seconds: 60);
 
   final ReportTransport _send;
 
-  static Future<(int, Map<String, dynamic>)> _viaProxy(
+  static Future<(int, Map<String, dynamic>)> viaProxy(
     String path,
     Map<String, Object?> body,
   ) =>
@@ -43,11 +43,14 @@ class RemoteReportCenter implements ReportEngine, ReportFilterOptionSource {
   ) async {
     final (status, json) = await _send(path, body);
     if (status == 200) return json;
-    final rejected = ReportWire.rejectionFrom(json);
-    if (rejected != null) throw rejected;
-    throw ReportServerException(
-        status, json['code'] is String ? json['code'] as String : null);
+    throw failure(status, json);
   }
+
+  /// سبب الرفض كما أرسله الرئيسي، أو [ReportServerException].
+  static Exception failure(int status, Map<String, dynamic> json) =>
+      ReportWire.rejectionFrom(json) ??
+      ReportServerException(
+          status, json['code'] is String ? json['code'] as String : null);
 
   @override
   Future<ReportResult> run(

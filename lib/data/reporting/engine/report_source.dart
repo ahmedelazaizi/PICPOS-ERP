@@ -48,16 +48,16 @@ class ReportQuery {
     return wanted == null ? allowed : wanted.intersection(allowed);
   }
 
-  /// صف بلا فرع لا يدخل نطاقاً مقيَّداً.
+  /// صف بلا فرع لا يدخل نطاقاً مقيَّداً، إلا حين يُطلب وحده ([kNoRecordId]).
   bool inBranchScope(int? branchId) {
     final scope = branchIds;
-    return scope == null || (branchId != null && scope.contains(branchId));
+    return scope == null || scope.contains(branchId ?? kNoRecordId);
   }
 
   /// هل تقبل الفلاتر [filterId] القيمة [value]؟ غير المطلوب يقبل كل شيء.
   bool accepts(String filterId, Object? value) {
     final wanted = values(filterId);
-    return wanted == null || wanted.contains(value);
+    return wanted == null || wanted.contains(value ?? kNoRecordId);
   }
 }
 

@@ -67,6 +67,8 @@ class ReportValueFormat {
   static String _two(int value) => value.toString().padLeft(2, '0');
 
   static String count(int value) => _grouped.format(value);
+
+  static String quantity(num value) => _quantity.format(value);
 }
 
 /// تاريخ ووقت داخل جملة عربية: بلا عزل ينقلب إلى «10:15 27-12-2026».

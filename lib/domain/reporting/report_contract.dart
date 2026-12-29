@@ -160,6 +160,10 @@ class ReportOption {
   final ReportLabel label;
 }
 
+/// قيمة فلتر سجل تعني «بلا سجل»: فواتير بلا عميل، أو مستندات بلا فرع. لا تُعرض
+/// في خيارات الفلتر؛ يرسلها مسار التفاصيل حين تُضغط مجموعة لا سجل لها.
+const int kNoRecordId = 0;
+
 class ReportFilter {
   const ReportFilter(
     this.id,
@@ -182,7 +186,8 @@ class ReportFilter {
     final values = value is Iterable<Object?> ? value : [value];
     if (values.isEmpty) return false;
     return switch (kind) {
-      ReportFilterKind.entity => values.every((v) => v is int && v > 0),
+      ReportFilterKind.entity =>
+        values.every((v) => v is int && v >= kNoRecordId),
       ReportFilterKind.number =>
         values.length == 1 && values.every((v) => v is int && v >= 0),
       ReportFilterKind.text =>
