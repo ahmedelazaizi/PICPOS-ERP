@@ -601,7 +601,7 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
                   JournalLine(
                     accountId: targetAccount.id,
                     debit: 0,
-                    credit: totalValue.abs(),
+                    credit: inventoryLegsTotal(invLegs),
                     description: type == 'opening'
                         ? 'رصيد أول المدة'
                         : 'تسوية فروقات مخزنية',

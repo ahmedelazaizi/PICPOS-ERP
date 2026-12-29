@@ -18,6 +18,7 @@
 //             off (Dr shrinkage / Cr goods_in_transit); nothing stays in GIT
 import 'package:drift/drift.dart';
 
+import '../../../core/utils/financial_utils.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../../../data/database/database.dart';
 import '../../../domain/entities/accounting_entities.dart';
@@ -70,7 +71,7 @@ class WhTransferService {
       final legs = await db.inventoryLegsFor(invByPurpose);
       if (legs.isEmpty) throw WhError('accounts_not_mapped', 409);
       final invIsDebit = debit == 'inventory';
-      final total = legs.fold<double>(0, (a, l) => a + l.amount);
+      final total = inventoryLegsTotal(legs);
       for (final l in legs) {
         lines.add(JournalLine(
           accountId: l.account.id,
@@ -395,9 +396,12 @@ class WhTransferService {
     if (doc.state != 'received_short') throw WhError('invalid_transition', 409, {'state': doc.state, 'action': 'resolve'});
     final bins = await db.getSettingValue('warehouse_bins_enabled') == 'true';
     var value = 0.0;
+    var nothingArrived = true;
     final byPurpose = <String, double>{};
     for (final l in await store.lines(doc.id)) {
+      // `short` تُصفَّر أدناه؛ «لم يصل شيء» = العجزُ كلُّ المُرسَل.
       final short = (l.extra['short'] as num?)?.toDouble() ?? 0;
+      if (l.qty - short > 1e-9) nothingArrived = false;
       if (short <= 1e-9) continue;
       final cost = l.unitCost ?? 0;
       value += short * cost;
@@ -419,6 +423,11 @@ class WhTransferService {
       await store.setLineExtra(l.id, {...l.extra, 'short': 0.0, 'shortLots': <Object>[], 'resolution': resolution});
     }
     final back = resolution == 'return_to_source';
+    // لم يصل شيء ⇒ الشطبُ يصفّي قيدَ الإرسال نفسه: Σ أرجله المقرَّبة لكل نوع.
+    if (!back && nothingArrived) {
+      value = FinancialUtils.fromMinorUnits(byPurpose.values
+          .fold(0, (s, v) => s + FinancialUtils.writerMinorUnits(v)));
+    }
     await _post(
       description: back ? WhConstants.transferReturnJournal(doc.gid) : WhConstants.transferLossJournal(doc.gid),
       warehouseId: doc.warehouseId, amount: value, refType: 'wh_transfer_resolve', docId: doc.id,
