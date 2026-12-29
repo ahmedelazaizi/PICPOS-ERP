@@ -20,6 +20,7 @@ import 'report_scaffold.dart';
 import '../../../domain/models/sales_returns_netting.dart';
 import '../../../domain/printing/cash_tender_tag.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/repositories/invoice_shown_lines.dart';
 import '../../widgets/report_components.dart';
 import '../../widgets/report_filter_bar.dart';
 import '../../../services/invoice_generator.dart';
@@ -1023,7 +1024,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                               DataCell(
                                   Text(_currencyFormat.format(line.unitPrice))),
                               DataCell(
-                                  Text(_currencyFormat.format(line.discount))),
+                                  Text(_currencyFormat.format(soldLineDiscount(line)))),
                               DataCell(
                                   Text(_currencyFormat.format(line.taxAmount))),
                               DataCell(Text(

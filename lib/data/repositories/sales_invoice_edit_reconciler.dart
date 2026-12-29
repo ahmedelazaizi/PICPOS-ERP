@@ -3,6 +3,7 @@ import '../database/database.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
+import 'invoice_shown_lines.dart';
 
 class SalesInvoiceEditReconciler {
   const SalesInvoiceEditReconciler(this._db);
@@ -80,6 +81,9 @@ class SalesInvoiceEditReconciler {
     if (!sameParty) return false;
     final lines = await _db.getSalesInvoiceItems(invoice.id);
     if (lines.length != items.length) return false;
+    // شاشةُ التعديل لا تعرض خصمَ السطر فترسله صفراً، ويبقى المبلغُ في خصم
+    // الفاتورة: ذلك ليس تغييراً.
+    final sendsLineDiscounts = items.any((item) => item.discountPercent != 0);
     // بلا اعتمادٍ على الترتيب: استعلاما الشاشة والمحرّك بلا `ORDER BY`،
     // وPostgreSQL يعيد البنودَ فيهما بترتيبين مختلفين.
     final unmatched = [...lines];
@@ -88,7 +92,8 @@ class SalesInvoiceEditReconciler {
           line.productId == item.productId &&
           line.quantity == item.quantity &&
           line.unitPrice == item.unitPrice &&
-          line.discount == item.discountAmount &&
+          (!sendsLineDiscounts ||
+              soldLineDiscount(line) == item.discountAmount) &&
           line.unitName == item.selectedUnitName &&
           line.quantityInBase == item.quantityInBase &&
           line.taxRate == item.taxRate);
@@ -160,7 +165,7 @@ class SalesInvoiceEditReconciler {
         quantityInBase: Value(item.quantityInBase),
         unitPrice: item.unitPrice,
         costPrice: Value(unitCost),
-        discount: Value(item.discountAmount),
+        discount: Value(item.discountPercent),
         total: FinancialUtils.round(edit.amounts.lineNets[index] + lineTax),
         taxRate: Value(item.taxRate),
         taxAmount: Value(lineTax),

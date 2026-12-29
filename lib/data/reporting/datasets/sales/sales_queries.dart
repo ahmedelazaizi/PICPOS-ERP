@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/constants/payment_methods.dart';
+import '../../../../core/utils/sold_line_discount.dart';
 import '../../../database/database.dart';
 import 'sales_book.dart';
 import 'sales_meals.dart';
@@ -39,6 +40,18 @@ class SalesQueries {
           ((epochSeconds as num?)?.toInt() ?? 0) * 1000);
 
   static int? intOf(Object? value) => (value as num?)?.toInt();
+
+  /// خصمُ سطر بيعٍ مالاً: [r] سطرٌ من `sales_invoice_items`.
+  static int lineDiscountOf(Map<String, dynamic> r) {
+    double number(String key) => (r[key] as num?)?.toDouble() ?? 0;
+    return minorOf(soldLineDiscountAmount(
+      quantity: number('quantity'),
+      unitPrice: number('unit_price'),
+      discount: number('discount'),
+      total: number('total'),
+      taxAmount: number('tax_amount'),
+    ));
+  }
 
   /// شرط الفاتورة المحتسبة: غير محذوفة ولا ملغاة وليست مستند مرتجع.
   String get liveSale => "inv.is_deleted = ${db.sqlBool(false)} "
@@ -151,7 +164,8 @@ class SalesQueries {
   /// ما يقرؤه [_attach] من السطر؛ `si.*` كان يضاعف زمنَ أكبر استعلامٍ في التقرير.
   static const String _lineColumns =
       'si.id, si.invoice_id, si.product_id, si.quantity, si.quantity_in_base, '
-      'si.cost_price, si.total, si.tax_amount, si.discount, si.global_id, '
+      'si.cost_price, si.total, si.tax_amount, si.discount, si.unit_price, '
+      'si.global_id, '
       'si.parent_line_global_id, si.original_line_global_id';
 
   String get _productFacts => 'p.product_type AS pt, CASE WHEN '
@@ -267,7 +281,7 @@ class SalesQueries {
                 number(rows[i]['quantity_in_base']),
             net: nets[i] - shares[i],
             tax: taxes[i],
-            discount: minorOf(rows[i]['discount']) +
+            discount: lineDiscountOf(rows[i]) +
                 (shares[i] > 0 ? shares[i] : 0),
             cost: costs[i],
             globalId: rows[i]['global_id'] as String?,

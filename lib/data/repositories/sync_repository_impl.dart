@@ -6,6 +6,7 @@ import '../../services/api/sale_line_v203_fields.dart';
 import '../../services/network_service.dart';
 import '../../services/server_proxy.dart';
 import '../../services/sync_service.dart';
+import 'invoice_shown_lines.dart';
 
 class SyncRepositoryImpl implements ISyncRepository {
   final db.AppDatabase _db;
@@ -178,7 +179,7 @@ class SyncRepositoryImpl implements ISyncRepository {
             'productId': i.productId,
             'quantity': i.quantity,
             'unitPrice': i.unitPrice,
-            'discount': i.discount,
+            'discount': soldLinePercent(i),
             'total': i.total,
             'costPrice': i.costPrice,
             'taxRate': i.taxRate,

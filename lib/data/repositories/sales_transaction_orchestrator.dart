@@ -95,6 +95,7 @@ class SalesTransactionOrchestrator {
       unitName: Value(item.selectedUnitName),
       quantityInBase: Value(item.quantityInBase),
       unitPrice: item.customPrice ?? item.unitPrice,
+      discount: Value(item.discountPercent), // نسبةٌ كما يحفظها الرئيسي
       total: FinancialUtils.round(netBeforeTax + netTax),
       costPrice: costPrice == null ? const Value.absent() : Value(costPrice),
       taxRate: Value(netRate),
