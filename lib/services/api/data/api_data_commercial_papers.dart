@@ -211,7 +211,8 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
       await db.changePaperStatus(
         paperId: resolvedPaperId,
         newStatus: data['status'] as String,
-        changedBy: resolvedChangedBy ?? 0,
+        // ح8: the till is the signed-in actor's, not the one the body names.
+        changedBy: ApiUserCtx.userIdOf(request) ?? resolvedChangedBy ?? 0,
         notes: data['notes'] as String?,
         endorsedToPartyId: parseIntNullable(data['endorsedToPartyId']),
         counterAccountId: resolvedCounterAccountId,

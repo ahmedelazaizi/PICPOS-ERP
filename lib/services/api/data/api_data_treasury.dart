@@ -458,7 +458,8 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
           json.decode(await request.readAsString()) as Map<String, dynamic>;
       final fromSafeId = parseInt(data['fromSafeId']);
       final toSafeId = parseInt(data['toSafeId']);
-      final amount = parseDouble(data['amount']);
+      final sent = parseDouble(data['amount']);
+      final amount = sent.isFinite ? FinancialUtils.writerRound(sent) : 0.0;
       final userId = await _resolveUserIdNullable(parseIntNullable(data['userId']),
           fallbackUsername: data['createdByUsername'] as String?);
       final description = data['description'] as String? ?? 'تحويل بين صناديق';
@@ -485,6 +486,8 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
       }
 
       // قرار المحاسب 2026-11-28 م5: لا تحويل بين الخزنات في فترة مقفلة.
+      final shape = refusedTransferShape(fromSafeId, toSafeId, amount);
+      if (shape != null) return shape;
       final closed = await rejectIfPeriodClosed(db, DateTime.now(),
           operation: 'تحويل بين الخزنات');
       if (closed != null) return closed;
@@ -499,6 +502,9 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
       if (fromSafe == null || toSafe == null) {
         return errorResponse('One or both safes not found');
       }
+      final foreign =
+          await refusedTransferBranch(request, db, [fromSafe, toSafe]);
+      if (foreign != null) return foreign;
       // SAFE-1: لا يُخرج الملتزمُ بصندوقه نقداً من صندوق غيره.
       await db.cashMovementSafe(
           userId: ApiUserCtx.userIdOf(request), safeId: fromSafeId);

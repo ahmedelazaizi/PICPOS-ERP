@@ -1022,20 +1022,18 @@ extension AccountingReportsDao on AppDatabase {
       warehouseIds: warehouseIds,
     ));
 
-    // Purchase total (excl tax) from inventory account movements
-    final inventoryCode = await accountingDao.getMappedAccountCode(
-      'inventory', AccountingDao.accountPurposes['inventory']!,
-    );
+    // Purchase base: what was bought, whatever its account (not only goods).
     final purchaseResult = await customSelect(
       '''
       SELECT COALESCE(SUM(l.debit - l.credit), 0) as total
       FROM journal_entry_lines l
       JOIN journal_entries e ON l.entry_id = e.id
       JOIN accounts a ON l.account_id = a.id
-      WHERE a.code = ? AND e.entry_date BETWEEN ? AND ? AND e.is_posted = $boolTrue AND e.is_deleted = $boolFalse $ccFilter $brFilter$azFilter $inputWhFilter
+      WHERE a.code <> ? AND e.entry_date BETWEEN ? AND ? AND e.is_posted = $boolTrue AND e.is_deleted = $boolFalse $ccFilter $brFilter$azFilter $inputWhFilter
+        AND a.account_type IN ('asset', 'expense') AND a.code NOT LIKE '111%'
         AND e.reference_type IN ('purchase', 'purchase_invoice')
       ''',
-      variables: [Variable(inventoryCode), dateVar(from), dateVar(to), ...ccVars, ...brVars, ...azVars, ...inputWhVars],
+      variables: [Variable(inputVatCode), dateVar(from), dateVar(to), ...ccVars, ...brVars, ...azVars, ...inputWhVars],
       readsFrom: {journalEntryLines, journalEntries, accounts, purchaseInvoices},
     ).getSingle();
 

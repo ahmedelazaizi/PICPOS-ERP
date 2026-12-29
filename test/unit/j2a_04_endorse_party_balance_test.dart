@@ -101,8 +101,11 @@ void main() {
     final id = await newPaper(300, no: 'CHQ-J204-D');
     await db.changePaperStatus(
         paperId: id, newStatus: 'endorsed', changedBy: 1, endorsedToPartyId: supplierId);
-    await db.changePaperStatus(paperId: id, newStatus: 'bounced', changedBy: 1);
-    expect(await card(customerId), closeTo(0, 0.001));
+    // H10: the bounce is refused until CH-1; nothing moves.
+    await expectLater(
+        db.changePaperStatus(paperId: id, newStatus: 'bounced', changedBy: 1),
+        throwsStateError);
+    expect(await card(customerId), closeTo(-300, 0.001));
     expect(await card(supplierId), closeTo(-300, 0.001));
     await expectNoMismatch();
   });

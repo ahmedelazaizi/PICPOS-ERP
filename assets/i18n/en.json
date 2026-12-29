@@ -14411,5 +14411,7 @@
   "على {p0} أصناف لم تصدر بها فاتورة. حصّلها أو احذفها من الطلب، أو ألغِ الطلب.": "{p0} has items that were never invoiced. Collect them, remove them from the order, or cancel the order.",
   "الخصم يتجاوز حدّك المسموح ({p0}).": "The discount is over your limit ({p0}).",
   "صدرت فاتورة بهذا الصنف، فلا ينقص عن الكمية المفوترة.": "This item is already invoiced, so it cannot go below the invoiced quantity.",
-  "هذه الطاولة تخص فرعاً آخر.": "This table belongs to another branch."
+  "هذه الطاولة تخص فرعاً آخر.": "This table belongs to another branch.",
+  "لا يمكن التحويل إلى الخزنة نفسها.": "A safe cannot transfer to itself.",
+  "سُجِّلت حركات أثناء أخذ النسخة الاحتياطية، فأُلغيت العملية ولم يُحذف شيء. أوقف البيع على كل الأجهزة ثم أعد المحاولة.": "Transactions were recorded while the backup was being taken, so the operation was cancelled and nothing was deleted. Stop selling on every device, then try again."
 }

@@ -106,9 +106,12 @@ Future<List<PricedSaleLine>> pricedSaleLines(AppDatabase db,
         mealPortion: meals.portions.contains(index),
         channel: isTable
             ? null
-            : switch (_rawLine(data, index)['priceChannel']) {
-                final String c when c.trim().isNotEmpty =>
-                  c.trim().toLowerCase(),
+            // Known channels only: an unknown name would drop the list and
+            // open every card price, wholesale among them.
+            : switch ('${_rawLine(data, index)['priceChannel']}'
+                .trim()
+                .toLowerCase()) {
+                final c when PriceChannel.all.contains(c) => c,
                 _ => null,
               },
       ),

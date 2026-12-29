@@ -24,6 +24,7 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../core/trial/trial_limits.dart';
 import '../../data/database/database.dart' show CashDrawerException;
 import '../../domain/models/cash_customer_refusal.dart';
+import '../../domain/models/voucher_book.dart' show VoucherAmountException;
 
 class ApiErrors {
   ApiErrors._();
@@ -87,6 +88,9 @@ class ApiErrors {
   static Response _cashDrawer(CashDrawerException e) =>
       _json(422, {'success': false, 'error': e.message, 'code': e.code});
 
+  static Response _voucherAmount(VoucherAmountException e) => _json(422,
+      {'success': false, 'error': e.message, 'code': VoucherAmountException.code});
+
   /// رد عام صارم: لا يتسرّب شيء من [e] أبدًا.
   static Response internal(Object e, [StackTrace? st, int statusCode = 500]) {
     final id = newRequestId();
@@ -104,6 +108,7 @@ class ApiErrors {
     String? code,
   }) {
     if (e is TrialLimitException) return trialLimit(e);
+    if (e is VoucherAmountException) return _voucherAmount(e);
     if (e is CashCustomerException) return _cashCustomer(e);
     if (e is CashDrawerException) return _cashDrawer(e);
     if (isInternal(e)) {
@@ -130,6 +135,7 @@ class ApiErrors {
     int statusCode = 500,
   }) {
     if (e is TrialLimitException) return trialLimit(e);
+    if (e is VoucherAmountException) return _voucherAmount(e);
     if (e is CashCustomerException) return _cashCustomer(e);
     if (e is CashDrawerException) return _cashDrawer(e);
     if (isInternal(e)) {
@@ -158,6 +164,7 @@ class ApiErrors {
   /// بديل `{'success': false, 'error': e.toString()}`.
   static Response failJson(Object e, [StackTrace? st, int statusCode = 500]) {
     if (e is TrialLimitException) return trialLimit(e);
+    if (e is VoucherAmountException) return _voucherAmount(e);
     if (e is CashCustomerException) return _cashCustomer(e);
     if (e is CashDrawerException) return _cashDrawer(e);
     if (isInternal(e)) {

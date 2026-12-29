@@ -147,6 +147,7 @@ extension TreasuryVoucherDao on AppDatabase {
   }) async {
     return transaction(() async {
       await accountingDao.validateFinancialPeriod(issueDate ?? DateTime.now(), operation: 'سند قبض');
+      requireVoucherAmounts(amount, discount);
       amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-210)
       discount = FinancialUtils.writerRound(discount);
       if (!skipPartyBalance) await guardCashCustomerVoucher(isReceipt: true, partyId: partyId,
@@ -339,6 +340,7 @@ extension TreasuryVoucherDao on AppDatabase {
   }) async {
     return transaction(() async {
       await accountingDao.validateFinancialPeriod(issueDate ?? DateTime.now(), operation: 'سند صرف');
+      requireVoucherAmounts(amount, discount);
       amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-210)
       discount = FinancialUtils.writerRound(discount);
 

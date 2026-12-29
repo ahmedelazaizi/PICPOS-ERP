@@ -157,6 +157,7 @@ class DataWipeService {
     final refusal = await refusalFor(op);
     if (refusal != null) return WipeResult.failure(refusal);
 
+    final before = await _documentMarks(op);
     final String backupPath;
     try {
       backupPath = await backup(db);
@@ -172,6 +173,12 @@ class DataWipeService {
         // The answer may have changed while the backup was being written.
         final refusedNow = await refusalFor(op);
         if (refusedNow != null) throw StateError(refusedNow);
+        await _lockDocuments();
+        // ر2: the backup is the only way back, so nothing may be newer than it.
+        if (await _documentMarks(op) != before) {
+          throw StateError(tr(
+              'سُجِّلت حركات أثناء أخذ النسخة الاحتياطية، فأُلغيت العملية ولم يُحذف شيء. أوقف البيع على كل الأجهزة ثم أعد المحاولة.'));
+        }
         final counts = await _perform(op);
         await appendMaintenanceLog(
           db,
@@ -199,7 +206,7 @@ class DataWipeService {
     }
   }
 
-  Future<Map<String, int>> _perform(MaintenanceOperation op) async {
+  Future<void> _lockDocuments() async {
     if (db.isPostgres) {
       // Other devices may still be connected: they can read, but nothing is
       // posted between measuring the effect of the rows and deleting them.
@@ -208,6 +215,31 @@ class DataWipeService {
           'inventory_balances, products, parties, safes '
           'IN SHARE ROW EXCLUSIVE MODE');
     }
+  }
+
+  /// What a sale, purchase, voucher or stock movement adds to: compared before
+  /// the backup and again under the lock. Empty when nothing is erased.
+  Future<String> _documentMarks(MaintenanceOperation op) async {
+    if (!op.erasesDocuments) return '';
+    final marks = StringBuffer();
+    for (final table in const [
+      'sales_invoices',
+      'purchase_invoices',
+      'journal_entries',
+      'stock_movements',
+      'safe_transactions',
+    ]) {
+      final row = await db
+          .customSelect(
+              'SELECT COUNT(*) AS n, COALESCE(MAX(id), 0) AS m FROM $table')
+          .getSingle();
+      marks.write('${row.data['n']}/${row.data['m']};');
+    }
+    return marks.toString();
+  }
+
+  Future<Map<String, int>> _perform(MaintenanceOperation op) async {
+    await _lockDocuments();
     final tx = await MaintenanceTx.open(db);
     // An account that loses its last line must fall to zero, and afterwards
     // nothing names it: the accounts are listed first.
