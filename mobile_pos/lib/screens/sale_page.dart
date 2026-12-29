@@ -1572,7 +1572,12 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     final decimals = ((_bootstrap?.policy['decimals'] as num?)?.toInt() ?? 2).clamp(0, 6);
     final scale = math.pow(10, decimals).toDouble();
     setState(() {
-      _cart[id] = {..._cart[id]!, 'unitPrice': (price * scale).round() / scale};
+      _cart[id] = {
+        ..._cart[id]!,
+        'unitPrice': (price * scale).round() / scale,
+        // The host reprices a line from its price list unless this says so.
+        'manualPrice': true,
+      };
       _cartChanged();
     });
   }
