@@ -17,6 +17,9 @@ class SyncSaleItem {
   final int? offerId;
   final int? priceListId;
 
+  /// The channel the line was priced on, when it may differ from the sale's.
+  final String? priceChannel;
+
   /// The selling unit: the server takes the factor from its own catalogue row.
   final String? unitName;
 
@@ -36,6 +39,7 @@ class SyncSaleItem {
     this.quantityInBase = 1.0,
     this.offerId,
     this.priceListId,
+    this.priceChannel,
     this.unitName,
     this.config,
   });
@@ -53,6 +57,7 @@ class SyncSaleItem {
     'quantityInBase': quantityInBase,
     'offerId': ?offerId,
     'priceListId': ?priceListId,
+    'priceChannel': ?priceChannel,
     'unitName': ?unitName,
     'config': ?config,
   };

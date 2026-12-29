@@ -158,6 +158,8 @@ class HoldOrderUseCase {
                 offerBasePrice: meta['offerBase'] as double?,
                 offerGift: meta['offerGift'] == true,
                 offerRequested: (meta['offerRequested'] as int?) ?? 0,
+                priceListId: meta['priceListId'] as int?,
+                priceChannel: meta['priceChannel'] as String?,
               ),
             );
           }
@@ -252,6 +254,8 @@ String? _serializeCartItemMeta(CartItemEntity item) {
       item.taxRate != 0 ||
       item.selectedUnitId != null ||
       item.offerId != null ||
+      item.priceChannel != null ||
+      item.priceListId != null ||
       item.quantityInBase != 1;
   if (item.modifiers.isEmpty &&
       (item.itemNote == null || item.itemNote!.isEmpty) &&
@@ -269,6 +273,8 @@ String? _serializeCartItemMeta(CartItemEntity item) {
   if (item.offerId != null) data['offerId'] = item.offerId;
   if (item.offerBasePrice != null) data['offerBase'] = item.offerBasePrice;
   if (item.offerGift) data['offerGift'] = true;
+  if (item.priceListId != null) data['priceListId'] = item.priceListId;
+  if (item.priceChannel != null) data['priceChannel'] = item.priceChannel;
   if (item.offerRequested > 0) data['offerRequested'] = item.offerRequested;
   if (item.quantityInBase != 1) data['quantityInBase'] = item.quantityInBase;
   if (item.itemNote != null && item.itemNote!.isNotEmpty) {
@@ -322,6 +328,8 @@ Map<String, dynamic> _deserializeCartItemMeta(String? note) {
     result['offerId'] = data['offerId'] as int?;
     result['offerBase'] = (data['offerBase'] as num?)?.toDouble();
     result['offerGift'] = data['offerGift'];
+    result['priceListId'] = data['priceListId'] as int?;
+    result['priceChannel'] = data['priceChannel'] as String?;
     result['offerRequested'] = data['offerRequested'] as int?;
     if (data['modifiers'] != null) {
       result['modifiers'] = (data['modifiers'] as List).map<SelectedModifier>((m) {

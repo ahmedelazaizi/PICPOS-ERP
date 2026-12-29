@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/entities/selected_modifier.dart';
 import '../../domain/models/line_extras.dart';
+import '../../domain/pricing/line_price_resolver.dart' show isLineDiscountOffer;
 import '../database/database.dart';
 
 typedef _AddOnRow = ({int id, String groupName, bool isOption, LineAddOn addOn});
@@ -115,13 +116,23 @@ extension LineConfigLoading on AppDatabase {
       List<SalesInvoiceItemsCompanion> lines,
       List<CartItemEntity> items) async {
     assert(lines.length == items.length);
+    // سعرُ الطقم من العرض لا من قائمة، ولو كان الصنفُ على قائمة.
+    final offerIds = {for (final i in items) ?i.offerId};
+    final sets = {
+      if (offerIds.isNotEmpty)
+        for (final o in await (select(offers)..where((o) => o.id.isIn(offerIds)))
+            .get())
+          if (!isLineDiscountOffer(o)) o.id,
+    };
     return [
       for (final (index, line) in lines.indexed)
         line.copyWith(
           configJson: Value.absentIfNull(
               (await lineConfigOf(items[index].modifiers))?.encode()),
           offerId: Value.absentIfNull(items[index].offerId),
-          priceListId: Value.absentIfNull(items[index].priceListId),
+          priceListId: Value.absentIfNull(sets.contains(items[index].offerId)
+              ? null
+              : items[index].priceListId),
         ),
     ];
   }

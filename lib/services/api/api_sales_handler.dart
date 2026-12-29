@@ -45,6 +45,7 @@ import 'api_handler_base.dart';
 import 'document_identity.dart' show hasGlobalId;
 import 'host_cash_drawer.dart';
 import 'server_price_discount_guard.dart';
+import 'server_price_sources.dart';
 import 'server_sale_tax_guard.dart';
 import 'server_payment_permission_guard.dart';
 import 'server_return_exchange_guard.dart';
@@ -223,11 +224,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       ) ?? await enforceSaleTaxPolicy(request, db, data, items);
       if (denied != null) return denied;
 
-      final saleTotals = await _verifySaleTotals(
-        data,
-        items,
-        resolvedSaleLines,
-      );
+      final saleTotals = await _verifySaleTotals(request, data, items, resolvedSaleLines);
       if (saleTotals.rejection != null) return saleTotals.rejection!;
       final totals = saleTotals.totals;
       final serverSubtotal = saleTotals.serverSubtotal;

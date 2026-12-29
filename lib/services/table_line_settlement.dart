@@ -114,10 +114,25 @@ Future<List<KitchenCartLine>> settleOrderLines(
         const LineConfig();
     final base =
         NumberUtils.roundCurrency(line.unitPrice - config.addOnsPrice);
+    final offerId = line.extras.offerId;
+    final discounted = (facts.offers[line.productId] ?? const [])
+        .any((o) => o.id == offerId);
+    // خصمُ العرض على سعر القائمة إن حسمته قائمة، لا على سعر البطاقة.
+    final onList = facts
+            .quote(
+              productId: line.productId,
+              channel: PriceChannel.tables,
+              branchId: branchId,
+              unitId: unit?.id,
+              quantity: line.quantity,
+            )
+            ?.priceListId !=
+        null;
     final origin = _ordered(saved, line, base) ??
-        (offers.verified.contains(index)
-            ? (offerId: line.extras.offerId, priceListId: null)
-            : _listed(facts, line, unit, base, branchId));
+        (offers.verified.contains(index) && !(onList && discounted)
+            ? (offerId: offerId, priceListId: null)
+            : _listed(facts, line, unit, base, branchId,
+                offerId: onList && discounted ? offerId : null));
     out.add(line.withExtras(LineExtras(
       unitName: unit?.unitName ?? line.extras.unitName,
       quantityInBase: factor,
@@ -152,7 +167,7 @@ _PriceOrigin? _ordered(
 
 /// قائمةُ قناة الطاولات إن حسمت السعر، وإلا أيُّ مستوى من بطاقة الصنف.
 _PriceOrigin? _listed(LinePriceFacts facts, KitchenCartLine line,
-    ProductUnit? unit, double base, int? branchId) {
+    ProductUnit? unit, double base, int? branchId, {int? offerId}) {
   LinePriceQuote? quote(String level) => facts.quote(
         productId: line.productId,
         channel: PriceChannel.tables,
@@ -160,13 +175,13 @@ _PriceOrigin? _listed(LinePriceFacts facts, KitchenCartLine line,
         unitId: unit?.id,
         quantity: line.quantity,
         customerLevel: level,
-        offerIds: const {},
+        offerIds: {?offerId},
       );
   for (final level in kSalePriceLevels) {
     final listed = quote(level);
     if (listed == null) return null;
     if ((listed.price - base).abs() <= kLinePriceTolerance) {
-      return (offerId: null, priceListId: listed.priceListId);
+      return (offerId: listed.offerId, priceListId: listed.priceListId);
     }
     if (listed.priceListId != null) return null;
   }

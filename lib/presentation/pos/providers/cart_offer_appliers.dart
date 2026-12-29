@@ -36,7 +36,10 @@ Future<void> _applyBundleOffer(
         !isOfferLine(i) &&
         i.itemType == CartItemType.normal &&
         i.quantityInBase == 1 &&
-        (i.effectivePrice - prices[p]).abs() < 0.0005;
+        // سطرُ قائمةِ القناة يدخل بسعر قائمته، ويوزَّع الطقمُ على أسعار البطاقة.
+        (i.effectivePrice - (i.priceListId == null ? prices[p] : i.unitPrice))
+                .abs() <
+            0.0005;
 
     var sets = maxSets;
     for (var p = 0; p < products.length; p++) {
@@ -56,6 +59,16 @@ Future<void> _applyBundleOffer(
       ],
     );
     if (priced == null) continue;
+    // قائمةُ قناةٍ أرخصُ من الطقم: يبقى سعرُها.
+    var normal = 0.0;
+    for (var p = 0; p < products.length; p++) {
+      final cheapest = items
+          .where((i) => fits(i, p))
+          .fold<double>(double.infinity,
+              (low, i) => i.effectivePrice < low ? i.effectivePrice : low);
+      normal += cheapest * needed[products[p].id]!;
+    }
+    if (NumberUtils.roundCurrency(normal - offer.offerPrice) <= 0) continue;
 
     final label = tr('عرض: {p0}{p1}',
         {'p0': offer.name, 'p1': sets > 1 ? ' x$sets' : ''});
@@ -186,7 +199,7 @@ Future<void> _applyPercentageOffer(
 
     if (matches) {
       items[i] = item.copyWith(
-        customPrice: offerDiscountedPrice(offer, item.effectivePrice),
+        customPrice: _offerPriceOf(offer, item),
         offerId: offer.id,
         offerBasePrice: item.effectivePrice,
         note: composeOfferLineNote(
@@ -226,7 +239,7 @@ Future<void> _applyFixedDiscountOffer(
 
     if (matches) {
       items[i] = item.copyWith(
-        customPrice: offerDiscountedPrice(offer, item.effectivePrice),
+        customPrice: _offerPriceOf(offer, item),
         offerId: offer.id,
         offerBasePrice: item.effectivePrice,
         note: composeOfferLineNote(

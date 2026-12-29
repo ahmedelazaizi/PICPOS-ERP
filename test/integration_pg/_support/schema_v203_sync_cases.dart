@@ -229,6 +229,18 @@ void schemaV203SyncCases({
         ...?extra,
       };
 
+  /// خصم 10% على صنف البيع.
+  Future<int> lineOffer() async {
+    final id = await main().into(main().offers).insert(OffersCompanion.insert(
+        name: 'خصم السطر',
+        offerPrice: 0,
+        offerType: const Value('percentage'),
+        discountValue: const Value(10)));
+    await main().into(main().offerItems).insert(OfferItemsCompanion.insert(
+        offerId: id, productId: fleet.saleProductId, quantity: 1));
+    return id;
+  }
+
   Future<ApiResp> post(LanDevice device, String path, Object body,
           {int? schema}) =>
       device.transport('POST', path, {
@@ -384,10 +396,27 @@ void schemaV203SyncCases({
     await fleet.use(fleet.cashier);
     const gid = 'v203-sale-1';
     const config = '{"v":1,"mods":[],"combo":[]}';
-    final payload = sale(gid, [
-      line(2, {'priceListId': 7, 'offerId': 9, 'config': config}),
-      line(2, {'parentLineGlobalId': '$gid:0', 'originalLineGlobalId': 'old:3'}),
-    ]);
+    // المعرّفان المحفوظان ما وجده الرئيسي وراء السعر، لا ما أرسله الجهاز (7).
+    final list = await main().into(main().priceLists).insert(
+        PriceListsCompanion.insert(
+            name: 'قناة', code: 'v203-sold', channel: const Value('delivery')));
+    await main().into(main().priceListItems).insert(
+        PriceListItemsCompanion.insert(
+            priceListId: list, productId: fleet.saleProductId, price: 1));
+    final offer = await lineOffer();
+    final payload = {
+      ...sale(gid, [
+        line(2, {
+          'unitPrice': 0.9,
+          'total': 1.8,
+          'priceListId': 7,
+          'offerId': offer,
+          'config': config,
+        }),
+        line(2, {'parentLineGlobalId': '$gid:0', 'originalLineGlobalId': 'old:3'}),
+      ]),
+      'saleType': 'delivery',
+    };
     expect(await ClientWriteInterceptor.submitSale({...payload}), isNotNull);
     // نسخة الجهاز نفسه، كما يحفظها مسار البيع.
     await branch().insertSalesInvoiceWithoutStock(
@@ -417,9 +446,10 @@ void schemaV203SyncCases({
           reason: side);
       expect([for (final r in rows) r['config_json']], [config, null],
           reason: side);
-      expect([for (final r in rows) r['price_list_id']], [7.0, null],
+      expect([for (final r in rows) r['price_list_id']],
+          [list.toDouble(), list.toDouble()], reason: side);
+      expect([for (final r in rows) r['offer_id']], [offer.toDouble(), null],
           reason: side);
-      expect([for (final r in rows) r['offer_id']], [9.0, null], reason: side);
       expect([for (final r in rows) r['parent_line_global_id']],
           [null, '$gid:0'], reason: side);
       expect([for (final r in rows) r['original_line_global_id']],
@@ -488,8 +518,9 @@ void schemaV203SyncCases({
 
   test('السحب الكامل: سطران للصنف نفسه، وأولوية العرض، وحقلا الطرف', () async {
     final device = await signedIn();
+    final offer = await lineOffer();
     final r = await post(device, '/api/sales',
-        sale('v203-full', [line(1, {'offerId': 4}), line(5)]), schema: 203);
+        sale('v203-full', [line(1, {'offerId': offer}), line(5)]), schema: 203);
     expect(r.status, 200, reason: '$r');
     await main().into(main().offers).insert(OffersCompanion.insert(
         name: 'عرض 203', offerPrice: 1, priority: const Value(5)));
@@ -508,7 +539,8 @@ void schemaV203SyncCases({
     final lines = await _rows(branch(), 'sales_invoice_items',
         where: "global_id LIKE 'v203-full:%'");
     expect([for (final l in lines) l['quantity']], [1.0, 5.0]);
-    expect([for (final l in lines) l['offer_id']], [4.0, null]);
+    expect([for (final l in lines) l['offer_id']],
+        [offer.toDouble(), null]);
     expect(
         (await _rows(branch(), 'offers', where: "name = 'عرض 203'"))
             .single['priority'],

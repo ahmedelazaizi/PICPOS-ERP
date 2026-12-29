@@ -95,7 +95,11 @@ void definePriceListCases({
       [Map<String, dynamic>? body, Map<String, String> headers = const {}]) async {
     final r = await router(Request(method, Uri.parse('http://localhost$path'),
         body: body == null ? null : jsonEncode(body),
-        headers: {'content-type': 'application/json', ...headers},
+        headers: {
+          'content-type': 'application/json',
+          'x-client-schema': '203', // else 426: a channel list activates 203
+          ...headers,
+        },
         context: {ApiUserCtx.userIdKey: actor}));
     final text = await r.readAsString();
     return (
@@ -269,12 +273,12 @@ void definePriceListCases({
               .getSingle())
           .data['global_id'];
       Map<String, dynamic> config(double claimed) => {
-            'config': {
+            'config': jsonEncode({
               'v': 1,
               'mods': [
                 {'i': gid, 'n': 'جبنة', 'q': 1, 'p': claimed}
               ]
-            }
+            })
           };
       expect(await sell(cashier, 1.7, line: config(0.5)), ok());
       expect(await sell(cashier, 1.9, line: config(0.7)), refusedPrice(),
@@ -293,6 +297,68 @@ void definePriceListCases({
               headers: {'x-idempotency-key': 'pl-offline-1'}),
           ok());
       expect(await sell(cashier, 1.0), refusedPrice());
+    });
+
+    test('the list and the offer saved are the ones the host finds, not the ones '
+        'the device sent', () async {
+      final list = await seedList();
+      await seedPrice(list, 1.2);
+      final ten = await seedOffer(10);
+      const lie = {'priceListId': 999, 'offerId': 998};
+      expect(await sell(cashier, 1.2, line: lie), ok());
+      expect(await sell(cashier, 1.08, line: {...lie, 'offerId': ten}), ok());
+      expect(await sell(editor, 1.0, line: {'priceListId': list, 'offerId': ten}),
+          ok());
+      expect(await sell(cashier, 1.0, saleType: 'default', line: lie), ok());
+      expect([for (final l in await sold()) (l.priceListId, l.offerId)],
+          [(list, null), (list, ten), (null, null), (null, null)]);
+    });
+
+    test('a line that names the channel it was priced on is held to that one',
+        () async {
+      final list = await seedList();
+      await seedPrice(list, 1.2);
+      expect(await sell(cashier, 1.0, line: {'priceChannel': 'pos'}), ok());
+      expect(await sell(cashier, 0.5, line: {'priceChannel': 'pos'}),
+          isNot(ok()));
+      await seedPrice(await seedList(channel: 'talabat'), 0.7);
+      expect(
+          await sell(cashier, 0.7,
+              saleType: 'default', line: {'priceChannel': 'talabat'}),
+          ok());
+      expect(await sell(cashier, 0.7, saleType: 'default'), isNot(ok()));
+    });
+
+    test('a price raised over the network is remembered: the sale made before '
+        'it is kept and reviewed, one made after it is refused', () async {
+      final buyer = await userWith(
+          'pl_items_${++seq}', const [PermissionCodes.productsEdit]);
+      expect(
+          (await call('PUT', '/api/products/$juice', buyer,
+                  {'salePrice': 1.3, 'wholesalePrice': 1.25}))
+              .status,
+          200);
+      final before = {
+        'invoiceDate':
+            DateTime.now().subtract(const Duration(hours: 1)).toIso8601String()
+      };
+      Map<String, String> queued() => {'x-idempotency-key': 'pl-late-${++seq}'};
+
+      expect(await sell(cashier, 1.0, saleType: 'default'), isNot(ok()));
+      expect(
+          await sell(cashier, 0.8,
+              saleType: 'default', sale: before, headers: queued()),
+          isNot(ok()),
+          reason: 'never its price');
+      final kept = await sell(cashier, 1.0,
+          saleType: 'default', sale: before, headers: queued());
+      expect(kept, ok());
+      final review = await (db.select(db.syncConflictLog)
+            ..where((r) => r.recordId.equals('${kept.body['serverId']}')))
+          .getSingle();
+      expect((review.conflictTable, review.resolution),
+          ('sales_invoices', 'pending_review'));
+      expect((await sold()).map((l) => l.unitPrice), [1.0]);
     });
 
     test('1.200 with 16% on top: 1.392 in cash, 1.200 sales, 0.192 tax',

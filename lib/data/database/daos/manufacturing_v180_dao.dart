@@ -101,7 +101,14 @@ extension ManufacturingV180Dao on AppDatabase {
       variables: [Variable<int>(bomId)],
     ).getSingle();
     final expected = _number(bom.data['expected_quantity']);
-    final price = expected > 0 ? preview.suggestedSellingPrice / expected : 0;
+    final price = expected > 0 ? preview.suggestedSellingPrice / expected : 0.0;
+    final productId = (bom.data['finished_product_id'] as num).toInt();
+    final before = await (select(products)
+          ..where((p) => p.id.equals(productId)))
+        .getSingle();
+    await logSalePrices('product', productId, {
+      'sale_price': (before.salePrice, price),
+    });
     await customStatement(
       'UPDATE products SET sale_price = ?, updated_at = ? WHERE id = ?',
       [price, DateTime.now().millisecondsSinceEpoch ~/ 1000, bom.data['finished_product_id']],

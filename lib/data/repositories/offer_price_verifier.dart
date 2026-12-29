@@ -18,14 +18,17 @@ class OfferSaleLine {
     required this.unitPrice,
     this.quantityInBase = 1,
     this.offerId,
+    this.onHostList = false,
   });
 
-  factory OfferSaleLine.ofCart(CartItemEntity i) => OfferSaleLine(
+  factory OfferSaleLine.ofCart(CartItemEntity i, {bool onHostList = false}) =>
+      OfferSaleLine(
         productId: i.productId,
         quantity: i.quantity,
         unitPrice: i.effectivePrice,
         quantityInBase: i.quantityInBase > 0 ? i.quantityInBase : 1,
         offerId: i.offerId,
+        onHostList: onHostList,
       );
 
   final int productId;
@@ -33,6 +36,9 @@ class OfferSaleLine {
   final double unitPrice;
   final double quantityInBase;
   final int? offerId;
+
+  /// السعرُ على قائمة قناةٍ تحقّق منها الحارس: قد ينزل عن أدنى سعرٍ في البطاقة.
+  final bool onHostList;
 }
 
 class OfferVerification {
@@ -50,12 +56,14 @@ class OfferVerification {
 const double _tolerance = 0.0011;
 
 /// [at] لحظةُ البيعة. [enforceUsageLimit] يُطفأ على الخادم: بيعةٌ تمّت على جهازٍ
-/// منقطعٍ قبل بلوغ الحدّ تُعَدّ ولا تُرفض.
+/// منقطعٍ قبل بلوغ الحدّ تُعَدّ ولا تُرفض. [products] بطاقاتٌ بأسعار لحظةٍ مضت؛
+/// الافتراضُ الأسعارُ الآن.
 Future<OfferVerification> verifyOfferLines(
   AppDatabase db,
   List<OfferSaleLine> lines, {
   DateTime? at,
   bool enforceUsageLimit = true,
+  Map<int, ProductEntity>? products,
 }) async {
   final groups = <int, List<int>>{};
   for (var i = 0; i < lines.length; i++) {
@@ -65,10 +73,12 @@ Future<OfferVerification> verifyOfferLines(
   if (groups.isEmpty) return OfferVerification.none;
 
   final now = at ?? DateTime.now();
-  final products = <int, ProductEntity>{};
-  for (final id in {for (final l in lines) l.productId}) {
-    final row = await db.getProductById(id);
-    if (row != null) products[id] = row.toEntity();
+  final cards = products ?? <int, ProductEntity>{};
+  if (products == null) {
+    for (final id in {for (final l in lines) l.productId}) {
+      final row = await db.getProductById(id);
+      if (row != null) cards[id] = row.toEntity();
+    }
   }
 
   final loaded = <int, ({Offer offer, Map<int, double> items})>{};
@@ -101,10 +111,10 @@ Future<OfferVerification> verifyOfferLines(
     final (:offer, :items) = entry.value;
     final indexes = groups[entry.key]!;
     final count = switch (offer.offerType) {
-      'bundle' => _bundleSets(offer, items, lines, indexes, products),
+      'bundle' => _bundleSets(offer, items, lines, indexes, cards),
       'buy_x_get_y' => _giftSets(offer, items, lines, indexes, bundled),
       'percentage' || 'fixed_discount' =>
-        await _discountUses(db, offer, items, lines, indexes, products),
+        await _discountUses(db, offer, items, lines, indexes, cards),
       _ => 0,
     };
     if (count <= 0) continue;
@@ -121,7 +131,11 @@ Future<OfferVerification> verifyOfferLines(
 extension OfferUsageRecording on AppDatabase {
   /// يعدّ استخدامَ العروض في بيعةٍ محفوظة؛ يُنادى داخل معاملتها.
   Future<void> recordCartOfferUses(List<CartItemEntity> items) async =>
-      recordSaleOfferUses([for (final i in items) OfferSaleLine.ofCart(i)]);
+      recordSaleOfferUses([
+        // البوّابةُ قبِلت السلّةَ قبل حفظها.
+        for (final i in items)
+          OfferSaleLine.ofCart(i, onHostList: i.priceListId != null),
+      ]);
 
   Future<void> recordSaleOfferUses(List<OfferSaleLine> lines,
           {DateTime? at}) async =>
@@ -235,6 +249,7 @@ Future<int> _discountUses(
     final inOffer = items.containsKey(l.productId) ||
         (offer.categoryId != null && p.categoryId == offer.categoryId);
     if (!inOffer || l.quantity < (offer.minQuantity ?? 0)) return 0;
+    if (l.onHostList) continue;
 
     final units = await (db.select(db.productUnits)
           ..where((u) =>

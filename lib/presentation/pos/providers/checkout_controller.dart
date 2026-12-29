@@ -228,16 +228,7 @@ class CheckoutController extends Notifier<CheckoutState> {
           'deliveryCompanyId=${cartState.deliveryCompanyId}, '
           'courierId=${cartState.courierId}');
 
-      // Map orderType to saleType for invoice persistence
-      String saleType;
-      if (cartState.orderType == 'delivery') {
-        saleType = (cartState.priceLevel != 'retail' && cartState.priceLevel != 'wholesale')
-            ? cartState.priceLevel
-            : 'delivery';
-      } else {
-        saleType = cartState.orderType;
-      }
-      if (saleTypeOverride != null) saleType = saleTypeOverride;
+      final saleType = saleTypeOverride ?? cartState.saleType;
 
       // ح-١: نصوصُ الكاشير تُعقَّم من شكل وسم المستلَم/الباقي قبل أيّ تركيب.
       String? finalNotes = CashTenderTag.scrub(cartState.orderNote);

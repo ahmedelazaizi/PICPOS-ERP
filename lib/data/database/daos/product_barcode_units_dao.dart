@@ -285,6 +285,7 @@ extension ProductBarcodeUnitsDao on AppDatabase {
         'sortOrder': unit.sortOrder,
       });
     }
+    await logUnitPrice(unit.id, unit.salePrice);
     return update(productUnits).replace(unit);
   }
 

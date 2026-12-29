@@ -32,6 +32,7 @@ import 'api_request_branch.dart';
 import 'api_user_context.dart';
 import '../tables_net/table_wire.dart' show kSaleTablePaymentGidsField;
 import 'server_channel_price.dart';
+import 'server_late_price.dart';
 
 /// Tolerance for comparing prices (rounding), in currency units.
 const double kPriceTolerance = 0.011;
@@ -66,7 +67,11 @@ class GuardLine {
     this.quantityInBase = 1,
     this.offerVerified = false,
     this.channelPrice,
+    this.pricedInItsTime = false,
   });
+
+  /// The price log proves it was the item's price when the sale was made.
+  final bool pricedInItsTime;
 
   /// The server recomputed this price from a live offer, or agreed to it when
   /// the table ordered it — not a manual edit.
@@ -189,6 +194,7 @@ List<GuardViolation> evaluateSalePriceDiscount({
       }
       continue;
     }
+    if (l.pricedInItsTime) continue;
     if (l.channelPrice case final channel?) {
       if (!canEditPrice && !channel.accepts(l.unitPrice)) {
         out.add(GuardViolation(
@@ -299,27 +305,6 @@ List<GuardViolation> evaluateSalePriceDiscount({
   return out;
 }
 
-/// The parsed sale [items] with the offer id each payload line claims; the claim
-/// only says which offer [verifyOfferLines] must recompute.
-List<OfferSaleLine> saleOfferLines(
-  Map<String, dynamic> data,
-  List<SalesInvoiceItemsCompanion> items,
-) {
-  final raw = data['items'];
-  return [
-    for (final (index, i) in items.indexed)
-      OfferSaleLine(
-        productId: i.productId.value,
-        quantity: i.quantity.value,
-        unitPrice: i.unitPrice.value,
-        quantityInBase: i.quantityInBase.present ? i.quantityInBase.value : 1,
-        offerId: raw is List && index < raw.length && raw[index] is Map
-            ? int.tryParse('${(raw[index] as Map)['offerId']}')
-            : null,
-      ),
-  ];
-}
-
 /// Counts the offers of a saved sale (one set = one use) at its own time [at];
 /// call it inside the sale's transaction.
 Future<void> recordServerOfferUses(
@@ -416,6 +401,13 @@ Future<Response?> enforceSalePriceDiscountPolicy(
       ? const <int, ChannelLinePrice>{}
       : await loadChannelLinePrices(request, db, data, items,
           at: at, offerVerified: offers.verified);
+  final canEditPrice = await db.userHasUnconditionalPermission(
+      userId, PermissionCodes.posPriceEdit,
+      branchId: permBranch);
+  final inItsTime = isReturn || canEditPrice
+      ? null
+      : await loadLateSale(db, data, items,
+          at: at, branchId: saleBranchOf(request, data));
   final lines = [
     for (final (index, i) in items.indexed)
       GuardLine(
@@ -427,6 +419,7 @@ Future<Response?> enforceSalePriceDiscountPolicy(
         offerVerified:
             offers.verified.contains(index) || ordered.contains(index),
         channelPrice: channelPrices[index],
+        pricedInItsTime: inItsTime?.accepts(index) ?? false,
       ),
   ];
   final hasInvoice = [data['originalInvoiceId'], data['originalInvoiceGlobalId']]

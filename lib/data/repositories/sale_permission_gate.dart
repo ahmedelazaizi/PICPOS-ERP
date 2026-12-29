@@ -12,7 +12,8 @@
 //    ⇒ `pos_price_edit`. وليس تعديلاً يدوياً: سعرُ عرضٍ ساري (يُعاد حسابُه من
 //    القاعدة في `offer_price_verifier.dart`؛ الملاحظةُ لا تُصدَّق)، وإضافاتُ
 //    المعدِّلات، وأسعارُ عرض السعر المحوَّل، وسعرٌ أقرّه الرئيسي على طلب الطاولة
-//    (`table_order_prices.dart`).
+//    (`table_order_prices.dart`). وسطرٌ حسمته قائمةُ قناةٍ يُقاس عليها وحدَها
+//    (`channel_line_prices.dart`)، كما يحكم الرئيسي.
 //  * مرتجعٌ بلا فاتورة (saleType=return) ⇒ `pos_return` أو `pos_exchange`
 //    (شقُّ مردودِ الاستبدال بلا فاتورة يمرّ من هنا بصلاحية الاستبدال).
 //
@@ -28,8 +29,12 @@ import 'package:drift/drift.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../domain/pricing/line_price_resolver.dart';
 import '../../services/manager_approval_ledger.dart';
+import '../../services/tables_net/table_wire.dart' show kTableSaleType;
 import '../database/database.dart';
+import 'channel_line_prices.dart';
+import 'line_price_loader.dart';
 import 'offer_price_verifier.dart';
 import 'table_order_prices.dart';
 
@@ -178,12 +183,43 @@ class SalePermissionGate {
     final lines = [for (final i in r.items) OfferSaleLine.ofCart(i)];
     final offers = await verifyOfferLines(_db, lines);
     final ordered = await orderedPriceLines(_db, r.tablePaymentGids, lines);
+    final listed = await _channelPrices(r, offers.verified);
     for (final (index, item) in r.items.indexed) {
+      if (listed[index] case final list?) {
+        final quoted = quotationItems.any((q) =>
+            q.productId == item.productId &&
+            (q.unitPrice - item.effectivePrice).abs() <= _priceTolerance);
+        if (!quoted && !list.accepts(item.effectivePrice)) return true;
+        continue;
+      }
       if (offers.verified.contains(index)) continue; // سعرُ عرضٍ ساري.
       if (ordered.contains(index)) continue;
       if (await _isCustom(item, quotationItems)) return true;
     }
     return false;
+  }
+
+  /// أسعارُ قائمة القناة لسطور [r]، بقاعدة الرئيسي (`server_channel_price.dart`).
+  Future<Map<int, ChannelLinePrice>> _channelPrices(
+      SaleRequest r, Set<int> offerVerified) async {
+    final now = DateTime.now();
+    if (!await _db.hasLiveChannelPriceList(now)) return const {};
+    final isTable = r.saleType == kTableSaleType;
+    if (isTable && r.tablePaymentGids.isEmpty) return const {};
+    final facts = await _db.loadLinePriceFacts(
+        {for (final i in r.items) i.productId},
+        at: now, enforceUsageLimit: false);
+    final lines = [for (final i in r.items) PricedSaleLine.ofCart(i)];
+    return facts.channelPrices(
+      lines,
+      channel: priceChannelOf(r.saleType, isTable: isTable),
+      branchId: r.branchId,
+      offerVerified: offerVerified,
+      ordered: isTable
+          ? orderedAtTheirPrice(
+              await _db.tableOrderRows(r.tablePaymentGids), lines)
+          : const {},
+    );
   }
 
   Future<bool> _isCustom(

@@ -35,6 +35,8 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
             ..where((s) => s.id.equals(id)))
           .getSingle();
       await recordServerOfferUses(db, data, items, at: sold.invoiceDate);
+      await recordLatePriceReview(db, data, items,
+          saleId: id, at: sold.invoiceDate, branchId: sold.branchId);
     }
     await db.resignSalesInvoice(id);
   }
@@ -326,6 +328,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     })
   >
   _verifySaleTotals(
+    Request request,
     Map<String, dynamic> data,
     List<SalesInvoiceItemsCompanion> items,
     List<({int productId, Map<String, dynamic> data})> resolvedSaleLines,
@@ -423,9 +426,11 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
         serverTotal: serverTotal,
       );
     }
+    final sourced =
+        await withHostPriceSources(request, db, data, canonicalItems);
     items
       ..clear()
-      ..addAll(canonicalItems);
+      ..addAll(sourced);
     return (
       rejection: null,
       totals: totals,

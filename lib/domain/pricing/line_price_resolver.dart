@@ -127,11 +127,14 @@ Offer? bestLineOffer(List<Offer> offers, {required double quantity}) {
   final fitting = [
     for (final o in offers)
       if (isLineDiscountOffer(o) && quantity >= (o.minQuantity ?? 0)) o,
-  ]..sort((a, b) {
-      final byPriority = b.priority.compareTo(a.priority);
-      return byPriority != 0 ? byPriority : a.id.compareTo(b.id);
-    });
+  ]..sort(compareOffers);
   return fitting.firstOrNull;
+}
+
+/// الأعلى أولويةً أوّلاً، وعند التساوي الأقدم.
+int compareOffers(Offer a, Offer b) {
+  final byPriority = b.priority.compareTo(a.priority);
+  return byPriority != 0 ? byPriority : a.id.compareTo(b.id);
 }
 
 bool isLineDiscountOffer(Offer o) =>
@@ -153,6 +156,7 @@ bool _isPiece(ProductUnit unit, ProductEntity product) =>
 }
 
 /// أوّلُ قائمةٍ للقناة فيها سعرٌ لهذه الوحدة بكميةٍ محقَّقة، وأعلى شريحةٍ فيها.
+/// الحدُّ 1 هو «بلا حدّ»: نصفُ كيلو يأخذ سعرَ القائمة أيضاً.
 ChannelPriceRow? _channelRow(
   List<ChannelPriceRow> rows, {
   required String channel,
@@ -169,7 +173,8 @@ ChannelPriceRow? _channelRow(
           r.item.deletedAt == null &&
           unitIds.contains(r.item.productUnitId) &&
           r.item.price > 0 &&
-          r.item.minQuantity <= quantity + 1e-9)
+          (r.item.minQuantity <= 1 ||
+              r.item.minQuantity <= quantity + 1e-9))
         r,
   ]..sort((a, b) {
       final byList = _compareLists(a.list, b.list);

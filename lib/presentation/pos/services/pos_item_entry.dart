@@ -126,10 +126,18 @@ class PosItemEntry {
       chosen = picked.unit;
     }
 
+    // قائمةُ القناة أوّلاً، ثمّ مستوى العميل، ثمّ المفرق.
+    await cart.loadPrices({product.id});
+    final listed = cart.listQuote(product.id,
+        quantity: count,
+        unitId: chosen?.id,
+        factor: chosen?.quantityInBase ?? 1);
     final listPrice = CartController.resolveProductPrice(
         product, read(cartControllerProvider).priceLevel);
     var price = listPrice;
-    if (chosen != null) {
+    if (listed != null) {
+      price = listed.listed;
+    } else if (chosen != null) {
       final isPiece = chosen.quantityInBase == 1;
       if (!isPiece && chosen.salePrice <= 0) {
         return PosEntryResult(

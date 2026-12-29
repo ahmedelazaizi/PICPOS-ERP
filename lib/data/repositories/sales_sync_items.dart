@@ -28,6 +28,7 @@ Future<SyncSaleItem> _syncItem(
     quantityInBase: item.quantityInBase,
     offerId: item.offerId,
     priceListId: item.priceListId,
+    priceChannel: item.priceChannel,
     unitName: item.selectedUnitName,
     config: (await db.lineConfigOf(item.modifiers))?.encode(),
   );
