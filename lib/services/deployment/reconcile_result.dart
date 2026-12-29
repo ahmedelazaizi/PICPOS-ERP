@@ -63,6 +63,9 @@ enum ReconcileFatalKind {
 
   /// The key of an encrypted database cannot be read: it was not opened.
   databaseKeyMissing,
+
+  /// PostgreSQL refused the database user (42501): the data was not read.
+  databasePrivilegeMissing,
 }
 
 /// State inconsistency detected — caller MUST show Fatal screen.

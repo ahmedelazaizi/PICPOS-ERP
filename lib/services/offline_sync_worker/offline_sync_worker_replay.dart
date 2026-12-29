@@ -101,6 +101,8 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
             costCenterId: payload['costCenterId'] as int?,
             branchId: payload['branchId'] as int?,
             globalId: payload['globalId'] as String?,
+            // A cheque voucher moves no safe and posts no cash entry.
+            paperType: payload['paperType'] as String?,
             idempotencyKey: idempotencyKey,
           );
         } else if (operation == 'delete') {
@@ -137,6 +139,7 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
             costCenterId: payload['costCenterId'] as int?,
             linkedAccountId: payload['linkedAccountId'] as int?,
             globalId: payload['globalId'] as String?,
+            paperType: payload['paperType'] as String?,
             idempotencyKey: idempotencyKey,
           );
         }
@@ -396,6 +399,9 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
             color: payload['color'] as String,
             printerId: payload['printerId'] as int?,
             iconName: payload['iconName'] as String?,
+            globalId: payload['globalId'] as String?,
+            isGlobal: payload['isGlobal'] as bool? ?? true,
+            branchIds: (payload['branchIds'] as List?)?.cast<int>(),
             idempotencyKey: idempotencyKey,
           );
         } else if (operation == 'update') {
@@ -405,6 +411,8 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
             color: payload['color'] as String,
             printerId: payload['printerId'] as int?,
             iconName: payload['iconName'] as String?,
+            isGlobal: payload['isGlobal'] as bool? ?? true,
+            branchIds: (payload['branchIds'] as List?)?.cast<int>(),
             idempotencyKey: idempotencyKey,
           );
         } else if (operation == 'delete') {

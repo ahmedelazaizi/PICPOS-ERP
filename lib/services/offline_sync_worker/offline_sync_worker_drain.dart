@@ -113,12 +113,14 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
             // user IDs by username when client/server IDs diverge.
             final enrichedPayload = await _enrichWithUsername(reMappedPayload);
 
-            final dynamic result = await _replayOperation(
-              item.targetTable,
-              item.operation,
-              enrichedPayload,
-              item.id,
-            );
+            final dynamic result = await ApprovalProofCarrier.replaying(
+                enrichedPayload[ApprovalProofCarrier.payloadKey],
+                () => _replayOperation(
+                      item.targetTable,
+                      item.operation,
+                      enrichedPayload,
+                      item.id,
+                    ));
 
             // Capture new Server IDs to map dependent entities
             final int? serverId = result is int

@@ -7,6 +7,8 @@
 //   * is stamped into the payload of a write as `approvalProof`, so an outbox row
 //     that is replayed later still carries it (ServerProxy turns the payload key
 //     back into the header and never sends it as business data).
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 class ApprovalProofCarrier {
@@ -25,8 +27,17 @@ class ApprovalProofCarrier {
   DateTime? _until;
   DateTime Function() _now = DateTime.now;
 
+  static final Object _replayedKey = Object();
+
+  /// Runs the replay of one outbox row with the proof stamped on it: calls with
+  /// typed arguments or no body carry the header as the connected call did.
+  static Future<T> replaying<T>(Object? proof, Future<T> Function() send) =>
+      runZoned(send, zoneValues: {_replayedKey: proof});
+
   /// The proof to attach now, or null (none held / window over).
   String? get proof {
+    final replayed = Zone.current[_replayedKey];
+    if (replayed is String) return replayed;
     final until = _until;
     if (_proof == null || until == null || !_now().isBefore(until)) {
       return null;

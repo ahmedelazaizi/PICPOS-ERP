@@ -14445,5 +14445,7 @@
   "حُفظ المجلد. أغلق البرنامج وافتحه لتؤخذ النسخة.": "The folder was saved. Close the program and open it again to take the backup.",
   "لا يوجد pg_dump وpg_restore في هذا المجلد. اختر مجلد bin في تثبيت PostgreSQL.": "pg_dump and pg_restore are not in this folder. Choose the bin folder of the PostgreSQL installation.",
   "تعذّر فتح قاعدة البيانات": "The database could not be opened",
-  "مفتاح تشفير القاعدة غير متاح، فلم تُفتح ولم يتغير شيء في بياناتك.": "The encryption key of the database is not available, so it was not opened and nothing in your data was changed."
+  "مفتاح تشفير القاعدة غير متاح، فلم تُفتح ولم يتغير شيء في بياناتك.": "The encryption key of the database is not available, so it was not opened and nothing in your data was changed.",
+  "مستخدم PostgreSQL تنقصه صلاحية، فلم تُقرأ القاعدة ولم يتغير شيء في بياناتك. امنحه الصلاحية المذكورة أدناه، ثم أغلق البرنامج وافتحه.": "The PostgreSQL user lacks a privilege, so the database was not read and nothing in your data was changed. Grant the privilege named below, then close the program and open it again.",
+  "صلاحيات مستخدم PostgreSQL غير كافية (42501).": "The PostgreSQL user has insufficient privileges (42501)."
 }

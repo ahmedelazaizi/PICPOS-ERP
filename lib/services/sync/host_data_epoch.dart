@@ -53,6 +53,18 @@ class HostDataEpoch {
       math.max(0,
           DateTime.now().millisecondsSinceEpoch ~/ 1000 - _firstIdentityClock);
 
+  /// النسخة نفسها قد تُستعاد مرتين، فتخطٍّ ثابت يعيد أرقام ما بين الاستعادتين.
+  /// يزيد التخطي رقماً لكل ثانية من عمر الهوية التي تحملها النسخة (UUIDv7 يبدأ
+  /// بوقت إنشائه): اللاحقة أبعد من السابقة بما مضى بينهما.
+  static int _gapAfter(String restoredId) {
+    final ms = int.tryParse(
+        restoredId.replaceAll('-', '').padRight(12, 'x').substring(0, 12),
+        radix: 16);
+    if (ms == null) return _gapWithoutIdentity();
+    return idGap +
+        math.max(0, (DateTime.now().millisecondsSinceEpoch - ms) ~/ 1000);
+  }
+
   static final Expando<Future<HostDataEpoch>> _current = Expando();
   static AppDatabase? _db;
 
@@ -142,7 +154,10 @@ class HostDataEpoch {
       dataPoint: restored ? newest : null,
     );
     await db.transaction(() async {
-      if (restored) await _skipUsedIds(db, known ? idGap : _gapWithoutIdentity());
+      if (restored) {
+        await _skipUsedIds(db,
+            stored == null ? _gapWithoutIdentity() : _gapAfter(stored.id));
+      }
       await db.setSetting(kHostDataEpochSettingKey, next._encode());
     });
     if (marker != null) await marker.delete();
