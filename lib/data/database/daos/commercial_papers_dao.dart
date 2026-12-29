@@ -849,6 +849,7 @@ extension CommercialPapersDao on AppDatabase {
     if (!SyncInterceptor.isClientMode) {
       final reversal = (delta > 0) != (paper.direction == 'received');
       await into(safeTransactions).insert(SafeTransactionsCompanion.insert(
+        // allow-bare-generateInvoiceNumber: every caller runs inside this DAO's transaction
         voucherNumber: await generateInvoiceNumber(delta > 0 ? 'RV' : 'PV'),
         safeId: safe.id,
         transactionType: delta > 0 ? 'receipt' : 'payment',
