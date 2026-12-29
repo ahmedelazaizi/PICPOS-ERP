@@ -132,6 +132,9 @@ extension ApiHandlerM1PosHoldsPricing on ApiHandler {
             )..where((w) => w.branchId.equals(branchId))).get())
             .map((warehouse) => warehouse.id)
             .toList();
+    final book = await ChannelPriceBook.load(_db, productIds: {
+      for (final line in holdItems) (line['productId'] as num).toInt(),
+    });
     for (final holdItem in holdItems) {
       final productId = (holdItem['productId'] as num).toInt();
       final product =
@@ -151,6 +154,15 @@ extension ApiHandlerM1PosHoldsPricing on ApiHandler {
         continue;
       }
       final source = sourceByProduct[productId] ?? holdItem;
+      final newPrice =
+          book
+              ?.priceOf(
+                productId,
+                quantity: (holdItem['quantity'] as num).toDouble(),
+                branchId: branchId,
+              )
+              ?.price ??
+          product.salePrice;
       // S-TAX: the phone states the rate it was handed, so a repriced line carries
       // the ONE effective rate (exempt -> 0, item rate, else company default), not
       // the raw product rate the sale guard no longer accepts.
@@ -164,7 +176,7 @@ extension ApiHandlerM1PosHoldsPricing on ApiHandler {
       final oldStock = (source['currentServerStock'] as num?)?.toDouble();
       final oldDiscount = (source['discount'] as num?)?.toDouble() ?? 0;
       final newDiscount = (holdItem['discount'] as num?)?.toDouble() ?? 0;
-      final priceChanged = oldPrice != product.salePrice;
+      final priceChanged = oldPrice != newPrice;
       final taxChanged = oldTaxRate != null && oldTaxRate != effectiveRate;
       final stockChanged = oldStock != null && oldStock != product.currentStock;
       final discountChanged = oldDiscount != newDiscount;
@@ -172,7 +184,7 @@ extension ApiHandlerM1PosHoldsPricing on ApiHandler {
         differences.add({
           'productId': productId,
           'oldPrice': oldPrice,
-          'newPrice': product.salePrice,
+          'newPrice': newPrice,
           'oldTaxRate': oldTaxRate,
           'newTaxRate': effectiveRate,
           'oldStock': oldStock,
@@ -183,9 +195,9 @@ extension ApiHandlerM1PosHoldsPricing on ApiHandler {
         });
       repricedItems.add({
         ...holdItem,
-        'unitPrice': preservedPrices?[productId] ?? product.salePrice,
+        'unitPrice': preservedPrices?[productId] ?? newPrice,
         'discount': newDiscount,
-        'currentServerPrice': product.salePrice,
+        'currentServerPrice': newPrice,
         'taxRate': effectiveRate,
         'currentServerStock': product.currentStock,
       });

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../../core/constants/payment_methods.dart';
 import '../../../database/database.dart';
 import 'sales_book.dart';
+import 'sales_meals.dart';
 
 typedef Rows = List<Map<String, dynamic>>;
 
@@ -98,7 +99,7 @@ class SalesQueries {
         header(r),
     ];
     final lines = await select(
-      'SELECT si.*, p.product_type AS pt FROM sales_invoice_items si '
+      'SELECT si.*, $_productFacts FROM sales_invoice_items si '
       'JOIN sales_invoices inv ON inv.id = si.invoice_id '
       'LEFT JOIN products p ON p.id = si.product_id '
       'WHERE $where ORDER BY si.id',
@@ -128,7 +129,7 @@ class SalesQueries {
         header(r)..originalNumber = r['original_id']?.toString(),
     ];
     final lines = await selectByIds(
-      'SELECT si.*, p.product_type AS pt FROM sales_invoice_items si '
+      'SELECT si.*, $_productFacts FROM sales_invoice_items si '
       'LEFT JOIN products p ON p.id = si.product_id '
       'WHERE si.invoice_id IN (?*) ORDER BY si.id',
       ids,
@@ -146,6 +147,9 @@ class SalesQueries {
             '$_addOnColumns WHERE m.reference_id IN (?*) $_addOnGroup', ids));
     return {for (final d in docs) d.invoiceId: d};
   }
+
+  String get _productFacts => 'p.product_type AS pt, CASE WHEN '
+      'p.track_inventory = ${db.sqlBool(true)} THEN 1 ELSE 0 END AS stocked';
 
   static const String _materialColumns =
       'SELECT c.id AS id, c.sale_invoice_id AS invoice_id, '
@@ -247,6 +251,7 @@ class SalesQueries {
       final taxes = apportion(
           doc.tax, [for (final r in rows) minorOf(r['tax_amount'])]);
       final costs = apportion(doc.cost, raw);
+      final meals = mealProductsOf(rows);
       doc.lines = [
         for (var i = 0; i < rows.length; i++)
           SaleLine(
@@ -259,6 +264,12 @@ class SalesQueries {
             discount: minorOf(rows[i]['discount']) +
                 (shares[i] > 0 ? shares[i] : 0),
             cost: costs[i],
+            globalId: rows[i]['global_id'] as String?,
+            parentGlobalId: rows[i]['parent_line_global_id'] as String?,
+            originalGlobalId: rows[i]['original_line_global_id'] as String?,
+            mealProductId: meals[intOf(rows[i]['id'])],
+            ownStock: rows[i]['stocked'] == 1 &&
+                !recipeCost.containsKey(intOf(rows[i]['id'])),
           ),
       ];
     }

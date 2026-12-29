@@ -32,6 +32,9 @@ List<ReportField> reportFields() => [
       ReportField('party_role', ReportFieldType.choice, () => tr('الصفة')),
       ReportField('rep', ReportFieldType.entity, () => tr('المندوب')),
       ReportField('product', ReportFieldType.entity, () => tr('الصنف')),
+      // الوجبة لسطور مكوّناتها، والصنف نفسه لغيرها.
+      ReportField(
+          'sold_item', ReportFieldType.entity, () => tr('الوجبة أو الصنف')),
       ReportField('product_code', ReportFieldType.text, () => tr('رمز الصنف')),
       ReportField('category', ReportFieldType.entity, () => tr('التصنيف')),
       ReportField('unit', ReportFieldType.text, () => tr('الوحدة')),

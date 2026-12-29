@@ -14374,5 +14374,10 @@
   "فواتير الدفعات السابقة ليست كاملة على هذا الجهاز. حصّل المتبقي من الجهاز الرئيسي.": "The earlier payments' invoices are not complete on this device. Collect what is left on the main device.",
   "أصناف الفواتير السابقة لا تطابق أصناف الطلب. أكمل من «تقسيم الفاتورة».": "The items on the earlier invoices do not match the order's items. Finish from «Split bill».",
   "تحصيل المتبقي": "Collect what is left",
-  "على الطلب دفعة معلّقة لم تُحسم. احسمها أولاً.": "The order has a held payment that is not settled. Resolve it first."
+  "على الطلب دفعة معلّقة لم تُحسم. احسمها أولاً.": "The order has a held payment that is not settled. Resolve it first.",
+  "المبيعات حسب الوجبة": "Sales by meal",
+  "كل وجبة بعددها وقيمة مكوّناتها، وبقية الأصناف كما بيعت": "Each meal with its count and the value of its components; other items as sold",
+  "الوجبة أو الصنف": "Meal or item",
+  "عدد المبيع": "Units sold",
+  "عدد المرتجع": "Units returned"
 }

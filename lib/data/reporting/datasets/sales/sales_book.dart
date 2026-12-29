@@ -47,10 +47,26 @@ class SaleLine {
     required this.tax,
     required this.discount,
     required this.cost,
+    this.globalId,
+    this.parentGlobalId,
+    this.originalGlobalId,
+    this.mealProductId,
+    this.ownStock = false,
   });
 
   final int id;
   final int productId;
+  final String? globalId;
+
+  /// أبُ المكوّن في فاتورته، وسطر البيع الذي يعيده سطر مستند المرتجع.
+  final String? parentGlobalId;
+  final String? originalGlobalId;
+
+  /// صنف الوجبة التي بيع السطر مكوّناً فيها؛ `null` لسطر قائم بذاته.
+  int? mealProductId;
+
+  /// يخرج من المخزون بنفسه: لا وصفة ولا صنف غير مخزني.
+  final bool ownStock;
 
   /// بالوحدة الأساسية.
   double quantityBase;

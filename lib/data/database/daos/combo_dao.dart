@@ -26,7 +26,90 @@ typedef ComboMealPrices = ({
   Set<int> portions,
 });
 
+/// سطرٌ للفوترة: سعرُه وخصمُه قبل الضريبة، و[meal] اسمُ وجبته يسبق اسمَه.
+typedef EInvoiceLine = ({
+  SalesInvoiceItem item,
+  String meal,
+  double unitPrice,
+  double discount,
+});
+
 extension ComboDao on AppDatabase {
+  /// أسطرُ [sale] كما تُقدَّم للفوترة الإلكترونية: لا تقبل سطراً بسعر صفر، فأبُ
+  /// الوجبة لا يُرسَل، ومكوّناتُه تحمل قيمتَها وضريبتَها واسمَها. والأسعارُ قبل
+  /// الضريبة، وخصمُ الفاتورة موزَّعٌ على أسطرها كما حُفظ، فيساوي المجموعُ
+  /// الفاتورة. فاتورةٌ بلا وجبةٍ تبقى أسطرُها كما هي.
+  Future<List<EInvoiceLine>> eInvoiceLinesOf(
+      SalesInvoiceData sale, List<SalesInvoiceItem> items) async {
+    double gross(SalesInvoiceItem i) => i.quantity * i.unitPrice;
+    final parents = {for (final i in items) ?i.parentLineGlobalId};
+    // سطرُ المرتجع لا يذكر أباه: الوجبةُ فيه سطرُ كومبو بصفر.
+    final combos = sale.saleType == 'return'
+        ? await comboProductIds([
+            for (final i in items)
+              if (gross(i) == 0) i.productId,
+          ])
+        : const <int>{};
+    bool isMeal(SalesInvoiceItem i) =>
+        parents.contains(i.globalId) ||
+        (gross(i) == 0 && combos.contains(i.productId));
+    final priced = [
+      for (final i in items)
+        if (!isMeal(i) && (gross(i) > 0 || i.parentLineGlobalId == null)) i,
+    ];
+    if (!items.any(isMeal) || priced.isEmpty) {
+      return [
+        for (final i in items)
+          (item: i, meal: '', unitPrice: i.unitPrice, discount: i.discount),
+      ];
+    }
+    final names = await getProductsByIds([
+      for (final i in items)
+        if (isMeal(i)) i.productId,
+    ]);
+    final mealOf = {
+      for (final i in items)
+        if (isMeal(i)) i.globalId: '${names[i.productId]?.name} - ',
+    };
+
+    int units(double money) => FinancialUtils.toMinorUnits(money);
+    double sum(double Function(SalesInvoiceItem) of) =>
+        priced.fold<double>(0, (s, i) => s + of(i));
+    final goods = sale.total - sale.deliveryFee;
+    // `total` السطر بضريبته من البيع، وبدونها من مستند المرتجع.
+    final withTax = units(sum((i) => i.total)) == units(goods);
+    final plain = units(sum((i) => i.total)) == units(goods - sale.tax);
+    final shares = withTax || plain
+        ? const <double>[]
+        : allocateCombo(goods - sale.tax, [for (final i in priced) gross(i)]);
+    final inclusive = sale.tax > 0 &&
+        (units(sum(gross) - sale.discount) - units(goods)).abs() <= 1;
+
+    EInvoiceLine line(int index, SalesInvoiceItem i) {
+      var net = shares.isNotEmpty
+          ? shares[index]
+          : i.total - (withTax ? i.taxAmount : 0);
+      var price = i.unitPrice;
+      if (inclusive) {
+        final rate = 1 + i.taxRate / 100;
+        net = (net + i.taxAmount) / rate;
+        price /= rate;
+      }
+      final off = i.quantity * price - net;
+      final discounted = off > 0.0005;
+      return (
+        item: i,
+        meal: i.parentLineGlobalId == null
+            ? ''
+            : mealOf[i.parentLineGlobalId] ?? '',
+        unitPrice: discounted || i.quantity == 0 ? price : net / i.quantity,
+        discount: discounted ? off : 0.0,
+      );
+    }
+
+    return [for (final (index, i) in priced.indexed) line(index, i)];
+  }
+
   Future<int> saveComboGroup({
     required int productId,
     required String name,

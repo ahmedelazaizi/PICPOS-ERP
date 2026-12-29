@@ -24,10 +24,14 @@ bool _isTableSale(Map<String, dynamic> data) =>
 String saleChannelOf(Map<String, dynamic> data) =>
     priceChannelOf('${data['saleType'] ?? ''}', isTable: _isTableSale(data));
 
-/// The branch of the sale, else the branch its phone is paired to.
-int? saleBranchOf(Request request, Map<String, dynamic> data) =>
+/// The branch of the sale, else the branch its phone is paired to, else the
+/// branch of its warehouse (an A4 invoice names no branch).
+Future<int?> saleBranchOf(
+        Request request, AppDatabase db, Map<String, dynamic> data) async =>
     int.tryParse('${data['branchId']}') ??
-    request.context['lanDeviceBranchId'] as int?;
+    request.context['lanDeviceBranchId'] as int? ??
+    (await db.getWarehouseById(int.tryParse('${data['warehouseId']}') ?? 0))
+        ?.branchId;
 
 Map _rawLine(Map<String, dynamic> data, int index) {
   final raw = data['items'];
@@ -132,7 +136,7 @@ Future<Map<int, ChannelLinePrice>> loadChannelLinePrices(
   return facts.channelPrices(
     lines,
     channel: saleChannelOf(data),
-    branchId: saleBranchOf(request, data),
+    branchId: await saleBranchOf(request, db, data),
     offerVerified: offerVerified,
     // A table line keeps the price it was ordered at.
     ordered: orderedAtTheirPrice(rows ?? const [], lines),

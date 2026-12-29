@@ -226,7 +226,7 @@ void reportingSalesCases({
       for (final d in registry.definitions)
         if (served.contains(d.datasetId)) d,
     ];
-    expect(definitions, hasLength(18));
+    expect(definitions, hasLength(19));
 
     for (final d in definitions) {
       await f.run(d.id, from, to);

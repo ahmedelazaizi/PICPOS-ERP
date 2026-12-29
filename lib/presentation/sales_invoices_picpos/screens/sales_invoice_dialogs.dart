@@ -474,6 +474,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     if (!mounted) return;
     final salesEmployees = await _loadSalesEmployees(
         ProviderScope.containerOf(context, listen: false));
+    final listPriceOf =
+        await ChannelPriceBook.byWarehouse(ref.read(databaseProvider));
 
     // Spec 103: في وضع العميل تُحصَر المخازنُ في فرعه (`narrowWarehousesToClientBranch`).
     List<WarehouseData> filteredWarehouses = activeWarehouses;
@@ -616,6 +618,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                 cashCustomerId: cashCtx.cashCustomerId,
                 routes: cashCtx.routes,
                 scope: scope,
+                listPriceOf: listPriceOf,
               ),
       )),
     );
@@ -654,6 +657,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     int? cashCustomerId,
     List<DistributionRoute> routes = const [],
     required PicPosInvoiceScope scope,
+    PicPosListPriceOf? listPriceOf,
   }) {
     // C2 — يُسلَّم من النموذج قبل `onSave` مباشرةً (`null` = الافتراضيّ).
     int? revenueAccountId;
@@ -661,6 +665,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     // J3 — اسمُ العميل لمرّةٍ واحدة على «عميل نقدي» (يُسلَّم قبل `onSave`).
     ({String? name, String? phone}) oneTime = (name: null, phone: null);
     return PicPosInvoiceForm(
+      listPriceOf: listPriceOf,
       onOneTimeCustomerChanged: cashCustomerId == null
           ? null
           : (c) => oneTime = c,

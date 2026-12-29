@@ -131,6 +131,27 @@ List<ReportDefinition> _sales() => [
         ],
       ),
       _salesReport(
+        id: 'sales_by_meal',
+        title: () => tr('المبيعات حسب الوجبة'),
+        subtitle: () =>
+            tr('كل وجبة بعددها وقيمة مكوّناتها، وبقية الأصناف كما بيعت'),
+        datasetId: 'sales_lines',
+        columns: const ['sold_item'],
+        groupBy: const ['sold_item'],
+        measures: const [
+          'sold_item_quantity', 'returned_item_quantity', 'line_discount', //
+          'line_net_sales', 'line_tax', 'sales_cost', 'line_gross_profit',
+          'sales_count',
+        ],
+        kpis: const ['line_net_sales', 'sales_count'],
+        sort: const [ReportSort('line_net_sales', descending: true)],
+        // بلا فلتر الصنف: يختار مكوّناً أو سطر الوجبة وحده فيكسر قيمتها.
+        permissions: const [
+          PermissionCodes.reportsSales,
+          PermissionCodes.reportsProducts,
+        ],
+      ),
+      _salesReport(
         id: 'sales_by_category',
         title: () => tr('المبيعات حسب التصنيف'),
         subtitle: () => tr('الكمية وصافي المبيعات لكل تصنيف'),
