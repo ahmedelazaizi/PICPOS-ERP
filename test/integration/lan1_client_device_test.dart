@@ -421,6 +421,10 @@ void main() {
     final row = await (main().select(main().salesInvoices)
           ..where((s) => s.globalId.equals(i.gid)))
         .getSingle();
+    // The main's own collection names no safe, so it needs a default one. A
+    // full gate once found none here; print the safes if that happens again.
+    expect(await main().getDefaultSafe(), isNotNull,
+        reason: '${await main().select(main().safes).get()}');
     await main().addSalesPayment(
         invoiceId: row.id, amount: 900, userId: fleet.userIds['accountant']!);
     SyncInterceptor.instance = device;
