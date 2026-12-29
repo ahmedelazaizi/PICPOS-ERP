@@ -334,7 +334,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     Request request,
     Map<String, dynamic> data,
     List<SalesInvoiceItemsCompanion> items,
-    List<({int productId, Map<String, dynamic> data})> resolvedSaleLines,
+    List<SentSaleLine> resolvedSaleLines,
   ) async {
     // Treat every /api/sales writer as untrusted: sync/client-mode payloads
     // may carry legitimate delivery and rounding amounts, but never decide

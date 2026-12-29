@@ -80,6 +80,14 @@ void main() {
         trackInventory: const Value(true),
       ),
     );
+    // The host takes a unit factor from its own units only.
+    for (final factor in [2.0, 3.0]) {
+      await db.into(db.productUnits).insert(ProductUnitsCompanion.insert(
+          productId: stockId,
+          unitName: 'pack of $factor',
+          quantityInBase: Value(factor),
+          salePrice: Value(20 * factor)));
+    }
     serviceId = await db.insertProduct(
       ProductsCompanion.insert(
         code: 'S063',

@@ -595,13 +595,12 @@ void main() {
       await expectUndone(id, await invoiceIdByGid('rr-cancel-ret'));
     });
 
-    test('a sound return keeps its consumption rows closed, as before',
+    test('a sound return: its materials leave again and the rows reopen',
         () async {
       final id = await orchSale([(mealId, 3, _mealPrice)]);
       await returnLines(id, {mealId: 3}, full: true);
       await cancel(id);
-      expect((await consumptionRows(id)).map((c) => c.reversedByReturnId),
-          everyElement(id));
+      await expectUndone(id, id);
     });
   });
   // ═══════════════════ 024 — sales order conversion ══════════════════════
