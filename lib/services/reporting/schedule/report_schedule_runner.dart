@@ -10,8 +10,11 @@ import '../../../core/i18n/tr.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../data/database/daos/report_schedule_dao.dart';
 import '../../../data/database/database.dart';
+import '../../../domain/reporting/report_share.dart';
 import '../../../domain/reporting/reporting.dart';
 import '../../api/api_user_context.dart';
+import '../delivery/report_mailer.dart';
+import '../delivery/schedule_mail.dart';
 import '../export/report_export_service.dart';
 import '../export/report_file_builder.dart';
 import '../export/report_sheet.dart';
@@ -35,13 +38,16 @@ class ReportScheduleRunner {
     ReportFileStore? files,
     ReportFileWriter? write,
     DateTime Function()? clock,
+    ReportMailer? mailer,
   })  : _reports = reports ?? ReportCenterService(db),
+        _mailer = mailer ?? ReportMailer.standard(),
         _files = files ?? ReportFileStore(),
         _write = write ?? buildReportFile,
         _now = clock ?? DateTime.now;
 
   final AppDatabase db;
   final ReportCenterService _reports;
+  final ReportMailer _mailer;
   late final ReportExportService _exports = ReportExportService(_reports);
   final ReportFileStore _files;
   final ReportFileWriter _write;
@@ -210,19 +216,44 @@ class ReportScheduleRunner {
       fileExpiresAt: Value(_now().add(fileLifetime)),
     );
     final folder = folderOf(schedule);
-    if (folder == null) {
-      return _Outcome(ReportRunState.succeeded, file: produced);
+    var folderFailed = false;
+    if (folder != null) {
+      try {
+        await _files.copyTo(folder,
+            _copyName(schedule, definition, plan.request, format, run), bytes);
+        attempt.folderCopied = true;
+      } on FileSystemException catch (error, stack) {
+        AppLogger.instance
+            .error('تعذرت الكتابة في مجلد الجدولة', error, stack);
+        folderFailed = true;
+      }
     }
-    try {
-      await _files.copyTo(
-          folder, _copyName(schedule, definition, plan.request, format, run),
-          bytes);
-      return _Outcome(ReportRunState.succeeded, file: produced);
-    } on FileSystemException catch (error, stack) {
-      AppLogger.instance
-          .error('تعذرت الكتابة في مجلد الجدولة', error, stack);
-      return _Outcome.failed(ReportRunError.folder, file: produced);
+    if (emailsOf(schedule).isNotEmpty) {
+      final mail = await sendScheduledMail(
+        db: db,
+        mailer: _mailer,
+        run: run,
+        attempt: attempt.number,
+        schedule: schedule,
+        definition: definition,
+        registry: _reports.registry,
+        access: access,
+        request: plan.request,
+        data: data,
+        fileName: reportFileName(definition, plan.request, format),
+        mimeType: format.mimeType,
+        bytes: bytes,
+        now: _now,
+      );
+      attempt.mail = mail.deliveries;
+      if (mail.error case final error?) {
+        return _Outcome.failed(error,
+            retry: mail.retry || folderFailed, file: produced);
+      }
     }
+    return folderFailed
+        ? _Outcome.failed(ReportRunError.folder, file: produced)
+        : _Outcome(ReportRunState.succeeded, file: produced);
   }
 
   /// موعد التشغيل ورقم الجدولة في الاسم: لا تكتب جدولة فوق ملف أخرى، والمحاولة
@@ -260,8 +291,8 @@ class ReportScheduleRunner {
       );
       return;
     }
-    // الملف نفسه سليم وتعذر نسخه: «اكتمل دون نسخة المجلد» لا «فشل».
-    final state = outcome.error == ReportRunError.folder
+    // الملف نفسه سليم وتعذر تسليمه: «اكتمل دون كل النسخ» لا «فشل».
+    final state = outcome.file != null && outcome.error != null
         ? ReportRunState.partial
         : outcome.state;
     await db.transaction(() async {
@@ -275,7 +306,7 @@ class ReportScheduleRunner {
           errorCode: Value(outcome.error?.name),
           deliveriesJson: Value(schedule == null
               ? null
-              : _deliveries(schedule, state, now)),
+              : _deliveries(attempt, schedule, state, now)),
         ),
       );
       if (settled && schedule != null && state != ReportRunState.cancelled) {
@@ -285,6 +316,7 @@ class ReportScheduleRunner {
   }
 
   static String _deliveries(
+    _Attempt attempt,
     ReportScheduleData schedule,
     ReportRunState state,
     DateTime at,
@@ -299,9 +331,10 @@ class ReportScheduleRunner {
         if (folderOf(schedule) != null)
           {
             'channel': 'folder',
-            'status': state == ReportRunState.succeeded ? 'sent' : 'failed',
+            'status': attempt.folderCopied ? 'sent' : 'failed',
             'at': at.toIso8601String(),
           },
+        ...mailEntries(attempt.mail, at),
       ]);
 
   /// بلا أرقام من التقرير: الإشعار يبقى بعد سحب الصلاحية.
@@ -335,13 +368,18 @@ class ReportScheduleRunner {
 }
 
 class _Attempt {
-  _Attempt(this.run, this.number);
+  _Attempt(this.run, this.number)
+      : mail = [...mailDeliveriesOf(run.deliveriesJson).values];
 
   final ReportRunData run;
 
   /// رقم الحجز: محاولة أقدم لا تكتب نتيجتها فوق أحدث منها.
   final int number;
   ReportScheduleData? schedule;
+
+  /// نتائج البريد، وتبقى حين تفشل محاولة لاحقة قبل الإرسال.
+  List<ReportDelivery> mail;
+  bool folderCopied = false;
 }
 
 class _Outcome {

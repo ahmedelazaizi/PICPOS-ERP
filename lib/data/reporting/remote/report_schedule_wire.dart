@@ -21,7 +21,7 @@ abstract final class ReportScheduleWire {
               'id': s.id,
               'version': s.version,
               ..._content(s.name, s.reportId, s.config, s.period, s.recurrence,
-                  s.format, s.isActive, s.folder),
+                  s.format, s.isActive, s.folder, s.emails),
               'next': ?s.nextRunAt?.toIso8601String(),
               'runs': [for (final r in s.runs) _run(r)],
             },
@@ -50,6 +50,7 @@ abstract final class ReportScheduleWire {
       format: d.format,
       isActive: d.isActive,
       folder: d.folder,
+      emails: d.emails,
       nextRunAt: _moment(json['next']),
       runs: [
         for (final r in json['runs'] as List<Object?>)
@@ -87,7 +88,7 @@ abstract final class ReportScheduleWire {
         'id': ?d.id,
         'version': d.version,
         ..._content(d.name, d.reportId, d.config, d.period, d.recurrence,
-            d.format, d.isActive, d.folder),
+            d.format, d.isActive, d.folder, d.emails),
       };
 
   static Map<String, Object?> _content(
@@ -99,6 +100,7 @@ abstract final class ReportScheduleWire {
     ReportFileFormat format,
     bool isActive,
     String? folder,
+    List<String> emails,
   ) =>
       {
         'name': name,
@@ -112,6 +114,7 @@ abstract final class ReportScheduleWire {
         'format': format.name,
         'active': isActive,
         'folder': ?folder,
+        if (emails.isNotEmpty) 'emails': emails,
       };
 
   /// يرمي [FormatException] لأي حقل بنوع خاطئ أو قيمة غير معروفة.
@@ -131,10 +134,15 @@ abstract final class ReportScheduleWire {
           'active': final bool active,
         } when weekdays.length <= 7) {
       final id = json['id'], folder = json['folder'];
-      if (id is! String? || folder is! String?) {
+      final emails = json['emails'] ?? const <Object?>[];
+      if (id is! String? || folder is! String? || emails is! List<Object?>) {
         throw const FormatException('schedule');
       }
       return ReportScheduleDraft(
+        emails: [
+          for (final e in emails)
+            e is String ? e : throw const FormatException('emails'),
+        ],
         id: id,
         version: version,
         name: name,

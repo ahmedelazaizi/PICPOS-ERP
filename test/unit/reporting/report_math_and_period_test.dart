@@ -29,6 +29,16 @@ void main() {
       expect(const ReportChange(reference: 20000, current: 19999).text,
           '-0.01%');
     });
+
+    test('مرجعي سالب: الإشارة لاتجاه التحسن لا لناتج القسمة', () {
+      // خسارة 100 صارت 50 تحسن، وصارت 150 تراجع، وصارت ربحاً 50 تحسن.
+      expect(const ReportChange(reference: -100000, current: -50000).text,
+          '50.00%');
+      expect(const ReportChange(reference: -100000, current: -150000).text,
+          '-50.00%');
+      expect(const ReportChange(reference: -100000, current: 50000).text,
+          '150.00%');
+    });
   });
 
   group('أرقام المرجع بالوحدات الصغرى', () {

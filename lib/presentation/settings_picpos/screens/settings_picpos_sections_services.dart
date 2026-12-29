@@ -44,7 +44,7 @@ extension _SettingsPicposServiceSections on _SettingsPicposScreenState {
         icon: PhosphorIconsBold.plugsConnected,
         group: tr('الامتدادات'),
         desc: tr('شاشة العميل · المطبخ · التوصيل · رمز الطاولة · واتساب'),
-        keywords: tr('توصيل مناديب شاشة عميل CFD مطبخ KDS إضافات معدلات رمز طاولة QR حساب ضيف دومين واتساب whatsapp رمز دولة رسائل عملاء'),
+        keywords: tr('توصيل مناديب شاشة عميل CFD مطبخ KDS إضافات معدلات رمز طاولة QR حساب ضيف دومين واتساب whatsapp رمز دولة رسائل عملاء بريد إيميل smtp email'),
         children: () => [
           // ═══ 7. التكاملات والخدمات ═══
           SettingsBlockGrid(
@@ -81,6 +81,20 @@ extension _SettingsPicposServiceSections on _SettingsPicposScreenState {
                   subtitle: tr('الفاتورةُ وكشفُ الحساب والمطالبة'),
                   tint: AppColors.success,
                   child: const WhatsAppSettingsCard(),
+                ),
+              ),
+              SettingsBlockSpan(
+                span: 12,
+                child: SettingsBlock(
+                  title: tr('حساب البريد'),
+                  subtitle: tr('إرسال التقارير من الجهاز الرئيسي'),
+                  tint: AppColors.info,
+                  child: PermissionGuard(
+                    permission: PermissionCodes.settingsEdit,
+                    allowManagerOverride: true,
+                    actionName: tr('حساب البريد'),
+                    child: const MailAccountCard(),
+                  ),
                 ),
               ),
               if (features.deliveryEnabled)
