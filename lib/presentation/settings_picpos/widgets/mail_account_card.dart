@@ -4,7 +4,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/i18n/tr.dart';
 import '../../../core/logging/app_logger.dart';
-import '../../../data/database/sync_interceptor.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/mail/mime_message.dart';
 import '../../../services/mail/smtp_account_store.dart';
@@ -36,8 +35,7 @@ class _MailAccountCardState extends ConsumerState<MailAccountCard> {
   late final SmtpAccountStore _store =
       widget.store ?? SmtpAccountStore(SecureStorageSecretStore());
   late final bool _isHost = widget.isHost ??
-      !(SyncInterceptor.isClientMode ||
-          NetworkService.instance.isBranchScopedDevice);
+      !NetworkService.instance.isBranchScopedDevice;
 
   final _host = TextEditingController();
   final _port = TextEditingController(text: '587');
