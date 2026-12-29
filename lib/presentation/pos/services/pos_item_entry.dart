@@ -6,13 +6,18 @@
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../data/providers/combo_providers.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/product_entity.dart';
+import '../../../domain/models/combo_menu.dart';
 import '../../../domain/usecases/sales/add_to_cart_usecase.dart'
     show resolveStackingFlags;
 import '../providers/cart_controller.dart';
+import '../widgets/configurator/combo_choice_dialog.dart';
 import '../widgets/modifier_selection_dialog.dart';
 
+export '../../../domain/models/combo_menu.dart';
+export '../widgets/configurator/combo_choice_dialog.dart';
 export '../widgets/modifier_selection_dialog.dart'
     show
         ModifierSelectionDialog,
@@ -47,10 +52,21 @@ typedef PosConfigureLine = Future<ModifierSelectionResult?> Function(
   String? unitName,
 });
 
+/// نافذةُ اختيار مكوّنات الوجبة؛ `null` تعني أنّ الكاشيرَ ألغى.
+typedef PosChooseCombo = Future<ComboChoiceResult?> Function(
+  ProductEntity product,
+  ComboMenu menu, {
+  required double unitPrice,
+  required double quantity,
+});
+
 enum PosEntryOutcome {
   added,
   cancelled,
   inactive,
+
+  /// ممنوعٌ في هذه القناة أو هذا الفرع.
+  unavailable,
   outOfStock,
   noUnitPrice,
   needsConfiguration,
@@ -89,6 +105,7 @@ class PosItemEntry {
     Future<double?> Function()? askQuantity,
     Future<({PosEntryUnit? unit})?> Function()? pickUnit,
     PosConfigureLine? configure,
+    PosChooseCombo? chooseCombo,
     bool offerOptional = false,
   }) async {
     const cancelled = PosEntryResult(PosEntryOutcome.cancelled);
@@ -102,6 +119,17 @@ class PosItemEntry {
       );
     }
 
+
+    final branch = await read(branchRepositoryProvider).getActiveBranch();
+    if (!await read(productRoutingRepositoryProvider).isAvailable(product.id,
+        branchId: branch?.id,
+        channel: read(cartControllerProvider).priceChannel)) {
+      return PosEntryResult(
+        PosEntryOutcome.unavailable,
+        message: tr('«{p0}» غير متاح للبيع في هذه القناة',
+            {'p0': product.name}),
+      );
+    }
 
     final cart = read(cartControllerProvider.notifier);
     if (cart.isBlockedByStock(product,
@@ -154,6 +182,28 @@ class PosItemEntry {
       if (ownPrice) price = chosen.salePrice;
     }
 
+    // الوجبةُ بلا بدائلَ تُضاف مباشرةً كالصنف البسيط.
+    final menu =
+        await read(comboRepositoryProvider).menuOf(product.id);
+    List<String>? choices;
+    if (menu != null) {
+      if (menu.isFixed) {
+        choices = [for (final g in menu.initial) ...g];
+      } else if (chooseCombo == null) {
+        return PosEntryResult(
+          PosEntryOutcome.needsConfiguration,
+          message: tr('«{p0}» وجبة تحتاج اختيار مكوّناتها',
+              {'p0': product.name}),
+        );
+      } else {
+        final chosen = await chooseCombo(product, menu,
+            unitPrice: price, quantity: count);
+        if (chosen == null) return cancelled;
+        choices = chosen.choices;
+        count = chosen.quantity;
+      }
+    }
+
     var modifiers = const <SelectedModifier>[];
     String? note;
     final groups =
@@ -173,11 +223,28 @@ class PosItemEntry {
         );
       }
       final configured = await configure(product, groups,
-          unitPrice: price, quantity: count, unitName: chosen?.name);
+          unitPrice: price + (menu?.extraOf(choices!) ?? 0),
+          quantity: count,
+          unitName: chosen?.name);
       if (configured == null) return cancelled;
       modifiers = configured.modifiers;
       note = configured.note;
       count = configured.quantity ?? count;
+    }
+
+    if (choices != null) {
+      try {
+        final index = await cart.addMeal(product, choices,
+            quantity: count,
+            price: price,
+            modifiers: modifiers,
+            itemNote: note);
+        return PosEntryResult(PosEntryOutcome.added,
+            index: index, quantity: count);
+      } on ComboException catch (e) {
+        return PosEntryResult(PosEntryOutcome.needsConfiguration,
+            message: e.message);
+      }
     }
 
     final flags = stacking ??

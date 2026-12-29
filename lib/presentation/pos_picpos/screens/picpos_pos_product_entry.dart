@@ -85,6 +85,7 @@ extension _PicPosProductEntryOps on _PicPosOperations {
       askQuantity: () => _askTapQuantity(product),
       pickUnit: () => pickSaleUnit(context, ref.read, product),
       configure: _configureLine,
+      chooseCombo: _chooseCombo,
       stacking: resolveStackingFlags(
         isSoldByWeight: product.isSoldByWeight,
         preventStacking: ref.read(preventItemStackingProvider).value ?? false,
@@ -139,6 +140,21 @@ extension _PicPosProductEntryOps on _PicPosOperations {
     return weight == null || weight <= 0 ? null : weight;
   }
 
+
+  /// نافذةُ مكوّنات الوجبة للّمس والمسح معاً.
+  Future<ComboChoiceResult?> _chooseCombo(
+    ProductEntity product,
+    ComboMenu menu, {
+    required double unitPrice,
+    required double quantity,
+  }) async {
+    if (!mounted) return null;
+    return ComboChoiceDialog.show(context,
+        productName: product.name,
+        menu: menu,
+        unitPrice: unitPrice,
+        quantity: quantity);
+  }
 
   /// نافذةُ الحجم والإضافات للّمس والمسح معاً.
   Future<ModifierSelectionResult?> _configureLine(

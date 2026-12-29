@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/quick_sale_policy_providers.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/entities/cart_meals.dart';
 import '../../../domain/models/quick_sale_policy.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../pos/widgets/modifier_selection_dialog.dart';
@@ -117,7 +118,7 @@ class PicPosItemsTable extends ConsumerWidget {
                   ),
           ),
           _TableFooter(
-            lines: items.length,
+            lines: cartLinesShown(items).length,
             onUndo: canUndo
                 ? () {
                     final at = ref
@@ -136,6 +137,9 @@ class PicPosItemsTable extends ConsumerWidget {
 
 class _ItemRow extends ConsumerWidget {
   final int index;
+
+  /// رقمُ السطر كما يعدّه الكاشير: مكوّناتُ الوجبة لا تُعدّ.
+  final int number;
   final CartItemEntity item;
   final bool isSelected;
   final double scale;
@@ -150,6 +154,7 @@ class _ItemRow extends ConsumerWidget {
 
   const _ItemRow({
     required this.index,
+    required this.number,
     required this.item,
     required this.isSelected,
     required this.scale,
@@ -272,7 +277,7 @@ class _ItemRow extends ConsumerWidget {
           children: [
             Expanded(
               flex: cols.index,
-              child: Text('${index + 1}',
+              child: Text('$number',
                   textAlign: TextAlign.center,
                   style: PicPosText.l(context, 13 * scale)),
             ),
@@ -332,8 +337,8 @@ class _ItemRow extends ConsumerWidget {
             Expanded(
               flex: cols.price,
               child: PicPosNumberCell(
-                key: ValueKey('price-$index-${item.effectivePrice}'),
-                value: item.effectivePrice,
+                key: ValueKey('price-$index-${item.shownPrice}'),
+                value: item.shownPrice,
                 scale: scale,
                 decimals: AppConstants.decimalPlaces,
                 trim: false,

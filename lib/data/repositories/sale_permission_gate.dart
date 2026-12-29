@@ -210,11 +210,13 @@ class SalePermissionGate {
       }
       if (offers.verified.contains(index)) continue; // سعرُ عرضٍ ساري.
       if (ordered.contains(index)) continue;
+      // الوجبةُ تُقاس على سعر باقتها: ثمنُ البديل فوقه لا يُسقَط بلا صلاحية.
       final meal = item.combo;
       if (await _isCustom(
-          meal == null ? item : item.copyWith(customPrice: meal.price),
-          quotationItems,
-          extras: meal?.extras ?? 0)) {
+          meal == null
+              ? item
+              : item.copyWith(customPrice: meal.price - meal.extras),
+          quotationItems)) {
         return true;
       }
     }
@@ -246,15 +248,14 @@ class SalePermissionGate {
 
   Future<bool> _isCustom(
     CartItemEntity item,
-    List<QuotationItem> quotationItems, {
-    double extras = 0,
-  }) async {
+    List<QuotationItem> quotationItems,
+  ) async {
     final price = item.customPrice ?? item.unitPrice;
     final product = await _db.getProductById(item.productId);
     if (product == null) return false; // صنفٌ مجهول: يرفضه مسارُ البيع نفسُه.
     final factor = item.quantityInBase > 0 ? item.quantityInBase : 1.0;
     final surcharge = item.modifiers.fold<double>(
-      extras,
+      0,
       (s, m) => s + m.extraPrice,
     );
     // مستوىً غيرُ مضبوطٍ (0) ليس سعرَ كتالوج: بدونه يمرّ كلُّ صنفٍ بسعر صفر.

@@ -39,6 +39,19 @@ extension ComboDao on AppDatabase {
       throw ComboException(kComboMismatchCode,
           tr('صنف الكومبو لا يتتبّع مخزوناً: مكوّناتُه هي التي تُخصم.'));
     }
+    _requireComboRule(name, minSelect, maxSelect);
+    final part = await (select(comboItems).join([
+      innerJoin(comboGroups, comboGroups.id.equalsExp(comboItems.groupId)),
+    ])
+          ..where(comboItems.componentProductId.equals(productId) &
+              comboItems.deletedAt.isNull() &
+              comboGroups.deletedAt.isNull())
+          ..limit(1))
+        .get();
+    if (part.isNotEmpty) {
+      throw ComboException(kComboMismatchCode,
+          tr('هذا الصنف مكوّنٌ في وجبة أخرى، فلا يصير وجبة.'));
+    }
     return into(comboGroups).insert(ComboGroupsCompanion.insert(
         productId: productId,
         name: name,
@@ -46,6 +59,96 @@ extension ComboDao on AppDatabase {
         maxSelect: Value(maxSelect),
         sortOrder: Value(sortOrder),
         globalId: Value(UuidV7.generate())));
+  }
+
+  static void _requireComboRule(String name, int minSelect, int maxSelect) {
+    if (name.trim().isEmpty ||
+        minSelect < 0 ||
+        maxSelect < 1 ||
+        minSelect > maxSelect) {
+      throw ComboException(kComboMismatchCode,
+          tr('اسمُ المجموعة مطلوب، وأقلُّ الاختيار لا يزيد على أكثره.'));
+    }
+  }
+
+  Future<void> updateComboGroup(int id,
+      {required String name,
+      required int minSelect,
+      required int maxSelect}) async {
+    _requireComboRule(name, minSelect, maxSelect);
+    await (update(comboGroups)..where((g) => g.id.equals(id))).write(
+        ComboGroupsCompanion(
+            name: Value(name.trim()),
+            minSelect: Value(minSelect),
+            maxSelect: Value(maxSelect)));
+  }
+
+  /// حذفٌ ناعم: وجبةٌ بيعت أو طُلبت تبقى تعرف مكوّناتها.
+  Future<void> deleteComboGroup(int id) => transaction(() async {
+        final now = Value(DateTime.now());
+        await (update(comboItems)
+              ..where((i) => i.groupId.equals(id) & i.deletedAt.isNull()))
+            .write(ComboItemsCompanion(deletedAt: now));
+        await (update(comboGroups)..where((g) => g.id.equals(id)))
+            .write(ComboGroupsCompanion(deletedAt: now));
+      });
+
+  Future<void> updateComboItem(int id,
+      {double? quantity, double? extraPrice, bool? isDefault}) async {
+    if ((quantity ?? 1) <= 0 || (extraPrice ?? 0) < 0) {
+      throw ComboException(
+          kComboMismatchCode, tr('مكوّنُ الكومبو صنفٌ عاديٌّ بكميّةٍ موجبة.'));
+    }
+    await (update(comboItems)..where((i) => i.id.equals(id))).write(
+        ComboItemsCompanion(
+            quantity: Value.absentIfNull(quantity),
+            extraPrice: Value.absentIfNull(extraPrice),
+            isDefault: Value.absentIfNull(isDefault)));
+  }
+
+  Future<void> deleteComboItem(int id) =>
+      (update(comboItems)..where((i) => i.id.equals(id)))
+          .write(ComboItemsCompanion(deletedAt: Value(DateTime.now())));
+
+  Future<List<ComboSetupGroup>> comboSetupOf(int productId) async {
+    final groups = [
+      for (final g in await _comboGroups(productId))
+        if (g.deletedAt == null) g,
+    ];
+    if (groups.isEmpty) return const [];
+    final rows = await (select(comboItems).join([
+      innerJoin(products, products.id.equalsExp(comboItems.componentProductId)),
+    ])
+          ..where(comboItems.groupId.isIn([for (final g in groups) g.id]) &
+              comboItems.deletedAt.isNull())
+          ..orderBy([
+            OrderingTerm.asc(comboItems.sortOrder),
+            OrderingTerm.asc(comboItems.id),
+          ]))
+        .get();
+    return [
+      for (final g in groups)
+        ComboSetupGroup(
+          id: g.id,
+          name: g.name,
+          minSelect: g.minSelect,
+          maxSelect: g.maxSelect,
+          items: [
+            for (final row in rows)
+              if (row.readTable(comboItems) case final item
+                  when item.groupId == g.id)
+                ComboSetupItem(
+                  id: item.id,
+                  productId: item.componentProductId,
+                  name: row.readTable(products).name,
+                  quantity: item.quantity,
+                  extraPrice: item.extraPrice,
+                  isDefault: item.isDefault,
+                  salePrice: row.readTable(products).salePrice,
+                ),
+          ],
+        ),
+    ];
   }
 
   /// يرجع المعرّفَ العامَّ للبند.
@@ -81,6 +184,46 @@ extension ComboDao on AppDatabase {
               (g) => OrderingTerm.asc(g.id),
             ]))
           .get();
+
+  /// ما يُختار منه الآن: العاملُ من المجموعات والبنود. `null` لصنفٍ عاديّ.
+  Future<ComboMenu?> comboMenuOf(int productId) async {
+    final groups = [
+      for (final g in await _comboGroups(productId))
+        if (g.isActive && g.deletedAt == null) g,
+    ];
+    if (groups.isEmpty) return null;
+    final rows = await (select(comboItems).join([
+      innerJoin(products, products.id.equalsExp(comboItems.componentProductId)),
+    ])
+          ..where(comboItems.groupId.isIn([for (final g in groups) g.id]) &
+              comboItems.isActive.equals(true) &
+              comboItems.deletedAt.isNull())
+          ..orderBy([
+            OrderingTerm.asc(comboItems.sortOrder),
+            OrderingTerm.asc(comboItems.id),
+          ]))
+        .get();
+    return ComboMenu([
+      for (final g in groups)
+        ComboMenuGroup(
+          name: g.name,
+          minSelect: g.minSelect,
+          maxSelect: g.maxSelect,
+          choices: [
+            for (final row in rows)
+              if (row.readTable(comboItems) case final item
+                  when item.groupId == g.id && item.globalId != null)
+                ComboChoice(
+                  gid: item.globalId!,
+                  name: row.readTable(products).name,
+                  quantity: item.quantity,
+                  extraPrice: item.extraPrice,
+                  isDefault: item.isDefault,
+                ),
+          ],
+        ),
+    ]);
+  }
 
   Future<Set<int>> comboProductIds(Iterable<int> productIds) async {
     if (productIds.isEmpty) return const {};
@@ -144,10 +287,11 @@ extension ComboDao on AppDatabase {
     final package =
         price - chosen.fold<double>(0, (s, c) => s + c.$2.extraPrice);
     if (package < -_comboTolerance) throw refuse();
-    final shares = allocateCombo(package < 0 ? 0 : package, [
+    final weights = [
       for (final (_, item) in chosen)
         products[item.componentProductId]!.salePrice * item.quantity,
-    ]);
+    ];
+    final shares = allocateCombo(package < 0 ? 0 : package, weights);
     return ComboMeal(price, [
       for (final (index, (group, item)) in chosen.indexed)
         ComboPortion(
@@ -162,6 +306,7 @@ extension ComboDao on AppDatabase {
               ? 0
               : products[item.componentProductId]!.taxRate,
           taxExempt: exempt.contains(item.componentProductId),
+          weight: weights[index],
         ),
     ]);
   }

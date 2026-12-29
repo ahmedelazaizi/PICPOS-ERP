@@ -69,13 +69,21 @@ class KitchenService {
       final Map<int, List<Map<String, dynamic>>> itemsByPrinter = {};
       final Map<int, String> printerCategories = {};
 
-      for (final item in items) {
+      // تذكرةُ الوجبة تحمل مكوّناتِها في ملاحظتها؛ والمكوّناتُ تُطبع وحدَها فقط
+      // حين لا طابعةَ لقسم الوجبة.
+      final printedMeals = <String>{};
+      for (final item in [
+        ...items.where((i) => i.parentLineGlobalId == null),
+        ...items.where((i) => i.parentLineGlobalId != null),
+      ]) {
+        if (printedMeals.contains(item.parentLineGlobalId)) continue;
         final product = await _productRepo.getProductById(item.productId);
         if (product != null && product.categoryId != null) {
           final category = await _productRepo.getCategoryById(
             product.categoryId!,
           );
           if (category?.printerId != null) {
+            if (item.globalId case final gid?) printedMeals.add(gid);
             final printerId = category!.printerId!;
             if (!itemsByPrinter.containsKey(printerId)) {
               itemsByPrinter[printerId] = [];
@@ -83,7 +91,9 @@ class KitchenService {
             }
             itemsByPrinter[printerId]!.add({
               'name': product.name,
-              'quantity': item.quantity,
+              'quantity': item.parentLineGlobalId == null
+                  ? item.quantity
+                  : item.quantity * item.quantityInBase,
               'price': item.unitPrice,
               'note': item.note,
             });

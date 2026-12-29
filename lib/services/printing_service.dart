@@ -152,7 +152,7 @@ class PrintingServiceImpl implements IPrintingService {
         items: printData.items
             .map(
               (i) => print_models.InvoiceItem(
-                name: i.name,
+                name: i.nameWithParts,
                 quantity: i.quantity,
                 price: i.price,
                 total: i.total,

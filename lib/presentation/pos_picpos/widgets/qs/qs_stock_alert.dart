@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/number_utils.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../domain/entities/cart_item_entity.dart';
+import '../../../../domain/entities/cart_meals.dart';
 import '../../../../domain/entities/product_entity.dart';
 import '../../../pos/providers/cart_controller.dart';
 import '../picpos_pos_text.dart';
@@ -64,12 +65,15 @@ final qsStockShortagesProvider = Provider.autoDispose<List<QsShortage>>((ref) {
   final allowAll = ref.watch(enableNegativeSalesProvider).value ?? false;
   final needed = <int, double>{};
   final first = <int, int>{};
+  final names = <int, String>{};
   for (var i = 0; i < items.length; i++) {
     final item = items[i];
     if (item.itemType == CartItemType.returned) continue;
     needed[item.productId] =
         (needed[item.productId] ?? 0) + item.stockQuantity;
-    first.putIfAbsent(item.productId, () => i);
+    // المكوّنُ الناقصُ يُراجَع على سطر وجبته.
+    first.putIfAbsent(item.productId, () => mealSpan(items, i).start);
+    names.putIfAbsent(item.productId, () => item.productName);
   }
   final shortages = <QsShortage>[];
   for (final entry in needed.entries) {
@@ -80,7 +84,7 @@ final qsStockShortagesProvider = Provider.autoDispose<List<QsShortage>>((ref) {
     shortages.add(QsShortage(
       productId: entry.key,
       index: first[entry.key]!,
-      name: items[first[entry.key]!].productName,
+      name: names[entry.key]!,
       required: entry.value,
       available: available,
       negativeAllowed: allowAll || product.allowNegativeSale,

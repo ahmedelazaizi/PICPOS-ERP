@@ -78,11 +78,12 @@ extension _PicPosCartEditOps on _PicPosOperations {
     }
 
     ref.read(cartControllerProvider.notifier).removeFromCart(index);
-    final remaining = ref.read(cartControllerProvider).items.length;
+    final left = ref.read(cartControllerProvider).items;
     setState(() {
-      selectedIndex = remaining == 0
+      selectedIndex = left.isEmpty
           ? null
-          : (index >= remaining ? remaining - 1 : index);
+          : mealSpan(left, index >= left.length ? left.length - 1 : index)
+              .start;
     });
     _refocusScanner();
   }
@@ -120,7 +121,7 @@ extension _PicPosCartEditOps on _PicPosOperations {
     final qtyCtl =
         TextEditingController(text: NumberUtils.formatQuantity(item.quantity));
     final priceCtl =
-        TextEditingController(text: item.effectivePrice.toString());
+        TextEditingController(text: item.shownPrice.toString());
     final discCtl =
         TextEditingController(text: item.discountPercent.toString());
 
@@ -180,7 +181,9 @@ extension _PicPosCartEditOps on _PicPosOperations {
                         discByAmount = toAmount;
                         // أعِد كتابةَ الحقل بما يكافئ القيمةَ الحاليّة.
                         discCtl.text = toAmount
-                            ? item.discountAmount.toString()
+                            ? NumberUtils.roundCurrency(
+                                    item.shownSubtotal - item.shownNet)
+                                .toString()
                             : item.discountPercent.toString();
                       }),
                       children: [
@@ -221,7 +224,7 @@ extension _PicPosCartEditOps on _PicPosOperations {
             lineSubtotal: ref
                 .read(cartControllerProvider)
                 .items[index]
-                .subtotal,
+                .shownSubtotal,
             amount: disc);
         if (!conv.isOk) {
           if (mounted) {
@@ -270,7 +273,7 @@ extension _PicPosCartEditOps on _PicPosOperations {
           cart.updateQuantity(index, qty);
         }
       }
-      if (price != null && price >= 0 && price != current.effectivePrice) {
+      if (price != null && price >= 0 && price != current.shownPrice) {
         // §٤ `priceedit` — «ممنوع» قبل أيّ حوارِ مصادقة.
         if (await priceEditBlockedByPolicy(ref)) {
           if (mounted) {

@@ -25,6 +25,7 @@ import '../../../picpos_shell/picpos_surface.dart';
 import '../../../widgets/category_icon_picker.dart';
 import '../../logic/pos_catalog_rules.dart';
 import '../../providers/pos_controller.dart';
+import '../../providers/pos_unavailable_products.dart';
 import '../pos_empty_catalog.dart';
 import 'pos_catalog_card.dart';
 
@@ -242,7 +243,10 @@ class _PosCatalogState extends ConsumerState<PosCatalog> {
     final names = ref.watch(categoryNameMapProvider);
     final products = [
       for (final p in found.value ?? const <ProductEntity>[])
-        if (posCatalogShows(p, searchHit: true)) p,
+        if (posCatalogShows(p,
+            searchHit: true,
+            unavailable: ref.watch(posUnavailableProductsProvider)))
+          p,
     ];
     if (found.value == null) {
       return Center(
@@ -311,6 +315,7 @@ class _GroupSectionState extends ConsumerState<_GroupSection> {
       widget.groups,
       loaded ?? const [],
       warehouseId: ref.watch(activeWarehouseIdProvider).asData?.value,
+      unavailable: ref.watch(posUnavailableProductsProvider),
     );
     // مجموعةٌ بلا أصنافٍ لا عنوانَ لها، ويبقى زرُّها.
     if (loaded != null && products.isEmpty) return const SizedBox.shrink();

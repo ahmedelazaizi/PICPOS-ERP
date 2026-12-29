@@ -50,6 +50,7 @@ class ComboPortion {
     required this.share,
     required this.taxRate,
     required this.taxExempt,
+    this.weight = 0,
   });
 
   final String groupGid;
@@ -67,6 +68,22 @@ class ComboPortion {
   final double share;
   final double taxRate;
   final bool taxExempt;
+
+  /// وزنُه في التوزيع: سعرُ مفرقه × كميّته.
+  final double weight;
+
+  ComboPortion withShare(double share) => ComboPortion(
+        groupGid: groupGid,
+        itemGid: itemGid,
+        name: name,
+        productId: productId,
+        quantity: quantity,
+        extra: extra,
+        share: share,
+        taxRate: taxRate,
+        taxExempt: taxExempt,
+        weight: weight,
+      );
 
   /// بندُ `config_json.combo`. [priced] لسطر الطاولة وحدَه: حصّتُه وضريبتُه،
   /// وبهما يُحسب إجماليُّ الطلب كما ستُحسب فاتورتُه.
@@ -91,6 +108,16 @@ class ComboMeal {
   double get extras => portions.fold<double>(0, (s, p) => s + p.extra);
 
   List<String> get choices => [for (final p in portions) p.itemGid];
+
+  /// الوجبةُ نفسُها بسعر [price]، ولا ينزل عن إضافات بدائلها.
+  ComboMeal at(double price) {
+    final package = price < extras ? 0.0 : price - extras;
+    final shares = allocateCombo(package, [for (final p in portions) p.weight]);
+    return ComboMeal(((package + extras) * 1e6).round() / 1e6, [
+      for (final (index, p) in portions.indexed)
+        p.withShare(((shares[index] + p.extra) * 1e6).round() / 1e6),
+    ]);
+  }
 }
 
 /// معرّفاتُ البنود المختارة في `config_json.combo` كما وصلت.

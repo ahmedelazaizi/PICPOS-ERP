@@ -122,7 +122,8 @@ class _AutoScrollItemList extends StatefulWidget {
 class _AutoScrollItemListState extends State<_AutoScrollItemList> {
   final ScrollController _controller = ScrollController();
 
-  double get _rowExtent => 48 * widget.scale;
+  double _extentOf(int index) =>
+      (widget.items[index].comboPortion ? 24 : 48) * widget.scale;
 
   @override
   void didUpdateWidget(_AutoScrollItemList oldWidget) {
@@ -143,9 +144,17 @@ class _AutoScrollItemListState extends State<_AutoScrollItemList> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controller.hasClients) return;
       final position = _controller.position;
-      final extent = _rowExtent;
-      final rowStart = index * extent;
-      final rowEnd = rowStart + extent;
+      if (index >= widget.items.length) return;
+      var rowStart = 0.0;
+      for (var i = 0; i < index; i++) {
+        rowStart += _extentOf(i);
+      }
+      // الوجبةُ تظهر بمكوّناتها.
+      var rowEnd = rowStart;
+      final end = mealSpan(widget.items, index).end;
+      for (var i = index; i < end; i++) {
+        rowEnd += _extentOf(i);
+      }
       final viewStart = position.pixels;
       final viewEnd = viewStart + position.viewportDimension;
 
@@ -173,17 +182,34 @@ class _AutoScrollItemListState extends State<_AutoScrollItemList> {
 
   @override
   Widget build(BuildContext context) {
+    var line = 0;
+    final numbers = [
+      for (final i in widget.items) i.comboPortion ? line : ++line,
+    ];
     return Scrollbar(
       controller: _controller,
       child: ListView.builder(
         controller: _controller,
-        // Rows are a fixed height, so declaring the extent lets
+        // Rows have known heights, so declaring the extents lets
         // the list resolve any row's offset arithmetically — that is what
         // makes scrolling to an arbitrary index possible at all here.
-        itemExtent: _rowExtent,
+        itemExtentBuilder: (i, _) =>
+            i < widget.items.length ? _extentOf(i) : null,
         itemCount: widget.items.length,
-        itemBuilder: (context, i) => _ItemRow(
+        itemBuilder: (context, i) => widget.items[i].comboPortion
+            ? _MealPartRow(
+                index: i,
+                item: widget.items[i],
+                scale: widget.scale,
+                cols: widget.cols,
+                isShort: widget.shortProductIds
+                    .contains(widget.items[i].productId),
+                onSelect: () =>
+                    widget.onSelect(mealSpan(widget.items, i).start),
+              )
+            : _ItemRow(
           index: i,
+          number: numbers[i],
           item: widget.items[i],
           isSelected: widget.selectedIndex == i,
           scale: widget.scale,
@@ -195,6 +221,62 @@ class _AutoScrollItemListState extends State<_AutoScrollItemList> {
           onEdit: widget.onEdit == null ? null : () => widget.onEdit!(i),
           isShort: widget.shortProductIds.contains(widget.items[i].productId),
           unitName: widget.unitNames[widget.items[i].productId],
+        ),
+      ),
+    );
+  }
+}
+
+/// مكوّنُ وجبةٍ تحت سطرها: يُقرأ ولا يُعدَّل، والفعلُ على سطر الوجبة.
+class _MealPartRow extends StatelessWidget {
+  const _MealPartRow({
+    required this.index,
+    required this.item,
+    required this.scale,
+    required this.cols,
+    required this.isShort,
+    required this.onSelect,
+  });
+
+  final int index;
+  final CartItemEntity item;
+  final double scale;
+  final _Cols cols;
+  final bool isShort;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = mealPartText(item.productName, item.stockQuantity);
+    return InkWell(
+      onTap: onSelect,
+      child: Container(
+        key: ValueKey('qs-meal-part-$index'),
+        decoration: BoxDecoration(
+          color: isShort
+              ? QsTokens.of(context).amber.withValues(alpha: 0.12)
+              : context.picposCard,
+          border: Border(bottom: BorderSide(color: context.picposHairline)),
+        ),
+        child: Row(
+          children: [
+            Expanded(flex: cols.index, child: const SizedBox.shrink()),
+            Expanded(
+              flex: 100 - cols.index,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Text(
+                  isShort ? '• $text · ${tr('المخزون لا يكفي')}' : '• $text',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PicPosText.l(context, 12 * scale,
+                      color: isShort
+                          ? PicPosText.readableOn(context, AppColors.warning)
+                          : null),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

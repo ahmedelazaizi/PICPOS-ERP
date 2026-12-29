@@ -118,6 +118,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       unit: unit,
       askQuantity: askQuantity,
       configure: _configureLine,
+      chooseCombo: _chooseCombo,
       offerOptional: true,
     );
     final message = result.outcome == PosEntryOutcome.outOfStock
@@ -134,6 +135,20 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     if (!mounted) return null;
     final weight = await PosDialogs.showWeightInput(context, ref, product);
     return weight == null || weight <= 0 ? null : weight;
+  }
+
+  Future<ComboChoiceResult?> _chooseCombo(
+    ProductEntity product,
+    ComboMenu menu, {
+    required double unitPrice,
+    required double quantity,
+  }) async {
+    if (!mounted) return null;
+    return ComboChoiceDialog.show(context,
+        productName: product.name,
+        menu: menu,
+        unitPrice: unitPrice,
+        quantity: quantity);
   }
 
   Future<ModifierSelectionResult?> _configureLine(
@@ -159,7 +174,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     final search = ref.read(picposSearchControllerProvider.notifier)
       ..clearSearchResults()
       ..askQuantity = null
-      ..configureLine = _configureLine;
+      ..configureLine = _configureLine
+      ..chooseCombo = _chooseCombo;
     await search.searchBarcode(barcode);
     return ref.read(picposSearchControllerProvider);
   }

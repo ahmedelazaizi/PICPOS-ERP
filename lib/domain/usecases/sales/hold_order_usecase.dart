@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_logger.dart';
+import '../../../data/providers/combo_providers.dart';
 import '../../../data/providers/providers.dart';
 import '../../entities/cart_item_entity.dart';
+import '../../entities/cart_meals.dart';
 import '../../../presentation/pos/widgets/modifier_selection_dialog.dart';
 import 'held_order_customer.dart';
 
@@ -72,13 +74,14 @@ class HoldOrderUseCase {
       final holdNum =
           'H${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}';
 
-      final items = request.items
+      // الوجبةُ سطرٌ واحدٌ بسعرها واختياراتها، وتُفكّ عند الاسترجاع.
+      final items = cartLinesShown(request.items)
           .map(
             (item) => {
               'productId': item.productId,
               'quantity': item.quantity,
-              'unitPrice': item.unitPrice,
-              'customPrice': item.customPrice,
+              'unitPrice': item.combo?.price ?? item.unitPrice,
+              'customPrice': item.combo == null ? item.customPrice : null,
               'note': _serializeCartItemMeta(item),
             },
           )
@@ -133,8 +136,8 @@ class HoldOrderUseCase {
           if (product != null) {
             // Deserialize modifiers + itemNote from stored note
             final meta = _deserializeCartItemMeta(item.note);
-            cartItems.add(
-              CartItemEntity(
+            cartItems.addAll(
+              await _withMeal(meta['combo'] as List<String>?, CartItemEntity(
                 productId: product.id,
                 categoryId: product.categoryId,
                 productName: product.name,
@@ -160,7 +163,7 @@ class HoldOrderUseCase {
                 offerRequested: (meta['offerRequested'] as int?) ?? 0,
                 priceListId: meta['priceListId'] as int?,
                 priceChannel: meta['priceChannel'] as String?,
-              ),
+              )),
             );
           }
         }
@@ -205,6 +208,19 @@ class HoldOrderUseCase {
       AppLogger.instance.error('Failed to retrieve held order: $e');
     }
     return null;
+  }
+
+  /// تعريفٌ تغيّر أثناء التعليق يُبقي السطرَ واحداً: لا يضيع من الطلب، ويُرفض
+  /// عند الحفظ حتى يعيد الكاشيرُ اختيارَه.
+  Future<List<CartItemEntity>> _withMeal(
+      List<String>? choices, CartItemEntity line) async {
+    if (choices == null) return [line];
+    try {
+      return await _ref.read(comboRepositoryProvider).cartLines(line, choices);
+    } on ComboException catch (e) {
+      AppLogger.instance.warning('held meal not restored: $e');
+      return [line];
+    }
   }
 
   /// Delete held order permanently
@@ -256,6 +272,7 @@ String? _serializeCartItemMeta(CartItemEntity item) {
       item.offerId != null ||
       item.priceChannel != null ||
       item.priceListId != null ||
+      item.combo != null ||
       item.quantityInBase != 1;
   if (item.modifiers.isEmpty &&
       (item.itemNote == null || item.itemNote!.isEmpty) &&
@@ -270,6 +287,7 @@ String? _serializeCartItemMeta(CartItemEntity item) {
   if (item.taxRate != 0) data['taxRate'] = item.taxRate;
   if (item.selectedUnitId != null) data['unitId'] = item.selectedUnitId;
   if (item.selectedUnitName != null) data['unitName'] = item.selectedUnitName;
+  if (item.combo != null) data['combo'] = item.combo!.choices;
   if (item.offerId != null) data['offerId'] = item.offerId;
   if (item.offerBasePrice != null) data['offerBase'] = item.offerBasePrice;
   if (item.offerGift) data['offerGift'] = true;
@@ -325,6 +343,7 @@ Map<String, dynamic> _deserializeCartItemMeta(String? note) {
     result['unitId'] = data['unitId'] as int?;
     result['unitName'] = data['unitName'] as String?;
     result['quantityInBase'] = (data['quantityInBase'] as num?)?.toDouble();
+    result['combo'] = (data['combo'] as List?)?.cast<String>();
     result['offerId'] = data['offerId'] as int?;
     result['offerBase'] = (data['offerBase'] as num?)?.toDouble();
     result['offerGift'] = data['offerGift'];

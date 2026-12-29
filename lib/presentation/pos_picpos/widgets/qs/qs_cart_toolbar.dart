@@ -8,6 +8,7 @@ import '../../../../core/i18n/tr.dart';
 import '../../../../core/design_system/type_scale.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../picpos_shell/picpos_surface.dart';
+import '../../../../domain/entities/cart_meals.dart';
 import '../../../pos/providers/cart_controller.dart';
 import '../picpos_display_settings.dart';
 import '../picpos_offers_button.dart';
@@ -36,7 +37,8 @@ class QsCartToolbar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lines =
-        ref.watch(cartControllerProvider.select((s) => s.items.length));
+        ref.watch(cartControllerProvider
+            .select((s) => cartLinesShown(s.items).length));
     // خارج `LayoutBuilder` عمداً: `watch` داخله يقع خارج `build`.
     final locked = ref.watch(posCartRatioLockedProvider).value ?? false;
     return Container(

@@ -4,6 +4,7 @@
 // المطبخ (`TableKitchenDispatch.sentLinesOf`) فلا يتغيّر حسابٌ ولا ضريبة.
 import '../../core/utils/number_utils.dart';
 import '../entities/cart_item_entity.dart';
+import '../entities/cart_meals.dart';
 import 'line_config.dart';
 
 /// أين وصل السطرُ في المطبخ. القيمُ من `work_orders.status` نفسِها.
@@ -83,20 +84,23 @@ List<OrderCartRow> orderCartRows({
       kitchenLineKey(
           i.productId, i.note, unitTag(i.selectedUnitName, i.quantityInBase)),
   ];
+  // مكوّناتُ الوجبة ضمن سطرها: لا سطرَ لها ولا كمّيّةَ في المطبخ.
+  double quantityOf(CartItemEntity i) => i.comboPortion ? 0 : i.quantity;
   final shares = allocateSent([
-    for (final (n, i) in items.indexed) (key: keys[n], quantity: i.quantity),
+    for (final (n, i) in items.indexed) (key: keys[n], quantity: quantityOf(i)),
   ], sent);
   final sentRows = <OrderCartRow>[];
   final freshRows = <OrderCartRow>[];
   final wanted = sumLines(
-      [for (final (n, i) in items.indexed) (keys[n], i.quantity)]);
+      [for (final (n, i) in items.indexed) (keys[n], quantityOf(i))]);
   for (final (index, item) in items.indexed) {
+    if (item.comboPortion) continue;
+    final net = item.shownNet;
     final share = shares[index];
     final rest = item.quantity - share;
     final sentTotal = rest <= _eps || share == 0
-        ? (share == 0 ? 0.0 : item.totalBeforeTax)
-        : NumberUtils.roundCurrency(
-            item.totalBeforeTax * share / item.quantity);
+        ? (share == 0 ? 0.0 : net)
+        : NumberUtils.roundCurrency(net * share / item.quantity);
     OrderCartRow row(OrderRowKind kind, double quantity, double total) =>
         OrderCartRow(
           kind: kind,
@@ -116,7 +120,7 @@ List<OrderCartRow> orderCartRows({
     if (share > 0) sentRows.add(row(OrderRowKind.sent, share, sentTotal));
     if (rest > _eps) {
       freshRows.add(row(OrderRowKind.fresh, rest,
-          NumberUtils.roundCurrency(item.totalBeforeTax - sentTotal)));
+          NumberUtils.roundCurrency(net - sentTotal)));
     }
   }
   return [

@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../logic/pos_catalog_rules.dart';
 import '../providers/pos_controller.dart';
+import '../providers/pos_unavailable_products.dart';
 import '../../../data/providers/providers.dart';
 import '../../widgets/permission_guard.dart';
 import '../../widgets/enhanced_components.dart';
@@ -829,7 +830,9 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
       // Same for a product assigned to another warehouse, and never an
       // inactive one: `posCatalogShows`, shared with `PosCatalog`.
       if (!posCatalogShows(p,
-          warehouseId: activeWarehouseId, searchHit: isSearchHit)) {
+          warehouseId: activeWarehouseId,
+          searchHit: isSearchHit,
+          unavailable: ref.watch(posUnavailableProductsProvider))) {
         return false;
       }
 

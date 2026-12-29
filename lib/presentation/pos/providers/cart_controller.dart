@@ -5,7 +5,9 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/number_utils.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/entities/cart_meals.dart';
 import '../../../domain/usecases/sales/sales_usecases.dart';
+import '../../../data/providers/combo_providers.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/repositories/line_price_loader.dart';
 import '../../../domain/entities/product_entity.dart';
@@ -28,6 +30,7 @@ export 'cart_note_helpers.dart';
 export 'cart_return_lines.dart';
 part 'cart_line_config.dart';
 part 'cart_line_prices.dart';
+part 'cart_meals.dart';
 part 'cart_offer_appliers.dart';
 part 'cart_undo.dart';
 
@@ -375,6 +378,7 @@ class CartController extends Notifier<CartState>
 
   void updatePrice(int index, double newPrice) {
     if (index < 0 || index >= state.items.length) return;
+    if (_isMeal(index)) return _setMealPrice(index, newPrice);
     final item = state.items[index];
     final oldPrice = item.effectivePrice;
     final wasOffer = isAutoOfferLine(item);
@@ -756,6 +760,7 @@ class CartController extends Notifier<CartState>
 
   void removeFromCart(int index) {
     if (index < 0 || index >= state.items.length) return;
+    if (_isMeal(index)) return _removeMeal(index);
     final item = state.items[index];
     final updatedItems = _removeFromCartUseCase.execute(
       currentCart: state.items,
@@ -778,6 +783,7 @@ class CartController extends Notifier<CartState>
 
   void updateQuantity(int index, double quantity) {
     if (index < 0 || index >= state.items.length) return;
+    if (_isMeal(index)) return _setMealQuantity(index, quantity);
     final item = _atQuantity(state.items[index], quantity);
     final updatedItems = _updateQuantityUseCase.execute(
       currentCart: [...state.items]..[index] = item,
@@ -829,6 +835,7 @@ class CartController extends Notifier<CartState>
   /// Set discount percentage for a specific cart item
   void setItemDiscount(int index, double percent) {
     if (index < 0 || index >= state.items.length) return;
+    if (_isMeal(index)) return _setMealDiscount(index, percent);
     final item = state.items[index];
     final updatedItems = List<CartItemEntity>.from(state.items);
     updatedItems[index] = item.copyWith(discountPercent: percent.clamp(0, 100));
@@ -1094,7 +1101,8 @@ class CartController extends Notifier<CartState>
 
     // Group cart items by category
     final Map<int?, List<CartItemEntity>> itemsByCategory = {};
-    for (final item in state.items) {
+    // تذكرةُ الوجبة تحمل مكوّناتِها في ملاحظتها.
+    for (final item in cartLinesShown(state.items)) {
       final product = await productRepo.getProductById(item.productId);
       final categoryId = product?.categoryId;
 
@@ -1126,8 +1134,8 @@ class CartController extends Notifier<CartState>
             (item) => InvoiceItem(
               name: item.productName,
               quantity: item.quantity,
-              price: item.effectivePrice,
-              total: item.total,
+              price: item.shownPrice,
+              total: item.combo == null ? item.total : item.shownNet,
               note: item.note,
             ),
           )

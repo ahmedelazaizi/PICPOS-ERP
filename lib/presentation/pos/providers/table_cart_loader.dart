@@ -11,6 +11,7 @@ import '../../../data/providers/providers.dart';
 import '../../../data/repositories/combo_cart_lines.dart';
 import '../../../data/repositories/line_config_loader.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/entities/cart_meals.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/models/line_extras.dart';
 import '../../../domain/pricing/combo_allocation.dart';
@@ -64,13 +65,15 @@ void noteUnsentPart(
   if (sentPart <= 1e-9 || item.quantity - sentPart <= 1e-9) {
     return cart.updateItemNote(index, note);
   }
+  final span = mealSpan(items, index);
+  final line = items.sublist(span.start, span.end);
   cart.state = cart.state.copyWith(items: [
-    ...items.take(index),
-    item.copyWith(quantity: sentPart),
-    item.copyWith(quantity: item.quantity - sentPart),
-    ...items.skip(index + 1),
+    ...items.take(span.start),
+    for (final i in line) i.copyWith(quantity: sentPart),
+    for (final i in line) i.copyWith(quantity: item.quantity - sentPart),
+    ...items.skip(span.end),
   ]);
-  cart.updateItemNote(index + 1, note);
+  cart.updateItemNote(span.end, note);
 }
 
 typedef RestoredLineConfig = ({
@@ -131,15 +134,19 @@ Future<List<CartItemEntity>> tableCartItems(
 
     final note = row.notes?.trim() ?? '';
     final stored = LineConfig.parse(row.configJson);
+    // مكوّناتُ الوجبة في النصّ من تكوينها، لا ملاحظةٌ كتبها الكاشير.
+    final ownNote = stored == null || stored.combo.isEmpty
+        ? note
+        : noteWithoutMealParts(note) ?? '';
     final chosen = stored == null || stored.addOns.isEmpty
         ? null
         : await read(databaseProvider).modifiersOfConfig(stored);
     final config = chosen != null
         ? (modifiers: chosen, itemNote: _splitNote(note).$2)
-        : note.isEmpty || isOfferLineNote(note)
+        : ownNote.isEmpty || isOfferLineNote(ownNote)
             ? null
             : restoreLineConfig(
-                note, groups[id] ??= await repo.getProductModifiers(id));
+                ownNote, groups[id] ??= await repo.getProductModifiers(id));
 
     // الوحدةُ بالاسم والمعامل كما طُلبت، ولو حُذفت من البطاقة بعده.
     final unit = row.unitName == null && row.quantityInBase == 1

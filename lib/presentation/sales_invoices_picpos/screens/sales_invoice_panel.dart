@@ -48,13 +48,13 @@ class _SalesInvoicePanelState extends ConsumerState<SalesInvoicePanel> {
           .read(salesInvoicesControllerProvider.notifier)
           .getInvoiceItems(widget.invoice.id!);
       return [
-        for (final i in items)
+        for (final i in invoiceRowsShown(items))
           _SalesPanelItem(
-            name: i.displayName,
+            name: i.name,
             unit: i.item.unitName ?? tr('قطعة'),
             quantity: i.item.quantity,
-            unitPrice: i.item.unitPrice,
-            total: i.item.total,
+            unitPrice: i.unitPrice,
+            total: i.total,
           ),
       ];
     } catch (e) {

@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 // `SalesInvoiceItemWithProduct` يجي من `providers.dart` — ملف `projections.dart`
 // نفسه `part of` قاعدة البيانات فمايتستوردش مباشرة.
 import '../../../data/providers/providers.dart';
+import '../../../data/repositories/invoice_shown_lines.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/plain_number_text.dart';
 
@@ -66,7 +67,8 @@ class PosInvoiceItemsView extends ConsumerWidget {
           );
         }
 
-        final rows = snapshot.data ?? const <SalesInvoiceItemWithProduct>[];
+        final rows = invoiceRowsShown(
+            snapshot.data ?? const <SalesInvoiceItemWithProduct>[]);
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -90,16 +92,16 @@ class PosInvoiceItemsView extends ConsumerWidget {
                     return ListTile(
                       dense: true,
                       title: Text(
-                        row.displayName,
+                        row.name,
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
                         '${plainQuantity(row.item.quantity)} × '
-                        '${row.item.unitPrice.toStringAsFixed(AppConstants.decimalPlaces)} '
+                        '${row.unitPrice.toStringAsFixed(AppConstants.decimalPlaces)} '
                         '${AppConstants.currencySymbolEn}',
                       ),
                       trailing: Text(
-                        '${row.item.total.toStringAsFixed(AppConstants.decimalPlaces)} '
+                        '${row.total.toStringAsFixed(AppConstants.decimalPlaces)} '
                         '${AppConstants.currencySymbolEn}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),

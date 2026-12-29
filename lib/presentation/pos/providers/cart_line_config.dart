@@ -65,6 +65,8 @@ extension CartLineConfig on CartController {
             (product.isSoldByWeight && !mergeWeight)
         ? -1
         : before.indexWhere((i) =>
+            i.combo == null &&
+            !i.comboPortion &&
             i.productId == product.id &&
             i.priceChannel == channel &&
             i.itemType == CartItemType.normal &&
@@ -132,6 +134,7 @@ extension CartLineConfig on CartController {
   /// Update modifiers (addons/options) for a specific cart item
   void updateItemModifiers(int index, List<SelectedModifier> modifiers) {
     if (index < 0 || index >= state.items.length) return;
+    if (_isMeal(index)) return _setMealModifiers(index, modifiers);
     final item = state.items[index];
     // الإضافاتُ نفسُها (كتابةُ ملاحظةٍ من الحوار) لا تمسّ السعرَ ولا العرض.
     if (cartModifiersKey(item.modifiers) == cartModifiersKey(modifiers)) return;
@@ -161,6 +164,7 @@ extension CartLineConfig on CartController {
   /// Update manual note for a specific cart item
   void updateItemNote(int index, String? note) {
     if (index < 0 || index >= state.items.length) return;
+    if (_isMeal(index)) return _setMealNote(index, note);
     final item = state.items[index];
 
     final composed = composeCartItemNote(item.modifiers, note);
@@ -190,7 +194,7 @@ extension CartLineConfig on CartController {
     required double quantityInBase,
     required double unitSalePrice,
   }) {
-    if (index < 0 || index >= state.items.length) return;
+    if (index < 0 || index >= state.items.length || _isMeal(index)) return;
     final item = state.items[index];
 
     final updatedItems = List<CartItemEntity>.from(state.items);
@@ -245,7 +249,15 @@ extension CartLineConfig on CartController {
       final item = updatedItems[i];
       final product = products[item.productId];
       if (product == null || item.quantityInBase != 1) continue;
-      if (item.priceListId != null) continue;
+      if (item.priceListId != null || item.comboPortion) continue;
+      if (item.combo != null) {
+        final meal = _mealAtLevel(updatedItems, i, product);
+        if (meal != null) {
+          updatedItems.setRange(i, i + meal.length, meal);
+          changed = true;
+        }
+        continue;
+      }
       if (isManualOfferLine(item) || item.offerGift) continue;
 
       final auto = isAutoOfferLine(item);
