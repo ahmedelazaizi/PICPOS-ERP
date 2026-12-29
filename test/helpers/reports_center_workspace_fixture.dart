@@ -100,8 +100,8 @@ class MockupLedgerEngine implements ReportEngine {
       currencyCode: 'JOD',
       decimalPlaces: 3,
       rows: rows
-          .skip((request.page - 1) * request.pageSize)
-          .take(request.pageSize)
+          .skip(request.allRows ? 0 : (request.page - 1) * request.pageSize)
+          .take(request.allRows ? rows.length : request.pageSize)
           .toList(),
       rowCount: rows.length,
       page: request.page,

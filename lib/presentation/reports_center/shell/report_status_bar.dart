@@ -15,6 +15,8 @@ class ReportStatusBar extends StatelessWidget {
     required this.busy,
     required this.onPage,
     this.onPageSize,
+    this.selected = 0,
+    this.onClearSelection,
   });
 
   final ReportResult result;
@@ -23,6 +25,10 @@ class ReportStatusBar extends StatelessWidget {
 
   /// من دونه لا يُعرض اختيار حجم الصفحة.
   final ValueChanged<int>? onPageSize;
+
+  /// صفوف مختارة للتصدير في كل الصفحات.
+  final int selected;
+  final VoidCallback? onClearSelection;
 
   static const List<int> _pageSizes = [25, 50, 100, 200];
 
@@ -47,6 +53,19 @@ class ReportStatusBar extends StatelessWidget {
                 {'count': ReportValueFormat.count(result.rowCount)}),
             style: strong,
           ),
+          if (selected > 0) ...[
+            const SizedBox(width: 6),
+            TextButton(
+              key: const Key('report_clear_selection'),
+              style: PicPosButtonStyles.dense(),
+              onPressed: onClearSelection,
+              child: Text(
+                tr('إلغاء تحديد {count}',
+                    {'count': ReportValueFormat.count(selected)}),
+                style: strong.copyWith(color: context.picposBrandInk),
+              ),
+            ),
+          ],
           const SizedBox(width: 14),
           _step(Icons.first_page, tr('الصفحة الأولى'), page > 1, 1),
           const SizedBox(width: 4),

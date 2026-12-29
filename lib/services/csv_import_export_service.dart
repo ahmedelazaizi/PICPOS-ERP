@@ -12,25 +12,9 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:picpos_erp/domain/repositories/i_products_repository.dart';
 import 'package:picpos_erp/domain/repositories/parties_repository.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import '../core/utils/csv_cell.dart';
 
-/// CSV cell quoting + formula-injection guard (audit B DATA-007).
-///
-/// A cell that starts with `= + - @` TAB or CR is executed as a formula by Excel
-/// / LibreOffice when the file is opened: prefix a `'` so it is shown as text.
-/// Plain numbers (`-5`, `+3.5`) are left alone — they are data, and a `'`
-/// would corrupt a re-import of a negative balance.
-@visibleForTesting
-String escapeCsvCell(String value) {
-  if (value.isNotEmpty &&
-      '=+-@\t\r'.contains(value[0]) &&
-      double.tryParse(value.trim()) == null) {
-    value = "'$value";
-  }
-  if (value.contains(',') || value.contains('"') || value.contains('\n')) {
-    return '"${value.replaceAll('"', '""')}"';
-  }
-  return value;
-}
+export '../core/utils/csv_cell.dart';
 
 /// B4 — CSV Import/Export service for products and parties.
 class CsvImportExportService {

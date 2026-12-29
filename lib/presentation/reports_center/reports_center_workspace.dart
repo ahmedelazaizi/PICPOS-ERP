@@ -54,6 +54,7 @@ class ReportsCenterWorkspace extends StatelessWidget {
                   )
                 : null,
             onOpenDocument: (cell) => _openDocument(context, cell),
+            selectsRows: extra.selectsRows,
           ),
         ),
       );

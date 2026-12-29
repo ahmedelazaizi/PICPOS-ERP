@@ -159,7 +159,25 @@ abstract class BaseGenerator {
       ),
     );
   }
+
+  /// بايتات الخطين المحزومين، لمستند يُبنى في عزل آخر بـ[documentWith].
+  ///
+  /// النقل بين العزلين بالبايتات وحدها: نسخ `pw.Font` نفسه يُفسد رسم العربية.
+  static Future<PdfFontBytes> loadFontBytes() async => (
+        base: await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf'),
+        bold: await rootBundle.load('assets/fonts/NotoNaskhArabic-Bold.ttf'),
+      );
+
+  /// مستند بخط [newDocument] نفسه، يصلح داخل عزل لا يصل إلى الأصول.
+  static pw.Document documentWith(PdfFontBytes fonts) => pw.Document(
+        theme: pw.ThemeData.withFont(
+          base: pw.Font.ttf(fonts.base),
+          bold: pw.Font.ttf(fonts.bold),
+        ),
+      );
 }
+
+typedef PdfFontBytes = ({ByteData base, ByteData bold});
 
 /// Invoice item model for generators
 ///

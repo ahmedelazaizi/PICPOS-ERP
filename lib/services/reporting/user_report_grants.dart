@@ -111,10 +111,14 @@ class UserReportGrants {
       );
 
   /// رموز تنقص [report] وتكفيها موافقة مسؤول. فارغة حين ينقصه رمز بلا منح.
-  List<String> awaitingApproval(ReportDefinition report) {
+  /// [extra] ما يلزم فوق فتحه، كالتصدير.
+  List<String> awaitingApproval(
+    ReportDefinition report, {
+    List<String> extra = const [],
+  }) {
     final at = [_everywhere, ..._byBranch.values];
     final missing = [
-      for (final c in _needed(report))
+      for (final c in [..._needed(report), ...extra])
         if (!at.any((codes) => codes.granted.contains(c))) c,
     ];
     return missing.every((c) => at.any((codes) => codes.conditional.contains(c)))

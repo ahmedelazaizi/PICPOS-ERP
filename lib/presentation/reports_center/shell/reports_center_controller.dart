@@ -196,6 +196,7 @@ class ReportsCenterController extends ChangeNotifier {
           if (known.contains(s.id)) s,
       ]
       ..search = ''
+      ..selection.clear()
       ..page = 1
       ..applied = null
       ..result = null
@@ -346,6 +347,7 @@ class ReportsCenterController extends ChangeNotifier {
     }
     session
       ..applied = draft
+      ..selection.clear()
       ..page = 1
       ..result = null;
     await _execute(session, ReportRunStatus.loading);
@@ -404,7 +406,11 @@ class ReportsCenterController extends ChangeNotifier {
   /// تغيير على نتيجة قائمة: يُعاد التنفيذ بالفلاتر المطبَّقة. وقبل أول تنفيذ
   /// يُحفظ التغيير وحده.
   void _refresh(ReportSession session, {bool firstPage = true}) {
-    if (firstPage) session.page = 1;
+    if (firstPage) {
+      session
+        ..page = 1
+        ..selection.clear();
+    }
     if (session.applied == null) {
       notifyListeners();
       return;
@@ -474,6 +480,46 @@ class ReportsCenterController extends ChangeNotifier {
     if (session == null || session.pageSize == size) return;
     session.pageSize = size;
     _refresh(session);
+  }
+
+  /// يختار الصف [index] من الصفحة المعروضة أو يتركه.
+  void toggleRow(int index) => _select([index]);
+
+  /// كل صفوف الصفحة: يختارها، أو يتركها حين تكون كلها مختارة.
+  void togglePageRows() =>
+      _select([for (var i = 0; i < _pageRows; i++) i]);
+
+  void clearSelection() {
+    _current?.selection.clear();
+    notifyListeners();
+  }
+
+  int get _pageRows => _current?.result?.rows.length ?? 0;
+
+  /// مواضع الصفوف المختارة في الصفحة المعروضة.
+  Set<int> get selectedOnPage {
+    final session = _current, result = session?.result;
+    if (result == null) return const {};
+    final first = (result.page - 1) * result.pageSize;
+    return {
+      for (final at in session!.selection.keys)
+        if (at >= first && at < first + result.rows.length) at - first,
+    };
+  }
+
+  void _select(List<int> rows) {
+    final session = _current, result = session?.result;
+    if (result == null || session!.isBusy) return;
+    final first = (result.page - 1) * result.pageSize;
+    final all = rows.every((i) => session.selection.containsKey(first + i));
+    for (final i in rows) {
+      if (all) {
+        session.selection.remove(first + i);
+      } else {
+        session.selection[first + i] = result.rows[i];
+      }
+    }
+    notifyListeners();
   }
 
   /// الترتيب والتثبيت عرض فقط. أما إظهار عمود أو إخفاؤه فيغيّر ما يُستعلم عنه

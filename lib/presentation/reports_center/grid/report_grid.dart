@@ -23,6 +23,20 @@ class ReportDocumentRef {
   final Map<String, Object?> row;
 }
 
+/// اختيار صفوف الصفحة المعروضة.
+class ReportRowSelection {
+  const ReportRowSelection({
+    required this.rows,
+    required this.onToggle,
+    required this.onTogglePage,
+  });
+
+  /// مواضعها في `ReportResult.rows`.
+  final Set<int> rows;
+  final ValueChanged<int> onToggle;
+  final VoidCallback onTogglePage;
+}
+
 /// جدول النتائج: رأس وإجمالي ثابتان، وأعمدة مثبَّتة، ومجاميع فرعية، وتنقل
 /// كامل بلوحة المفاتيح.
 ///
@@ -40,6 +54,7 @@ class ReportGrid extends StatefulWidget {
     this.groupBy,
     this.drillField,
     this.onOpenDocument,
+    this.selection,
   });
 
   final ReportRegistry registry;
@@ -58,6 +73,9 @@ class ReportGrid extends StatefulWidget {
   /// حقل تفتح خليته مستوى التفاصيل التالي، فتُرسم رابطاً كرقم المستند.
   final String? drillField;
   final ValueChanged<ReportDocumentRef>? onOpenDocument;
+
+  /// `null` = بلا عمود اختيار. و`Ctrl+Space` يختار صف المؤشر.
+  final ReportRowSelection? selection;
 
   @override
   State<ReportGrid> createState() => _ReportGridState();
@@ -140,6 +158,9 @@ class _ReportGridState extends State<ReportGrid> {
         _moveTo(_row + _rowsInView, _column);
       case LogicalKeyboardKey.pageUp:
         _moveTo(math.max(0, _row - _rowsInView), _column);
+      case LogicalKeyboardKey.space
+          when control && _row != _header && widget.selection != null:
+        widget.selection!.onToggle(_row);
       case LogicalKeyboardKey.enter ||
             LogicalKeyboardKey.numpadEnter ||
             LogicalKeyboardKey.space:
@@ -173,7 +194,9 @@ class _ReportGridState extends State<ReportGrid> {
           (line + 1) * kReportGridRowHeight);
     }
     if (_column >= _metrics.pinnedCount && _sideways.hasClients) {
-      final start = _metrics.scrollStart(_column);
+      // عمود الاختيار يتحرك مع الأعمدة حين لا مثبَّت قبلها.
+      final start = _metrics.scrollStart(_column) +
+          (_metrics.pinnedCount == 0 ? _check : 0);
       _scrollInto(_sideways, start, start + _metrics.widths[_column]);
     }
   }
@@ -232,7 +255,8 @@ class _ReportGridState extends State<ReportGrid> {
               pinned: widget.columns
                   .takeWhile((c) => widget.pinned.contains(c.id))
                   .length,
-              available: constraints.maxWidth - (overflows ? _bar : 0),
+              available:
+                  constraints.maxWidth - _check - (overflows ? _bar : 0),
             );
             return overflows
                 ? _withRowsBar(context, _panes(context))
@@ -243,6 +267,30 @@ class _ReportGridState extends State<ReportGrid> {
 
   /// عرض شريطي التمرير: لكل منهما مكانه، فلا يغطي قيمة ولا إجمالياً.
   static const double _bar = 10;
+
+  /// عرض عمود الاختيار، أول الجدول.
+  double get _check => widget.selection == null ? 0 : 38;
+
+  Widget _checkBox({
+    required bool? value,
+    required VoidCallback onTap,
+    required String label,
+    Color? border,
+    Key? key,
+  }) =>
+      SizedBox(
+        width: _check,
+        child: ExcludeFocus(
+          child: Checkbox(
+            key: key,
+            value: value,
+            tristate: value == null,
+            semanticLabel: label,
+            side: border == null ? null : BorderSide(color: border, width: 1.5),
+            onChanged: (_) => onTap(),
+          ),
+        ),
+      );
 
   Widget _withRowsBar(BuildContext context, Widget panes) => MediaQuery(
         // شريط الصفوف بجانب الصفوف وحدها، لا الرأس والإجمالي.
@@ -290,7 +338,7 @@ class _ReportGridState extends State<ReportGrid> {
     final pinned = _metrics.pinnedCount;
     final count = widget.columns.length;
     Widget scrolled = SizedBox(
-      width: _metrics.scrolledWidth,
+      width: _metrics.scrolledWidth + (pinned == 0 ? _check : 0),
       child: _pane(context, pinned, count, _rows),
     );
     if (_metrics.scrolls) {
@@ -310,7 +358,7 @@ class _ReportGridState extends State<ReportGrid> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          width: _metrics.pinnedWidth,
+          width: _metrics.pinnedWidth + _check,
           foregroundDecoration: BoxDecoration(
             border: BorderDirectional(
               end: BorderSide(color: context.picposToneBorder(PicPosTone.brand)),
@@ -339,6 +387,7 @@ class _ReportGridState extends State<ReportGrid> {
           child: Material(
             type: MaterialType.transparency,
             child: Row(children: [
+              if (from == 0) ?_pageCheck(),
               for (var c = from; c < to; c++)
                 SizedBox(width: _metrics.widths[c], child: _headerCell(c)),
             ]),
@@ -381,6 +430,23 @@ class _ReportGridState extends State<ReportGrid> {
     );
   }
 
+  Widget? _pageCheck() {
+    final selection = widget.selection;
+    if (selection == null) return null;
+    final chosen = selection.rows.length;
+    return _checkBox(
+      key: const Key('report_select_page'),
+      value: chosen == 0
+          ? false
+          : chosen == widget.result.rows.length
+              ? true
+              : null,
+      onTap: selection.onTogglePage,
+      label: tr('تحديد صفوف الصفحة'),
+      border: AppColors.textOnDark,
+    );
+  }
+
   Widget _headerCell(int index) {
     final column = widget.columns[index];
     final at = widget.sort.indexWhere((s) => s.id == column.id);
@@ -410,6 +476,14 @@ class _ReportGridState extends State<ReportGrid> {
                   context.picposField.withValues(alpha: .55),
                   context.picposCard),
       child: Row(children: [
+        if (from == 0)
+          if (widget.selection case final selection?)
+            _checkBox(
+              key: ValueKey('report_select_${line.index}'),
+              value: selection.rows.contains(line.index),
+              onTap: () => selection.onToggle(line.index),
+              label: tr('تحديد الصف'),
+            ),
         for (var c = from; c < to; c++)
           SizedBox(
             width: _metrics.widths[c],
@@ -467,7 +541,8 @@ class _ReportGridState extends State<ReportGrid> {
     while (first < to && !hasTotal(first)) {
       first++;
     }
-    final lead = _metrics.widths.sublist(from, first).fold(0.0, (a, b) => a + b);
+    final check = from == 0 ? _check : 0.0;
+    final lead = _metrics.widths.sublist(from, first).fold(check, (a, b) => a + b);
     return Container(
       color: color,
       child: Row(children: [
@@ -475,7 +550,7 @@ class _ReportGridState extends State<ReportGrid> {
           SizedBox(
             width: lead,
             child: ReportGridValueCell(
-              text: from == 0 ? label : '',
+              text: from == 0 && lead > check ? label : '',
               strong: true,
             ),
           ),
