@@ -24,7 +24,7 @@ Future<void> recordCheaperChannelReview(
 }) async {
   // A table sale has one channel.
   if (data['saleType'] == kTableSaleType) return;
-  final lines = await pricedSaleLines(db, data, items);
+  final lines = await pricedSaleLines(db, data, items, at: at);
   final own = saleChannelOf(data);
   bool moved(PricedSaleLine l) =>
       !l.mealPortion && l.channel != null && l.channel != own;
