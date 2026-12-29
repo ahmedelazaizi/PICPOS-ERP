@@ -5,7 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
-import '../../../data/database/database.dart';
+import '../../../data/providers/providers.dart' show ModifierItemData, Product;
 
 /// اختيارُ المستخدم: `productId` فارغٌ يعني فكَّ الربط.
 typedef ModifierStockLink = ({int? productId, double quantity});

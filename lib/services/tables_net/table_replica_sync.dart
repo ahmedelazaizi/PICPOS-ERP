@@ -51,6 +51,13 @@ class TableReplicaSync {
     await DeltaPullService.instance.pullMultiple(_pullOrder);
   }
 
+  /// الفواتيرُ وأسطرُها: منها يُعرَف ما لم يُفوتَر من طلبٍ دُفع منه جزء.
+  static Future<void> pullBilledLines() async {
+    if (WriteRouter.isWebClient) return;
+    await DeltaPullService.instance
+        .pullMultiple(const ['sales_invoices', 'sales_invoice_items']);
+  }
+
   /// سحبٌ ثم تشذيبٌ من اللقطة الحيّة. لا يرمي: النسخةُ تلحق عند السحب التالي.
   Future<void> refresh() => whileCommanding(() async {
         await pull();

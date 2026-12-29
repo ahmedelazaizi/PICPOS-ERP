@@ -51,6 +51,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
   /// ما على الشاشة صار هو المحفوظ على الطلب.
   void _markSaved();
 
+  Future<Map<int, double>?> _askRemaining(TableOrder order);
+
   Future<void> _handleProductTap(ProductEntity product) async {
     if (product.isSoldByWeight) {
       await _enterProduct(product, askQuantity: () => _askWeight(product));
@@ -307,14 +309,40 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     final cartNotifier = ref.read(cartControllerProvider.notifier);
     // العميلُ المختارُ من رأس الطلب يبقى للفاتورة.
     final chosen = ref.read(cartControllerProvider);
-    await fillCartFromTableOrder(ref.read, order: order, rows: tableItems);
+    Future<void> fill([Map<int, double>? quantities]) async {
+      await fillCartFromTableOrder(ref.read,
+          order: order, rows: tableItems, quantities: quantities);
+      cartNotifier
+        ..setCustomer(chosen.selectedCustomerId, chosen.selectedCustomerName)
+        ..setAdhocCustomer(
+            name: chosen.adhocCustomerName, phone: chosen.adhocCustomerPhone);
+      _markSaved();
+    }
 
-    cartNotifier
-      ..setCustomer(chosen.selectedCustomerId, chosen.selectedCustomerName)
-      ..setAdhocCustomer(
-          name: chosen.adhocCustomerName, phone: chosen.adhocCustomerPhone);
-    _markSaved();
+    // دُفع منه جزء: تُشحَن الأسطرُ التي لم تصدر بها فاتورةٌ وحدَها، بالقاعدة
+    // التي تُحصَّل بها حصّةُ التقسيم بالأصناف.
+    if (order == null || order.paidAmount <= 0) {
+      await fill();
+      await _settleCart(orderId, chosen);
+      return;
+    }
+    final unbilled = await _askRemaining(order);
+    if (unbilled == null || !mounted) return;
+    var collected = false;
+    try {
+      await fill(unbilled);
+      final due =
+          await ref.read(tableSessionServiceProvider).amountDue(orderId);
+      alignCartToShare(ref.read, due);
+      collected = await _settleCart(orderId, chosen);
+    } finally {
+      // لم يُحصَّل: الشاشةُ تعود إلى الطلب كلِّه، وإلّا حُفظ الباقي وحدَه عليه.
+      if (!collected && mounted) await fill();
+    }
+  }
 
+  /// يحصّل ما في السلّة من الطلب [orderId]. `true` = صدرت فاتورتُه وسُجِّلت.
+  Future<bool> _settleCart(int orderId, CartState chosen) async {
     final cartState = ref.read(cartControllerProvider);
     final total = cartState.total;
 
@@ -336,17 +364,17 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
         AppToast.show(context, tr('تعذّر قراءةُ مستحقِّ الطلب: {e}', {'e': e}),
             type: ToastType.error);
       }
-      return;
+      return false;
     }
     final mismatch = checkTableCharge(charged: total, expected: due);
     if (mismatch != null) {
       if (mounted) {
         AppToast.show(context, mismatch.message, type: ToastType.error);
       }
-      return;
+      return false;
     }
 
-    if (!mounted) return;
+    if (!mounted) return false;
 
     final result = await showModalBottomSheet<PaymentResult>(
       context: context,
@@ -366,7 +394,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       ),
     );
 
-    if (result == null || !mounted) return;
+    if (result == null || !mounted) return false;
 
     // ── حجزٌ → ترحيلٌ → تثبيت ───────────────────────────────────────────
     // الحلقةُ كلُّها في `TableCheckoutCoordinator.settleFull`: الحراسُ تعمل
@@ -402,7 +430,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
           },
         );
 
-    if (!mounted) return;
+    if (!mounted) return false;
 
     // على الفرعي تبقى رسالةُ الرفض حتى تُغلَق: منها «لا تحصّل مرة ثانية».
     Future<void> refused(String message) async {
@@ -417,7 +445,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       case TableSettleStatus.rejected:
         // لم يُرحَّل شيء — رسالةٌ واحدةٌ تكفي ولا تسويةَ تُطلَب.
         await refused(outcome.message ?? tr('تعذّر التحصيل'));
-        return;
+        return false;
 
       case TableSettleStatus.aborted:
         final error = ref.read(checkoutControllerProvider).error;
@@ -430,7 +458,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
         await refused(saleRefusal ??
             outcome.message ??
             tr('فشل الدفع: {error}', {'error': error}));
-        return;
+        return false;
 
       case TableSettleStatus.reconcileNeeded:
         // المالُ مسجَّلٌ على الطاولة بمبلغه الصحيح والفاتورةُ صدرت — الناقصُ
@@ -452,7 +480,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
               ? outcome.message ?? tr('تعذّر التحصيل')
               : tr('⚠️ فاتورة #{p0} صدرت والمبلغُ مسجَّلٌ على {p1}، لكن تعذّر ربطُهما — راجع الطاولةَ يدويّاً', {'p0': outcome.invoiceId, 'p1': widget.tableName}));
         }
-        return;
+        return false;
 
       case TableSettleStatus.success:
         break;
@@ -472,6 +500,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       );
       Navigator.pop(context);
     }
+    return true;
   }
 
   Future<void> _handleClearTable() async {

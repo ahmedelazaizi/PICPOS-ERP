@@ -14368,5 +14368,11 @@
   "إرسال بالبريد إلى (اختياري)": "Email to (optional)",
   "يفصل بين العناوين فاصلة": "Separate addresses with commas",
   "توصيل مناديب شاشة عميل CFD مطبخ KDS إضافات معدلات رمز طاولة QR حساب ضيف دومين واتساب whatsapp رمز دولة رسائل عملاء بريد إيميل smtp email": "Connecting CFD Customer Screen Couriers Kitchen KDS Additions QR Table Code Rates Guest Account Whatsapp Domain Whatsapp Country Code Customer Messages Mail Email SMTP",
-  "إرسال التقارير من الجهاز الرئيسي": "Reports are sent from the main device"
+  "إرسال التقارير من الجهاز الرئيسي": "Reports are sent from the main device",
+  "حساب الطاولة مدفوع بالكامل": "The table's bill is fully paid",
+  "فاتورة الدفعة السابقة تشمل المتبقي أيضاً. أكمل من «تقسيم الفاتورة».": "The earlier payment's invoice also covers what is left. Finish from «Split bill».",
+  "فواتير الدفعات السابقة ليست كاملة على هذا الجهاز. حصّل المتبقي من الجهاز الرئيسي.": "The earlier payments' invoices are not complete on this device. Collect what is left on the main device.",
+  "أصناف الفواتير السابقة لا تطابق أصناف الطلب. أكمل من «تقسيم الفاتورة».": "The items on the earlier invoices do not match the order's items. Finish from «Split bill».",
+  "تحصيل المتبقي": "Collect what is left",
+  "على الطلب دفعة معلّقة لم تُحسم. احسمها أولاً.": "The order has a held payment that is not settled. Resolve it first."
 }
