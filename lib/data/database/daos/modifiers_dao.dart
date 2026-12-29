@@ -75,6 +75,10 @@ class ModifierItemData {
   final bool isActive;
   final int sortOrder;
 
+  /// الصنفُ المخزونيّ المرتبط، وكميتُه بوحدته الأساسية لكل إضافةٍ واحدة.
+  final int? linkedProductId;
+  final double stockQuantity;
+
   ModifierItemData({
     required this.id,
     required this.groupId,
@@ -83,6 +87,8 @@ class ModifierItemData {
     required this.isDefault,
     required this.isActive,
     required this.sortOrder,
+    this.linkedProductId,
+    this.stockQuantity = 0,
   });
 
   factory ModifierItemData.fromRow(Map<String, dynamic> row) {
@@ -94,6 +100,8 @@ class ModifierItemData {
       isDefault: row['is_default'] == true || row['is_default'] == 1,
       isActive: row['is_active'] == true || row['is_active'] == 1,
       sortOrder: row['sort_order'] as int? ?? 0,
+      linkedProductId: row['linked_product_id'] as int?,
+      stockQuantity: (row['stock_quantity'] as num?)?.toDouble() ?? 0,
     );
   }
 }
@@ -285,6 +293,34 @@ extension ModifiersDao on AppDatabase {
       'UPDATE modifier_items SET deleted_at = ?, last_modified_at = ? '
       'WHERE id = ?',
       [now, now, id],
+    );
+  }
+
+  /// يربط الإضافةَ [id] بصنفٍ يُخصَم من مخزونه [stockQuantity] مع كل إضافة، أو
+  /// يفكّ الربط حين [linkedProductId] فارغ.
+  Future<void> setModifierItemStockLink(
+    int id, {
+    int? linkedProductId,
+    double stockQuantity = 0,
+  }) async {
+    if (linkedProductId != null) {
+      if (!stockQuantity.isFinite || stockQuantity <= 0) {
+        throw ArgumentError(tr('كمية الخصم يجب أن تكون أكبر من صفر.'));
+      }
+      final product = await getProductById(linkedProductId);
+      if (product == null || !product.trackInventory) {
+        throw ArgumentError(tr('الصنف المرتبط يجب أن يكون صنفاً له مخزون.'));
+      }
+    }
+    await customStatement(
+      'UPDATE modifier_items SET linked_product_id = ?, stock_quantity = ?, '
+      'last_modified_at = ? WHERE id = ?',
+      [
+        linkedProductId,
+        linkedProductId == null ? 0.0 : stockQuantity,
+        _syncStamp(),
+        id,
+      ],
     );
   }
 

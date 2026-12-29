@@ -409,7 +409,13 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
             : const <String, double>{});
     lines.addAll(await cogsJournalLines(
       ordinarySplit,
-      extra: reversalCogs ?? const [],
+      extra: [
+        ...?reversalCogs,
+        // ب4: مستندُ المرتجع يعيد إضافاتِه بحركاتٍ تحمل معرّفَه. ومرتجعُ شاشة
+        // المرتجعات يمرّرها منادِيه في [reversalCogs].
+        if (originalInvoice.saleType == 'return')
+          ...await addOnCogsLines(originalInvoice.id),
+      ],
       reverse: true,
     ));
     // ── عكسُ فرق التقريب — على المرتجع الكامل وحدَه ────────────────────────

@@ -384,9 +384,14 @@ class JournalEntryFactory {
     // subdivision of them: a finished BOM item normally carries costPrice = 0
     // (no production order ever stamped a WAC on it), so `cogsTotal` alone is
     // blind to it. Both must be recognised.
-    final double breakdownTotal = hasBreakdown
-        ? cogsBreakdown.fold<double>(0.0, (s, l) => s + l.totalCost)
-        : 0.0;
+    final materials = [
+      ...?cogsBreakdown,
+      // ب4: أصنافُ الإضافات المرتبطة، فوق تكلفة السطر ولا تُعفيه من سياسة الصفر.
+      if (_accountingRepo case final SoldAddOnCosts sold)
+        ...await sold.addOnCogsLines(invoiceId),
+    ];
+    final double breakdownTotal =
+        materials.fold<double>(0.0, (s, l) => s + l.totalCost);
     final double totalCogsDebit = cogsTotal + breakdownTotal;
 
     // 1. Debit side (Assets/Expenses)
@@ -434,7 +439,7 @@ class JournalEntryFactory {
       cogsByProduct: cogsByProduct,
       cogsTotal: cogsTotal,
       breakdownTotal: breakdownTotal,
-      cogsBreakdown: cogsBreakdown,
+      cogsBreakdown: materials,
       description: 'خروج مخزون فاتورة #$invNumber',
       costCenterId: costCenterId,
     );

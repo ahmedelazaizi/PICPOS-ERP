@@ -110,7 +110,11 @@ class SalesQueries {
       'WHERE $where ORDER BY c.id',
       bound,
     );
-    await _attach(docs, lines, materials);
+    await _attach(docs, lines, materials,
+        await select(
+            '$_addOnColumns JOIN sales_invoices inv ON inv.id = m.reference_id '
+            'WHERE $where $_addOnGroup',
+            bound));
     return docs;
   }
 
@@ -134,7 +138,12 @@ class SalesQueries {
       'WHERE c.sale_invoice_id IN (?*) ORDER BY c.id',
       ids,
     );
-    await _attach(docs, lines, materials);
+    await _attach(
+        docs,
+        lines,
+        materials,
+        await selectByIds(
+            '$_addOnColumns WHERE m.reference_id IN (?*) $_addOnGroup', ids));
     return {for (final d in docs) d.invoiceId: d};
   }
 
@@ -143,6 +152,18 @@ class SalesQueries {
       'c.sale_invoice_item_id AS item_id, c.consumed_qty AS qty, '
       'c.unit_cost_at_sale AS unit_cost, p.product_type AS pt '
       'FROM sale_bom_consumptions c';
+
+  /// ب4: تكلفة الإضافات المرتبطة لكل سطر، فوق تكلفته أو خاماته.
+  static const String _addOnColumns =
+      'SELECT m.reference_id AS invoice_id, si.id AS item_id, '
+      'SUM(m.quantity * m.unit_cost) AS cost, p.product_type AS pt '
+      'FROM stock_movements m JOIN sales_invoice_items si '
+      'ON si.global_id = m.source_line_global_id '
+      "AND si.invoice_id = m.reference_id AND m.reference_type = 'sales_invoice' "
+      'LEFT JOIN products p ON p.id = m.product_id';
+  static const String _addOnGroup =
+      'AND m.deleted_at IS NULL '
+      'GROUP BY m.reference_id, si.id, p.product_type';
 
   /// حساب مخزون نوع الصنف؛ قيد التكلفة يقرّب مجموع كل حساب على حدة.
   Future<String> accountKey(String? productType) async {
@@ -170,6 +191,7 @@ class SalesQueries {
     List<SaleDocument> docs,
     Rows lines,
     Rows materials,
+    Rows addOns,
   ) async {
     double number(Object? v) => (v as num?)?.toDouble() ?? 0;
     final linesOf = <int, Rows>{};
@@ -179,6 +201,16 @@ class SalesQueries {
     final materialsOf = <int, Rows>{};
     for (final m in materials) {
       materialsOf.putIfAbsent(intOf(m['invoice_id'])!, () => []).add(m);
+    }
+    final addOnCost = <int, double>{};
+    final addOnParts = <int, List<({Object? type, double cost})>>{};
+    for (final a in addOns) {
+      final item = intOf(a['item_id'])!;
+      final cost = number(a['cost']).abs();
+      addOnCost[item] = (addOnCost[item] ?? 0) + cost;
+      addOnParts
+          .putIfAbsent(intOf(a['invoice_id'])!, () => [])
+          .add((type: a['pt'], cost: cost));
     }
     for (final doc in docs) {
       final rows = linesOf[doc.invoiceId] ?? const [];
@@ -193,6 +225,7 @@ class SalesQueries {
       final parts = <({Object? type, double cost})>[
         for (final m in used)
           (type: m['pt'], cost: number(m['qty']) * number(m['unit_cost'])),
+        ...?addOnParts[doc.invoiceId],
       ];
       final nets = <int>[];
       for (final r in rows) {
@@ -203,7 +236,7 @@ class SalesQueries {
         if (!recipeCost.containsKey(id)) {
           parts.add((type: r['pt'], cost: own));
         }
-        raw.add(recipeCost[id] ?? own);
+        raw.add((recipeCost[id] ?? own) + (addOnCost[id] ?? 0));
         nets.add(minorOf(r['total']) - minorOf(r['tax_amount']));
       }
       doc.cost = await postedCost(parts);

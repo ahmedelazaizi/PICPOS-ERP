@@ -8,6 +8,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/modifier_repository.dart';
 import '../permission_guard.dart';
+import 'modifier_stock_link_dialog.dart';
 import 'package:picpos_erp/core/theme/readable_colors.dart';
 
 /// Modifier Groups Management Screen — Settings section (#15)
@@ -301,6 +302,22 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
     if (ok) _loadItems();
   }
 
+  /// ربطُ العنصر بصنفٍ مخزونيّ وكميتُه.
+  Future<void> _editStockLink(ModifierItemData item) async {
+    final products = await widget.repo.getAllProducts();
+    if (!mounted) return;
+    final link = await showModifierStockLinkDialog(context,
+        item: item, products: products);
+    if (link == null || !mounted) return;
+    final ok = await runModifierMutation(
+      context,
+      () => widget.repo.setItemStockLink(item.id,
+          productId: link.productId, quantity: link.quantity),
+      failureMessage: tr('تعذّر حفظ ربط المخزون'),
+    );
+    if (ok) _loadItems();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -401,6 +418,21 @@ class _ModifierGroupCardState extends State<_ModifierGroupCard> {
                                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 visualDensity: VisualDensity.compact,
                               ),
+                            PermissionGuard(
+                              permission: PermissionCodes.productsEdit,
+                              allowManagerOverride: true,
+                              actionName: tr('ربط الإضافة بمخزون'),
+                              onGranted: () => _editStockLink(item),
+                              child: IconButton(
+                                icon: Icon(PhosphorIconsBold.package,
+                                    size: IconScale.small,
+                                    color: item.linkedProductId == null
+                                        ? theme.colorScheme.outline
+                                        : theme.colorScheme.primary),
+                                tooltip: tr('خصم المخزون'),
+                                onPressed: () => _editStockLink(item),
+                              ),
+                            ),
                             PermissionGuard(
                               permission: PermissionCodes.modifiersManage,
                               allowManagerOverride: true,

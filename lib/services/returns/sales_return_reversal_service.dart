@@ -272,6 +272,7 @@ class SalesReturnReversalService {
     if (m.globalId != null) {
       await (_db.update(_db.stockMovements)..where((x) => x.id.equals(row.id)))
           .write(StockMovementsCompanion(
+              sourceLineGlobalId: Value(m.sourceLineGlobalId),
               reversesMovementGlobalId: Value(m.globalId)));
     }
     return row.id;

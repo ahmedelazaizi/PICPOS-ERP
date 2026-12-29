@@ -797,6 +797,7 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
         items,
       );
       final totals = editTotals.totals;
+      await db.resyncSoldAddOns(invoiceId); // ب4: قبل إعادة ترحيل التكلفة
       final totalTax = totals.taxAmount;
       final subtotal = editTotals.subtotal;
       final total = totals.total;

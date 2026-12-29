@@ -455,6 +455,7 @@ extension SalesMutationsDao on AppDatabase {
                     : UuidV7.generate()),
         );
         await into(salesInvoiceItems).insert(itemWithCost);
+        await moveLineAddOns(itemWithCost, invoiceId: invoiceId, saleType: saleType, allowNegative: allowNegativeStock); // ب4
 
         // Update product stock (UOM: multiply by quantityInBase for base-unit accuracy)
         final quantity = item.quantity.value;

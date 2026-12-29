@@ -22,7 +22,8 @@ import '../database/sync_interceptor.dart';
 
 part 'drift_accounting_repository_manual_entry.dart';
 
-class DriftAccountingRepository implements IAccountingRepository {
+class DriftAccountingRepository
+    implements IAccountingRepository, SoldAddOnCosts {
   final AppDatabase _db;
   final FiscalYearActivationService _activation;
 
@@ -374,6 +375,10 @@ class DriftAccountingRepository implements IAccountingRepository {
 
   @override
   Future<int?> autoPostPayment(SafeTransactionData txn) => _db.autoPostPayment(txn);
+
+  @override
+  Future<List<CogsLine>> addOnCogsLines(int invoiceId) =>
+      _db.addOnCogsLines(invoiceId);
 
   @override
   Future<int?> autoPostSalesReturn({

@@ -247,6 +247,7 @@ extension SalesInvoiceEditDao on AppDatabase {
       }
 
       final paymentDiff = paid - oldPaid;
+      await resyncSoldAddOns(invoiceId); // ب4: قبل إعادة ترحيل التكلفة
       if (paymentDiff != 0) {
         final diff = SalesPaymentCalculator.computeProportionalDiff(
           oldPaymentMethod: oldInvoice.paymentMethod,

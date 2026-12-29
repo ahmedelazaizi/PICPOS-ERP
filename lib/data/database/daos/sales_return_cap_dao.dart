@@ -65,6 +65,8 @@ extension SalesReturnCapDao on AppDatabase {
       'SELECT product_id, COALESCE(SUM(CASE WHEN movement_type = \'return\' '
       'THEN ABS(quantity) ELSE -ABS(quantity) END), 0) AS net '
       'FROM stock_movements WHERE reference_id = ? AND deleted_at IS NULL AND '
+      // ب4: حركاتُ الإضافات المرتبطة ليست كمياتِ أصنافٍ مرتجَعة.
+      'source_line_global_id IS NULL AND '
       "((reference_type = 'sales_return' AND movement_type = 'return') OR "
       "(reference_type = 'return_cancel' AND movement_type = 'return_cancel')) "
       'GROUP BY product_id',

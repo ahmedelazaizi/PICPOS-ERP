@@ -267,6 +267,9 @@ extension SalesActionsDao on AppDatabase {
       // الإبطالُ لا يُنشئ مستنداً، والحقلُ وسمُ «عُكِس بماذا» الذي يجعل
       // إعادةَ الإبطال لا تُعيد الخاماتِ مرّتين.
       if (items.isNotEmpty) {
+        await reverseSoldAddOns(invoiceId,
+            type: 'void_reversal',
+            notes: 'إلغاء إضافات فاتورة مبيعات #${inv.invoiceNumber}');
         await reverseSaleConsumption(
           saleInvoiceId: invoiceId,
           salesReturnId: invoiceId,
