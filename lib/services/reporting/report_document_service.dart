@@ -253,7 +253,10 @@ class ReportDocumentService {
           quantity: (r['quantity'] as num?)?.toDouble() ?? 0,
           unit: r['unit_name'] as String?,
           unitPrice: minorOf(r['price']),
-          discount: minorOf(r['discount']),
+          // خصمُ سطر الشراء محفوظٌ مبلغاً.
+          discount: kind == ReportDocumentKind.sale
+              ? SalesQueries.lineDiscountOf({...r, 'unit_price': r['price']})
+              : minorOf(r['discount']),
           tax: minorOf(r['tax_amount']),
           total: minorOf(r['total']),
         ),

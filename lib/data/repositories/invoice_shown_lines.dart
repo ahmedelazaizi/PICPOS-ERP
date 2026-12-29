@@ -1,12 +1,27 @@
-import '../../core/utils/financial_utils.dart';
+import '../../core/utils/sold_line_discount.dart';
 import '../../domain/models/printed_meals.dart';
 import '../database/database.dart';
 
-/// مبلغُ خصمِ [quantity] من سطر بيع (الافتراضيُّ السطرُ كلُّه).
-/// العمودُ `discount` **نسبةٌ مئوية**، والإيصالُ يطبع مالاً.
+/// مبلغُ خصمِ [quantity] من سطر بيع (الافتراضيُّ السطرُ كلُّه):
+/// العمودُ `discount` لا يُعرض كما هو (انظر [soldLineDiscountPercent]).
 double soldLineDiscount(SalesInvoiceItem item, [double? quantity]) =>
-    FinancialUtils.calculateDiscountFromPercent(
-        (quantity ?? item.quantity) * item.unitPrice, item.discount);
+    soldLineDiscountAmount(
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      discount: item.discount,
+      total: item.total,
+      taxAmount: item.taxAmount,
+      ofQuantity: quantity,
+    );
+
+/// نسبةُ خصم سطر بيعٍ محفوظ، لمن ينسخه أو يرسله.
+double soldLinePercent(SalesInvoiceItem item) => soldLineDiscountPercent(
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      discount: item.discount,
+      total: item.total,
+      taxAmount: item.taxAmount,
+    );
 
 /// سطرُ فاتورةٍ محفوظٌ باسم صنفه ← كما يُقرأ في [invoiceLinesShown].
 SavedInvoiceLine savedInvoiceLine(SalesInvoiceItem item, String name) => (

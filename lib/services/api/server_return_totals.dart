@@ -8,6 +8,7 @@ import 'package:drift/drift.dart' show Value;
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
+import '../../data/repositories/invoice_shown_lines.dart';
 import '../../domain/models/return_refund_calculator.dart';
 import 'server_totals_guard.dart';
 
@@ -44,7 +45,7 @@ Future<List<SalesInvoiceItemsCompanion>> returnLinesAsSold(
     for (final item in items)
       if (soldLineOf(item) case final line? when line.quantity > 0)
         item.copyWith(
-          discount: Value(line.discount),
+          discount: Value(soldLinePercent(line)),
           total: Value(FinancialUtils.round(
               line.total * item.quantity.value / line.quantity)),
         )
