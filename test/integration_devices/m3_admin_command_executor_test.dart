@@ -230,10 +230,15 @@ void main() {
         type: 'in',
         notes: 'M3 fixture stock',
       );
+      // A registered customer: CASH-2 refuses a deferred refund on the cash one.
+      final customerId = await db.insertParty(
+        PartiesCompanion.insert(name: 'M3 customer', isCustomer: const Value(true)),
+      );
       final invoiceId = await db.createSalesInvoice(
         invoiceNumber: 'M3-APPROVAL-SALE',
         warehouseId: warehouseId,
         userId: userId,
+        customerId: customerId,
         subtotal: 100,
         discount: 0,
         tax: 0,

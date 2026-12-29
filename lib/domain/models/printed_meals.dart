@@ -68,7 +68,7 @@ List<ShownInvoiceLine> invoiceLinesShown(List<SavedInvoiceLine> lines) {
               index: index,
               unitPrice: _sum([l.unitPrice, for (final p in meal) p.unitPrice]),
               total: _sum([l.total, for (final p in meal) p.total]),
-              discount: l.discount,
+              discount: _sum([l.discount, for (final p in meal) p.discount]),
               tax: _sum([l.tax, for (final p in meal) p.tax]),
               note: mealNote(parts, noteWithoutMealParts(l.note)),
               parts: parts,
