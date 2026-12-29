@@ -144,8 +144,14 @@ class ClientVoucherInterceptor {
       return queued;
     }
     try {
-      final body = await ClientWriteInterceptor._proxy
-          .submitVoucher(payload, idempotencyKey: key);
+      final body = await SentLedger.send(
+          db,
+          kVoucherOutboxTable,
+          'insert',
+          payload,
+          key,
+          () => ClientWriteInterceptor._proxy
+              .submitVoucher(payload, idempotencyKey: key));
       _CwiCoreSupport._refreshAfterWrite();
       await _cacheCashReceipt(db, payload, partyId: partyId, safeId: safeId);
       return (
@@ -369,8 +375,14 @@ class ClientChequeReceiptInterceptor {
     payload['idempotency_key'] = key;
     ApprovalProofCarrier.instance.stamp(payload);
     try {
-      final body = await ClientWriteInterceptor._proxy
-          .submitChequeReceipt(payload, idempotencyKey: key);
+      final body = await SentLedger.send(
+          db,
+          'cheque_receipts',
+          'insert',
+          payload,
+          key,
+          () => ClientWriteInterceptor._proxy
+              .submitChequeReceipt(payload, idempotencyKey: key));
       _CwiCoreSupport._refreshAfterWrite();
       return ChequeReceiptResult(
         voucherId: (body['serverId'] as num?)?.toInt() ?? 0,

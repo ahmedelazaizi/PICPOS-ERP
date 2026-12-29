@@ -27,6 +27,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
 import '../scenarios/scenario_world.dart';
+import '../support/unsent_outbox.dart';
 
 const _pay = PermissionCodes.customerRefund;
 
@@ -366,6 +367,6 @@ void main() {
       expect((await host.trail(id)).approver, contains('#${host.manager}'));
     }
     expect(await host.w.partyBalance(host.customer), closeTo(-5, 0.0005));
-    expect(await client.db.select(client.db.syncOutbox).get(), isEmpty);
+    expect(await unsentOutbox(client.db), isEmpty);
   });
 }

@@ -126,9 +126,11 @@ extension AppDatabasePostgresSyncInfra on AppDatabase {
       try {
         await customStatement('ALTER TABLE $t ADD COLUMN IF NOT EXISTS branch_id INTEGER REFERENCES branches(id)');
         await customStatement(
-          'UPDATE $t SET branch_id = '
-          '(SELECT branch_id FROM warehouses WHERE warehouses.id = $t.warehouse_id) '
-          'WHERE branch_id IS NULL',
+          // ر1: مستودع بلا فرع لا يعطي فرعاً. كتابة NULL فوق NULL كانت ترفع
+          // نسخة الفاتورة، فتُسحب كلها من جديد بعد كل إقلاع.
+          'UPDATE $t SET branch_id = w.branch_id FROM warehouses w '
+          'WHERE $t.branch_id IS NULL AND w.id = $t.warehouse_id '
+          'AND w.branch_id IS NOT NULL',
         );
         await customStatement('CREATE INDEX IF NOT EXISTS idx_${t}_branch ON $t(branch_id)');
       } catch (e) {
@@ -262,44 +264,9 @@ extension AppDatabasePostgresSyncInfra on AppDatabase {
       debugPrint('[PG-SYNC] fn_bump_row_version: $e');
     }
 
-    // ── Step 4: attach/refresh trigger on each sync table. Skip the whole
-    //    loop when the expected trigger count is already installed — this
-    //    keeps the common-case startup near zero-cost.
-    var shouldInstallTriggers = true;
-    try {
-      final existing = await customSelect(
-        "SELECT COUNT(*)::integer AS c FROM pg_trigger "
-        "WHERE tgname LIKE '%_bump_version' AND NOT tgisinternal",
-      ).get();
-      final count = (existing.first.data['c'] as num).toInt();
-      if (count >= AppDatabase._syncHardenedTables.length) {
-        shouldInstallTriggers = false;
-        debugPrint(
-          '[PG-SYNC] triggers already installed ($count ≥ '
-          '${AppDatabase._syncHardenedTables.length}) — skipping install',
-        );
-      }
-    } catch (e) {
-      debugPrint('[PG-SYNC] trigger count check failed, will reinstall: $e');
-    }
-
-    if (shouldInstallTriggers) {
-      for (final t in AppDatabase._syncHardenedTables) {
-        try {
-          await customStatement(
-            'DROP TRIGGER IF EXISTS ${t}_bump_version ON $t',
-          );
-          await customStatement('''
-            CREATE TRIGGER ${t}_bump_version
-            BEFORE INSERT OR UPDATE ON $t
-            FOR EACH ROW
-            EXECUTE FUNCTION fn_bump_row_version()
-          ''');
-        } catch (e) {
-          debugPrint('[PG-SYNC] trigger $t: $e');
-        }
-      }
-    }
+    // ── Step 4: the trigger of each sync table. Again after the parity pass
+    //    (database_startup.dart), which creates the tables of a new schema.
+    await _ensurePgSyncTriggers();
 
     // ── Step 5: activity_logs sync columns. activity_logs is NOT in
     //    _syncHardenedTables (it has no deleted_at / row_version because the
@@ -357,5 +324,59 @@ extension AppDatabasePostgresSyncInfra on AppDatabase {
     }
 
     debugPrint('[PG-SYNC] ✅ Postgres sync infrastructure ensured');
+  }
+
+  /// م1: يركّب `{table}_bump_version` حيث لا يوجد، جدولاً جدولاً. العدّ كان يكتمل
+  /// بمشغّلات جداول تقاعدت، فتبقى جداول المخطط الجديد بلا ختم ولا تصل الأجهزة.
+  ///
+  /// صفوف كُتبت والجدول بلا مشغّل تُختم الآن، فيأخذها السحب التالي. قاعدة بلا أي
+  /// مشغّل جديدة: لم يسحب منها جهاز بعد.
+  Future<void> _ensurePgSyncTriggers() async {
+    if (!_isPostgres) return;
+    try {
+      final installed = {
+        for (final r in await customSelect(
+          'SELECT c.relname AS t FROM pg_trigger g '
+          'JOIN pg_class c ON c.oid = g.tgrelid '
+          'JOIN pg_namespace n ON n.oid = c.relnamespace '
+          "WHERE n.nspname = current_schema() "
+          "AND g.tgname = c.relname || '_bump_version'",
+        ).get())
+          r.data['t'],
+      };
+      final missing = [
+        for (final t in AppDatabase._syncHardenedTables)
+          if (!installed.contains(t)) t,
+      ];
+      if (missing.isEmpty) return;
+      final ready = {
+        for (final r in await customSelect(
+          'SELECT table_name AS t FROM information_schema.columns '
+          'WHERE table_schema = current_schema() '
+          "AND column_name IN ('last_modified_at', 'row_version') "
+          'GROUP BY table_name HAVING COUNT(*) = 2',
+        ).get())
+          r.data['t'],
+      };
+      for (final t in missing) {
+        if (!ready.contains(t)) continue; // تنشئه المطابقة، ثم نعود
+        try {
+          await transaction(() async {
+            if (installed.isNotEmpty) {
+              await customStatement('UPDATE $t SET last_modified_at = '
+                  'EXTRACT(EPOCH FROM NOW())::bigint '
+                  'WHERE last_modified_at IS NULL');
+            }
+            await customStatement('CREATE TRIGGER ${t}_bump_version '
+                'BEFORE INSERT OR UPDATE ON $t FOR EACH ROW '
+                'EXECUTE FUNCTION fn_bump_row_version()');
+          });
+        } catch (e) {
+          await DiagnosticLogger.log('PG-SYNC', 'trigger $t: $e');
+        }
+      }
+    } catch (e) {
+      await DiagnosticLogger.log('PG-SYNC', 'triggers not checked: $e');
+    }
   }
 }

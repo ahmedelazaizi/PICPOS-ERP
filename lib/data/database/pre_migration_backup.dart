@@ -8,6 +8,8 @@ import 'wal_checkpoint.dart';
 
 // يُعاد تصديره كي لا يزيد database.dart (سقف الحجم) استيراداً إضافياً.
 export 'backup_diagnostics.dart' show BackupDiagnostics;
+export 'backup_retention.dart' show BackupKind;
+export 'pg_backup.dart' show autoPostgresBackupIfDue, createPostgresBackup;
 
 /// نسخةُ ما قبل الترحيل الإلزامية (R-29 / MIG-004) — C1 في `.agents/qa/review_db_hardening.md`.
 ///

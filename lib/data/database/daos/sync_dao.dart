@@ -27,10 +27,12 @@ extension SyncDao on AppDatabase {
     );
   }
 
-  /// Get pending items from the outbox for the background worker
-  Future<List<SyncOutboxItem>> getPendingSyncItems({int limit = 50}) {
+  /// Get pending items from the outbox for the background worker, without the
+  /// rows whose ids are in [except].
+  Future<List<SyncOutboxItem>> getPendingSyncItems(
+      {int limit = 50, Set<int> except = const {}}) {
     return (select(syncOutbox)
-          ..where((t) => t.status.equals('pending'))
+          ..where((t) => t.status.equals('pending') & t.id.isNotIn(except))
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
           ..limit(limit))
         .get();

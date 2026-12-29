@@ -5,6 +5,7 @@ import '../../../core/logging/app_logger.dart';
 import '../../../data/providers/repository_providers.dart';
 import '../../../domain/repositories/settings_repository.dart';
 import '../../../services/backup/safe_restore.dart';
+import '../../../services/maintenance/postgres_dump.dart' show BackupUnavailable;
 import '../../../data/providers/auth_providers.dart';
 import '../../../data/providers/audit_providers.dart';
 
@@ -261,6 +262,10 @@ class SettingsController extends Notifier<SettingsState> {
       );
       return true;
     } on SafetyBackupFailedException {
+      rethrow;
+    } on BackupUnavailable catch (e) {
+      // PostgreSQL: الواجهة تعرض السبب عبر catch الموجود فيها.
+      state = state.copyWith(isLoading: false, error: e.message);
       rethrow;
     } catch (e, stack) {
       logger.error('Failed to restore backup', e, stack, 'SETTINGS');

@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
 import '../scenarios/scenario_world.dart';
+import '../support/unsent_outbox.dart';
 
 const _pay = PermissionCodes.customerRefund;
 
@@ -553,7 +554,7 @@ void main() {
 
     expect(paths.where((p) => p.contains('voucher')), isEmpty);
     expect(await client.db.select(client.db.safeTransactions).get(), isEmpty);
-    expect(await client.db.select(client.db.syncOutbox).get(), isEmpty);
+    expect(await unsentOutbox(client.db), isEmpty);
     expect(await hostVouchers(), 1);
   });
 

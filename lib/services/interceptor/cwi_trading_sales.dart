@@ -70,8 +70,7 @@ class _CwiTradingSales {
     if (WriteRouter.isMirrorActive) return submitSale(saleData);
     final key = await _prepareOnlineSale(saleData);
     try {
-      final id = await ClientWriteInterceptor._proxy
-          .submitSale(saleData, idempotencyKey: key);
+      final id = await _sendNow(saleData, key);
       _CwiCoreSupport._refreshAfterWrite();
       return id;
     } catch (error) {
@@ -84,6 +83,16 @@ class _CwiTradingSales {
       );
     }
   }
+
+  static Future<int?> _sendNow(Map<String, dynamic> saleData, String key) =>
+      SentLedger.send(
+          ClientWriteInterceptor._db,
+          'sales',
+          'insert',
+          saleData,
+          key,
+          () => ClientWriteInterceptor._proxy
+              .submitSale(saleData, idempotencyKey: key));
 
   /// هويّاتُ العميل والأصناف والكاشير، ومفتاحُ التكرار (يعود).
   static Future<String> _prepareOnlineSale(
@@ -108,8 +117,7 @@ class _CwiTradingSales {
     final key = await _prepareOnlineSale(saleData);
     int? id;
     try {
-      id = await ClientWriteInterceptor._proxy
-          .submitSale(saleData, idempotencyKey: key);
+      id = await _sendNow(saleData, key);
     } catch (error) {
       _CwiCoreSupport._throwIfRejected('sales', 'insert', error);
       id = await _outcomeOfTableSale(saleData, error);

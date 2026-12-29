@@ -85,6 +85,9 @@ import '../../core/permissions/warehouse_permission_codes.dart';
 import '../printing/terminal_printer_assignment.dart';
 import '../../presentation/pos/providers/pos_closing_variance_notes.dart';
 import 'mirror_console_guard.dart';
+import 'host_epoch_review.dart';
+import '../sync/host_data_epoch.dart';
+import '../sync/host_epoch_wire.dart';
 import 'server_login_throttle.dart';
 import 'api_session_revocation_store.dart';
 import 'api_web_session_handler.dart';
@@ -209,6 +212,7 @@ class ApiHandler {
     _passwordChange = ApiPasswordChangeHandler(_db, _wsClients);
     _approvals = ApiApprovalHandler(_db, _wsClients);
     MirrorConsole.configure(_db);
+    HostDataEpoch.configure(_db);
     ServerLoginThrottle.configure(_db); // FLEET-6: lockouts survive a restart
     ApiSessionRevocationStore.configure(_db); // INT-13: so do revocations
     _webSession = ApiWebSessionHandler(_db);

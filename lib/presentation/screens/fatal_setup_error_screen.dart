@@ -139,12 +139,18 @@ class FatalSetupErrorScreen extends StatelessWidget {
         isPgParity ? Colors.orange.shade200 : AppColors.error.withValues(alpha: 0.25);
     final accentText =
         isPgParity ? Colors.orange.shade900 : AppColors.errorDark;
-    final titleAr = isPgParity
+    final isUpgradeBackup =
+        result.kind == ReconcileFatalKind.upgradeBackupFailed;
+    final titleAr = isUpgradeBackup
+        ? tr('أُوقفت ترقية قاعدة البيانات')
+        : isPgParity
         ? tr('فشل التهيئة الذاتية لقاعدة البيانات')
         : isMirrorDivergence
             ? tr('تعارض فى بيانات المرآة')
             : tr('النظام يحتاج لإعادة الإعداد');
-    final subtitleAr = isPgParity
+    final subtitleAr = isUpgradeBackup
+        ? tr('لم تؤخذ النسخة الاحتياطية التي تسبق الترقية، فلم يتغير شيء في بياناتك. عالج السبب أدناه، ثم أغلق البرنامج وافتحه.')
+        : isPgParity
         ? tr('تم اكتشاف انحراف فى مخطط قاعدة بيانات PostgreSQL لم يستطع الإصلاح الذاتى معالجته. الكتابة والقراءة محظورتان حتى الإصلاح.')
         : isMirrorDivergence
             ? tr('بعض البيانات الأساسية محلياً لا تطابق السيرفر — أعد المزامنة لاستعادة التوافق.')

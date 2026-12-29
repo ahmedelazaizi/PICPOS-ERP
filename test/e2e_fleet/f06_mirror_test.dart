@@ -16,6 +16,7 @@ import 'package:picpos_erp/services/server_proxy.dart';
 
 import '../helpers/fleet_harness.dart';
 import '../helpers/lan_host_harness.dart';
+import '../support/unsent_outbox.dart';
 
 void main() {
   Fleet.bindEnvironment();
@@ -104,7 +105,7 @@ void main() {
     // path pulls the main's state back after a successful push); never a row
     // the main refused, and never an outbox entry.
     Future<void> expectNothingLocal({Set<String> acceptedByMain = const {}}) async {
-      expect(await fleet.mirror.db.select(fleet.mirror.db.syncOutbox).get(), isEmpty,
+      expect(await unsentOutbox(fleet.mirror.db), isEmpty,
           reason: 'a mirror has no outbox by design');
       final local = await fleet.mirror.db.select(fleet.mirror.db.salesInvoices).get();
       expect(local.map((r) => r.globalId).toSet().difference(acceptedByMain), isEmpty,

@@ -17,7 +17,7 @@ class SecondBackupTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final folder = ref.watch(secondBackupProvider).value;
-    if (folder == null || !folder.supported) return const SizedBox.shrink();
+    if (folder == null) return const SizedBox.shrink();
     final path = folder.path;
     final String state;
     if (path == null) {

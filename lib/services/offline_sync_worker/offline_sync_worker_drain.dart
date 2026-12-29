@@ -14,6 +14,9 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
     _isDraining = true;
 
     try {
+      // خ-1: الرئيسي استعاد نسخة؛ لا يُرسل شيء قبل مراجعة المدير.
+      if (await HostEpochFollow.instance.holdsOutbox()) return;
+
       // Load persistent ID mappings for reconciliation
       final Map<String, Map<String, int>> mappedIds = await _loadIdMappings();
 
@@ -26,6 +29,7 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
         return;
       }
       _retryAttempts = 0; // server reachable — reset backoff
+      await HostEpochFollow.instance.beforeSync();
 
       // Server IS reachable (token fetch succeeded) — reset any permanently
       // failed items so they get a fresh chance to sync.
@@ -33,6 +37,8 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
       if (resetCount > 0) {
         debugPrint('[OfflineSyncWorker] ♻️ Reset $resetCount permanently failed items back to pending');
       }
+
+      await _reviveUpgradeRefusals();
 
       // Check if there are pending items
       final pendingCheck = await _db!.getPendingSyncItems(limit: 1);
@@ -45,13 +51,15 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
       int synced = 0;
       int failed = 0;
       bool mappingsUpdated = false;
+      // ز2: rows this drain already sent in vain. Each is sent once per drain.
+      final tried = <int>{};
 
       while (true) {
         // Issue 7 — bumped batch from 50 → 200 so a backed-up outbox
         // (e.g. 1000 pending operations after a long offline window)
         // drains in 5 iterations instead of 20. Each item is still
         // sent serially within an iteration to preserve ordering.
-        final items = await _db!.getPendingSyncItems(limit: 200);
+        final items = await _db!.getPendingSyncItems(limit: 200, except: tried);
         if (items.isEmpty) break;
 
         var held = 0;
@@ -158,6 +166,7 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
                 }
 
             await _db!.markAsSyncSuccess(item.id);
+            tried.remove(item.id);
             synced++;
             // Spec 136 — breadcrumb the offline→online recovery of the
             // user-visible transactional rows. Success was previously
@@ -187,6 +196,8 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
               '[OfflineSyncWorker] ✅ Synced ${item.targetTable}/${item.operation} #${item.id}',
             );
           } catch (e) {
+            if (await HostEpochFollow.instance.observeError(e)) return; // خ-1
+            tried.add(item.id);
             final errorStr = e.toString();
             // Distinguish between network errors and real server errors
             final isNetworkError =
@@ -253,8 +264,10 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
             if (conflict == OutboxConflict.waitsForParent ||
                 conflict == OutboxConflict.waitsForUpgrade) {
               // Its document is not on the main yet, or this device must be
-              // upgraded first: the next cycle, and no attempt is counted.
+              // upgraded first: no attempt is counted. Its document may still
+              // arrive in this drain; the upgrade cannot.
               held++;
+              if (conflict == OutboxConflict.waitsForParent) tried.remove(item.id);
               if (item.lastError != errorStr) {
                 await (_db!.update(_db!.syncOutbox)
                       ..where((o) => o.id.equals(item.id)))
@@ -376,6 +389,19 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
               continue;
             }
 
+            // ز2: 5xx is the main's own trouble, not an answer about this row: it
+            // stays, with the reason, and no attempt is counted.
+            if (isServerFault(e)) {
+              failed++;
+              await (_db!.update(_db!.syncOutbox)
+                    ..where((o) => o.id.equals(item.id)))
+                  .write(SyncOutboxCompanion(
+                lastError: Value(errorStr),
+                lastAttemptAt: Value(DateTime.now()),
+              ));
+              continue;
+            }
+
             // Server/logic error — increment attempts
             failed++;
             debugPrint(
@@ -436,6 +462,22 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
       _scheduleRetry();
     } finally {
       _isDraining = false;
+    }
+  }
+
+  /// ز1: a program before 203 took 426 «upgrade this device» for a refusal and
+  /// dead-lettered the sale. This program waits for the upgrade instead, so such
+  /// a row goes back in the queue; still too old, it waits there.
+  Future<void> _reviveUpgradeRefusals() async {
+    final n = await (_db!.update(_db!.syncOutbox)
+          ..where((o) =>
+              o.status.equals('dead_letter') &
+              o.lastError.contains(ClientSchemaGate.upgradeRequiredCode)))
+        .write(const SyncOutboxCompanion(
+            status: Value('pending'), attempts: Value(0)));
+    if (n > 0) {
+      await DiagnosticLogger.log(
+          'OUTBOX-DRAIN', '$n row(s) refused before the upgrade queued again');
     }
   }
 

@@ -102,7 +102,21 @@ Future<bool> _liveDatabaseFileExists() async {
     return false; // no platform path (unit tests / web): nothing to protect
   }
 }
+
 extension DatabaseMigrations on AppDatabase {
+  /// خ-2: نسخة إلزامية من قاعدة PostgreSQL قبل أول تغيير في مخططها. لا نسخة ⇒
+  /// لا ترقية: يُرمى قبل ختم الإصدار، فالإقلاع التالي يعيد المحاولة. تُنادى أول
+  /// `runBeforeOpen`: `onUpgrade` لا يغير شيئاً على PostgreSQL.
+  Future<void> requirePgUpgradeBackup(OpeningDetails details) async {
+    final from = details.versionBefore, to = details.versionNow;
+    if (from == null || from >= to) return;
+    final path = await (preMigrationBackupOverride ??
+        () => createPostgresBackup(kind: BackupKind.preMigration))();
+    if (path != null) return;
+    throw PreMigrationBackupFailedException(
+        from: from, to: to, cause: BackupDiagnostics.lastFailure);
+  }
+
   /// Runs all schema migrations from version [from] to version [to].
   /// Called by [AppDatabase.migration] onUpgrade handler.
   ///

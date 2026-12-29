@@ -21,12 +21,16 @@ import 'services/offline_sync_worker.dart';
 import 'services/adaptive_poll_timer.dart';
 import 'services/cheque_receipt_drift_audit_service.dart';
 import 'data/database/database.dart';
+import 'data/database/pg_backup.dart'
+    show autoPostgresBackupIfDue, copyLatestPostgresToSecondFolder;
 import 'data/database/pg_config.dart';
 
 import 'data/database/connection.dart'
     show autoBackupOnStartup, copyLatestToSecondFolder, snapshotViaReaderConnection, testPostgresConnection;
 import 'data/database/wal_checkpoint.dart' show walCheckpointTruncate;
 import 'services/backup/running_backup.dart';
+import 'services/sync/host_data_epoch.dart';
+import 'services/sync/host_epoch_follow.dart';
 import 'services/offline_fallback_sync_service.dart';
 
 /// Initialize desktop-specific features
@@ -116,6 +120,8 @@ Future<void> autoStartNetworkServer(AppDatabase db) async {
       debugPrint('[NetworkService] ⚠️ Could not check PostgreSQL config: $e');
     }
   }
+
+  await HostDataEpoch.resolveAtStart(db); // خ-1
 
   // Start the HTTP API server for server/client modes
   try {
@@ -274,7 +280,8 @@ Future<void> autoSyncIfClient(AppDatabase db) async {
 
       // Every 10th tick: safety-net fullSync for non-hardened tables.
       periodicTick++;
-      if (periodicTick % 10 == 0) {
+      // خ-1: it seeds the watermarks; not while the review is still waiting.
+      if (periodicTick % 10 == 0 && !await HostEpochFollow.instance.halted()) {
         try {
           final r = await syncService.fullSync();
           debugPrint('[Sync] Legacy fullSync ${r.success ? "✅" : "partial: ${r.message}"}');
@@ -295,10 +302,15 @@ Future<void> autoSyncIfClient(AppDatabase db) async {
   MirrorHeartbeatService.start();
 }
 
-/// BLK-1 (م-6): the daily backup of a program that is never closed. PostgreSQL
-/// data is not in the local file, so there is nothing here to copy for it.
+/// BLK-1 (م-6): the daily backup of a program that is never closed.
 void startRunningBackup(AppDatabase db) {
-  if (db.isPostgres) return;
+  if (db.isPostgres) {
+    RunningBackup(
+      backupIfDue: autoPostgresBackupIfDue,
+      secondCopy: copyLatestPostgresToSecondFolder,
+    ).start();
+    return;
+  }
   RunningBackup(
     backupIfDue: () => autoBackupOnStartup(
       checkpoint: () => walCheckpointTruncate(db),

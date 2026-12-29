@@ -8,6 +8,7 @@ import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
 import '../data/repositories/void_on_host.dart';
 import '../domain/models/purchase_edit_change.dart' show kPurchaseHasReturnCode;
+import 'api/client_schema_gate.dart';
 import '../domain/models/return_original_link.dart'
     show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage, kInvoiceLockedCode, kInvoiceLockedMessage, kDeliveryNoteBlocksInvoiceMessage;
 import 'client_write_interceptor.dart' show ClientAllocationWire;
@@ -21,6 +22,7 @@ import 'server_rejected_exception.dart';
 import 'voucher_allocation_reply.dart';
 import 'websocket_sync_client.dart';
 import 'stranded_outbox_triage.dart';
+import 'sync/host_epoch_follow.dart';
 
 part 'offline_sync_worker/offline_sync_worker_drain.dart';
 part 'offline_sync_worker/offline_sync_worker_reconciliation.dart';
@@ -256,10 +258,13 @@ class OfflineSyncWorker {
     DeltaPullService.instance.initialize(db);
     // Watch pending count
     db.watchSyncPendingCount().listen((count) {
+      // A new row only: the write that records a failure re-emits too, and
+      // would start the next drain by itself.
+      final queued = count > pendingCount.value;
       pendingCount.value = count;
       // Only auto-drain in CLIENT mode — standalone/server should never
       // attempt to sync to a remote server.
-      if (count > 0 && !_isDraining && NetworkService.instance.isClient) {
+      if (queued && !_isDraining && NetworkService.instance.isClient) {
         _requestWatchDrain();
       }
     });
@@ -307,6 +312,7 @@ class OfflineSyncWorker {
         }
         return;
       }
+      if (identical(_db, db)) await _reviveUpgradeRefusals();
       final pending = await db.getPendingSyncItems(limit: 1);
       if (pending.isNotEmpty && !_isDraining) {
         debugPrint('[OfflineSyncWorker] 🚀 Startup drain — ${pendingCount.value} pending');

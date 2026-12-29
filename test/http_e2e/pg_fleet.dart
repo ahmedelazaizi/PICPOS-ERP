@@ -9,6 +9,7 @@
 // untouched. The app's singletons are process-wide, so a device is switched on
 // with [PgFleet.use]; the in-process server isolates itself per request with
 // `hostIsolation()` (fleet_harness.dart).// off with `Fleet.shimOn = false`.
+import 'dart:async';
 import 'dart:convert';
 
 
@@ -120,7 +121,20 @@ class PgFleet {
   Future<void> startWorker(FleetDevice d) async {
     await use(d);
     _workerUsed = true;
-    OfflineSyncWorker.instance.initialize(d.db);
+    // As in fleet_harness.dart: one second after it starts the worker looks at the
+    // outbox again. If the in-process main is answering then, the mode is `server`
+    // and the rows are parked as stranded.
+    var starting = true;
+    runZoned(
+      () => OfflineSyncWorker.instance.initialize(d.db),
+      zoneSpecification: ZoneSpecification(
+        createTimer: (self, parent, zone, after, run) => parent.createTimer(
+            zone,
+            after,
+            starting && after == const Duration(seconds: 1) ? () {} : run),
+      ),
+    );
+    starting = false;
   }
 
   /// Replays the outbox of [d] through the production worker.

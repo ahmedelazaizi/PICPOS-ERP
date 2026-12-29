@@ -67,17 +67,22 @@ extension SqliteSyncStampTriggers on AppDatabase {
     if (_isPostgres) return;
     const tables = AppDatabase._syncHardenedTables;
 
-    // Fast path: both triggers already on every table.
-    final counts = (await customSelect(
-      "SELECT "
-      "SUM(name LIKE '%$kSqliteSyncStampInsertSuffix') AS ins, "
-      "SUM(name LIKE '%_bump_version') AS upd "
-      "FROM sqlite_master WHERE type = 'trigger'",
-    ).getSingle()).data;
-    if (((counts['ins'] as int?) ?? 0) >= tables.length &&
-        ((counts['upd'] as int?) ?? 0) >= tables.length) {
+    // Fast path: both triggers already on every table. By name, not by count
+    // (م1): the triggers of retired tables made up for the missing ones.
+    final installed = {
+      for (final r in await customSelect(
+        "SELECT name FROM sqlite_master WHERE type = 'trigger'",
+      ).get())
+        r.data['name'] as String,
+    };
+    bool stamped(String t) =>
+        installed.contains('$t$kSqliteSyncStampInsertSuffix');
+    if (tables.every((t) =>
+        stamped(t) && installed.contains('${t}_bump_version'))) {
       return;
     }
+    // A database with no stamp trigger at all is new: no device pulled from it.
+    final upgraded = tables.any(stamped);
 
     // One query for the sync columns of every table.
     final columns = <String, Set<String>>{};
@@ -117,6 +122,12 @@ extension SqliteSyncStampTriggers on AppDatabase {
           ''');
         }
         await customStatement(_insertTriggerSql(t, hasVersion: hasVersion));
+        if (upgraded && !stamped(t)) {
+          // Rows written meanwhile never reach a device without a stamp.
+          await customStatement('UPDATE $t SET last_modified_at = '
+              "CAST(strftime('%s', 'now') AS INTEGER) "
+              'WHERE last_modified_at IS NULL');
+        }
       } catch (e) {
         debugPrint('[SyncStamp] $t: $e');
       }

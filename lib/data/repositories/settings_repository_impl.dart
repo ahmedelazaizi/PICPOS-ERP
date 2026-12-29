@@ -4,11 +4,12 @@ import '../database/database.dart';
 // بـ prefix عن قصد: الملف ده فيه دوال بنفس أسماء دوال connection_io
 // (`getBackupStats` مثلاً)، والاستدعاء غير المُسمّى بيحلّ لدالة الكلاس نفسها
 // مش لدالة الملف — وde كان بيعمل استدعاء لا نهائي.
-import '../database/backup_diagnostics.dart';
 import '../database/connection.dart' as conn;
+import '../database/pg_backup.dart' as pg;
 import '../database/wal_checkpoint.dart';
 import '../../core/i18n/tr.dart';
 import '../../domain/repositories/settings_repository.dart';
+import '../../services/maintenance/postgres_dump.dart' show BackupUnavailable;
 import '../../services/scale_access_guard.dart';
 import 'base_repository.dart';
 import 'default_tax_rate_audit.dart';
@@ -57,6 +58,9 @@ class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISetting
   @override
   Future<List<String>> getAvailableBackups() async {
     if (kIsWeb) return [];
+    if (db.isPostgres) {
+      return [for (final b in await pg.listPostgresBackups()) b.path];
+    }
     final entities = await conn.listBackups();
     return entities.map((e) => e.path).toList();
   }
@@ -64,13 +68,8 @@ class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISetting
   @override
   Future<String?> createBackup() async {
     if (kIsWeb) return null;
-    // م-3 (BLK-1): بياناتُ هذا الجهاز في PostgreSQL لا في الملفّ المحلّيّ، فنسخُه
-    // كان يقول «نجح» لنسخةٍ بلا فاتورةٍ واحدة.
-    if (db.isPostgres) {
-      BackupDiagnostics.lastFailure = tr(
-          'بيانات هذا الجهاز في PostgreSQL ولا تُنسخ من البرنامج. استعمل سكربت النسخ المجدول (docs/ops/POSTGRES-BACKUP.md) أو اتصل بالدعم');
-      return null;
-    }
+    // خ-2: بياناتُ هذا الجهاز في PostgreSQL لا في الملفّ المحلّيّ.
+    if (db.isPostgres) return pg.createPostgresBackup();
     // تفريغ الـ WAL قبل النسخ عشان النسخة تعكس الحالة دلوقتي — من غيره
     // بتعكس آخر تفريغ تلقائي بس. مش إجباري: نسخة ناقصة أحسن من ولا نسخة.
     return conn.createDatabaseBackup(
@@ -83,13 +82,15 @@ class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISetting
   @override
   Future<Map<String, dynamic>> getBackupStats() async {
     if (kIsWeb) return {'count': 0, 'totalSize': 0, 'lastBackup': null};
-    return conn.getBackupStats();
+    return db.isPostgres ? pg.postgresBackupStats() : conn.getBackupStats();
   }
 
   @override
   Future<bool> exportBackup(String destinationFolder) async {
     if (kIsWeb) return false;
-    return conn.exportBackupToPath(destinationFolder);
+    return db.isPostgres
+        ? pg.exportLatestPostgresBackup(destinationFolder)
+        : conn.exportBackupToPath(destinationFolder);
   }
 
   @override
@@ -110,6 +111,11 @@ class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISetting
   @override
   Future<bool> restoreBackup(String path) async {
     if (kIsWeb) return false;
+    // كانت تُجدوَل فوق ملف SQLite الذي لا يعمل عليه هذا الجهاز، وتقول «تمت».
+    if (db.isPostgres) {
+      throw BackupUnavailable(tr(
+          'استعادة قاعدة PostgreSQL لا تتم من داخل البرنامج. أغلق البرنامج واتبع دليل استعادة PostgreSQL. لم يتغير شيء في بياناتك.'));
+    }
     return conn.restoreDatabaseBackup(path);
   }
 

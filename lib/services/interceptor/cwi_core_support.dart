@@ -184,6 +184,7 @@ class _CwiCoreSupport {
   static void initialize(AppDatabase db) {
     _db = db;
     TableReplicaSync.attach(db);
+    HostEpochFollow.instance.attach(db);
     // Replay any write that arrived before the database was wired.
     if (PreInitWriteBuffer.length > 0) unawaited(PreInitWriteBuffer.flush(db));
   }

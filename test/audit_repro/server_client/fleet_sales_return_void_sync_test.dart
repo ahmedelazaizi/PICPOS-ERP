@@ -6,6 +6,7 @@ import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database_barrel.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
 import '../../helpers/fleet_harness.dart';
+import '../../support/unsent_outbox.dart';
 
 const _skip = 'audit repro — pending owner approval';
 
@@ -117,7 +118,7 @@ void main() {
     expect(voided.status, 'voided');
     expect(mainProduct!.currentStock, 10);
     expect(sameNumberRows.length, 2);
-    expect(await fleet.cashier.db.select(fleet.cashier.db.syncOutbox).get(), isEmpty);
+    expect(await unsentOutbox(fleet.cashier.db), isEmpty);
     // ignore: avoid_print
     print('[AUDIT-FLEET-SALE-RET-VOID] sameNumberRows=${sameNumberRows.length} '
         'returnId=$retId voidStatus=${voided.status} stock=${mainProduct.currentStock} '

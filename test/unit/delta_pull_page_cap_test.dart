@@ -15,8 +15,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
 
-  test('عند السقف تُستأنف الدورة التالية من آخر صف مطبَّق حتى يكتمل الجدول',
-      () async {
+  for (final sameSecond in [false, true]) {
+  test('عند السقف تُستأنف الدورة التالية من آخر صف مطبَّق حتى يكتمل الجدول'
+      '${sameSecond ? '، وكل الصفوف بختم واحد (ر1)' : ''}', () async {
     HttpOverrides.global = null;
     DiagnosticLogger.enableTestMode();
     final rows = [
@@ -25,7 +26,7 @@ void main() {
           'id': 9000 + i,
           'name': 'وحدة $i',
           'symbol': 'u$i',
-          'last_modified_at': i * 10,
+          'last_modified_at': sameSecond ? 20 : i * 10,
         },
     ];
     // رئيسي بصفحة من صفين، بالمؤشر والعلامة كالمسار الحقيقي.
@@ -66,10 +67,15 @@ void main() {
       marks.add(await db.getSettingValue('_watermark__units'));
     }
 
-    expect(marks, ['20', '30', '40', '5000']);
+    // العلامة عند السقف: الوقت والمعرّف. بالوقت وحده يعود السحب إلى أول صف
+    // يحمل الختم نفسه، فلا يصل ما فوق السقف أبداً.
+    expect(marks.take(3), sameSecond
+        ? ['20:9002', '20:9004', '5000']
+        : ['20:9002', '40:9004', '5000']);
     final got = await db
         .customSelect('SELECT id FROM units WHERE id > 9000 ORDER BY id')
         .get();
     expect([for (final r in got) r.data['id']], [9001, 9002, 9003, 9004, 9005]);
   });
+  }
 }

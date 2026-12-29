@@ -1,6 +1,6 @@
-﻿# النسخ الاحتياطي واستعادة PostgreSQL (دليل المشغّل)
+# النسخ الاحتياطي واستعادة PostgreSQL (دليل المشغّل)
 
-**BKP-004.** في وضع خادم PostgreSQL لا يوجد نسخ احتياطي داخل التطبيق: زر النسخ والنسخ التلقائي عند الإقلاع يغطيان ملف SQLite/SQLCipher المحلي فقط. نسخ خادم PostgreSQL مسؤولية المشغّل، وهذه هي الطريقة المعتمدة. The operator is responsible for keeping a copy off the server and performing the restore drill below.
+**BKP-004.** البرنامج على جهاز الخادم ينسخ قاعدة PostgreSQL بنفسه: من الزر، وكل يوم وهو يعمل، وقبل كل ترقية للمخطط. نسخه في `المستندات\backups\postgres`، وخطوات استعادتها في [دليل_استعادة_PostgreSQL.md](../دليل_استعادة_PostgreSQL.md). السكربتات هنا نسخ إضافي لا يعتمد على تشغيل البرنامج، ولها مجلدها وتدويرها. The operator is responsible for keeping a copy off the server and performing the restore drill below.
 
 ## ⚠️ تحذير أمني
 * النسخ **غير مشفّرة** (ملف `.dump` يحوي كل بيانات الشركة بنص واضح).
