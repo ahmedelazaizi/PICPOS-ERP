@@ -180,21 +180,45 @@ class SalePermissionGate {
     List<QuotationItem> quotationItems = const [];
     final qid = r.quotationId;
     if (qid != null) quotationItems = await _db.getQuotationItems(qid);
-    final lines = [for (final i in r.items) OfferSaleLine.ofCart(i)];
+    // الوجبةُ تُقاس سطراً واحداً بسعرها؛ مكوّناتُها تحتها، وحصصُها يفحصها الحفظ.
+    final lines = [
+      for (final i in r.items)
+        if (i.combo case final meal?)
+          OfferSaleLine.ofCart(i.copyWith(customPrice: meal.price))
+        else
+          OfferSaleLine.ofCart(i),
+    ];
     final offers = await verifyOfferLines(_db, lines);
     final ordered = await orderedPriceLines(_db, r.tablePaymentGids, lines);
     final listed = await _channelPrices(r, offers.verified);
+    var inMeal = false;
     for (final (index, item) in r.items.indexed) {
+      if (item.combo != null) {
+        inMeal = true;
+      } else if (item.comboPortion && inMeal) {
+        continue;
+      } else {
+        inMeal = false;
+      }
       if (listed[index] case final list?) {
+        final price = item.combo?.price ?? item.effectivePrice;
         final quoted = quotationItems.any((q) =>
             q.productId == item.productId &&
-            (q.unitPrice - item.effectivePrice).abs() <= _priceTolerance);
-        if (!quoted && !list.accepts(item.effectivePrice)) return true;
+            (q.unitPrice - price).abs() <= _priceTolerance);
+        if (!quoted && !list.accepts(price)) return true;
         continue;
       }
       if (offers.verified.contains(index)) continue; // سعرُ عرضٍ ساري.
       if (ordered.contains(index)) continue;
-      if (await _isCustom(item, quotationItems)) return true;
+      // الوجبةُ تُقاس على سعر باقتها: ثمنُ البديل فوقه لا يُسقَط بلا صلاحية.
+      final meal = item.combo;
+      if (await _isCustom(
+          meal == null
+              ? item
+              : item.copyWith(customPrice: meal.price - meal.extras),
+          quotationItems)) {
+        return true;
+      }
     }
     return false;
   }

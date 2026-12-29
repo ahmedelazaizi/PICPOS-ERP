@@ -7,6 +7,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/entities/cart_meals.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../pos/providers/cart_note_helpers.dart';
 import 'picpos_pos_text.dart';
@@ -133,7 +134,7 @@ String picposLineTotalText(CartItemEntity item) {
   final text = NumberFormat.decimalPatternDigits(
     locale: 'en',
     decimalDigits: AppConstants.decimalPlaces,
-  ).format(item.totalBeforeTax);
+  ).format(item.shownNet);
   return isReturnLine(item) ? '-$text' : text;
 }
 

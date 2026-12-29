@@ -216,6 +216,13 @@ class InvoiceItem {
   /// ضريبةُ السطر بالقيمة — عمودُ `tax`.
   final double tax;
 
+  /// مكوّناتُ الوجبة؛ وهي في [note] أيضاً، فهذه لما لا يطبع الملاحظة.
+  final List<String> parts;
+
+  /// الاسمُ وتحته مكوّناتُ الوجبة بلا أسعار.
+  String get nameWithParts =>
+      [name, for (final p in parts) '- $p'].join('\n');
+
   InvoiceItem({
     required this.name,
     required this.quantity,
@@ -227,6 +234,7 @@ class InvoiceItem {
     this.barcode,
     this.discount = 0,
     this.tax = 0,
+    this.parts = const [],
   });
 }
 

@@ -14,6 +14,7 @@ import '../../data/repositories/offer_price_verifier.dart';
 import '../../domain/pricing/line_price_resolver.dart';
 import '../tables_net/table_wire.dart'
     show kSaleTablePaymentGidsField, kTableSaleType;
+import 'sale_line_v203_fields.dart';
 
 export '../../data/repositories/channel_line_prices.dart' show ChannelLinePrice;
 
@@ -38,20 +39,34 @@ Map _rawLine(Map<String, dynamic> data, int index) {
 double _factorOf(SalesInvoiceItemsCompanion i) =>
     i.quantityInBase.present ? i.quantityInBase.value : 1;
 
+/// The meals of the sale as they are priced: one line at the meal's price, its
+/// components under it.
+Future<ComboMealPrices> saleMealPrices(AppDatabase db,
+        Map<String, dynamic> data, List<SalesInvoiceItemsCompanion> items) =>
+    db.comboMealPrices([
+      for (final (index, item) in items.indexed)
+        withSaleLineV203(
+            item, Map<String, dynamic>.from(_rawLine(data, index))),
+    ], data['globalId'] as String?);
+
 /// The parsed sale [items] with the offer id each payload line claims; the claim
-/// only says which offer [verifyOfferLines] must recompute.
+/// only says which offer [verifyOfferLines] must recompute. A meal of [meals]
+/// stands at its own price and claims no offer.
 List<OfferSaleLine> saleOfferLines(
   Map<String, dynamic> data,
-  List<SalesInvoiceItemsCompanion> items,
-) =>
+  List<SalesInvoiceItemsCompanion> items, {
+  ComboMealPrices? meals,
+}) =>
     [
       for (final (index, i) in items.indexed)
         OfferSaleLine(
           productId: i.productId.value,
           quantity: i.quantity.value,
-          unitPrice: i.unitPrice.value,
+          unitPrice: meals?.meals[index]?.price ?? i.unitPrice.value,
           quantityInBase: _factorOf(i),
-          offerId: int.tryParse('${_rawLine(data, index)['offerId']}'),
+          offerId: meals != null && meals.meals.containsKey(index)
+              ? null
+              : int.tryParse('${_rawLine(data, index)['offerId']}'),
           onHostList: i.priceListId.present && i.priceListId.value != null,
         ),
     ];
@@ -64,16 +79,25 @@ List<OfferSaleLine> saleOfferLines(
 Future<List<PricedSaleLine>> pricedSaleLines(AppDatabase db,
     Map<String, dynamic> data, List<SalesInvoiceItemsCompanion> items) async {
   final isTable = _isTableSale(data);
+  final meals = await saleMealPrices(db, data, items);
+  Future<double?> addOns(int index) async {
+    final own = await _addOnsOf(db, _rawLine(data, index)['config'],
+        meal: meals.meals.containsKey(index));
+    final meal = meals.meals[index];
+    return own == null || meal == null ? own : own + meal.price - meal.package;
+  }
+
   return [
     for (final (index, i) in items.indexed)
       PricedSaleLine(
         productId: i.productId.value,
         quantity: i.quantity.value,
-        unitPrice: i.unitPrice.value,
+        unitPrice: meals.meals[index]?.price ?? i.unitPrice.value,
         factor: _factorOf(i),
         unitName: _rawLine(data, index)['unitName'] as String?,
         offerId: int.tryParse('${_rawLine(data, index)['offerId']}'),
-        addOns: await _addOnsOf(db, _rawLine(data, index)['config']),
+        addOns: await addOns(index),
+        mealPortion: meals.portions.contains(index),
         channel: isTable
             ? null
             : switch (_rawLine(data, index)['priceChannel']) {
@@ -125,8 +149,10 @@ Future<List<TableOrderItem>?> tableOrderRowsOf(
     };
 
 /// Price of the add-ons a line [config] names (design 203, 1-هـ), from the
-/// host's own rows. `null`: no config, a combo, or an add-on it does not know.
-Future<double?> _addOnsOf(AppDatabase db, Object? config) async {
+/// host's own rows. `null`: no config, choices on a line that is no [meal], or
+/// an add-on it does not know.
+Future<double?> _addOnsOf(AppDatabase db, Object? config,
+    {bool meal = false}) async {
   Object? parsed = config;
   if (config is String) {
     try {
@@ -135,7 +161,8 @@ Future<double?> _addOnsOf(AppDatabase db, Object? config) async {
       return null;
     }
   }
-  if (parsed is! Map || (parsed['combo'] as List? ?? const []).isNotEmpty) {
+  if (parsed is! Map ||
+      (!meal && (parsed['combo'] as List? ?? const []).isNotEmpty)) {
     return null;
   }
   final chosen = <String, double>{};

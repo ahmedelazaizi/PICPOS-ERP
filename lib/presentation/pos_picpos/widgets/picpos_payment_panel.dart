@@ -24,6 +24,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
+import '../../../domain/entities/cart_meals.dart';
 import '../../../data/providers/providers.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../providers/pos_exchange_mode_provider.dart';

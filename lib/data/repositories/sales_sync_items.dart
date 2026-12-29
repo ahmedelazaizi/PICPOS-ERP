@@ -13,6 +13,7 @@ Future<SyncSaleItem> _syncItem(
   required double taxRate,
   required double taxAmount,
   required double total,
+  String? parentLineGlobalId,
 }) async {
   final product = await db.getProductById(item.productId);
   return SyncSaleItem(
@@ -30,7 +31,8 @@ Future<SyncSaleItem> _syncItem(
     priceListId: item.priceListId,
     priceChannel: item.priceChannel,
     unitName: item.selectedUnitName,
-    config: (await db.lineConfigOf(item.modifiers))?.encode(),
+    config: await db.soldConfigOf(item),
+    parentLineGlobalId: parentLineGlobalId,
   );
 }
 
@@ -41,14 +43,18 @@ Future<List<SyncSaleItem>> buildPosSyncItems(
   required List<double> nets,
   required List<double> taxes,
   required List<double> rates,
-}) async =>
-    [
-      for (final (i, item) in items.indexed)
-        await _syncItem(db, item,
-            taxRate: rates[i],
-            taxAmount: taxes[i],
-            total: FinancialUtils.round(nets[i] + taxes[i])),
-    ];
+  required String invoiceGid,
+}) async {
+  final meals = comboLineGids(items, invoiceGid);
+  return [
+    for (final (i, item) in items.indexed)
+      await _syncItem(db, item,
+          taxRate: rates[i],
+          taxAmount: taxes[i],
+          total: FinancialUtils.round(nets[i] + taxes[i]),
+          parentLineGlobalId: meals.parent[i]),
+  ];
+}
 
 Future<List<SyncSaleItem>> buildNonPosSyncItems(
   AppDatabase db,

@@ -191,13 +191,13 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                   else
                     SalesInvoiceItemsTable(
                       items: [
-                        for (final i in items)
+                        for (final i in invoiceRowsShown(items))
                           InvoiceItemRow(
-                            name: i.displayName,
+                            name: i.name,
                             unit: i.item.unitName,
                             quantity: i.item.quantity,
-                            unitPrice: i.item.unitPrice,
-                            total: i.item.total,
+                            unitPrice: i.unitPrice,
+                            total: i.total,
                           ),
                       ],
                     ),

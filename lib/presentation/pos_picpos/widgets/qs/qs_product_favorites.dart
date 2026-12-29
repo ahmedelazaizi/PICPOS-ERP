@@ -11,6 +11,7 @@ import '../../../../data/providers/providers.dart';
 import '../../../../domain/entities/product_entity.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../../../pos/logic/pos_catalog_rules.dart';
+import '../../../pos/providers/pos_unavailable_products.dart';
 import '../../../pos/widgets/catalog/pos_catalog.dart';
 
 String qsFavoritesKey(int userId) => 'pos_favorites_u$userId';
@@ -99,11 +100,13 @@ class QsFavoritesGrid extends ConsumerWidget {
         if (!shown.contains(c.id)) c.id,
     };
     final needle = query.trim().toLowerCase();
+    final unavailable = ref.watch(posUnavailableProductsProvider);
     final products = [
       for (final p
           in ref.watch(_favoriteProductsProvider).value ??
               const <ProductEntity>[])
-        if (!hidden.contains(p.categoryId) &&
+        if (!unavailable.contains(p.id) &&
+            !hidden.contains(p.categoryId) &&
             p.name.toLowerCase().contains(needle))
           p,
     ];

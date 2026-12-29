@@ -94,6 +94,8 @@ class AddToCartUseCase {
           item.productId == productId &&
           item.itemType != CartItemType.returned &&
           !item.offerGift &&
+          item.combo == null &&
+          !item.comboPortion &&
           !(item.note?.startsWith('عرض (يدوي):') ?? false) &&
           sameConfiguration(item) &&
           samePrice(item),

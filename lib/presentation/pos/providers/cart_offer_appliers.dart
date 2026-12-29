@@ -33,6 +33,8 @@ Future<void> _applyBundleOffer(
     final prices = [for (final p in products) productPriceAtLevel(p, level)];
     bool fits(CartItemEntity i, int p) =>
         i.productId == products[p].id &&
+        i.combo == null &&
+        !i.comboPortion &&
         !isOfferLine(i) &&
         i.itemType == CartItemType.normal &&
         i.quantityInBase == 1 &&
@@ -130,6 +132,8 @@ Future<void> _applyBuyXGetYOffer(
     double cartQty = 0;
     for (final item in items) {
       if (item.productId == oi.productId &&
+          item.combo == null &&
+          !item.comboPortion &&
           !isOfferLine(item) &&
           item.quantityInBase == 1) {
         cartQty += item.quantity;

@@ -32,6 +32,7 @@ import '../../widgets/permission_guard.dart'
     show requestManagerApproval, ensurePermission;
 import '../../pos/widgets/pos_opening_balance_dialog.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/entities/cart_meals.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../widgets/picpos_payment_methods.dart';
 import '../widgets/picpos_one_time_customer.dart'
@@ -54,7 +55,9 @@ import '../../widgets/dialogs/app_confirm_dialog.dart';
 import '../../exchange/exchange_flow.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../pos/providers/checkout_controller.dart';
+import '../../pos/logic/pos_catalog_rules.dart' show posCatalogShows;
 import '../../pos/providers/pos_controller.dart';
+import '../../pos/providers/pos_unavailable_products.dart';
 import '../../pos/providers/pos_notification_provider.dart';
 import '../providers/picpos_search_controller.dart';
 import '../../pos/services/scale_barcode_handler.dart';
@@ -314,11 +317,19 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
   }
 
   void _moveSelection(int delta) {
-    final count = ref.read(cartControllerProvider).items.length;
-    if (count == 0) return;
+    final items = ref.read(cartControllerProvider).items;
+    // مكوّناتُ الوجبة تُتخطّى: السطرُ سطرُها.
+    final lines = [
+      for (final (index, i) in items.indexed)
+        if (!i.comboPortion) index,
+    ];
+    if (lines.isEmpty) return;
     setState(() {
-      final current = selectedIndex ?? (delta > 0 ? -1 : count);
-      selectedIndex = (current + delta).clamp(0, count - 1);
+      final selected = selectedIndex;
+      final current = selected == null
+          ? (delta > 0 ? -1 : lines.length)
+          : lines.lastIndexWhere((index) => index <= selected);
+      selectedIndex = lines[(current + delta).clamp(0, lines.length - 1)];
     });
   }
 

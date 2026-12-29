@@ -9,13 +9,15 @@ List<Category> posCatalogGroups(Iterable<Category> categories) => [
     ];
 
 /// هل يظهر الصنف؟ الموقوفُ لا يظهر أبداً. والموادُّ الخامّ والخدمات وأصنافُ
-/// مستودعٍ آخر لا تظهر إلا لمن بحث عنها ([searchHit]).
+/// مستودعٍ آخر لا تظهر إلا لمن بحث عنها ([searchHit]). و[unavailable] الممنوعُ
+/// في قناة البيع أو الفرع: لا يظهر ولو بُحث عنه.
 bool posCatalogShows(
   ProductEntity product, {
   int? warehouseId,
   bool searchHit = false,
+  Set<int> unavailable = const {},
 }) {
-  if (!product.isActive) return false;
+  if (!product.isActive || unavailable.contains(product.id)) return false;
   if (searchHit) return true;
   if (product.productType == 'raw_material' ||
       product.productType == 'service') {
@@ -33,6 +35,7 @@ List<ProductEntity> posCatalogProductsOf(
   List<Category> groups,
   List<ProductEntity> products, {
   int? warehouseId,
+  Set<int> unavailable = const {},
 }) {
   final others = {
     for (final g in groups)
@@ -40,7 +43,8 @@ List<ProductEntity> posCatalogProductsOf(
   };
   return [
     for (final p in products)
-      if (posCatalogShows(p, warehouseId: warehouseId) &&
+      if (posCatalogShows(p,
+              warehouseId: warehouseId, unavailable: unavailable) &&
           !others.contains(p.categoryId))
         p,
   ];

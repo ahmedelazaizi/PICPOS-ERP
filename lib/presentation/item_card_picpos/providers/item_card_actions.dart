@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/permissions/permission_codes.dart';
+import '../../../data/providers/combo_providers.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/repositories/product_locations_repository.dart';
 import '../../../domain/entities/product_entity.dart';
@@ -126,6 +127,12 @@ class ItemCardActions {
     final repo = _ref.read(productRepositoryProvider);
     if (b != null && b.isNotEmpty && b != p.barcode) {
       if (await repo.barcodeExists(b, excludeProductId: p.id)) return 'barcode';
+    }
+    // الوجبةُ لا مخزونَ لها: مكوّناتُها هي التي تُخصم.
+    if (trackInventory == true &&
+        !p.trackInventory &&
+        await _ref.read(comboRepositoryProvider).menuOf(p.id) != null) {
+      return 'combo';
     }
     final updated = p.copyWith(
       name: (n != null && n != p.name) ? n : null,

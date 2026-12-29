@@ -52,5 +52,5 @@ bool _agreed(TableOrderItem row) {
   final config = LineConfig.parse(row.configJson);
   final base = config?.basePrice;
   return base != null &&
-      (base + config!.addOnsPrice - row.unitPrice).abs() <= kLinePriceTolerance;
+      (base + config!.extrasPrice - row.unitPrice).abs() <= kLinePriceTolerance;
 }

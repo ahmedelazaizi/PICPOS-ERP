@@ -16,6 +16,8 @@ import '../providers/item_card_providers.dart';
 import '../widgets/item_card_header.dart';
 import '../widgets/item_card_sections.dart';
 import '../widgets/item_card_tabs.dart';
+import '../widgets/item_combo_tab.dart';
+import '../widgets/item_routing_tab.dart';
 
 /// «بطاقة الصنف» — منتقي صنفٍ (بالاسم أو الكود أو الباركود) في الهيدر، ثم ثمانيةُ
 /// أقسامٍ متّصلةٍ بفهرسٍ جانبيّ وعمودُ ملخّص، كلُّها من بيانات موجودة.
@@ -176,6 +178,8 @@ class _Loaded extends ConsumerWidget {
       if (canMovements) (tr('الحركة'), ItemMovementsTab(productId: p.id)),
       (tr('الإعدادات'), ItemSettingsTab(data: data)),
       (tr('الهوية والوحدات والفروع'), ItemIdentityTab(data: data)),
+      (tr('الوجبة'), ItemComboTab(product: p)),
+      (tr('الإتاحة والمحطات'), ItemRoutingTab(productId: p.id)),
       (tr('الملفات والمحاسبة'), ItemFilesTab(data: data)),
       (tr('مواقع المخزون'), ItemLocationsTab(data: data)),
     ];

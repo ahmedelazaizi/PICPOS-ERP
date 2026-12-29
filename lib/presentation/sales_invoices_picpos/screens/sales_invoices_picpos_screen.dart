@@ -27,6 +27,7 @@ import '../../../core/widgets/app_state_view.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/invoice_edit_policy_provider.dart';
 import '../../../data/repositories/void_on_host.dart' show VoidPendingException;
+import '../../../data/repositories/invoice_shown_lines.dart';
 import '../../../core/navigation/dirty_screens_registry.dart';
 import '../../touch_keyboard/providers/touch_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';

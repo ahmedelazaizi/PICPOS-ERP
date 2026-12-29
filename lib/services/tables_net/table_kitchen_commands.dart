@@ -135,7 +135,7 @@ class TableKitchenCommands implements TableKitchenApi {
     final itemsBefore = await _dispatch.savedLines(order.id);
     final byLine = command.baseLines != null;
     final resolved = await _resolveLines(
-        actor, command.lines, byLine ? itemsBefore : const []);
+        actor, command.lines, byLine ? itemsBefore : const [], itemsBefore);
     int onHost(int id) => resolved.hostIds[id] ?? id;
     _requireBase(itemsBefore, command, onHost);
     await _requireMayReduceSent(actor, order.id, itemsBefore, resolved.lines,
@@ -177,7 +177,8 @@ class TableKitchenCommands implements TableKitchenApi {
   Future<({List<KitchenCartLine> lines, Map<int, int> hostIds})> _resolveLines(
       TableActor actor,
       List<TableCartLine> cart,
-      List<KitchenCartLine> saved) async {
+      List<KitchenCartLine> saved,
+      List<KitchenCartLine> ordered) async {
     final products = await (_db.select(_db.products)
           ..where((p) =>
               p.id.isIn({for (final l in cart) l.productId}) |
@@ -214,7 +215,23 @@ class TableKitchenCommands implements TableKitchenApi {
           : await _pricedHere(line, product, rates[product.id]!, prices,
               saved, actor.branchId));
     }
+    await _requireAvailable(actor, lines, ordered);
     return (lines: lines, hostIds: hostIds);
+  }
+
+  /// صنفٌ مُنع عن الطاولات لا يُطلب من جديد؛ وما طُلب قبل المنع يبقى.
+  Future<void> _requireAvailable(TableActor actor, List<KitchenCartLine> lines,
+      List<KitchenCartLine> saved) async {
+    final ordered = {for (final s in saved) s.productId};
+    final fresh = {
+      for (final l in lines)
+        if (!ordered.contains(l.productId)) l.productId: l.productName,
+    };
+    final blocked = await _db.unavailableProductIds(
+        branchId: actor.branchId,
+        channel: PriceChannel.tables,
+        productIds: fresh.keys);
+    if (blocked.isNotEmpty) throw _unavailable(fresh[blocked.first]!);
   }
 
   static TableApiException _unavailable(String productName) =>
@@ -232,6 +249,11 @@ class TableKitchenCommands implements TableKitchenApi {
       int? branchId) async {
     final kept = saved.where((s) => s.orderKey == line.orderKey).firstOrNull;
     if (kept == null && !product.isActive) throw _unavailable(product.name);
+    // الهاتفُ لا يختار مكوّنات وجبة، وسعرُه هنا بلا إضافات بدائلها.
+    if (kept == null && await _db.isComboProduct(product.id)) {
+      throw TableApiException(TableErrorCode.validationFailed,
+          serverMessage: tr('هذا الصنف يحتاج تحديث التطبيق'));
+    }
     final unit =
         kept == null ? hostUnitOf(prices, product.id, line.extras) : null;
     final config = kept == null
@@ -326,7 +348,7 @@ class TableKitchenCommands implements TableKitchenApi {
 
   // ── التذاكر ───────────────────────────────────────────────────────────────
 
-  /// تذكرةٌ لكلِّ تصنيفٍ مما لم يصل المطبخَ بعد، وتذكرةُ إلغاءٍ لما نقص.
+  /// تذكرةٌ لكلِّ تصنيفٍ (ولكلِّ محطّةٍ خاصّةٍ فيه) مما لم يصل المطبخَ بعد، وتذكرةُ إلغاءٍ لما نقص.
   Future<List<int>> _createTickets(
       TableActor actor,
       SubmitTableCartCommand command,
@@ -343,14 +365,18 @@ class TableKitchenCommands implements TableKitchenApi {
         p.id: p,
     };
 
-    Future<int> ticket(int? categoryId, List<KitchenDelta> group,
-        {required bool cancel}) async {
+    // محطّةُ الصنف الخاصّةُ قبل محطّة تصنيفه.
+    final own = await _db.ownStationsOf({for (final d in deltas) d.productId});
+
+    Future<int> ticket(int? categoryId, String? station,
+        List<KitchenDelta> group, {required bool cancel}) async {
       final number = await _db.generateWorkOrderNumber();
       return _db.createWorkOrder(
         orderNumber: cancel ? '$kKitchenCancelPrefix$number' : number,
-        station: categoryId == null
-            ? 'kitchen'
-            : await _db.getStationForCategory(categoryId),
+        station: station ??
+            (categoryId == null
+                ? 'kitchen'
+                : await _db.getStationForCategory(categoryId)),
         tableOrderId: order.id,
         customerName: table.name,
         // ملاحظةُ الطلب تبقى على التذكرة لتظهر في إعادة طباعتها.
@@ -378,12 +404,17 @@ class TableKitchenCommands implements TableKitchenApi {
       (plan.toSend, false),
       (plan.toCancel, true),
     ]) {
-      final byCategory = <int?, List<KitchenDelta>>{};
+      final bySection = <(int?, String?), List<KitchenDelta>>{};
       for (final d in group) {
-        (byCategory[products[d.productId]?.categoryId] ??= []).add(d);
+        (bySection[(
+          products[d.productId]?.categoryId,
+          own[d.productId]?.code,
+        )] ??= [])
+            .add(d);
       }
-      for (final e in byCategory.entries) {
-        created.add(await ticket(e.key, e.value, cancel: cancel));
+      for (final MapEntry(key: (category, station), value: lines)
+          in bySection.entries) {
+        created.add(await ticket(category, station, lines, cancel: cancel));
       }
     }
     await _log(

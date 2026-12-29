@@ -92,7 +92,7 @@ class _SummarySection extends ConsumerWidget {
                   ),
                   if (returnMode == null)
                     Text(
-                      tr('{p0} سطور', {'p0': cart.items.length}),
+                      tr('{p0} سطور', {'p0': cartLinesShown(cart.items).length}),
                       style: PicPosText.v(
                         context,
                         FontScale.micro * scale,

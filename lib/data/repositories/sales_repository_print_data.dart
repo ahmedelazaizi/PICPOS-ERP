@@ -82,25 +82,34 @@ extension _SalesPrintDataLoader on SalesRepositoryImpl {
         ? displayName
         : cashier?.username;
 
+    final products = {
+      for (final id in {for (final i in items) i.productId})
+        id: await db.getProductById(id),
+    };
+    String nameOf(SalesInvoiceItem i) =>
+        products[i.productId]?.name ?? 'منتج #${i.productId}';
     final printableItems = <InvoiceItem>[];
-    for (final item in items) {
-      final product = await db.getProductById(item.productId);
+    for (final line in invoiceLinesShown(
+        [for (final i in items) savedInvoiceLine(i, nameOf(i))])) {
+      final item = items[line.index];
+      final product = products[item.productId];
       // الكودُ والباركودُ من المنتج، والوحدةُ والخصمُ والضريبةُ من **السطر**
       // لا من المنتج: الوحدةُ تُختار عند البيع (`unitName`)، والخصمُ والضريبةُ
       // خاصّان بهذا السطر. وبدونها كان عمودُ «الخصم» — وهو مُشعَلٌ
       // افتراضيّاً — يطبع `0.00` على كلِّ فاتورة.
       printableItems.add(
         InvoiceItem(
-          name: product?.name ?? 'منتج #${item.productId}',
+          name: nameOf(item),
           quantity: item.quantity,
-          price: item.unitPrice,
-          total: item.total,
-          note: item.note,
+          price: line.unitPrice,
+          total: line.total,
+          note: line.note,
+          parts: line.parts,
           code: product?.code,
           barcode: product?.barcode,
           unit: item.unitName,
-          discount: item.discount,
-          tax: item.taxAmount,
+          discount: line.discount,
+          tax: line.tax,
         ),
       );
     }

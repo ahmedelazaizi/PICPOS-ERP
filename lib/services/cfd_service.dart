@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../domain/entities/cart_meals.dart';
 import '../presentation/pos/providers/cart_controller.dart';
 import 'cfd/cfd_transport.dart';
 import 'cfd/cfd_network_transport.dart';
@@ -227,12 +228,12 @@ class CfdService {
   /// Broadcast cart state to all active transports
   void broadcastCart(CartState state) {
     final cartData = CfdCartData(
-      items: state.items
+      items: cartLinesShown(state.items)
           .map((i) => CfdCartItem(
                 name: i.productName,
                 quantity: i.quantity,
-                price: i.effectivePrice,
-                total: i.total,
+                price: i.shownPrice,
+                total: i.combo == null ? i.total : i.shownNet,
               ))
           .toList(),
       subtotal: state.subtotal,

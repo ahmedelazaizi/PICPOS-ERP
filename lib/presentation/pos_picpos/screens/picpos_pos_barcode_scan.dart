@@ -60,6 +60,7 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
     final search = ref.read(picposSearchControllerProvider.notifier);
     search.askQuantity = _askLineQuantity;
     search.configureLine = _configureLine;
+    search.chooseCombo = _chooseCombo;
     await search.searchBarcode(barcode);
 
     if (!mounted) return;
@@ -81,8 +82,9 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
       // Successful add — select the last line so F6/F8 act on what was just
       // scanned, which is what the cashier expects.
       final items = ref.read(cartControllerProvider).items;
-      if (items.isNotEmpty && selectedIndex != items.length - 1) {
-        setState(() => selectedIndex = items.length - 1);
+      final last = items.lastIndexWhere((i) => !i.comboPortion);
+      if (last >= 0 && selectedIndex != last) {
+        setState(() => selectedIndex = last);
       }
     }
 
@@ -101,7 +103,10 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
     }
     final found = [
       for (final p in await products.watchPosProducts(search: text).first)
-        if (p.isActive) p,
+        if (posCatalogShows(p,
+            searchHit: true,
+            unavailable: ref.read(posUnavailableProductsProvider)))
+          p,
     ];
     if (!mounted) return true;
     final catalog = ref.read(posControllerProvider.notifier);
@@ -257,8 +262,9 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
         .searchBarcode(barcode);
     if (!mounted) return;
     final items = ref.read(cartControllerProvider).items;
-    if (items.isNotEmpty && selectedIndex != items.length - 1) {
-      setState(() => selectedIndex = items.length - 1);
+    final last = items.lastIndexWhere((i) => !i.comboPortion);
+    if (last >= 0 && selectedIndex != last) {
+      setState(() => selectedIndex = last);
     }
   }
 
@@ -300,8 +306,9 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
         .searchBarcode(barcode);
     if (!mounted) return;
     final items = ref.read(cartControllerProvider).items;
-    if (items.isNotEmpty && selectedIndex != items.length - 1) {
-      setState(() => selectedIndex = items.length - 1);
+    final last = items.lastIndexWhere((i) => !i.comboPortion);
+    if (last >= 0 && selectedIndex != last) {
+      setState(() => selectedIndex = last);
     }
   }
 

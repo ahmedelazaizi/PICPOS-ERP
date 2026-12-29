@@ -9,6 +9,9 @@ mixin _CartUndo on Notifier<CartState> {
   /// الموضعُ الذي حُذف منه كلُّ سطر، مفتاحُه السطرُ **بعينه**.
   final _removedFrom = Expando<int>();
 
+  /// مكوّناتُ الوجبة المحذوفة، مفتاحُها سطرُها.
+  final _removedPortions = Expando<List<CartItemEntity>>();
+
   /// «التراجع عن حذف سطر»: يعيد آخرَ سطرٍ محذوفٍ إلى موضعه ويعيد ذلك الموضع،
   /// أو `null` إن لم يبقَ ما يُستعاد (بعد الحفظ أو التعليق أو مسح الكلّ).
   int? restoreLastRemoved() {
@@ -28,7 +31,8 @@ mixin _CartUndo on Notifier<CartState> {
     final at = state.deletedItems.indexWhere((d) => identical(d, item));
     if (at < 0) return false;
     state = state.copyWith(
-      items: [...state.items]..insert(index.clamp(0, state.items.length), item),
+      items: [...state.items]..insertAll(index.clamp(0, state.items.length),
+          [item, ...?_removedPortions[item]]),
       deletedItems: [...state.deletedItems]..removeAt(at),
     );
     _tryAutoApplyOffers();
@@ -37,7 +41,7 @@ mixin _CartUndo on Notifier<CartState> {
       item.productId,
       tr('استعادة سطر محذوف: {p0} × {p1}',
           {'p0': item.productName, 'p1': item.quantity}),
-      item.total,
+      item.combo == null ? item.total : item.shownNet,
     );
     return true;
   }

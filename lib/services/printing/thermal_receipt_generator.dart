@@ -824,9 +824,11 @@ class ThermalReceiptGenerator {
                     pw.Padding(
                       padding: const pw.EdgeInsets.only(right: 14, top: 1),
                       child: pw.Text(
-                        sanitizeForPdf(
-                          item.note!.replaceAll(' | ', '\n').replaceAll('📝 ', '').trim(),
-                        ),
+                        // سطرٌ لكلّ جزء: التنقيةُ تحذف فواصلَ الأسطر.
+                        [
+                          for (final p in item.note!.split(' | '))
+                            sanitizeForPdf(p.replaceAll('📝 ', '')),
+                        ].join('\n'),
                         style: pw.TextStyle(
                           font: _arabicFont,
                           fontSize: 7,

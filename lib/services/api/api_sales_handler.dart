@@ -204,7 +204,7 @@ class ApiSalesHandler extends ApiHandlerBase {
             total: Value(parseDouble(m['total'])),
             costPrice: untrustedSaleCost(m['costPrice']),
             quantityInBase: Value(
-              data['saleType'] == 'return'
+              data['saleType'] == 'return' || m['parentLineGlobalId'] != null
                   ? parseDoubleNullable(m['quantityInBase']) ?? 1.0
                   : await serverSaleUnitFactor(db, resolvedProductId, m),
             ),

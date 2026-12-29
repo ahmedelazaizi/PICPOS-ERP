@@ -9,7 +9,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:picpos_erp/data/providers/combo_providers.dart';
+import 'package:picpos_erp/data/providers/price_list_providers.dart'
+    show priceListBranchesProvider;
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/repositories/product_routing_repository.dart'
+    show ProductRouting;
 import 'package:picpos_erp/data/providers/stock_read_scope_provider.dart';
 import 'package:picpos_erp/data/repositories/product_locations_repository.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
@@ -119,6 +124,10 @@ Future<void> _pump(
         readableStockWarehouseIdsProvider.overrideWith((ref) async => null),
         isClientModeProvider.overrideWithValue(client),
         allProductsProvider.overrideWith((ref) => Stream.value([_p])),
+        comboSetupProvider.overrideWith((ref, id) async => const []),
+        productRoutingProvider
+            .overrideWith((ref, id) async => const ProductRouting()),
+        priceListBranchesProvider.overrideWith((ref) async => const {}),
         itemCardDataProvider.overrideWith((ref, id) async => data ?? _data()),
         productMovementsProvider.overrideWith((ref, id) => Stream.value([
           StockMovementData(
@@ -180,7 +189,7 @@ void main() {
       await _pump(t, width: w, perms: _editor);
       for (final tab in const [
         'نظرة عامة', 'المستودعات', 'التسعير', 'الحركة', 'الإعدادات',
-        'الهوية والوحدات والفروع', 'الملفات والمحاسبة', 'مواقع المخزون',
+        'الهوية والوحدات والفروع', 'الوجبة', 'الإتاحة والمحطات', 'الملفات والمحاسبة', 'مواقع المخزون',
       ]) {
         await _tab(t, tab);
         expect(t.takeException(), isNull, reason: tab);

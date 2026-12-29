@@ -390,7 +390,9 @@ Future<Response?> enforceSalePriceDiscountPolicy(
   num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
   final isReturn = data['saleType'] == 'return';
   final at = saleInstantOf(request, data);
-  final saleLines = saleOfferLines(data, items);
+  // ب6: الوجبةُ سطرٌ واحدٌ بسعرها؛ مكوّناتُها لا تُقاس على كتالوجها.
+  final meals = await saleMealPrices(db, data, items);
+  final saleLines = saleOfferLines(data, items, meals: meals);
   final offers = isReturn
       ? OfferVerification.none
       : await verifyOfferLines(db, saleLines, at: at, enforceUsageLimit: false);
@@ -410,17 +412,23 @@ Future<Response?> enforceSalePriceDiscountPolicy(
           at: at, branchId: saleBranchOf(request, data));
   final lines = [
     for (final (index, i) in items.indexed)
-      GuardLine(
-        productId: i.productId.value,
-        quantity: i.quantity.value,
-        unitPrice: i.unitPrice.value,
-        discountPercent: i.discount.present ? i.discount.value : 0,
-        quantityInBase: i.quantityInBase.present ? i.quantityInBase.value : 1,
-        offerVerified:
-            offers.verified.contains(index) || ordered.contains(index),
-        channelPrice: channelPrices[index],
-        pricedInItsTime: inItsTime?.accepts(index) ?? false,
-      ),
+      if (!meals.portions.contains(index))
+        GuardLine(
+          productId: i.productId.value,
+          quantity: i.quantity.value,
+          // القائمةُ تعرف إضافاتِ البدائل؛ البطاقةُ تُقاس على الباقة وحدَها.
+          unitPrice: (channelPrices.containsKey(index)
+                  ? meals.meals[index]?.price
+                  : meals.meals[index]?.package) ??
+              i.unitPrice.value,
+          discountPercent: i.discount.present ? i.discount.value : 0,
+          quantityInBase:
+              i.quantityInBase.present ? i.quantityInBase.value : 1,
+          offerVerified:
+              offers.verified.contains(index) || ordered.contains(index),
+          channelPrice: channelPrices[index],
+          pricedInItsTime: inItsTime?.accepts(index) ?? false,
+        ),
   ];
   final hasInvoice = [data['originalInvoiceId'], data['originalInvoiceGlobalId']]
       .any((v) => v != null && '$v'.isNotEmpty && '$v' != '0');

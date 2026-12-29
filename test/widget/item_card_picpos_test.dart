@@ -6,7 +6,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:picpos_erp/data/providers/combo_providers.dart';
+import 'package:picpos_erp/data/providers/price_list_providers.dart'
+    show priceListBranchesProvider;
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/repositories/product_routing_repository.dart'
+    show ProductRouting;
 import 'package:picpos_erp/data/providers/stock_read_scope_provider.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
 import 'package:picpos_erp/domain/models/item_card_data.dart';
@@ -107,6 +112,10 @@ Future<void> _pump(
         allProductsProvider.overrideWith(
           (ref) => Stream.value([_laptop, _mouse]),
         ),
+        comboSetupProvider.overrideWith((ref, id) async => const []),
+        productRoutingProvider
+            .overrideWith((ref, id) async => const ProductRouting()),
+        priceListBranchesProvider.overrideWith((ref) async => const {}),
         itemCardDataProvider.overrideWith(
           (ref, id) async => id == 1 ? _data : null,
         ),

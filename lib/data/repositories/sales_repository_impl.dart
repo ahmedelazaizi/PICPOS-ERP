@@ -24,6 +24,8 @@ import '../../core/logging/diagnostic_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../database/database.dart';
 import '../database/sales_employee_link.dart';
+import '../../domain/models/printed_meals.dart';
+import 'invoice_shown_lines.dart';
 import '../../services/invoice_integrity_service.dart';
 import 'sales_summary_queries.dart';
 import 'sales_invoice_edit_reconciler.dart';

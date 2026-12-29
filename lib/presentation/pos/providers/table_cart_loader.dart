@@ -8,10 +8,13 @@
 // ignore_for_file: invalid_use_of_protected_member
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import '../../../data/providers/providers.dart';
+import '../../../data/repositories/combo_cart_lines.dart';
 import '../../../data/repositories/line_config_loader.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/entities/cart_meals.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/models/line_extras.dart';
+import '../../../domain/pricing/combo_allocation.dart';
 import '../../../domain/models/table_charge_check.dart' show tableMoneyUnits;
 import '../../../services/table_bill_split_service.dart';
 import '../../../services/table_kitchen_dispatch.dart' show KitchenCartLine;
@@ -24,14 +27,16 @@ String? tableLineNote(CartItemEntity i) => isOfferLine(i) && i.effectivePrice > 
     ? composeCartItemNote(i.modifiers, i.itemNote)
     : i.note;
 
-/// سطورُ السلّة كما تُحفظ على الطلب وتُرسَل للمطبخ.
+/// سطورُ السلّة كما تُحفظ على الطلب وتُرسَل للمطبخ. الوجبةُ سطرٌ واحدٌ بسعرها
+/// واختياراتها في التكوين؛ مكوّناتُها تُفكّ عند الفاتورة.
 List<KitchenCartLine> tableOrderLines(List<CartItemEntity> items) => [
       for (final i in items)
-        KitchenCartLine(
+        if (!i.comboPortion)
+          KitchenCartLine(
           productId: i.productId,
           productName: i.productName,
           quantity: i.quantity,
-          unitPrice: i.effectivePrice,
+          unitPrice: i.combo?.price ?? i.effectivePrice,
           // نسبةُ الصنف تُثبَّت على البند ساعةَ الطلب — هي التي تجعل
           // حسابَ الطاولة يطابق حسابَ السلّة عند التحصيل.
           taxRate: i.taxRate,
@@ -41,6 +46,11 @@ List<KitchenCartLine> tableOrderLines(List<CartItemEntity> items) => [
             quantityInBase: i.quantityInBase,
             offerId: i.offerId,
             priceListId: i.priceListId,
+            config: i.combo == null
+                ? null
+                : LineConfig(
+                        combo: [for (final p in i.combo!.portions) p.toJson()])
+                    .encode(),
           ),
           modifiers: i.modifiers,
         ),
@@ -55,13 +65,15 @@ void noteUnsentPart(
   if (sentPart <= 1e-9 || item.quantity - sentPart <= 1e-9) {
     return cart.updateItemNote(index, note);
   }
+  final span = mealSpan(items, index);
+  final line = items.sublist(span.start, span.end);
   cart.state = cart.state.copyWith(items: [
-    ...items.take(index),
-    item.copyWith(quantity: sentPart),
-    item.copyWith(quantity: item.quantity - sentPart),
-    ...items.skip(index + 1),
+    ...items.take(span.start),
+    for (final i in line) i.copyWith(quantity: sentPart),
+    for (final i in line) i.copyWith(quantity: item.quantity - sentPart),
+    ...items.skip(span.end),
   ]);
-  cart.updateItemNote(index + 1, note);
+  cart.updateItemNote(span.end, note);
 }
 
 typedef RestoredLineConfig = ({
@@ -122,15 +134,19 @@ Future<List<CartItemEntity>> tableCartItems(
 
     final note = row.notes?.trim() ?? '';
     final stored = LineConfig.parse(row.configJson);
+    // مكوّناتُ الوجبة في النصّ من تكوينها، لا ملاحظةٌ كتبها الكاشير.
+    final ownNote = stored == null || stored.combo.isEmpty
+        ? note
+        : noteWithoutMealParts(note) ?? '';
     final chosen = stored == null || stored.addOns.isEmpty
         ? null
         : await read(databaseProvider).modifiersOfConfig(stored);
     final config = chosen != null
         ? (modifiers: chosen, itemNote: _splitNote(note).$2)
-        : note.isEmpty || isOfferLineNote(note)
+        : ownNote.isEmpty || isOfferLineNote(ownNote)
             ? null
             : restoreLineConfig(
-                note, groups[id] ??= await repo.getProductModifiers(id));
+                ownNote, groups[id] ??= await repo.getProductModifiers(id));
 
     // الوحدةُ بالاسم والمعامل كما طُلبت، ولو حُذفت من البطاقة بعده.
     final unit = row.unitName == null && row.quantityInBase == 1
@@ -146,7 +162,7 @@ Future<List<CartItemEntity>> tableCartItems(
         (config?.modifiers ?? const [])
             .fold<double>(0, (sum, m) => sum + m.extraPrice);
     final gift = row.offerId != null && row.unitPrice == 0;
-    out.add(CartItemEntity(
+    final line = CartItemEntity(
       productId: product.id,
       categoryId: product.categoryId,
       productName: product.name,
@@ -176,7 +192,14 @@ Future<List<CartItemEntity>> tableCartItems(
               row.priceListId != null ||
               ((unit != null || row.quantityInBase != 1) &&
                   (listed - row.unitPrice).abs() > 0.0005)),
-    ));
+    );
+    final choices = comboChoicesOf(stored?.combo ?? const []);
+    if (choices.isEmpty) {
+      out.add(line);
+    } else {
+      out.addAll(
+          await read(databaseProvider).comboCartLines(line, choices));
+    }
   }
   return out;
 }
