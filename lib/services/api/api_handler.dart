@@ -117,6 +117,7 @@ import 'm1_cash_tender_guard.dart';
 import '../../domain/models/line_config.dart' show lineTitle;
 import '../../domain/models/return_refund_calculator.dart';
 import '../../data/database/return_line_tax_prorator.dart';
+import '../tables_net/table_branch_gate.dart';
 import '../tables_net/table_wire.dart';
 import '../tables_net/table_kitchen_commands.dart';
 import '../tables_net/table_payment_commands.dart';

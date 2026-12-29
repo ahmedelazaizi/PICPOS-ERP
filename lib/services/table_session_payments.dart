@@ -120,6 +120,52 @@ extension _TablePaymentWrites on TableSessionService {
         '${await _db.describeTableHold(pending)} — ثبّته أو حرّره أوّلاً');
   }
 
+  /// دُفع المبلغُ ولا يكفي: طلبٌ لا يستحقّ شيئاً (سعرُ صفرٍ أو خصمُ 100%) كان يُغلق
+  /// وأصنافُه خرجت بلا فاتورةٍ ولا خصمٍ من المخزون.
+  Future<void> _requireAllBilled(
+      TableOrder order, RestaurantTable table) async {
+    final billing = await TableBilling.of(_db, order);
+    if (!billing.hasUnbilled) return;
+    if (!billing.editedAfterBilling) {
+      throw TableTransitionException(tr(
+          'على {p0} أصناف لم تصدر بها فاتورة. حصّلها أو احذفها من الطلب، أو ألغِ الطلب.',
+          {'p0': table.name}));
+    }
+    // إصدارٌ سابقٌ سمح بحذف صنفٍ بعد فوترته: المالُ مكتملٌ فلا يُحصَّل باقٍ ولا
+    // يُلغى الطلب، فلا تُحبس الطاولة. يبقى أثرُه لمن يراجعه.
+    await _log(
+      userId: null,
+      userName: 'النظام',
+      action: 'table_payment_reconcile_needed',
+      tableId: table.id,
+      description: 'أُغلق الطلب #${order.id} على ${table.name} وفيه أصنافٌ '
+          'لا تطابق فواتيرَه',
+      amount: order.paidAmount,
+    );
+  }
+
+  /// حدُّ خصم المستخدم (نسبةٌ أو مبلغ) كما في البيع؛ من لا حدَّ له لا يُقيَّد هنا.
+  Future<void> _requireDiscountLimit(
+      TableOrder order, String? type, double value, int? userId) async {
+    if (type == null || userId == null) return;
+    final user = await _db.getUserByIdRaw(userId);
+    final limit = user?.maxDiscountPercent;
+    if (limit == null) return;
+    final isPercent = user!.discountLimitIsPercent;
+    final double asked;
+    if ((type == 'percent') == isPercent) {
+      asked = value;
+    } else if (isPercent) {
+      asked = order.total > 0 ? value / order.total * 100 : 0;
+    } else {
+      asked = order.total * value / 100;
+    }
+    if (_units(asked) <= _units(limit)) return;
+    throw TableTransitionException(tr(
+        'الخصم يتجاوز حدّك المسموح ({p0}).',
+        {'p0': isPercent ? '$limit%' : limit}));
+  }
+
   Future<bool> _isSettledOn(int reservationId, int invoiceId) async =>
       await (_db.select(_db.tableOrderPayments)
             ..where((p) =>

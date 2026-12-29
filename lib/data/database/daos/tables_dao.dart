@@ -636,9 +636,8 @@ extension TablesDao on AppDatabase {
 
   /// طلباتُ الطاولات في مدىً زمنيّ، جاهزةً لـ`aggregateTablesReport`.
   ///
-  /// **كلُّ ترشيحٍ هنا في SQL لا في العرض** — بما فيه [allowedBranchIds].
-  /// ترشيحُ العرض وحدَه يعني أن صفوفَ الفروع كلَّها تنزل إلى الجهاز ثم
-  /// تُخفى، وهو تسريبٌ لا ترشيح.
+  /// **الترشيحُ هنا لا في العرض** — بما فيه [allowedBranchIds]: صفُّ فرعٍ آخر
+  /// يصل الشاشةَ ثم يُخفى تسريبٌ لا ترشيح.
   ///
   /// [branchIds] اختيارُ المستخدم (فرعٌ أو فروعُ منطقة)، و[allowedBranchIds]
   /// سقفُ صلاحيته. عقدُ الأخير نفسُ عقد `getSalesByDateRange`:
@@ -687,25 +686,71 @@ extension TablesDao on AppDatabase {
     query.orderBy([OrderingTerm.desc(tableOrders.openedAt)]);
 
     final rows = await query.get();
+    final scopes = [?branchIds, ?allowedBranchIds];
+    // بلا فاتورةٍ لا يُعرف فرعُه في SQL.
+    final branches = scopes.isEmpty
+        ? const <int, int>{}
+        : await tableOrderBranches([
+            for (final row in rows)
+              if (row.readTable(tableOrders) case final o
+                  when o.paidAmount <= 0)
+                o,
+          ]);
     return [
       for (final row in rows)
-        _toTableOrderInput(
-          row.readTable(tableOrders),
-          row.readTable(restaurantTables),
-        ),
+        if (branches[row.readTable(tableOrders).id] case final branch
+            when branch == null || scopes.every((ids) => ids.contains(branch)))
+          _toTableOrderInput(
+            row.readTable(tableOrders),
+            row.readTable(restaurantTables),
+          ),
     ];
+  }
+
+  /// `الطاولة ← الفروع` التي فوترت على قاعتها (قسمِها) في آخر 2000 دفعة.
+  /// الغائبةُ لم تُفوتَر بعد، وذاتُ الفرعين مشتركة.
+  Future<Map<int, Set<int>>> tableBranches() async {
+    final section = {
+      for (final t in await select(restaurantTables).get()) t.id: t.sectionId,
+    };
+    Object hall(int id) => section[id] ?? 'table $id';
+    final halls = <Object, Set<int>>{};
+    for (final r in await customSelect(
+      'SELECT DISTINCT o.table_id AS t, COALESCE(i.branch_id, w.branch_id) AS b '
+      'FROM table_order_payments p JOIN table_orders o ON o.id = p.table_order_id '
+      'JOIN sales_invoices i ON i.id = p.invoice_id '
+      'LEFT JOIN warehouses w ON w.id = i.warehouse_id '
+      'WHERE p.id > (SELECT MAX(id) - 2000 FROM table_order_payments)',
+    ).get()) {
+      final branch = r.readNullable<int>('b');
+      if (branch != null) (halls[hall(r.read<int>('t'))] ??= {}).add(branch);
+    }
+    return {for (final id in section.keys) id: ?halls[hall(id)]};
+  }
+
+  /// `الطلب ← فرعُه` من قاعته، ثم من فرع من فتحه؛ والغائبُ لا يُعرف فرعُه.
+  Future<Map<int, int>> tableOrderBranches(Iterable<TableOrder> orders) async {
+    final halls = await tableBranches();
+    final openers = <int, List<int>>{};
+    return {
+      for (final o in orders)
+        if (halls[o.tableId] ??
+                (o.userId == null
+                    ? null
+                    : openers[o.userId!] ??=
+                        await getUserAccessibleBranchIds(o.userId!))
+            case final Iterable<int> b when b.length == 1)
+          o.id: b.first,
+    };
   }
 
   /// «هذا الطلبُ يخصّ أحدَ [ids]؟» — و`table_orders` لا عمودَ فرعٍ فيه.
   ///
   /// فرعُ الطلب يأتي من فاتورته: `table_order_payments → sales_invoices
-  /// .branch_id`، وهو العمودُ الذي تُختم به كلُّ فاتورةٍ من مخزنها لحظةَ
-  /// الإصدار. ولا عمودَ جديدٌ يُضاف إلى `table_orders` لأجل تقرير.
+  /// .branch_id`، وهو العمودُ الذي تُختم به كلُّ فاتورةٍ لحظةَ الإصدار.
   ///
-  /// والشقُّ الثاني (`notExists`) هو نفسُ اتّفاق `_buildAuthScopeFilter`
-  /// حرفياً — «الصفُّ بلا فرعٍ يبقى مرئياً تحت أيّ نطاق». وهنا يقع عليه
-  /// الطلبُ المفتوحُ الذي لم تصدر له فاتورةٌ بعد: إخفاؤه كان سيُسقط
-  /// **الإشغالَ الجاري** من تقريرٍ نصفُ غرضه أن يقيسه.
+  /// والشقُّ الثاني (`notExists`) الطلبُ الذي لم تصدر له فاتورةٌ بعد: يمرّ من
+  /// هنا، ويقرّره بعدها [tableOrderBranches]. ومن لا يُعرف فرعُه يبقى مرئياً.
   Expression<bool> _tableOrderInBranches(Set<int> ids) {
     // مجموعةٌ فارغةٌ = «لا فرعَ مسموحاً» ⇒ لا صفوف. فشلٌ مقفولٌ لا مفتوح.
     if (ids.isEmpty) return const Constant(false);

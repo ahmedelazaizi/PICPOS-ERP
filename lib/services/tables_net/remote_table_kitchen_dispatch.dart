@@ -52,23 +52,24 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
 
   /// أوّلُ خطوةٍ في التحصيل، وطلبٌ عليه حجزٌ يرفض السلّة: دفعةٌ تركها انقطاعٌ على
   /// هذا الجهاز تُحسَم قبلها، وإلا وقف التحصيلُ هنا ولم يبلغ حسمَها أبداً.
+  ///
+  /// بأمر السلّة نفسِه على الرئيسي والمستقلّ أيضاً: شاشتُه تُملأ مرّةً عند فتحها،
+  /// ومطابقةُ الطلب بها مباشرةً كانت تحذف ما أضافه جهازٌ آخر بعدها.
   @override
   Future<void> syncOrderToCart(int orderId, List<KitchenCartLine> cart,
-      {bool byConfiguration = true, int? branchId}) async {
-    final remote = _remote;
+      {bool byConfiguration = true,
+      int? branchId,
+      int? userId,
+      String? userName}) async {
     await _resolveLeftOvers?.call(orderId);
-    if (!remote) {
-      return super.syncOrderToCart(orderId, cart,
-          byConfiguration: byConfiguration, branchId: branchId);
-    }
     final loaded = _loaded[orderId] ?? await savedLines(orderId);
     try {
       await submitCart(
         orderId: orderId,
         lines: cart,
         sendToKitchen: false,
-        userId: _gateway.actor.userId,
-        userName: _gateway.actor.userName,
+        userId: userId ?? _gateway.actor.userId,
+        userName: userName ?? _gateway.actor.userName,
       );
     } on TableApiException catch (e) {
       // م-11: من يحصّل ولا يضيف أصنافاً يُرفَض أمرُ السلّة منه. وما دام لم يغيّرها
@@ -126,12 +127,26 @@ class RemoteTableKitchenDispatch extends TableKitchenDispatch {
       orderType: orderType,
       orderNote: orderNote,
     );
-    final result = _remote
-        ? await _gateway.run(
-            () => _gateway.kitchen.submitCart(_gateway.actor, command),
-            (r) => [r.order])
-        : await _here.submitCart(_hostActor(userId, userName), command);
-    _loaded[orderId] = lines;
+    if (_remote) {
+      final result = await _gateway.run(
+          () => _gateway.kitchen.submitCart(_gateway.actor, command),
+          (r) => [r.order]);
+      _loaded[orderId] = lines;
+      return result;
+    }
+    final result = await _here.submitCart(_hostActor(userId, userName), command);
+    // كما حُفظت لا كما أُرسلت: التسويةُ قد تكتب وحدةَ السطر من بطاقته.
+    _loaded[orderId] = [
+      for (final i in result.order.items)
+        KitchenCartLine(
+          productId: i.productId,
+          productName: i.productName,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+          note: i.notes,
+          extras: i.extras,
+        ),
+    ];
     return result;
   }
 

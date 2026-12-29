@@ -14407,5 +14407,9 @@
   "كل وجبة بعددها وقيمة مكوّناتها، وبقية الأصناف كما بيعت": "Each meal with its count and the value of its components; other items as sold",
   "الوجبة أو الصنف": "Meal or item",
   "عدد المبيع": "Units sold",
-  "عدد المرتجع": "Units returned"
+  "عدد المرتجع": "Units returned",
+  "على {p0} أصناف لم تصدر بها فاتورة. حصّلها أو احذفها من الطلب، أو ألغِ الطلب.": "{p0} has items that were never invoiced. Collect them, remove them from the order, or cancel the order.",
+  "الخصم يتجاوز حدّك المسموح ({p0}).": "The discount is over your limit ({p0}).",
+  "صدرت فاتورة بهذا الصنف، فلا ينقص عن الكمية المفوترة.": "This item is already invoiced, so it cannot go below the invoiced quantity.",
+  "هذه الطاولة تخص فرعاً آخر.": "This table belongs to another branch."
 }

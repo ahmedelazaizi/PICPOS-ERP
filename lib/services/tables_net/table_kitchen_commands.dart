@@ -25,6 +25,7 @@ import '../../domain/models/line_extras.dart';
 import '../../domain/models/table_status.dart';
 import '../../domain/pricing/line_price_resolver.dart' show PriceChannel;
 import '../api/m1_pos_catalog_tax.dart';
+import '../table_billing.dart';
 import '../table_kitchen_dispatch.dart';
 import '../table_line_settlement.dart';
 import '../table_session_service.dart';
@@ -145,6 +146,7 @@ class TableKitchenCommands implements TableKitchenApi {
     if (held != null) throw await _db.tablePaymentInProgress(held);
 
     final before = (await _session.totalsFor(order.id)).total;
+    final billed = await TableBilling.of(_db, order);
     await _dispatch.syncOrderToCart(order.id, resolved.lines,
         byConfiguration: byLine, branchId: actor.branchId);
     final items =
@@ -153,6 +155,10 @@ class TableKitchenCommands implements TableKitchenApi {
     final table = await _table(order.tableId);
     if (after < before && _units(after) < _units(order.paidAmount)) {
       throw TableApiException(TableErrorCode.totalBelowPaid);
+    }
+    if ((await TableBilling.of(_db, order)).losesBilledSince(billed)) {
+      throw TableTransitionException(
+          tr('صدرت فاتورة بهذا الصنف، فلا ينقص عن الكمية المفوترة.'));
     }
     if (after > before && table.status == TableStatus.paid) {
       throw TableTransitionException(tr(
@@ -576,7 +582,7 @@ class TableKitchenCommands implements TableKitchenApi {
           TableActor actor, String action, int? tableId, String description,
           {String? oldValue, String? newValue}) =>
       _db.logActivity(
-        userId: actor.userId,
+        userId: actor.userId > 0 ? actor.userId : null,
         userName: actor.userName,
         action: action,
         entityType: 'table',
