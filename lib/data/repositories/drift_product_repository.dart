@@ -617,8 +617,10 @@ class DriftProductRepository implements IProductRepository {
       _db.into(_db.productUnits).insert(productUnit);
 
   @override
-  Future<bool> updateProductUnit(db.ProductUnit productUnit) =>
-      _db.update(_db.productUnits).replace(productUnit);
+  Future<bool> updateProductUnit(db.ProductUnit productUnit) async {
+    await _db.logUnitPrice(productUnit.id, productUnit.salePrice);
+    return _db.update(_db.productUnits).replace(productUnit);
+  }
 
   @override
   Future<bool> deleteProductUnit(int id) =>

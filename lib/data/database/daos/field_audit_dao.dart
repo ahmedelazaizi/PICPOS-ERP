@@ -4,6 +4,14 @@ part of '../database.dart';
 // FIELD AUDIT DAO — سجل تغييرات الحقول (Phase C7)
 // ═══════════════════════════════════════════════════════════════════════════
 
+const _kSalePriceNames = {
+  'sale_price': 'سعر البيع',
+  'wholesale_price': 'سعر الجملة',
+  'price_talabat': 'سعر طلبات',
+  'price_careem': 'سعر كريم',
+  'price_ashyae': 'سعر أشيائي',
+};
+
 extension FieldAuditDao on AppDatabase {
   /// Log a single field change
   Future<int> logFieldChange({
@@ -39,6 +47,63 @@ extension FieldAuditDao on AppDatabase {
         createdAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  /// Logs each selling price in [prices] (key → before, after) that changed.
+  /// A sale made while the main was unreachable is judged by this log, so every
+  /// writer of a selling price passes here. A branch does not log: the main does.
+  /// Without [changedBy] the user signed in on this device is the author.
+  Future<void> logSalePrices(
+    String entityType,
+    int entityId,
+    Map<String, (double, double)> prices, {
+    int changedBy = 0,
+  }) async {
+    final changes = [
+      for (final MapEntry(:key, value: (before, after)) in prices.entries)
+        if ((before - after).abs() > 0.0005)
+          FieldChange(
+            fieldName: _kSalePriceNames[key] ?? key,
+            fieldKey: key,
+            oldValue: before.toStringAsFixed(4),
+            newValue: after.toStringAsFixed(4),
+          ),
+    ];
+    if (changes.isEmpty || SyncInterceptor.isClientMode) return;
+    final author =
+        changedBy > 0 ? changedBy : SyncInterceptor.currentUserId ?? 0;
+    final user = author > 0 ? await getUserByIdRaw(author) : null;
+    if (user == null) return;
+    await logBatchFieldChanges(
+      entityType: entityType,
+      entityId: entityId,
+      changedBy: author,
+      changedByName: user.displayName,
+      transactionId: UuidV7.generate(),
+      changes: changes,
+    );
+  }
+
+  Future<void> logProductPrices(Product before, Product after,
+          {int changedBy = 0}) =>
+      logSalePrices('product', before.id, {
+        'sale_price': (before.salePrice, after.salePrice),
+        'wholesale_price': (before.wholesalePrice, after.wholesalePrice),
+        'price_talabat': (before.priceTalabat, after.priceTalabat),
+        'price_careem': (before.priceCareem, after.priceCareem),
+        'price_ashyae': (before.priceAshyae, after.priceAshyae),
+      }, changedBy: changedBy);
+
+  /// Call before writing [salePrice] on the selling unit [unitId].
+  Future<void> logUnitPrice(int unitId, double? salePrice,
+      {int? changedBy}) async {
+    if (salePrice == null) return;
+    final unit = await (select(productUnits)..where((u) => u.id.equals(unitId)))
+        .getSingleOrNull();
+    if (unit == null) return;
+    await logSalePrices(
+        'product_unit', unitId, {'sale_price': (unit.salePrice, salePrice)},
+        changedBy: changedBy ?? 0);
   }
 
   /// Log multiple field changes as a batch (same transaction)

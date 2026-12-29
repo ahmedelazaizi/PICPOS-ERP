@@ -593,6 +593,7 @@ class ApiProductHandler extends ApiHandlerBase {
               : Value(product.scalePluNumber),
           productType: data['productType'] as String? ?? product.productType,
         ),
+        changedBy: ApiUserCtx.userIdOf(request),
       );
       // B3: «معفى» — raw column outside the data class; absent key = keep.
       if (data.containsKey('taxExempt')) {
@@ -728,6 +729,7 @@ class ApiProductHandler extends ApiHandlerBase {
       final bad = rejectInvalidText(data, const {'unitName': 50});
       if (bad != null) return bad;
       final unitId = int.parse(id);
+      await db.logUnitPrice(unitId, parseDoubleNullable(data['salePrice']), changedBy: ApiUserCtx.userIdOf(request));
       final updated = await (db.update(db.productUnits)
             ..where((u) => u.id.equals(unitId)))
           .write(ProductUnitsCompanion(

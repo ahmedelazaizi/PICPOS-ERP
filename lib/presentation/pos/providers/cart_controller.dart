@@ -7,9 +7,11 @@ import '../../../core/utils/number_utils.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/usecases/sales/sales_usecases.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/repositories/line_price_loader.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/models/offer_bundle_pricing.dart';
 import '../../../domain/models/offer_rules.dart';
+import '../../../domain/pricing/line_price_resolver.dart';
 import '../../../domain/repositories/offers_repository.dart';
 import '../../../domain/repositories/i_products_repository.dart';
 import '../../../core/logging/app_logger.dart';
@@ -25,6 +27,7 @@ export 'cart_invoice_discount.dart';
 export 'cart_note_helpers.dart';
 export 'cart_return_lines.dart';
 part 'cart_line_config.dart';
+part 'cart_line_prices.dart';
 part 'cart_offer_appliers.dart';
 part 'cart_undo.dart';
 
@@ -127,6 +130,9 @@ class CartState {
   /// الطرق وده مسار شغّال عنده، ومش من حقنا نشيله.
   final bool allowOversell;
 
+  /// السلّةُ لطلب طاولة: قناتُها `tables` أيّاً كان [orderType].
+  final bool isTable;
+
   const CartState({
     this.items = const [],
     this.deletedItems = const [],
@@ -156,6 +162,7 @@ class CartState {
     this.splitBankAmount = 0,
     this.splitClickAmount = 0,
     this.allowOversell = false,
+    this.isTable = false,
   });
 
   /// Would the POS stock guard refuse adding [product] to this cart?
@@ -266,6 +273,7 @@ class CartState {
       splitBankAmount: splitBankAmount ?? this.splitBankAmount,
       splitClickAmount: splitClickAmount ?? this.splitClickAmount,
       allowOversell: allowOversell ?? this.allowOversell,
+      isTable: isTable,
     );
   }
 }
@@ -279,7 +287,8 @@ class _RecentWeight {
   _RecentWeight(this.weightKg, this.at);
 }
 
-class CartController extends Notifier<CartState> with _CartUndo {
+class CartController extends Notifier<CartState>
+    with _CartUndo, _CartLinePrices {
   final _addToCartUseCase = AddToCartUseCase();
   bool _isApplyingOffers = false; // Guard against recursive offer application
   final _removeFromCartUseCase = RemoveFromCartUseCase();
@@ -378,6 +387,9 @@ class CartController extends Notifier<CartState> with _CartUndo {
       index: index,
       newPrice: newPrice,
     );
+    if (wasOffer || oldPrice != newPrice) {
+      updatedItems[index] = updatedItems[index].copyWith(clearPriceList: true);
+    }
     state = state.copyWith(items: updatedItems);
 
     if (oldPrice != newPrice) {
@@ -481,10 +493,10 @@ class CartController extends Notifier<CartState> with _CartUndo {
       final baseItems = stripAutoOffers(snapshotItems);
       final requested = requestedOfferSets(snapshotItems);
 
-      // 2) Fetch active offers with date + time-window filtering. ترتيبٌ ثابتٌ
-      // بالمعرّف: النتيجةُ لا تتبع ترتيبَ القراءة ولا ترتيبَ المسح.
+      // 2) Fetch active offers with date + time-window filtering. الأعلى أولويةً
+      // ثمّ الأقدم: النتيجةُ لا تتبع ترتيبَ القراءة ولا ترتيبَ المسح.
       final activeOffers = [...await offersRepo.getActiveOffers()]
-        ..sort((a, b) => a.id.compareTo(b.id));
+        ..sort(compareOffers);
       debugPrint('[AutoApplyOffers] baseItems=${baseItems.length}, activeOffers=${activeOffers.length}');
 
       // Check if generation is stale (a newer auto-apply was triggered)
@@ -645,6 +657,10 @@ class CartController extends Notifier<CartState> with _CartUndo {
     // والجولةُ التلقائيّة تطبّق قاعدتَها.
     if (offer.offerType != 'bundle') return _addOfferItems(offer);
 
+    await loadPrices({
+      for (final i in await ref.read(databaseProvider).getOfferItems(offer.id))
+        i.productId,
+    });
     await _offersSettled();
     final inCart = offerInCart(state.items, offer).sets;
     if (offer.maxUses != null &&
@@ -685,7 +701,8 @@ class CartController extends Notifier<CartState> with _CartUndo {
     final newItems = <CartItemEntity>[];
     for (final pricedItem in pricedItems) {
       final product = pricedItem.product;
-      final base = _resolvePrice(product);
+      final listed = listQuote(product.id, quantity: pricedItem.quantity);
+      final base = listed?.listed ?? _resolvePrice(product);
       newItems.add(CartItemEntity(
         productId: product.id,
         categoryId: product.categoryId,
@@ -702,6 +719,8 @@ class CartController extends Notifier<CartState> with _CartUndo {
         offerId: offer.id,
         offerBasePrice: base,
         offerRequested: requested,
+        priceListId: listed?.priceListId,
+        priceChannel: _channelFor(product.id),
       ));
     }
 
@@ -718,6 +737,7 @@ class CartController extends Notifier<CartState> with _CartUndo {
     final offerItems =
         await ref.read(offersRepositoryProvider).getOfferItems(offer.id);
     final productRepo = ref.read(productRepositoryProvider);
+    await loadPrices({for (final oi in offerItems) oi.productId});
     var added = false;
     for (final oi in offerItems) {
       final product = await productRepo.getProductById(oi.productId);
@@ -758,9 +778,9 @@ class CartController extends Notifier<CartState> with _CartUndo {
 
   void updateQuantity(int index, double quantity) {
     if (index < 0 || index >= state.items.length) return;
-    final item = state.items[index];
+    final item = _atQuantity(state.items[index], quantity);
     final updatedItems = _updateQuantityUseCase.execute(
-      currentCart: state.items,
+      currentCart: [...state.items]..[index] = item,
       index: index,
       newQuantity: quantity,
     );
@@ -961,7 +981,9 @@ class CartController extends Notifier<CartState> with _CartUndo {
           .copyWith(deletedItems: const []);
     }
     // العرضُ قد انتهى أو تغيّر سعرُه أثناء التعليق.
-    if (response != null) _tryAutoApplyOffers();
+    if (response == null) return;
+    await loadPrices({for (final i in response.items) i.productId});
+    _tryAutoApplyOffers();
   }
 
   Future<void> loadFromQuotation(
@@ -1027,6 +1049,7 @@ class CartController extends Notifier<CartState> with _CartUndo {
       taxEnabled: state.taxEnabled,
       taxRate: state.taxRate,
       pricesIncludeTax: state.pricesIncludeTax,
+      isTable: state.isTable,
       // Keep layout-neutral settings
     );
     _lastWeightByProduct.clear();  // reset duplicate-weight tracking

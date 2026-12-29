@@ -517,7 +517,7 @@ extension ProductCrudDao on AppDatabase {
   }
 
   /// Update an existing product
-  Future<bool> updateProduct(Product product) async {
+  Future<bool> updateProduct(Product product, {int? changedBy}) async {
     _validateNonNegativeProductPrices([
       product.salePrice,
       product.costPrice,
@@ -530,8 +530,16 @@ extension ProductCrudDao on AppDatabase {
     final pWithSearch = product.copyWith(
       searchName: Value(ArabicUtils.normalize(product.name)),
     );
+    final before = await (select(products)
+          ..where((p) => p.id.equals(product.id)))
+        .getSingleOrNull();
     final updated = await update(products).replace(pWithSearch);
-    if (updated) invalidateProductCache(product.id); // Invalidate specific product cache
+    if (updated) {
+      invalidateProductCache(product.id); // Invalidate specific product cache
+      if (before != null) {
+        await logProductPrices(before, product, changedBy: changedBy ?? 0);
+      }
+    }
     return updated;
   }
 
@@ -602,19 +610,17 @@ extension ProductCrudDao on AppDatabase {
       // P1-02: Log price changes for financial audit trail
       if (existing != null) {
         final txId = 'product-edit-${entity.id}-${DateTime.now().millisecondsSinceEpoch}';
-        if ((existing.salePrice - entity.salePrice).abs() > 0.001) {
-          await logFieldChange(
-            entityType: 'product',
-            entityId: entity.id,
-            fieldName: 'سعر البيع',
-            fieldKey: 'sale_price',
-            oldValue: existing.salePrice.toStringAsFixed(4),
-            newValue: entity.salePrice.toStringAsFixed(4),
-            changedBy: changedBy,
-            changedByName: changedByName,
-            transactionId: txId,
-          );
-        }
+        await logProductPrices(
+          existing,
+          existing.copyWith(
+            salePrice: entity.salePrice,
+            wholesalePrice: entity.wholesalePrice,
+            priceTalabat: entity.priceTalabat,
+            priceCareem: entity.priceCareem,
+            priceAshyae: entity.priceAshyae,
+          ),
+          changedBy: changedBy,
+        );
         if ((existing.costPrice - entity.costPrice).abs() > 0.001) {
           await logFieldChange(
             entityType: 'product',

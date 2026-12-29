@@ -53,13 +53,36 @@ extension CartLineConfig on CartController {
     // `state.isExchangeMode ? -quantity.abs() : quantity` وده كان بيقلب
     // اتجاه المخزون: سالب × مستند مرتجع = المخزون ينقص بدل ما يزيد.
     // Resolve effective price based on the customer's price level
-    final effectivePrice = _resolvePrice(product);
-    final base = customPrice ?? effectivePrice;
-    final price = modifiers.isEmpty ? base : _priceWithExtras(base, modifiers);
     final cleanNote =
         itemNote == null || itemNote.trim().isEmpty ? null : itemNote.trim();
+    final channel = _channelFor(product.id);
 
-    final before = state.items;
+    // سعرُ الشريحة بكميةِ السطر بعد الضمّ لا بما أُضيف وحدَه.
+    var before = state.items;
+    final modifiersKey = cartModifiersKey(modifiers);
+    final joined = channel == null ||
+            forceNewEntry ||
+            (product.isSoldByWeight && !mergeWeight)
+        ? -1
+        : before.indexWhere((i) =>
+            i.productId == product.id &&
+            i.priceChannel == channel &&
+            i.itemType == CartItemType.normal &&
+            i.quantityInBase == quantityInBase &&
+            i.selectedUnitId == unitId &&
+            cartModifiersKey(i.modifiers) == modifiersKey &&
+            (i.itemNote ?? '') == (cleanNote ?? ''));
+    final total = quantity + (joined < 0 ? 0 : before[joined].quantity);
+    final listed = listQuote(product.id,
+        quantity: total, unitId: unitId, factor: quantityInBase);
+    if (joined >= 0) {
+      before = [...before]..[joined] = _atQuantity(before[joined], total);
+    }
+
+    final effectivePrice = listed?.listed ?? _resolvePrice(product);
+    final base = listed?.listed ?? customPrice ?? effectivePrice;
+    final price = modifiers.isEmpty ? base : _priceWithExtras(base, modifiers);
+
     final updatedItems = _addToCartUseCase.execute(
       currentCart: before,
       productId: product.id,
@@ -80,6 +103,8 @@ extension CartLineConfig on CartController {
       modifiers: modifiers,
       itemNote: cleanNote,
       note: composeCartItemNote(modifiers, cleanNote),
+      priceListId: listed?.priceListId,
+      priceChannel: channel,
     );
     final affected = updatedItems.length > before.length
         ? updatedItems.length - 1
@@ -171,14 +196,22 @@ extension CartLineConfig on CartController {
     final updatedItems = List<CartItemEntity>.from(state.items);
     // الوحدةُ الجديدةُ لها سعرُها: يُفَكّ العرضُ ثمّ يُعاد تقييمُه عليها.
     final base = isOfferLine(item) ? detachOffer(item) : item;
+    final channel = _channelFor(item.productId);
+    final listed = listQuote(item.productId,
+        quantity: item.quantity, unitId: unitId, factor: quantityInBase);
+    final price = listed?.listed ?? unitSalePrice;
     updatedItems[index] = base.copyWith(
       selectedUnitId: unitId,
       selectedUnitName: unitName,
       quantityInBase: quantityInBase,
+      unitPrice: listed?.listed ??
+          // سطرٌ خرج من قائمته يعود أساسُه إلى سعر البطاقة.
+          (item.priceListId == null ? null : _cardPriceOf(item.productId)),
       customPrice: item.modifiers.isEmpty
-          ? unitSalePrice
-          : _priceWithExtras(unitSalePrice, item.modifiers),
-    );
+          ? price
+          : _priceWithExtras(price, item.modifiers),
+      clearPriceList: true,
+    ).copyWith(priceListId: listed?.priceListId, priceChannel: channel);
     state = state.copyWith(items: updatedItems);
     _tryAutoApplyOffers();
 
@@ -190,12 +223,12 @@ extension CartLineConfig on CartController {
         'unitName': unitName,
         'quantityInBase': quantityInBase
       }),
-      unitSalePrice * item.quantity,
+      price * item.quantity,
     );
   }
 
   /// يعيد تسعيرَ **الحبّة العاديّة** على مستوى السعر الحاليّ مع إبقاء إضافاتها.
-  /// الوحداتُ (الكرتونة…) والسعرُ اليدويُّ لا يُمسّان.
+  /// الوحداتُ (الكرتونة…) والسعرُ اليدويُّ وسعرُ قائمة القناة لا يُمسّون.
   Future<void> recalculateAllPrices() async {
     if (state.items.isEmpty) return;
 
@@ -212,6 +245,7 @@ extension CartLineConfig on CartController {
       final item = updatedItems[i];
       final product = products[item.productId];
       if (product == null || item.quantityInBase != 1) continue;
+      if (item.priceListId != null) continue;
       if (isManualOfferLine(item) || item.offerGift) continue;
 
       final auto = isAutoOfferLine(item);

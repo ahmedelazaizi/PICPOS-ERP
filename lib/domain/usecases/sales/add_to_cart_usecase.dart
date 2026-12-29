@@ -63,15 +63,18 @@ class AddToCartUseCase {
     List<SelectedModifier> modifiers = const [],
     String? itemNote,
     String? note,
+    int? priceListId,
+    String? priceChannel,
   }) {
-    // مفتاحُ الدمج: الصنفُ والوحدةُ والسعرُ والإضافاتُ والملاحظة، على **كلّ**
+    // مفتاحُ الدمج: الصنفُ والوحدةُ والسعرُ وقائمتُه والإضافاتُ والملاحظة، على **كلّ**
     // السطور لا على أوّل سطرٍ للصنف.
     final modifiersKey = cartModifiersKey(modifiers);
     bool sameConfiguration(CartItemEntity item) =>
         item.quantityInBase == quantityInBase &&
         (quantityInBase == 1 || item.selectedUnitId == unitId) &&
         cartModifiersKey(item.modifiers) == modifiersKey &&
-        (item.itemNote ?? '') == (itemNote ?? '');
+        (item.itemNote ?? '') == (itemNote ?? '') &&
+        item.priceListId == priceListId;
 
     // Exception to the price key: merge at the base price into a line an offer
     // priced. The cart re-evaluates its offers right after every add: complete
@@ -135,6 +138,8 @@ class AddToCartUseCase {
         modifiers: modifiers,
         itemNote: itemNote,
         note: note,
+        priceListId: priceListId,
+        priceChannel: priceChannel,
       );
 
       return [...currentCart, newItem];

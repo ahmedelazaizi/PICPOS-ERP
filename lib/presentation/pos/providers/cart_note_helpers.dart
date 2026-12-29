@@ -78,6 +78,7 @@ bool _samePlainLine(CartItemEntity a, CartItemEntity b) =>
     a.selectedUnitId == b.selectedUnitId &&
     a.quantityInBase == b.quantityInBase &&
     a.unitPrice == b.unitPrice &&
+    a.priceListId == b.priceListId &&
     a.effectivePrice == b.effectivePrice &&
     a.discountPercent == b.discountPercent &&
     a.taxRate == b.taxRate &&

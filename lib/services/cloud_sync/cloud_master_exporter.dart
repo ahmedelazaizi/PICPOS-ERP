@@ -246,6 +246,9 @@ class CloudMasterExporter {
     ];
 
     // ── price lists (list or any item changed → whole list) ──
+    // The reps' app applies any active list to every sale and knows neither
+    // channels nor sale units: a channel list goes inactive and empty (it may
+    // have been sent before it got its channel), and unit prices stay here.
     final lists = await db.select(db.priceLists).get();
     final allItems = await db.select(db.priceListItems).get();
     final priceListsJson = <Map<String, Object?>>[];
@@ -258,7 +261,10 @@ class CloudMasterExporter {
         continue;
       }
       final itemsJson = <Map<String, Object?>>[];
-      for (final i in items.where((i) => i.deletedAt == null)) {
+      for (final i in items.where((i) =>
+          l.channel == null &&
+          i.productUnitId == null &&
+          i.deletedAt == null)) {
         final pg = productGid[i.productId] ??
             await _productGid(i.productId);
         if (pg == null) continue;
@@ -277,7 +283,7 @@ class CloudMasterExporter {
         'isDefault': l.isDefault,
         'startDate': l.startDate?.toIso8601String(),
         'endDate': l.endDate?.toIso8601String(),
-        'isActive': l.isActive,
+        'isActive': l.isActive && l.channel == null,
         'deleted': l.deletedAt != null,
         'items': itemsJson,
       });

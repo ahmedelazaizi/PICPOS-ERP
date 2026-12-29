@@ -54,6 +54,10 @@ class CartItemEntity {
   /// The channel price list that settled this line's price (`null` = none).
   final int? priceListId;
 
+  /// The channel the pricing rule priced this line on; changing the sale type
+  /// does not move it. `null` = no channel list was live, or a manual price.
+  final String? priceChannel;
+
   /// The price is the one a saved table order holds: offers neither re-price
   /// this line nor take it back to the catalog price.
   final bool priceFixed;
@@ -84,6 +88,7 @@ class CartItemEntity {
     this.offerGift = false,
     this.offerRequested = 0,
     this.priceListId,
+    this.priceChannel,
     this.priceFixed = false,
   });
 
@@ -141,6 +146,7 @@ class CartItemEntity {
     bool? offerGift,
     int? offerRequested,
     int? priceListId,
+    String? priceChannel,
     bool? priceFixed,
     // `x ?? this.x` معناها إن `null` = «ما تغيّرش»، فمفيش طريقة تمسح ملاحظة
     // اتكتبت غلط: الكاشير يمسحها ويحفظ وهي تفضل مكتوبة وتتطبع على تذكرة
@@ -150,6 +156,8 @@ class CartItemEntity {
     bool clearItemNote = false,
     // Detaches the line from its offer (the price is left to the caller).
     bool clearOffer = false,
+    // The price no longer comes from a list, nor from the pricing rule.
+    bool clearPriceList = false,
   }) {
     return CartItemEntity(
       productId: productId ?? this.productId,
@@ -177,7 +185,9 @@ class CartItemEntity {
           clearOffer ? null : (offerBasePrice ?? this.offerBasePrice),
       offerGift: !clearOffer && (offerGift ?? this.offerGift),
       offerRequested: clearOffer ? 0 : (offerRequested ?? this.offerRequested),
-      priceListId: priceListId ?? this.priceListId,
+      priceListId: clearPriceList ? null : (priceListId ?? this.priceListId),
+      priceChannel:
+          clearPriceList ? null : (priceChannel ?? this.priceChannel),
       priceFixed: !clearOffer && (priceFixed ?? this.priceFixed),
     );
   }

@@ -176,6 +176,8 @@ void main() {
     final id = await list({null: 1.2});
     await db.into(db.priceListItems).insert(PriceListItemsCompanion.insert(
         priceListId: id, productId: juice, price: 1.1, minQuantity: const Value(10)));
+    expect((await quote('delivery', quantity: 0.5))!.price, 1.2,
+        reason: 'half a kilo is still sold on the list');
     expect((await quote('delivery', quantity: 9.999))!.price, 1.2);
     expect((await quote('delivery', quantity: 10))!.price, 1.1);
     await list({null: 0.5}, minQuantity: 5, priority: 9);

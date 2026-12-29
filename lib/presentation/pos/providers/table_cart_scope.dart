@@ -24,6 +24,7 @@ class TableCartScope extends Notifier<int> {
       taxEnabled: cart.state.taxEnabled,
       taxRate: cart.state.taxRate,
       pricesIncludeTax: cart.state.pricesIncludeTax,
+      isTable: true,
     );
   }
 
