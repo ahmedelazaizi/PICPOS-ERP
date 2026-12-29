@@ -62,7 +62,8 @@ const String kSaleTablePaymentGidsField = 'tablePaymentGids';
 /// قيمةُ `saleType` لفاتورة الطاولة.
 const String kTableSaleType = 'table';
 
-/// الجداولُ الستّة: لا يكتبها الفرعيُّ إلا بالسحب، ويبثّها الرئيسي بعد كلِّ أمر.
+/// جداولُ الطاولات: لا يكتبها الفرعيُّ إلا بالسحب، ويبثّها الرئيسي بعد كلِّ أمر.
+/// `table_bookings` (203) نسخةُ قراءةٍ كأخواتها.
 const List<String> kTableNetTables = <String>[
   'restaurant_tables',
   'table_orders',
@@ -70,6 +71,7 @@ const List<String> kTableNetTables = <String>[
   'table_order_payments',
   'work_orders',
   'work_order_items',
+  'table_bookings',
 ];
 
 /// مفتاحُ تكرارٍ لأمرٍ جديد. إعادةُ المحاولة تستعمل المفتاحَ نفسَه.

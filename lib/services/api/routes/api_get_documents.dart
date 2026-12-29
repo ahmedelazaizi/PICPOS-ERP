@@ -47,6 +47,8 @@ extension ApiHandlerDocumentGets on ApiHandler {
                 'quantityInBase': item.quantityInBase,
                 'taxRate': item.taxRate,
                 'taxAmount': item.taxAmount,
+                'globalId': item.globalId,
+                ...saleLineV203Json(item),
               },
             )
             .toList();

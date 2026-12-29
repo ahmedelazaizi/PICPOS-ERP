@@ -369,7 +369,7 @@ extension SalesMutationsDao on AppDatabase {
       // J4 — بيعُ «عميل نقدي» بلا مسار: المندوبُ من ربط المستخدم بموظفه.
       await stampSalesInvoiceRepFromUser(invoiceId, customerId, userId);
       // Insert items and update stock
-      for (final item in items) {
+      for (final (index, item) in items.indexed) {
         // PIR Phase 0: Auto-populate costPrice from product's current WAC
         // GAP-P2-FIX-10: Auto-populate taxRate and taxAmount from product card
         final productId = item.productId.value;
@@ -391,8 +391,8 @@ extension SalesMutationsDao on AppDatabase {
         final effectiveTaxAmount = item.taxAmount.present
             ? item.taxAmount.value
             : lineTotal * (effectiveTaxRate / 100.0);
-        // UUID-First Phase 1 Slice 3: auto-mint per-line globalId so each
-        // invoice item has stable cross-install identity.
+        // هويّةُ السطر مشتقّةٌ من هويّة الفاتورة (`saleLineGlobalId`)، فتتطابق على
+        // الجهاز والرئيسي؛ وبلا هويّةٍ من المنادي تُولَّد.
         final hasLineGid =
             item.globalId.present && (item.globalId.value?.isNotEmpty ?? false);
         // Cost resolution (IAS 2): line cost → product cost → purchase
@@ -448,7 +448,11 @@ extension SalesMutationsDao on AppDatabase {
           costPrice: Value(effectiveCostPrice),
           taxRate: Value(effectiveTaxRate),
           taxAmount: Value(effectiveTaxAmount),
-          globalId: hasLineGid ? item.globalId : Value(UuidV7.generate()),
+          globalId: hasLineGid
+              ? item.globalId
+              : Value(globalId != null && globalId.isNotEmpty
+                    ? saleLineGlobalId(globalId, index)
+                    : UuidV7.generate()),
         );
         await into(salesInvoiceItems).insert(itemWithCost);
 
@@ -748,10 +752,14 @@ extension SalesMutationsDao on AppDatabase {
                   null;
       if (isNoInvoiceReturn) await _enforceNoInvoiceReturnCap(items);
       final id = await into(salesInvoices).insertOnConflictUpdate(invoice);
-      for (final item in items) {
-        await into(
-          salesInvoiceItems,
-        ).insertOnConflictUpdate(item.copyWith(invoiceId: Value(id)));
+      final gid = invoice.globalId.present ? invoice.globalId.value : null;
+      for (final (index, item) in items.indexed) {
+        await into(salesInvoiceItems).insertOnConflictUpdate(item.copyWith(
+          invoiceId: Value(id),
+          globalId: gid == null || item.globalId.present
+              ? item.globalId
+              : Value(saleLineGlobalId(gid, index)),
+        ));
       }
       await resignSalesInvoice(id);
       return id;

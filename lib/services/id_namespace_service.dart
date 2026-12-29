@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/foundation.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
+import 'sync/schema_v203_sync_tables.dart';
 
 /// Client-side ID namespace separation.
 ///
@@ -141,6 +142,8 @@ class IdNamespaceService {
     // ⚠️ و`attachment_blobs` **خارجٌ**: لا تعبُر صفوفُه السلكَ
     //    أصلاً، فلا تصادمَ أرقامٍ يُتّقى.
     'attachments',
+
+    ...kV203PullTables,
   ];
 
   /// Raise the `sqlite_sequence` row for every namespaced table to

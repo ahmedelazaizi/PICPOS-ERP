@@ -69,6 +69,10 @@ class OffersSyncStrategy extends SyncStrategy {
           timeStart: Value(o['timeStart'] as String?),
           timeEnd: Value(o['timeEnd'] as String?),
           categoryId: Value(parseIntNullable(o['categoryId'])),
+          // Absent from a host below schema 203: keep the local value.
+          priority: o['priority'] == null
+              ? const Value.absent()
+              : Value(parseInt(o['priority'])),
           isGlobal: Value(isGlobal),
           branchIds: Value(branchIds),
         ),

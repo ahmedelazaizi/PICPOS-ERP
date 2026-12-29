@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/sync_repository.dart';
 import '../../data/database/database.dart' as db;
+import '../../services/api/sale_line_v203_fields.dart';
 import '../../services/network_service.dart';
 import '../../services/server_proxy.dart';
 import '../../services/sync_service.dart';
@@ -183,6 +184,7 @@ class SyncRepositoryImpl implements ISyncRepository {
             'taxRate': i.taxRate,
             'taxAmount': i.taxAmount,
             'note': i.note,
+            ...saleLineV203Json(i),
           }).toList(),
         };
 

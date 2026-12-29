@@ -107,6 +107,9 @@ extension ApiHandlerSyncPullTables on ApiHandler {
     'compliance_checks',
     // v176 / §٨ — وصفُ المرفق وحدَه؛ و`attachment_blobs` خارجٌ عمداً.
     'attachments',
+    // v203: تقابل `kV203PullTables` عند العميل.
+    'combo_groups', 'combo_items', 'product_channels', 'product_stations',
+    'table_bookings',
   };
 
   /// Phase 5A.1 (Issue 5) — per-table branch column for the `/api/sync/pull`
@@ -270,6 +273,8 @@ extension ApiHandlerSyncPullTables on ApiHandler {
     'sod_violations', 'compliance_checks',
     // v176 / §٨ — تقابل الكتلةَ نفسَها في `branchScopedPullTables`.
     'attachments',
+    // v203: الحجز يحمل اسم الضيف وهاتفه.
+    'table_bookings',
   };
 
   /// Rows per `/api/sync/pull` page when the caller does not ask for a size.

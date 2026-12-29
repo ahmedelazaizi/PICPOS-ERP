@@ -15,6 +15,9 @@ class ClientSchemaGate {
 
   static const String headerName = 'x-client-schema';
 
+  /// Refusal code (HTTP 426): this device must be upgraded first.
+  static const String upgradeRequiredCode = 'client_upgrade_required';
+
   /// Schema assumed for clients that predate the handshake (3.9.1 = v195).
   static const int legacySchema = 195;
 

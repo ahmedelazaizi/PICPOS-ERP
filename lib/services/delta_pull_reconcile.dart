@@ -44,12 +44,53 @@ class DeltaPullReconcile {
     },
     'payment_allocations': {'payment_id': 'payments'},
     // الطاولات: فاتورةُ الدفعة محفوظةٌ هنا برقمٍ محلّيٍّ إن أصدرها هذا الجهاز.
-    'table_orders': {'user_id': 'users'},
+    'table_orders': {'user_id': 'users', 'customer_id': 'parties'},
     'table_order_items': {'product_id': 'products'},
-    'table_order_payments': {'invoice_id': 'sales_invoices'},
+    'table_order_payments': {
+      'invoice_id': 'sales_invoices',
+      'source_table_order_id': 'table_orders',
+    },
     'work_orders': {'created_by': 'users'},
     'work_order_items': {'product_id': 'products', 'assigned_to': 'users'},
+    // v203: صنفٌ أنشأه هذا الجهاز يحتفظ برقمه المحلّيّ.
+    'price_list_items': {
+      'product_id': 'products',
+      'product_unit_id': 'product_units',
+    },
+    'modifier_items': {'linked_product_id': 'products'},
+    'combo_groups': {'product_id': 'products'},
+    'combo_items': {
+      'group_id': 'combo_groups',
+      'component_product_id': 'products',
+    },
+    'product_channels': {'product_id': 'products'},
+    'product_stations': {'product_id': 'products'},
+    'table_bookings': {
+      'party_id': 'parties',
+      'table_order_id': 'table_orders',
+      'created_by': 'users',
+    },
   };
+
+  /// المفتاحُ الطبيعيّ (فهرسٌ فريدٌ يشمل المحذوفَ ناعماً): صفٌّ أُعيد إنشاؤه على
+  /// الرئيسي بهويّةٍ جديدة يحلّ محلّ توأمه هنا بدل أن يرفضه الفهرس.
+  static const _naturalKeys = {
+    'product_channels': ['product_id', 'branch_id', 'channel'],
+    'product_stations': ['product_id', 'station_id'],
+  };
+
+  /// رقمُ التوأم المحلّيّ لصفّ الخادم [row] بمفتاحه الطبيعيّ، أو `null`.
+  static Future<int?> naturalTwinId(
+      AppDatabase db, String table, Map<String, dynamic> row) async {
+    final keys = _naturalKeys[table];
+    if (keys == null) return null;
+    final local = await remapParents(db, table, row);
+    final hit = await db.customSelect(
+      'SELECT id FROM $table WHERE ${keys.map((k) => '$k = ?').join(' AND ')}',
+      variables: [for (final k in keys) Variable(local[k] as Object)],
+    ).getSingleOrNull();
+    return hit?.read<int?>('id');
+  }
 
   /// عمودٌ اختياريٌّ يشير إلى مستخدمٍ قد لا يصل هذا الجهاز (عميلُ الفرع لا يصله
   /// كلُّ المستخدمين). بلا تفريغه يسقط الصفُّ بالمفتاح الخارجيّ، فتختفي طاولةٌ

@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'package:drift/drift.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/services/api/sale_line_v203_fields.dart';
 import 'package:picpos_erp/services/sync/sync_strategy.dart';
 import 'package:flutter/foundation.dart';
 
@@ -258,6 +259,9 @@ class SalesSyncStrategy extends SyncStrategy {
         await db.applyRepStampJson('sales_invoices', serverId, saleMap);
 
         final items = saleMap['items'] as List? ?? [];
+        // Local lines already paired: the same product may be on two lines (sold
+        // alone and inside a meal), and each must keep its own row.
+        final paired = <int>[];
         for (final item in items) {
           final itemMap = item as Map<String, dynamic>;
           // Issue 11 (Feature 018): remap server productId → local id when the
@@ -286,14 +290,17 @@ class SalesSyncStrategy extends SyncStrategy {
           existingItem ??= await (db.select(db.salesInvoiceItems)
                 ..where((i) =>
                     i.invoiceId.equals(serverId) &
-                    i.productId.equals(localProductId))
+                    i.productId.equals(localProductId) &
+                    i.id.isNotIn(paired))
+                ..orderBy([(i) => OrderingTerm.asc(i.id)])
                 ..limit(1))
               .getSingleOrNull();
 
           if (existingItem != null) {
+            paired.add(existingItem.id);
             await (db.update(db.salesInvoiceItems)
                   ..where((i) => i.id.equals(existingItem!.id)))
-                .write(SalesInvoiceItemsCompanion(
+                .write(withSaleLineV203(SalesInvoiceItemsCompanion(
               invoiceId: Value(serverId),
               productId: Value(localProductId),
               quantity: Value(parseDouble(itemMap['quantity'])),
@@ -310,10 +317,11 @@ class SalesSyncStrategy extends SyncStrategy {
               quantityInBase: Value(parseDouble(itemMap['quantityInBase'], 1.0)),
               taxRate: Value(parseDouble(itemMap['taxRate'])),
               taxAmount: Value(parseDouble(itemMap['taxAmount'])),
-            ));
+            ), itemMap));
           } else {
+            paired.add(parseInt(itemMap['id']));
             await db.into(db.salesInvoiceItems).insert(
-              SalesInvoiceItemsCompanion(
+              withSaleLineV203(SalesInvoiceItemsCompanion(
                 id: Value(parseInt(itemMap['id'])),
                 invoiceId: Value(serverId),
                 productId: Value(localProductId),
@@ -334,7 +342,7 @@ class SalesSyncStrategy extends SyncStrategy {
                 globalId: remoteGlobalId != null && remoteGlobalId.isNotEmpty
                     ? Value(remoteGlobalId)
                     : const Value.absent(),
-              ),
+              ), itemMap),
               // Bare `ON CONFLICT DO NOTHING`. These strategies pull onto a
               // SQLite mirror today, where `insertOrIgnore` behaves — but the
               // mode is silently dropped on postgres, so the moment a mirror

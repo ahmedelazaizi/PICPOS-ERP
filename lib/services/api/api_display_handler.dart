@@ -121,6 +121,7 @@ class ApiDisplayHandler {
         'timeStart': o.timeStart,
         'timeEnd': o.timeEnd,
         'categoryId': o.categoryId,
+        'priority': o.priority,
       }).toList();
 
       final itemsJson = items.map((i) => <String, dynamic>{
