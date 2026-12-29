@@ -84,7 +84,7 @@ Future<String?> createDatabaseBackup({
   FreeSpaceProbe? freeSpaceBytes,
   int spaceMarginBytes = kBackupSpaceMarginBytes,
 }) =>
-    _serializedBackup(() async {
+    serializedBackup(() async {
       final path = await _createDatabaseBackupLocked(
         checkpoint: checkpoint,
         requireCheckpoint: requireCheckpoint,
@@ -107,7 +107,7 @@ Future<String?> createDatabaseBackup({
 
 /// BLK-1 (م-6): آخرُ نسخةٍ إلى الوجهة الثانية إن لم تصلها بعد (اختيرت الآن، أو كان
 /// قرصُها مفصولاً). `true` = وصلت، أو لا نسخةَ ولا وجهة.
-Future<bool> copyLatestToSecondFolder() => _serializedBackup(() async {
+Future<bool> copyLatestToSecondFolder() => serializedBackup(() async {
       final backups = await listBackups();
       return backups.isEmpty ||
           await SecondBackupCopy.copy(File(backups.first.path),
@@ -120,7 +120,7 @@ Future<bool> copyLatestToSecondFolder() => _serializedBackup(() async {
 /// قارئَ لقطة الأخرى. يُحرَّر دائمًا (finally) فلا تعلق النسخ التالية بفشل سابقتها.
 Future<void> _backupTail = Future<void>.value();
 
-Future<T> _serializedBackup<T>(Future<T> Function() body) async {
+Future<T> serializedBackup<T>(Future<T> Function() body) async {
   final previous = _backupTail;
   final gate = Completer<void>();
   _backupTail = gate.future;

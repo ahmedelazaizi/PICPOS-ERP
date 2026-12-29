@@ -6,6 +6,7 @@ import 'package:picpos_erp/data/database/database_barrel.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
 import '../../helpers/fleet_harness.dart';
 import '../../helpers/shift_drawer_fixture.dart';
+import '../../support/unsent_outbox.dart';
 
 const _skip = 'audit repro — pending owner approval';
 
@@ -79,7 +80,7 @@ void main() {
     expect(serverClosed.closingMethod, 'normal');
     expect(localClosed.closingSnapshot, localSnapshot);
     expect(localClosed.closingMethod, 'audit-fleet');
-    expect(await fleet.mirror.db.select(fleet.mirror.db.syncOutbox).get(), isEmpty);
+    expect(await unsentOutbox(fleet.mirror.db), isEmpty);
     // ignore: avoid_print
     print('[AUDIT-F12-FLEET] globalId=$globalId expected=${serverClosed.expectedCash}/'
         '${localClosed.expectedCash} variance=${serverClosed.variance}/${localClosed.variance} '

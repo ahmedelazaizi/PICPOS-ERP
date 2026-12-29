@@ -29,6 +29,7 @@ extension ApiHandlerAuthPublicRoutes on ApiHandler {
     router.post('/api/sync/heartbeat', _heartbeat);
     // Delta pull — generic watermark-based sync endpoint (P3.1)
     router.get('/api/sync/pull', _getSyncPull);
+    router.post(kHostEpochReviewPath, (Request r) => HostEpochReview.handle(r, _db));
     // Authoritative server clock — clients use this to seed watermarks
     // instead of their local DateTime.now(), eliminating the risk that a
     // client clock running ahead of the server causes rows modified in the

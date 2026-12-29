@@ -49,13 +49,20 @@ void main() {
   /// One send is three tries of ServerProxy.
   late Map<String, int> broken;
 
+  /// Paths whose next POST the main refuses: a 5xx never kills a row.
+  late Set<String> refused;
+
   AppDatabase main() => fleet.main.db;
 
   setUp(() async {
     seq = 0;
     broken = {};
+    refused = {};
     fleet = await Fleet.startMain(
         extraShim: (inner) => (req) async {
+              if (req.method == 'POST' && refused.remove(req.url.path)) {
+                return Response(422, body: '{"error":"refused","code":"refused"}');
+              }
               final left = broken[req.url.path] ?? 0;
               if (req.method == 'POST' && left > 0) {
                 broken[req.url.path] = left - 1;
@@ -232,9 +239,7 @@ void main() {
     final i = await sell(amount);
     expect(await receive('lan3-held', amount, on: i), isTrue);
     await goOnline();
-    broken['api/sales'] = 3;
-    await d.db.customStatement(
-        "UPDATE sync_outbox SET attempts = 10 WHERE table_name = 'sales'");
+    refused.add('api/sales');
     await drainUntilRefused('sales');
     return i;
   }

@@ -25,6 +25,10 @@ class PendingRestore {
   static const String preRestoreSuffix = '.pre-restore';
   static const String rejectedSuffix = '.restore-rejected';
 
+  /// خ-1: ملف القاعدة استُبدل بنسخة. يقرؤها الرئيسي (`HostDataEpoch`) فيبدل
+  /// هوية بياناته، ثم يحذفها.
+  static const String restoredMarkSuffix = '.restored';
+
   /// للاختبار فقط: يستبدل الفحصَ الإنتاجيّ (SQLCipher + مرشّحو المفاتيح).
   @visibleForTesting
   static BackupOpener? openerOverride;
@@ -106,6 +110,7 @@ class PendingRestore {
       // فانقطاعٌ في أيّ نقطةٍ يُستأنف في الإقلاع التالي.
       final staged = File('$dbPath.restoring');
       await pending.copy(staged.path);
+      await File('$dbPath$restoredMarkSuffix').writeAsString('', flush: true);
 
       // `.pre-restore` الموجود يعني انقطاعًا سابقًا بعد نقل الأصل: لا يُكتب
       // فوقه (هو الأصلُ الحقيقيّ)، وما في `db` حينها نسخةٌ مستعادةٌ جزئيًّا.
@@ -157,6 +162,8 @@ class PendingRestore {
     }
     await _deleteSidecars(dbPath);
     await pre.rename(dbPath);
+    final mark = File('$dbPath$restoredMarkSuffix');
+    if (await mark.exists()) await mark.delete();
     debugPrint('[RESTORE] rolled back to the pre-restore database');
   }
 

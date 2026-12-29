@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../data/database/database.dart';
 import '../sync_service.dart';
+import 'host_epoch_follow.dart';
 import 'mirror_settings_keys.dart';
 import 'sync_warning.dart';
 
@@ -90,6 +91,7 @@ class ClientFirstSyncService {
     final warnings = <SyncWarning>[];
 
     try {
+      await HostEpochFollow.forgetIfNothingSent(db);
       onProgress?.call('wipe');
       debugPrint('[FirstSync] Wiping locally-seeded master data');
 

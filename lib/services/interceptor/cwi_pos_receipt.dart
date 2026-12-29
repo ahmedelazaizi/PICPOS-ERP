@@ -55,13 +55,21 @@ class ClientPosReceiptInterceptor {
     payload['idempotency_key'] = key;
     ApprovalProofCarrier.instance.stamp(payload);
     try {
-      final body = await ClientWriteInterceptor._proxy
-          .post('/api/receipts', payload, idempotencyKey: key);
+      final body = await SentLedger.send(
+          db,
+          'pos_receipts',
+          'insert',
+          payload,
+          key,
+          () => ClientWriteInterceptor._proxy
+              .post('/api/receipts', payload, idempotencyKey: key));
       _CwiCoreSupport._refreshAfterWrite();
       return (
         allocation:
             VoucherAllocationReply.read(body, allocatedTotal(allocations)),
       );
+    } on HostDataRestoredException catch (e) {
+      throw PosReceiptRejected(e.message); // لم يُرسل: المزامنة موقوفة
     } on Exception catch (error) {
       final rejection = serverRejectionOf(error);
       if (rejection != null) throw PosReceiptRejected(rejection.message);

@@ -12,6 +12,7 @@ import 'lan_device_route_policy.dart';
 import 'lan_pairing_api_handler.dart';
 import 'lan_pairing_service.dart';
 import 'mirror_console_guard.dart';
+import '../sync/host_data_epoch.dart';
 import 'client_address.dart';
 import 'client_schema_gate.dart';
 import 'constant_time.dart';
@@ -426,7 +427,8 @@ class ApiAuthMiddleware {
         }
         // M2: the branch-manager console is authorised per request (a no-op
         // for every other device kind).
-        return MirrorConsole.guard(enriched, innerHandler);
+        return HostDataEpoch.guard(
+            enriched, (r) => MirrorConsole.guard(r, innerHandler));
       };
     };
   }

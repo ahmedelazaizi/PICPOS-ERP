@@ -18,6 +18,7 @@ extension DatabaseStartup on AppDatabase {
   /// Orchestrates all startup phases in the correct dependency order.
   Future<void> runBeforeOpen(OpeningDetails details) async {
     if (_isPostgres) {
+      await requirePgUpgradeBackup(details);
       try {
         await _createPostgresCompatLayer();
       } catch (e) {
@@ -70,12 +71,12 @@ extension DatabaseStartup on AppDatabase {
     }
 
     // Phase 2d: PG generic schema parity (Spec 130).
-    // Defense-in-depth safety net that compares every Drift schema entity
+    // Safety net: compares every Drift schema entity
     // against the live PG `information_schema` and closes gaps with
     // idempotent DDL (CREATE TABLE / ALTER ADD COLUMN / CREATE INDEX /
     // ALTER ADD CONSTRAINT FK).
     //
-    // Runs AFTER _createAllForPostgres (first-boot creator) and
+    // Runs AFTER _createAllForPostgres and
     // _ensurePostgresSyncInfrastructure (targeted sync columns/triggers).
     // Catches any gap left by those — including the field-confirmed
     // 2026-05-25 bug where `category_station_mappings` was missing on
@@ -95,6 +96,7 @@ extension DatabaseStartup on AppDatabase {
         // surface any actual missing-table consequences shortly.
         debugPrint('[Startup] PG schema parity unexpected: $e\n$st');
       }
+      await _ensurePgSyncTriggers();
     }
 
     // v201 (schema_201_spec_v2 §9-أ): AFTER the PG parity block — PG never runs
@@ -1788,10 +1790,11 @@ extension DatabaseStartup on AppDatabase {
     if (await getSettingValue('enforce_unique_invoice_numbers') == 'true') {
       await ensureInvoiceNumberUniqueIndexes(this); // never throws
     }
-    // Auto-backup on startup — only for SQLite (file-based)
-    if (!_isPostgres) {
+    if (_isPostgres) {
+      await autoPostgresBackupIfDue();
+    } else {
       try {
-        // WAL checkpoint first; best-effort (readers may hold it).
+        // WAL checkpoint first; best-effort.
         await autoBackupOnStartup(
           checkpoint: () => walCheckpointTruncate(this),
           // H5: النسخة بتشتغل بالتوازي مع الكتابة بعد الإقلاع — لقطة متسقة مش File.copy.

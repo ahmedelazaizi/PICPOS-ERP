@@ -50,6 +50,9 @@ class SalesLoader {
       (costCenters == null || costCenters.contains(d.costCenterId)) &&
       query.accepts('customer', d.customerId) &&
       query.accepts('rep', d.repId) &&
+      // كما يعرضها عمود الطريقة: الدفع المتعدد مستند واحد تحت «متعدد»، وتوزيعه
+      // على طرقه في «المبيعات حسب الدفع» وحده.
+      query.accepts('payment_method', d.paymentMethod) &&
       query.accepts('sale_type', d.saleType) &&
       query.accepts('shift', d.shiftId) &&
       query.accepts('user', d.userId) &&

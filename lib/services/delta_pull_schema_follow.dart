@@ -3,6 +3,7 @@ import 'api/client_schema_gate.dart';
 import 'delta_pull_service.dart';
 import 'host_schema_feature_guard.dart';
 import 'server_proxy.dart';
+import 'sync/host_epoch_follow.dart';
 import 'sync/schema_v203_sync_tables.dart';
 
 /// اختلاف المخطط بين الجهاز والرئيسي في سحب الدلتا، من الجهتين:
@@ -22,6 +23,9 @@ class DeltaPullSchemaFollow {
 
   /// هل يُسحب [table] الآن؟
   Future<bool> ready(AppDatabase db, String table) async {
+    // خ-1: بيانات الرئيسي استُبدلت: لا سحب قبل مراجعة المدير.
+    await HostEpochFollow.instance.beforeSync();
+    if (await HostEpochFollow.instance.halted()) return false;
     await reopenAfterUpgrade(db);
     final needed = kPullTableHostSchema[table];
     if (needed == null) return true;

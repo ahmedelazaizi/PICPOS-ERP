@@ -31,6 +31,8 @@ class _LateRefusal {
     final rejection = serverRejectionOf(error);
     if (rejection == null) return;
     final reason = '$rejection';
+    // ز1: «حدّث هذا الجهاز» ليس رفضاً للبيع: ينتظر في الصادر ويصل بعد الترقية.
+    final waits = outboxConflictOf(error) == OutboxConflict.waitsForUpgrade;
     try {
       // One transaction: the worker must not see the row pending and resend it.
       await db.transaction(() async {
@@ -41,8 +43,11 @@ class _LateRefusal {
           payload: payload,
           idempotencyKey: idempotencyKey,
         );
-        await db.markAsSyncDeadLetter(id, reason);
+        if (!waits) return db.markAsSyncDeadLetter(id, reason);
+        await (db.update(db.syncOutbox)..where((o) => o.id.equals(id)))
+            .write(SyncOutboxCompanion(lastError: Value(reason)));
       });
+      if (waits) return;
       OfflineSyncWorker.instance.lastDeadLetterEvent.value = DeadLetterEvent(
         table: tableName,
         operation: operation,

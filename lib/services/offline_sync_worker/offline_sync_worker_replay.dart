@@ -152,6 +152,18 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
         }
         break;
 
+      case 'cheque_receipts':
+        // خ-1: لا يُصفّ عند الانقطاع؛ يصل هنا بعد استعادة نسخة على الرئيسي فقط.
+        // الرئيسي يعيد السند القائم لنفس `globalId`.
+        return proxy.submitChequeReceipt(payload, idempotencyKey: idempotencyKey);
+
+      // سندا البيع السريع: كسند الشيك. الحمولة كاملة إلى مسارها الأول، ففيها ما
+      // يسقطه `submitReceipt` (قيود البيع السريع وتوزيع الفواتير).
+      case 'pos_receipts':
+        return proxy.post('/api/receipts', payload, idempotencyKey: idempotencyKey);
+      case 'pos_payments':
+        return proxy.post('/api/expenses', payload, idempotencyKey: idempotencyKey);
+
       case 'parties':
         if (operation == 'insert') {
           return proxy.createParty(payload, idempotencyKey: idempotencyKey);

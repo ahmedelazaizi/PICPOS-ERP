@@ -54,6 +54,9 @@ void main() {
             r.data['t'] as String,
         };
 
+    // النسخة الإلزامية قبل الترقية لها اختبارها: pg_backup_from_program_pg_test.
+    preMigrationBackupOverride = () async => 'taken';
+    addTearDown(() => preMigrationBackupOverride = null);
     // إقلاع الترقية.
     DiagnosticLogger.enableTestMode();
     db = openExtraPgConnection();

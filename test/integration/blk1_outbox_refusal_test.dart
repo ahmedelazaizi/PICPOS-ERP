@@ -138,9 +138,13 @@ void main() {
     await fleet.drain(d).timeout(const Duration(seconds: 40));
   }
 
+  /// Without the shift the device opened online: the main has it, and its row
+  /// stays only to be sent again after a restore (`sent_ledger.dart`).
   Future<List<SyncOutboxItem>> rows(String table) async => [
         for (final o in await d.db.getAllSyncItems())
-          if (o.targetTable == table) o,
+          if (o.targetTable == table &&
+              !(o.operation == 'open' && o.status == 'synced'))
+            o,
       ];
 
   /// A cash sale of [quantity] goods at 2.320, as the POS submits it.

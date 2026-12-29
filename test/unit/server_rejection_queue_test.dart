@@ -20,6 +20,8 @@ import 'package:picpos_erp/services/client_write_interceptor.dart';
 import 'package:picpos_erp/services/network_service.dart';
 import 'package:picpos_erp/services/server_proxy.dart';
 
+import '../support/unsent_outbox.dart';
+
 void main() {
   setUpAll(() => HttpOverrides.global = null);
 
@@ -116,6 +118,9 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       db = AppDatabase.forTesting();
+      // Open, as it is at the till: creating it inside a verdict window blocks
+      // the isolate for seconds.
+      await db.customSelect('SELECT 1').get();
       ClientWriteInterceptor.setup();
       ClientWriteInterceptor.initialize(db);
       NetworkService.instance.debugSetModeForTests(NetworkMode.client);
@@ -152,7 +157,7 @@ void main() {
           'total': 10.0,
         });
 
-    Future<List<SyncOutboxItem>> outbox() => db.select(db.syncOutbox).get();
+    Future<List<SyncOutboxItem>> outbox() => unsentOutbox(db);
 
     for (final entry in {
       400: '{"error":"bad request"}',

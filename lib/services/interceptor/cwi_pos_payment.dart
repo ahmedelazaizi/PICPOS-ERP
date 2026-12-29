@@ -44,14 +44,23 @@ class ClientPosPaymentInterceptor {
     payload['idempotency_key'] = key;
     ApprovalProofCarrier.instance.stamp(payload);
     try {
-      final body = await ClientWriteInterceptor._proxy
-          .post('/api/expenses', payload, idempotencyKey: key);
+      final body = await SentLedger.send(
+          db,
+          'pos_payments',
+          'insert',
+          payload,
+          key,
+          () => ClientWriteInterceptor._proxy
+              .post('/api/expenses', payload, idempotencyKey: key));
       _CwiCoreSupport._refreshAfterWrite();
       return (
         id: 0,
         voucherNumber: body['voucherNumber'] as String? ?? '',
         duplicate: body['duplicate'] == true,
       );
+    } on HostDataRestoredException catch (e) {
+      // لم يُرسل: المزامنة موقوفة.
+      throw PosPaymentRejected(kHostDataRestoredCode, e.message);
     } on Exception catch (error) {
       final rejection = serverRejectionOf(error);
       if (rejection == null) {

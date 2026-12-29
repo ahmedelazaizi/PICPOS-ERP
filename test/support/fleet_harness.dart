@@ -440,7 +440,10 @@ class TableFleet {
       ];
     }
     final outbox =
-        await db.customSelect('SELECT COUNT(*) AS n FROM sync_outbox').get();
+        await db
+            .customSelect('SELECT COUNT(*) AS n FROM sync_outbox '
+                "WHERE status <> 'synced'")
+            .get();
     out['sync_outbox'] = ['${outbox.single.data['n']}'];
     return out;
   }

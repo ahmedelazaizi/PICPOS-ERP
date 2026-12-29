@@ -41,6 +41,7 @@ import 'presentation/screens/first_run/provisioning_gate.dart';
 import 'presentation/touch_keyboard/providers/touch_mode_provider.dart';
 import 'presentation/widgets/admin_elevation_banner.dart';
 import 'presentation/widgets/backup_alert_banner.dart';
+import 'presentation/widgets/host_restored_notice.dart';
 import 'presentation/widgets/connection_health_wrapper.dart';
 import 'presentation/widgets/remote_print_bridge_host.dart';
 import 'presentation/widgets/touch_keyboard/touch_keyboard_controller.dart';
@@ -518,10 +519,14 @@ void main() async {
       ));
       return; // Stop main() — Fatal app owns the UI now.
     } catch (e) {
-      if (e is DatabaseKeyUnavailableException) {
-        debugPrint('[STARTUP] ❌ database encryption key unavailable: $e');
+      if (e is DatabaseKeyUnavailableException ||
+          e is PreMigrationBackupFailedException) {
+        debugPrint('[STARTUP] ❌ database cannot be opened: $e');
         runApp(FatalSetupErrorApp(
           result: ReconcileInconsistent(
+            kind: e is PreMigrationBackupFailedException
+                ? ReconcileFatalKind.upgradeBackupFailed
+                : ReconcileFatalKind.modeStateMismatch,
             reasonAr: e.toString(),
             reasonCode: ReconcileReasonCode.dbReadError,
             dbMode: NetworkService.instance.mode,
@@ -1383,6 +1388,7 @@ class _CashierMarketAppState extends ConsumerState<CashierMarketApp> {
                     const AdminElevationBanner(),
                     const ClockSkewBanner(),
                     const BackupAlertBanner(),
+                    const HostRestoredBanner(),
                     Expanded(child: child ?? const SizedBox()),
                   ],
                 ),

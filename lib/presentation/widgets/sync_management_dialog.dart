@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/utils/time_display.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import '../../core/design_system/type_scale.dart';
+import 'host_restored_notice.dart';
 import 'stranded_outbox_banner.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
@@ -80,6 +81,7 @@ class _SyncManagementDialogState extends ConsumerState<SyncManagementDialog> {
             height: 540,
             child: Column(
               children: [
+                const HostRestoredPanel(),
                 // Summary stats row
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -405,7 +407,11 @@ class _OutboxTab extends ConsumerWidget {
       case 'expenses':
         return tr('مصروف');
       case 'receipts':
+      case 'pos_receipts':
+      case 'cheque_receipts':
         return tr('قبض');
+      case 'pos_payments':
+        return tr('سند صرف');
       case 'held_orders':
         return tr('طلب محفوظ');
       case 'parties':

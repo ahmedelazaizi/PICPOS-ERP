@@ -55,6 +55,11 @@ enum ReconcileFatalKind {
   /// a primary "إعادة المزامنة مع السيرفر" button that re-runs
   /// `ClientFirstSyncService.performFirstSync()` and clears the POS cart.
   mirrorCacheDivergence,
+
+  /// The mandatory backup before a schema upgrade failed: nothing was changed
+  /// and the program does not open. No retry button: drift keeps the failure
+  /// until the program is started again.
+  upgradeBackupFailed,
 }
 
 /// State inconsistency detected — caller MUST show Fatal screen.

@@ -20,6 +20,8 @@ import 'mirror_branch_context.dart';
 import 'clock/clock_skew.dart';
 import 'host_schema_feature_guard.dart';
 import 'server_rejected_exception.dart';
+import 'sync/host_epoch_follow.dart';
+import 'sync/host_epoch_wire.dart';
 
 part 'server_proxy/server_proxy_console.dart';
 part 'server_proxy/server_proxy_wh_desk.dart';
@@ -154,6 +156,7 @@ class ServerProxy {
       ...clockHeaders(), // CLOCK-SKEW: ساعة العميل + إزاحة منطقته
       if (ClientSchemaGate.clientSchemaVersion != null) // SYNC-001
         'X-Client-Schema': '${ClientSchemaGate.clientSchemaVersion}',
+      kHostEpochHeader: ?HostEpochFollow.instance.header, // خ-1
     };
   }
 

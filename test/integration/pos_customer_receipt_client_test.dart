@@ -24,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
 import '../scenarios/scenario_world.dart';
+import '../support/unsent_outbox.dart';
 
 class _AccountingOptions implements IAccountingRepository {
   @override
@@ -226,7 +227,7 @@ void main() {
       WidgetTester tester, ScenarioWorld client) async {
     await tester.runAsync(() async {
       expect(await client.db.select(client.db.safeTransactions).get(), isEmpty);
-      expect(await client.db.select(client.db.syncOutbox).get(), isEmpty);
+      expect(await unsentOutbox(client.db), isEmpty);
     });
   }
 

@@ -102,6 +102,7 @@ extension ServerProxyReads on ServerProxy {
           .timeout(const Duration(seconds: 30));
       if (!_isSuccessStatusCode(response.statusCode)) {
         debugPrint('[ServerProxy] fetchDelta $table HTTP ${response.statusCode}');
+        await HostEpochFollow.instance.observeBody(response.body); // خ-1
         return null;
       }
       return json.decode(response.body) as Map<String, dynamic>;

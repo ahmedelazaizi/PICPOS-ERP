@@ -57,6 +57,10 @@ OutboxConflict? outboxConflictOf(Object error) {
   return OutboxConflict.refused;
 }
 
+/// The main answered 5xx: it failed, and said nothing about the operation.
+bool isServerFault(Object error) =>
+    _serverError.firstMatch('$error')?.group(1)!.startsWith('5') ?? false;
+
 Map<String, dynamic>? _json(String body) {
   try {
     final decoded = jsonDecode(body);

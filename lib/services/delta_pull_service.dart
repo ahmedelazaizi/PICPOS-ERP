@@ -12,6 +12,7 @@ import 'delta_upsert_sql.dart';
 import 'id_namespace_service.dart';
 import 'api/client_schema_gate.dart';
 import 'delta_pull_account_twin.dart';
+import 'delta_pull_mark.dart';
 import 'delta_pull_reconcile.dart';
 import 'delta_pull_retry_ledger.dart';
 import 'delta_pull_schema_follow.dart';
@@ -678,7 +679,8 @@ class DeltaPullService {
     }
     try {
       if (!await _schema.ready(_db!, table)) return 0;
-      final since = await _loadWatermark(table);
+      final from = DeltaPullMark.parse(await _db!.getSettingValue('_watermark__$table'));
+      final since = from?.since;
 
       // ── Paged drain ─────────────────────────────────────────────────────
       // The server now bounds every /api/sync/pull response (it used to
@@ -689,19 +691,17 @@ class DeltaPullService {
       // idempotent).
       var totalApplied = 0;
       _pullFailures.begin(table); // SYNC-002
-      int? cursorTs;
-      int? cursorId;
+      int? cursorTs = from?.id == null ? null : from!.seconds;
+      int? cursorId = from?.id;
       int? serverTime;
       var pages = 0;
-      // Set by the last page, or by the page cap (rows up to the cursor are
-      // applied). Any other exit keeps the old mark: no unfetched row is lost.
-      int? mark;
+      // Null at the end keeps the old mark: no unfetched row is lost.
+      DeltaPullMark? mark;
 
       while (true) {
         if (pages >= _maxPagesPerPull) {
-          // Ordered by last_modified_at: resume at the cursor, or the next
-          // pull repeats these pages.
-          if ((cursorTs ?? 0) > 0) mark = cursorTs;
+          // Resume at the cursor, or the next pull repeats these pages.
+          if ((cursorTs ?? 0) > 0) mark = DeltaPullMark.atCap(cursorTs!, cursorId, serverTime);
           unawaited(DiagnosticLogger.log(
             'DELTA-PULL-CAP',
             'table=$table pages=$pages applied=$totalApplied resumeAt=$mark',
@@ -752,7 +752,7 @@ class DeltaPullService {
 
         final hasMore = result['hasMore'] == true;
         if (!hasMore || rows.isEmpty) {
-          mark = serverTime;
+          if (serverTime != null) mark = DeltaPullMark(serverTime);
           break;
         }
         if (cursorId == null) {
@@ -778,7 +778,7 @@ class DeltaPullService {
             hasSessionToken: ServerProxy.instance.hasSessionToken());
         // Failed rows are retried (watermark held) and dead-lettered after 5.
         final advance = await _pullFailures.commit(_db!, table);
-        if (!withhold && advance) await _saveWatermark(table, mark);
+        if (!withhold && advance) await _db!.setSetting('_watermark__$table', '$mark');
       }
       return totalApplied;
     } catch (e) {
@@ -846,10 +846,10 @@ class DeltaPullService {
   ) async {
     if (_db == null) return null;
     final candidates = await (_db!.select(_db!.syncOutbox)
-          ..where((item) => item.targetTable.equals(table)))
+          ..where((o) => o.targetTable.equals(table))
+          ..where((o) => o.status.isNotValue('synced')))
         .get();
     for (final item in candidates) {
-      if (item.status == 'synced') continue;
       if (localId != null && item.recordId == localId.toString()) return item;
       if (globalId != null && globalId.isNotEmpty && item.payload.contains(globalId)) {
         return item;
@@ -1349,12 +1349,7 @@ class DeltaPullService {
   // ─── Watermark helpers ───────────────────────────────────────────────────
 
   Future<DateTime?> _loadWatermark(String table) async {
-    final val = await _db!.getSettingValue('_watermark__$table');
-    if (val == null || val.isEmpty) return null;
-    final epoch = int.tryParse(val);
-    return epoch != null
-        ? DateTime.fromMillisecondsSinceEpoch(epoch * 1000)
-        : null;
+    return DeltaPullMark.parse(await _db!.getSettingValue('_watermark__$table'))?.since;
   }
 
   Future<void> _saveWatermark(String table, int epochSeconds) async {

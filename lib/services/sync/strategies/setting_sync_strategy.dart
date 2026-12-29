@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'package:drift/drift.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/services/sync/host_epoch_wire.dart';
 import 'package:picpos_erp/services/sync/host_owned_setting_keys.dart';
 import 'package:picpos_erp/services/sync/sync_strategy.dart';
 
@@ -189,4 +190,9 @@ const kDeviceLocalSettingKeys = <String>[
       'device_revoked_v1',
       // M2: the branch a travelling manager is working in on THIS console.
       'mirror_current_branch_id',
+      // خ-1: هوية بيانات الرئيسي، وما يعرفه هذا الجهاز عنها. انتقالها بين
+      // جهازين يُخفي الاستعادة أو يختلقها.
+      kHostDataEpochSettingKey,
+      kKnownHostEpochSettingKey,
+      kPendingHostEpochSettingKey,
 ];

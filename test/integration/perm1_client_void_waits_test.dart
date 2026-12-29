@@ -72,7 +72,7 @@ class _Device {
 
   Future<List<SyncOutboxItem>> voids() async => [
         for (final o in await db.getAllSyncItems())
-          if (o.operation == 'void') o,
+          if (o.operation == 'void' && o.status != 'synced') o,
       ];
 }
 

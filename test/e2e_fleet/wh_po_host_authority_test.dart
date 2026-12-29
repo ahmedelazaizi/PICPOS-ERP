@@ -19,6 +19,7 @@ import 'package:picpos_erp/services/client_write_interceptor.dart';
 
 import '../helpers/fleet_harness.dart';
 import '../helpers/lan_host_harness.dart' show ApiResp;
+import '../support/unsent_outbox.dart';
 
 void main() {
   Fleet.bindEnvironment();
@@ -128,7 +129,7 @@ void main() {
     await PurchaseOrdersRepositoryImpl(fleet.accountant.db).convertPOToInvoice(localPo.id);
     for (var i = 0; i < 100; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      if ((await fleet.accountant.db.select(fleet.accountant.db.syncOutbox).get()).isNotEmpty) break;
+      if ((await unsentOutbox(fleet.accountant.db)).isNotEmpty) break;
     }
 
     expect(await db.select(db.purchaseInvoices).get(), isEmpty);

@@ -20,7 +20,8 @@ class ClientWriteInterceptor implements SyncInterceptor {
         tableName: tableName,
         operation: operation,
         payload: payload,
-        serverCall: serverCall,
+        serverCall: (key) => SentLedger.send(_db, tableName, operation, payload,
+            key, () => serverCall(key)),
       );
   static ExchangeLegCollector? get activeExchangeCollector =>
       _CwiCoreSupport.activeExchangeCollector;
@@ -53,7 +54,8 @@ class ClientWriteInterceptor implements SyncInterceptor {
         tableName: tableName,
         operation: operation,
         payload: payload,
-        serverCall: serverCall,
+        serverCall: (key) => SentLedger.send(_db, tableName, operation, payload,
+            key, () => serverCall(key)),
       );
   static Future<String?> _lookupPartyGlobalId(int? partyId) =>
       _CwiCoreSupport.lookupPartyGlobalId(partyId);

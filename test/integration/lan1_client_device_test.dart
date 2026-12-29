@@ -45,6 +45,7 @@ void main() {
 
   /// How many of the next sales the main answers with a passing error.
   late int brokenSales;
+  late bool refuseSale;
 
   AppDatabase main() => fleet.main.db;
 
@@ -52,8 +53,15 @@ void main() {
     seq = 0;
     VoucherAllocationReply.lateNotice.value = null;
     brokenSales = 0;
+    refuseSale = false;
     fleet = await Fleet.startMain(
         extraShim: (inner) => (req) async {
+              if (refuseSale &&
+                  req.method == 'POST' &&
+                  req.url.path == 'api/sales') {
+                refuseSale = false;
+                return Response(422, body: '{"error":"refused","code":"refused"}');
+              }
               if (req.method == 'POST' &&
                   req.url.path == 'api/sales' &&
                   brokenSales > 0) {
@@ -364,7 +372,7 @@ void main() {
   });
 
   for (final givesUp in [false, true]) {
-    test('the sale fails ${givesUp ? 'for the last time' : 'once'}: '
+    test('the sale ${givesUp ? 'is refused' : 'fails once'}: '
         'its voucher does not overtake it', () async {
       final d = fleet.cashier;
       await fleet.login(d, 'cashier', kCashPw);
@@ -374,11 +382,8 @@ void main() {
       await fleet.mainUp();
       // Signed in: nothing but the sale itself stops the voucher.
       await ServerProxy.instance.ensureSession();
-      brokenSales = 3; // One send is three tries of ServerProxy.
-      if (givesUp) {
-        await d.db.customStatement(
-            "UPDATE sync_outbox SET attempts = 10 WHERE table_name = 'sales'");
-      }
+      refuseSale = givesUp;
+      if (!givesUp) brokenSales = 3; // One send is three tries of ServerProxy.
       await fleet.startWorker(d);
       if (givesUp) {
         // The sale is now for the operator to look at; its money waits with it.
