@@ -15,7 +15,9 @@ import 'package:picpos_erp/data/database/backup_diagnostics.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/repositories/settings_repository_impl.dart';
 import 'package:picpos_erp/services/maintenance/postgres_dump.dart';
+import 'package:picpos_erp/services/network_service.dart';
 import 'package:picpos_erp/services/sync/host_data_epoch.dart';
+import 'package:picpos_erp/services/sync/host_epoch_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/v202_shape_db.dart';
@@ -120,6 +122,45 @@ void main() {
     expect((await HostDataEpoch.current(db)).id, now.id);
   });
 
+  test('ن7: نسخة أخذها إصدار بلا هوية تُعرف بعد استعادتها، ولا يُعاد رقم صف '
+      'أُعطي بعدها', () async {
+    final fx = await bootPgTestSchema();
+    var db = fx.db;
+    // قاعدة جديدة بلا مستندات: لا نقطة نسخة ولا تخطٍّ.
+    expect((await HostDataEpoch.current(db)).dataPoint, isNull);
+    expect(await db.insertParty(PartiesCompanion.insert(name: 'أول')),
+        lessThan(HostDataEpoch.idGap));
+
+    final seed = await seedBusiness(db);
+    // كما يتركها إصدار لا يكتب الهوية.
+    await db.customStatement(
+        "DELETE FROM settings WHERE \"key\" = '$kHostDataEpochSettingKey'");
+    HostDataEpoch.debugForget(db);
+    final path = await SettingsRepositoryImpl(db).createBackup();
+    expect(path, isNotNull, reason: BackupDiagnostics.lastFailure);
+
+    // أول إقلاع بعد الترقية، ثم يوم عمل ضاع.
+    final upgraded = await HostDataEpoch.current(db);
+    await sellPicture(db, seed);
+    final lost = await newestInvoice(db);
+    await db.close();
+
+    await restore(path!);
+    db = openExtraPgConnection();
+    addTearDown(() => db.close());
+    final now = await HostDataEpoch.current(db);
+    expect(now.id, isNot(upgraded.id));
+    expect(now.dataPoint, greaterThan(0));
+    await sellPicture(db, seed);
+    expect(await newestInvoice(db), greaterThan(lost));
+    // ولا تخطٍّ ثانٍ في إقلاع عادي.
+    final last = await newestInvoice(db);
+    HostDataEpoch.debugForget(db);
+    expect((await HostDataEpoch.current(db)).id, now.id);
+    await sellPicture(db, seed);
+    expect(await newestInvoice(db), last + 1);
+  });
+
   test('أدوات PostgreSQL المثبتة على هذا الجهاز تنسخ وتفحص', () async {
     if (postgresBinFolders().isEmpty) {
       markTestSkipped('لا تثبيت لـPostgreSQL على هذا الجهاز');
@@ -163,6 +204,11 @@ void main() {
         db.customSelect('SELECT 1').get(),
         throwsA(isA<PreMigrationBackupFailedException>().having((e) => '$e',
             'text', allOf(contains('v202'), contains('No space left')))));
+    // ن2: ومن المسار الذي يسلكه الإقلاع، بالسبب نفسه.
+    await expectLater(
+        NetworkService.instance.reconcileWithDb(db),
+        throwsA(isA<PreMigrationBackupFailedException>()
+            .having((e) => '$e', 'text', contains('No space left'))));
     await db.close();
     expect(await shape(), before);
 

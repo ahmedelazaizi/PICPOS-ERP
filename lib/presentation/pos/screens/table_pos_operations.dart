@@ -539,6 +539,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       final restaurantRepo = ref.read(restaurantRepositoryProvider);
       try {
         await restaurantRepo.clearTableOrderItems(orderId);
+        // وإلا قورن الطلبُ الفارغُ بما حُمِّل قبل إفراغه، فقيل «تغيّر من جهاز آخر».
+        ref.read(tableKitchenDispatchProvider).cartLoaded(orderId, const []);
         await restaurantRepo.updateTableStatus(widget.tableId, 'available');
       } on TableTransitionException catch (e) {
         if (mounted) {

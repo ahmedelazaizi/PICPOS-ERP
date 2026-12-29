@@ -93,7 +93,7 @@ Future<void> autoPostgresBackupIfDue() async {
       if (!since.isNegative && since < const Duration(hours: 24)) return;
     }
     // حاسوب آخر يعمل على قاعدة الخادم مباشرة وبلا أدواته: نسختها على الخادم.
-    if (postgresTools() == null &&
+    if (await postgresTools() == null &&
         !const {'localhost', '127.0.0.1', '::1'}
             .contains((await PostgresConfig.load()).host.trim())) {
       return;

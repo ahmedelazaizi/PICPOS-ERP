@@ -95,6 +95,10 @@ Future<String?> Function()? preMigrationBackupOverride;
 @visibleForTesting
 Future<bool> Function()? liveDatabaseFileExistsOverride;
 
+/// Called before the backup that precedes a PostgreSQL upgrade. It runs before
+/// the first screen and may take minutes, so `main` shows what is happening.
+void Function()? onUpgradeBackupStarting;
+
 Future<bool> _liveDatabaseFileExists() async {
   try {
     return await File(await getDatabasePath()).exists();
@@ -110,6 +114,7 @@ extension DatabaseMigrations on AppDatabase {
   Future<void> requirePgUpgradeBackup(OpeningDetails details) async {
     final from = details.versionBefore, to = details.versionNow;
     if (from == null || from >= to) return;
+    onUpgradeBackupStarting?.call();
     final path = await (preMigrationBackupOverride ??
         () => createPostgresBackup(kind: BackupKind.preMigration))();
     if (path != null) return;

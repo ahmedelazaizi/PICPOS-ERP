@@ -133,6 +133,23 @@ void main() {
     });
   });
 
+  // ن2: لا شيء يُصلحه مسحُ البيانات، وأوّلُ أمرٍ فيه يرمي الاستثناء نفسه.
+  testWidgets('أوقفت الترقية: السبب ظاهر، ولا زر يعيد الإعداد أو يمسح',
+      (tester) async {
+    const result = ReconcileInconsistent(
+      kind: ReconcileFatalKind.upgradeBackupFailed,
+      reasonAr: 'لم يُعثر على pg_dump',
+      reasonCode: ReconcileReasonCode.dbReadError,
+      dbMode: NetworkMode.server,
+    );
+    await tester.pumpWidget(const FatalSetupErrorApp(result: result));
+    expect(find.text('أُوقفت ترقية قاعدة البيانات'), findsOneWidget);
+    expect(find.text(result.reasonAr), findsOneWidget);
+    expect(find.textContaining('إعادة اعداد البدء'), findsNothing);
+    expect(find.textContaining('إعادة توفير الجهاز'), findsNothing);
+    expect(find.textContaining('تالفة'), findsNothing);
+  });
+
   // ═════════════════════════════════════════════════════════════════════════
   // SPEC 130 — PG Schema Parity Fatal screen extension
   // ═════════════════════════════════════════════════════════════════════════

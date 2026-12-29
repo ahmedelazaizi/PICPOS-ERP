@@ -73,6 +73,12 @@ class _CwiTradingSales {
       final id = await _sendNow(saleData, key);
       _CwiCoreSupport._refreshAfterWrite();
       return id;
+    } on HostDataRestoredException catch (e) {
+      throw ServerRejectedException(
+          statusCode: 503,
+          body: '',
+          code: kHostDataRestoredCode,
+          message: e.message);
     } catch (error) {
       _CwiCoreSupport._throwIfRejected('sales', 'insert', error);
       throw ServerRejectedException(

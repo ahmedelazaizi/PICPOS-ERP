@@ -8,6 +8,7 @@ import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
+import 'package:picpos_erp/core/utils/uuid_v7.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
 import '../../../core/design_system/type_scale.dart';
@@ -204,8 +205,9 @@ class _DeliveryReportPicposScreenState extends ConsumerState<DeliveryReportPicpo
         final value = double.tryParse(amount.text) ?? 0;
         if (value <= 0) return;
         final description = tr('تسوية حساب شركة توصيل: {p0}\n{p1}', {'p0': company.name, 'p1': notes.text});
-        final intercepted = await ClientWriteInterceptor.createExpense(amount: value, category: 'delivery_recon', description: description);
-        if (intercepted == null) await ref.read(treasuryRepositoryProvider).createPaymentVoucher(amount: value, category: 'delivery_recon', description: description, partyId: company.id);
+        final globalId = UuidV7.generate();
+        final intercepted = await ClientWriteInterceptor.createExpense(amount: value, category: 'delivery_recon', description: description, globalId: globalId);
+        if (intercepted == null) await ref.read(treasuryRepositoryProvider).createPaymentVoucher(amount: value, category: 'delivery_recon', description: description, partyId: company.id, globalId: globalId);
         if (dialogContext.mounted) Navigator.pop(dialogContext);
       }, child: Text(tr('تأكيد التسوية')))],
     )));

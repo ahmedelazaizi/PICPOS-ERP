@@ -11,6 +11,7 @@
 //  * SQLite: الاستعادة تستبدل الملف، و`PendingRestore` يترك بجانبه علامة.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -32,14 +33,25 @@ class HostDataEpoch {
   /// بصمة المكان على PostgreSQL؛ فارغة على SQLite.
   final String mark;
 
-  /// أحدث وقت في البيانات المستعادة (ثوانٍ بساعة الرئيسي): ما أُرسل بعده ليس
-  /// فيها. `null` = لم تُستعَد نسخة منذ أُنشئت الهوية.
+  /// أحدث وقت في البيانات حين أُنشئت الهوية (ثوانٍ بساعة الرئيسي): ما أُرسل بعده
+  /// ليس فيها. `null` = لم تُستعَد نسخة، أو لا مستندات بعد.
   final int? dataPoint;
 
   /// تخطٍّ في أرقام الصفوف بعد كل استعادة. أرقام ما بعد النسخة محفوظة على
   /// الأجهزة، فإعادة استعمالها تجعل رقماً واحداً لفاتورتين.
   static const int idGap = 1000000;
   static const int _hostIdCeiling = 1000000000; // `IdNamespaceService`
+
+  /// 2026-12-01 UTC، قبل أول إصدار يكتب الهوية.
+  static const int _firstIdentityClock = 1796083200;
+
+  /// قاعدة بلا هوية قد تكون نسخة أقدم من هذا الإصدار، أعطى فوقها أرقاماً بتخطٍّ
+  /// كهذا قبل أن تُستعاد. لا شيء فيها يقول ذلك، فيزيد التخطي رقماً كل ثانية:
+  /// اللاحق منه فوق ما أعطاه السابق.
+  static int _gapWithoutIdentity() =>
+      idGap +
+      math.max(0,
+          DateTime.now().millisecondsSinceEpoch ~/ 1000 - _firstIdentityClock);
 
   static final Expando<Future<HostDataEpoch>> _current = Expando();
   static AppDatabase? _db;
@@ -118,21 +130,27 @@ class HostDataEpoch {
     if (stored != null && marker == null && _samePlace(stored.mark, mark)) {
       return stored;
     }
-    final restored = stored != null || marker != null;
+    final known = stored != null || marker != null;
+    // ن7: على PostgreSQL لا علامة بجانب القاعدة، ونسخة من قبل هذا الإصدار بلا
+    // هوية. فقاعدة فيها مستندات تُعامل كمستعادة؛ وفي أول ترقية عادية لا يعرف جهاز
+    // هوية بعد، فلا يراجع أحد شيئاً.
+    final newest = known || db.isPostgres ? await _newestRow(db) : 0;
+    final restored = known || newest > 0;
     final next = HostDataEpoch(
       id: const Uuid().v7(),
       mark: mark,
-      dataPoint: restored ? await _newestRow(db) : null,
+      dataPoint: restored ? newest : null,
     );
     await db.transaction(() async {
-      if (restored) await _skipUsedIds(db);
+      if (restored) await _skipUsedIds(db, known ? idGap : _gapWithoutIdentity());
       await db.setSetting(kHostDataEpochSettingKey, next._encode());
     });
     if (marker != null) await marker.delete();
     if (restored) {
       await DiagnosticLogger.log(
           'HOST-EPOCH',
-          'restored data detected: ${stored?.id ?? '-'} -> ${next.id} '
+          '${known ? 'restored data' : 'data without identity'}: '
+              '${stored?.id ?? '-'} -> ${next.id} '
               'dataPoint=${next.dataPoint}');
     }
     return next;
@@ -210,13 +228,13 @@ class HostDataEpoch {
     return newest;
   }
 
-  static Future<void> _skipUsedIds(AppDatabase db) async {
+  static Future<void> _skipUsedIds(AppDatabase db, int gap) async {
     if (db.isPostgres) {
       await db.customSelect(
         "SELECT setval((quote_ident(schemaname) || '.' || "
         'quote_ident(sequencename))::regclass, '
-        'COALESCE(last_value, 0) + $idGap) AS v FROM pg_sequences '
-        "WHERE schemaname = 'public' AND COALESCE(last_value, 0) + $idGap < "
+        'COALESCE(last_value, 0) + $gap) AS v FROM pg_sequences '
+        "WHERE schemaname = 'public' AND COALESCE(last_value, 0) + $gap < "
         'LEAST(max_value, $_hostIdCeiling)',
       ).get();
       return;
@@ -224,8 +242,8 @@ class HostDataEpoch {
     await db.customUpdate(
       'UPDATE sqlite_sequence SET seq = seq + ? WHERE seq + ? < ?',
       variables: [
-        Variable.withInt(idGap),
-        Variable.withInt(idGap),
+        Variable.withInt(gap),
+        Variable.withInt(gap),
         Variable.withInt(_hostIdCeiling),
       ],
     );

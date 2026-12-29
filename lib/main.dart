@@ -85,7 +85,9 @@ import 'core/widgets/app_error_boundary.dart'
     show installGlobalErrorWidgetBuilder;
 import 'app_main_screen.dart';
 import 'services/trial_bootstrap.dart';
+import 'presentation/startup_guard/database_open_failure.dart';
 import 'presentation/startup_guard/pg_waiting_app.dart';
+import 'presentation/startup_guard/upgrade_backup_app.dart';
 import 'presentation/startup_guard/stale_settings_guard.dart';
 import 'presentation/startup_guard/stale_settings_screen.dart';
 
@@ -310,6 +312,7 @@ void main() async {
       }
     }
     try {
+      onUpgradeBackupStarting = () => runApp(const UpgradeBackupApp());
       sharedDb = pgDb ?? AppDatabase();
       // Wire the interceptor BEFORE the DB opens (deferred startup tasks write).
       ClientWriteInterceptor.initialize(sharedDb);
@@ -319,14 +322,7 @@ void main() async {
       // TRIAL by default (owner 2026-11-15); logs `[TRIAL] mode=… limits=…`.
       await initTrialMode(sharedDb);
     } on DatabaseKeyUnavailableException catch (error) {
-      runApp(FatalSetupErrorApp(
-        result: ReconcileInconsistent(
-          reasonAr: error.toString(),
-          reasonCode: ReconcileReasonCode.dbReadError,
-          dbMode: NetworkMode.standalone,
-          details: [error.toString()],
-        ),
-      ));
+      runApp(databaseOpenFailureApp(error, isPostgres: pgDb != null)!);
       return;
     }
 
@@ -510,29 +506,15 @@ void main() async {
             }
           }());
         },
-        onEnterDevTools: () {
-          debugPrint('[FATAL-SCREEN] user chose: enter developer tools');
-        },
-        // A1: the device record would re-assert `setup_completed`; reset it all.
-        onResetWizard: () => unawaited(runProvisioningResetFlow(
-            () => resetProvisioning(dbForReconcile))),
+        // No reset here: every command on this database throws the same error.
       ));
       return; // Stop main() — Fatal app owns the UI now.
     } catch (e) {
-      if (e is DatabaseKeyUnavailableException ||
-          e is PreMigrationBackupFailedException) {
+      final refused =
+          databaseOpenFailureApp(e, isPostgres: dbForReconcile.isPostgres);
+      if (refused != null) {
         debugPrint('[STARTUP] ❌ database cannot be opened: $e');
-        runApp(FatalSetupErrorApp(
-          result: ReconcileInconsistent(
-            kind: e is PreMigrationBackupFailedException
-                ? ReconcileFatalKind.upgradeBackupFailed
-                : ReconcileFatalKind.modeStateMismatch,
-            reasonAr: e.toString(),
-            reasonCode: ReconcileReasonCode.dbReadError,
-            dbMode: NetworkService.instance.mode,
-            details: [e.toString()],
-          ),
-        ));
+        runApp(refused);
         return;
       }
       // A PostgreSQL privilege failure must NOT fall through to the

@@ -255,6 +255,78 @@ void main() {
     expect(await receipts(), 1);
     expect((await outbox(fleet.cashier)).map((o) => o.status), ['synced']);
   });
+
+  Future<List<double>> variances(String category) async => [
+        for (final t in await (fleet.main.db
+                .select(fleet.main.db.safeTransactions)
+              ..where((t) => t.category.equals(category)))
+            .get())
+          t.amount,
+      ];
+
+  test('عجز وزيادة إقفال ثم نسخة ثم استعادة: مصروف واحد وقبض واحد', () async {
+    await Fleet.grantPermissions(fleet.main.db, 'كاشير',
+        ['pos_expense', 'treasury_receipts_create']);
+    await signIn(fleet.cashier);
+    // ما ترسله شاشة الإقفال: بلا معرّف.
+    await ClientWriteInterceptor.createExpense(
+        amount: 20, category: 'عجز خزينة', description: 'عجز عند إقفال اليوم');
+    await ClientWriteInterceptor.createReceipt(
+        amount: 5, category: 'زيادة خزينة', description: 'زيادة عند الإقفال');
+    await fleet.settle();
+    expect(await variances('عجز خزينة'), [20]);
+    expect(await variances('زيادة خزينة'), [5]);
+
+    final backup = await takeBackup();
+    await restoreMain(backup);
+    await signIn(fleet.cashier);
+    await fleet.startWorker(fleet.cashier);
+    await fleet.deltaPull(fleet.cashier, const ['products']);
+    final report = await HostEpochFollow.instance.recover();
+    await fleet.drain(fleet.cashier);
+    await fleet.settle();
+    expect(await variances('عجز خزينة'), [20]);
+    expect(await variances('زيادة خزينة'), [5]);
+    expect((report.resent, report.toReview, report.kept), (0, 0, 2));
+  });
+
+  test('ما أرسله إصدار سابق بلا معرّف، والشيك، يُراجع ولا يُعاد؛ والإلغاء '
+      'وإقفال الوردية تحميهما حالتهما', () async {
+    await signIn(fleet.cashier);
+    final backup = await takeBackup();
+    final db = fleet.cashier.db;
+    Future<void> sent(String table, String op, Map<String, dynamic> body) =>
+        SentLedger.send<bool>(
+            db, table, op, body, 'key-$table-$op-${body.length}',
+            () async => true);
+    await sent('expenses', 'insert', {'amount': 20, 'category': 'عجز خزينة'});
+    // الرئيسي لا يحفظ معرّف سند الشيك، فغيابه لا يعني أنه لم يصل.
+    await sent('receipts', 'insert', {
+      'amount': 9, 'category': 'x', 'globalId': 'cheque-1', //
+      'paperType': 'cheque',
+    });
+    await sent('sales', 'void', {'id': 1, 'globalId': 'v', 'reason': 'r'});
+    await sent('shifts', 'close', {'userId': 1});
+
+    await restoreMain(backup);
+    await signIn(fleet.cashier);
+    await fleet.deltaPull(fleet.cashier, const ['products']);
+    final report = await HostEpochFollow.instance.recover();
+    expect((report.resent, report.toReview), (2, 2));
+    final rows = await outbox(fleet.cashier);
+    expect({
+      for (final o in rows) '${o.targetTable}/${o.operation}': o.status,
+    }, {
+      'expenses/insert': 'dead_letter',
+      'receipts/insert': 'dead_letter',
+      'sales/void': isNot('dead_letter'),
+      'shifts/close': isNot('dead_letter'),
+    });
+    expect(
+        rows.firstWhere((o) => o.targetTable == 'expenses').lastError,
+        contains('النسخة المستعادة'));
+  });
+
   test('رئيسي لم يُستعَد: إعادة تشغيله لا توقف جهازاً', () async {
     await signIn(fleet.cashier);
     await sell(fleet.cashier, 'one', 10);

@@ -27,7 +27,7 @@ class HostRestoredBanner extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    tr('استُعيدت نسخة احتياطية على الجهاز الرئيسي. البيع هنا مستمر ويُحفظ على هذا الجهاز، والمزامنة موقوفة حتى يراجعها المدير من «إدارة المزامنة».'),
+                    tr('استُعيدت نسخة احتياطية على الجهاز الرئيسي. البيع هنا مستمر ويُحفظ على هذا الجهاز، وعمليات الطاولات والبيع بنقاط الولاء متوقفة، والمزامنة موقوفة حتى يراجعها المدير من «إدارة المزامنة».'),
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
                         color: scheme.onErrorContainer,
@@ -124,7 +124,12 @@ class _HostRestoredPanelState extends ConsumerState<HostRestoredPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tr('الجهاز الرئيسي يعمل على نسخة احتياطية مستعادة. ما أُرسل من هنا بعد أخذها قد لا يكون فيه. المراجعة تسأله عن كل حركة، وتعيد إرسال الغائب وحده دون تكرار.'),
+                  tr('الجهاز الرئيسي يعمل على نسخة احتياطية مستعادة. ما أُرسل من هنا بعد أخذها قد لا يكون فيه. المراجعة تسأله عن كل حركة، وتعيد إرسال الغائب الذي يستطيع منع تكراره، وتضع الباقي أمامك لتقارنه.'),
+                  style: TextStyle(color: scheme.onErrorContainer),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  tr('يرفض الرئيسي إعادة ثلاثة أنواع، فتبقى في «الصادر» بسبب رفضها لتُدخل عليه يدوياً: فواتير الطاولات، والبيع الذي احتاج موافقة مدير، وإلغاء فاتورة نفّذه مستخدم غير الذي يراجع الآن.'),
                   style: TextStyle(color: scheme.onErrorContainer),
                 ),
                 const SizedBox(height: 8),

@@ -286,13 +286,14 @@ class HostEpochFollow {
         kept++;
         continue;
       }
-      final canResend = SentLedger.canResend(row.targetTable, row.operation);
+      final payload = jsonDecode(row.payload) as Map<String, dynamic>;
+      final canResend =
+          SentLedger.resendIsSafe(row.targetTable, row.operation, payload);
       if (age < -_marginSeconds) {
         // أُرسل قبل النسخة ومع ذلك غائب: ما له هوية وقريبٌ منها يُراجع (ساعة
         // جهاز كانت خاطئة)، والأقدم حُذف على الرئيسي نفسه.
         final identified = canResend &&
-            SentLedger.identityOf(row.targetTable, row.operation,
-                    jsonDecode(row.payload) as Map<String, dynamic>) !=
+            SentLedger.identityOf(row.targetTable, row.operation, payload) !=
                 null;
         if (!identified || age < -_reviewBackSeconds) {
           if (identified) older++;

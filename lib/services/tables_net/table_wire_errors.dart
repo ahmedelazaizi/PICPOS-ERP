@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import '../../core/i18n/tr.dart';
+import '../sync/host_epoch_wire.dart';
 import '../table_session_service.dart' show TableTransitionException;
 
 /// كودُ الخطأ على السلك. [status] صفرٌ للأكواد التي يولّدها العميلُ وحدَه.
@@ -20,6 +21,9 @@ enum TableErrorCode {
 
   /// الرئيسي يعمل على القاعدة البديلة.
   hostDegraded('host_degraded', 503),
+
+  /// استُعيدت نسخةٌ على الرئيسي، والمديرُ لم يراجع هذا الجهاز بعد.
+  hostDataRestored(kHostDataRestoredCode, kHostDataRestoredStatus),
   unauthenticated('unauthenticated', 401),
   permissionDenied('permission_denied', 403),
   approvalRequired('approval_required', 403),
@@ -72,6 +76,8 @@ enum TableErrorCode {
             'حدّث الجهاز الرئيسي: إصداره لا يدعم الحجز وتعديل بيانات الجلسة.'),
         hostDegraded => tr(
             'الجهاز الرئيسي يعمل على قاعدة بديلة، وعمليات الطاولات متوقفة حتى إصلاحه.'),
+        hostDataRestored => tr(
+            'استُعيدت نسخة احتياطية على الجهاز الرئيسي. عمليات الطاولات متوقفة على هذا الجهاز حتى يراجعه المدير من «إدارة المزامنة»، ولم يُحفظ شيء.'),
         unauthenticated => tr('انتهت الجلسة. سجّل الدخول من جديد.'),
         permissionDenied => tr('ليس لديك صلاحية تنفيذ هذه العملية'),
         approvalRequired => tr('هذه العملية تحتاج موافقة المدير.'),
