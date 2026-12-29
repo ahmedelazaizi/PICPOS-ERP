@@ -7,6 +7,8 @@ import 'dart:convert';
 import '../../domain/models/line_extras.dart';
 import 'table_wire.dart';
 
+part 'table_wire_meta_commands.dart';
+
 String _reqString(Map<String, dynamic> m, String key) {
   final v = m[key];
   if (v is String && v.isNotEmpty) return v;
@@ -145,7 +147,10 @@ sealed class TableCommand {
           targetOrderGid: _reqString(body, 'targetOrderGid'),
         ),
       TableOp.cancel => CancelOrderCommand(
-          idempotencyKey: k, approvalProof: a, orderGid: p('orderGid')),
+          idempotencyKey: k,
+          approvalProof: a,
+          orderGid: p('orderGid'),
+          reason: _optString(body, 'reason')),
       TableOp.close => CloseOrderCommand(
           idempotencyKey: k, approvalProof: a, orderGid: p('orderGid')),
       TableOp.reservePayment => ReservePaymentCommand(
@@ -186,6 +191,14 @@ sealed class TableCommand {
           approvalProof: a,
           workOrderGid: p('workOrderGid'),
         ),
+      TableOp.guests ||
+      TableOp.customer ||
+      TableOp.book ||
+      TableOp.cancelBooking ||
+      TableOp.seatBooking ||
+      TableOp.noShowBooking =>
+        _parseMetaCommand(op,
+            param: p, body: body, idempotencyKey: k, approvalProof: a),
       // القراءتان ليستا أمرين.
       TableOp.live || TableOp.paymentStatus => throw ArgumentError.value(op),
     };
@@ -493,9 +506,15 @@ final class CancelOrderCommand extends TableOrderCommand {
     required super.idempotencyKey,
     super.approvalProof,
     required super.orderGid,
+    this.reason,
   });
+
+  /// يغيب من جهازٍ أقدم، ومن مسوّدةٍ لم يصل المطبخَ منها شيء.
+  final String? reason;
   @override
   TableOp get op => TableOp.cancel;
+  @override
+  Map<String, dynamic> toBody() => {'reason': ?reason};
 }
 
 final class CloseOrderCommand extends TableOrderCommand {

@@ -11,6 +11,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/table_desk_providers.dart';
 import '../../../data/providers/table_session_view_providers.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/entities/cart_item_entity.dart';
@@ -28,6 +29,7 @@ import '../widgets/catalog/pos_catalog.dart';
 import '../widgets/pos_product_selection_panel.dart';
 import '../widgets/payment_sheet.dart';
 import '../widgets/pos_dialogs.dart' hide PaymentResult;
+import '../widgets/table_pos/table_guests_dialog.dart';
 import '../widgets/table_pos/table_held_payment.dart';
 import '../widgets/table_pos/table_pos_header.dart';
 import '../widgets/table_pos/table_pos_cart_panel.dart';
@@ -39,6 +41,7 @@ import '../../../services/table_checkout_coordinator.dart';
 // `KitchenCartLine` — سطرُ السلّة كما يُحفَظ ويُرسَل.
 import '../../../services/table_kitchen_dispatch.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../services/table_session_meta_service.dart';
 import '../../../services/table_session_service.dart'
     show TableTransitionException;
 import '../../../services/tables_net/branch_table_gateway.dart';
@@ -53,6 +56,7 @@ import '../../widgets/table_host_status.dart';
 // ── Part files (logic and operations) ──────────────────────────────────
 part 'table_pos_dialogs.dart';
 part 'table_pos_draft.dart';
+part 'table_pos_head.dart';
 part 'table_pos_kitchen_send.dart';
 part 'table_pos_operations.dart';
 
@@ -79,7 +83,8 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
         _TablePosOperationsMixin,
         _TablePosKitchenMixin,
         _TablePosDialogsMixin,
-        _TablePosDraftMixin {
+        _TablePosDraftMixin,
+        _TablePosHeadMixin {
   /// شبكةُ الأصناف القديمة لترتيبها بالسحب.
   bool _arranging = false;
 
@@ -143,6 +148,7 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
         .where((s) => s.id == table?.sectionId)
         .firstOrNull;
     final rows = _rowsOf(cart, session);
+    final headKnown = ref.watch(tablesHostV2Provider).value ?? false;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -174,9 +180,14 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
                                   sectionName: section?.name,
                                   guestCount: session?.guestCount,
                                   capacity: table?.capacity,
-                                  reference: session == null
-                                      ? null
-                                      : 'T${widget.tableId}-${session.orderId}',
+                                  sessionNo: session?.sessionNo,
+                                  reference: session?.billReference,
+                                  onGuests: headKnown && session != null
+                                      ? () => _once(() => _editGuests(
+                                          session, table?.capacity ?? 0))
+                                      : null,
+                                  onCustomerChanged:
+                                      headKnown ? _saveCustomer : null,
                                   onBack: () => _once(_handleBack),
                                   arranging: _arranging,
                                   onToggleArrange: () => setState(

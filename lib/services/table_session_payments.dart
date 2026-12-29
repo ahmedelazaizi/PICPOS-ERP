@@ -189,6 +189,75 @@ extension _TablePaymentWrites on TableSessionService {
     );
   }
 
+  /// طلبٌ سُدِّد كاملاً ينتظر إنهاءَ جلسته: لا يُنقل ولا يُدمج.
+  void _requireNotSettled(RestaurantTable table) {
+    if (table.status != TableStatus.paid) return;
+    throw TableTransitionException(
+        tr('حساب {p0} مدفوع. أنهِ جلستها أولاً.', {'p0': table.name}));
+  }
+
+  Future<int> _totalUnitsOf(List<TableOrder> orders) async {
+    var sum = 0;
+    for (final o in orders) {
+      sum += _units((await _totalsOf(o)).total);
+    }
+    return sum;
+  }
+
+  /// دفعاتُ [source] المثبَّتةُ تنتقل إلى [target] موسومةً بمصدرها. لا فاتورةَ ولا
+  /// قيد: الدفعةُ وفاتورتُها كما صدرتا، والمدفوعُ مجموعُ مدفوعَي الطلبين.
+  ///
+  /// [owed] مجموعُ الإجماليَّين قبل الدمج. متى دُفع شيءٌ لا يجوز أن يغيّره الدمج
+  /// (خصمٌ أو ضريبةٌ تختلف بين الطلبين)، سوى تقريبِ فلسٍ للسطر.
+  Future<void> _carryPayments(TableOrder source, TableOrder target,
+      {required int owed}) async {
+    final paid = _units(source.paidAmount) + _units(target.paidAmount);
+    if (paid == 0) return;
+    final merged = await _order(target.id);
+    final total = _units((await _totalsOf(merged)).total);
+    final lines = (await _db.getTableOrderItems(target.id)).length;
+    if ((total - owed).abs() > lines || paid > total) {
+      throw TableTransitionException(tr(
+          'دُفع جزء من أحد الطلبين، ودمجهما يغيّر الإجمالي من {p0} إلى {p1} لاختلاف الخصم أو الضريبة. وحّدهما أو حصّل كلاً على حدة.',
+          {
+            'p0': owed / TableSessionService._factor,
+            'p1': total / TableSessionService._factor,
+          }));
+    }
+    for (final p in await paymentsFor(source.id)) {
+      await (_db.update(_db.tableOrderPayments)
+            ..where((x) => x.id.equals(p.id)))
+          .write(TableOrderPaymentsCompanion(
+        tableOrderId: Value(target.id),
+        sourceTableOrderId: Value(p.sourceTableOrderId ?? source.id),
+      ));
+    }
+    Future<void> setPaid(int orderId, double amount) =>
+        (_db.update(_db.tableOrders)..where((o) => o.id.equals(orderId)))
+            .write(TableOrdersCompanion(paidAmount: Value(amount)));
+    await setPaid(source.id, 0);
+    await setPaid(target.id, paid / TableSessionService._factor);
+    if (paid >= total) {
+      await _db.updateTableStatus(target.tableId, TableStatus.paid);
+    }
+  }
+
+  Future<void> _requireNotBooked(RestaurantTable table) async {
+    final booking = await _db.currentBookingOf(table.id, DateTime.now());
+    if (booking == null) return;
+    throw TableTransitionException(tr('{p0} محجوزة الآن باسم {p1}.',
+        {'p0': table.name, 'p1': booking.guestName}));
+  }
+
+  /// جلسةٌ تُفتح على الطاولة أثناء حجزها هي حضورُ ضيوفه.
+  Future<void> _seatCurrentBooking(RestaurantTable table, int orderId,
+      int? userId, String userName) async {
+    final booking = await _db.currentBookingOf(table.id, DateTime.now());
+    if (booking == null) return;
+    await _db.seatBooking(booking, orderId,
+        tableName: table.name, userId: userId, userName: userName);
+  }
+
   /// يُلغي طلباً حيّاً فارغاً تُرك على طاولةٍ «متاحة» (الخروجُ من شاشة الطاولة
   /// بسلّةٍ فارغةٍ يقلب الحالةَ وحدَها)، قبل أن تستقبل الطاولةُ طلباً آخر —
   /// وإلا صار عليها طلبان حيّان. وإن حمل بنوداً أو مالاً يُرفَض.

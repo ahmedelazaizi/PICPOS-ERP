@@ -249,6 +249,7 @@ extension TablesDao on AppDatabase {
           taxRate: Value(taxRate),
           openedAt: Value(DateTime.now()),
           globalId: Value(UuidV7.generate()),
+          sessionNo: Value(await nextTableSessionNo(this)),
         ),
       );
     });
@@ -450,6 +451,7 @@ extension TablesDao on AppDatabase {
             taxRate: Value(sourceOrder.taxRate),
             openedAt: Value(DateTime.now()),
             globalId: Value(UuidV7.generate()),
+            sessionNo: Value(await nextTableSessionNo(this)),
           ),
         );
         targetOrder = await (select(

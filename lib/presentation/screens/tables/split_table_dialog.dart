@@ -366,6 +366,7 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
           subtotal: cartState.netSubtotal,
           discount: cartState.totals.totalDiscount,
           tax: cartState.totals.taxAmount,
+          selectedCustomerId: cartState.selectedCustomerId,
           onConfirm: (paymentResult) => Navigator.pop(ctx, paymentResult),
           onCancel: () => Navigator.pop(ctx),
         ),

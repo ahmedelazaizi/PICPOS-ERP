@@ -33,7 +33,7 @@ class TableReplicaSync {
   final AppDatabase _db;
   final TableCommandsApi _commands;
 
-  /// الجداولُ الستّة بترتيب مفاتيحها، ومعها الفواتير: دفعةٌ مثبَّتةٌ تشير إلى
+  /// جداولُ الطاولات بترتيب مفاتيحها، ومعها الفواتير: دفعةٌ مثبَّتةٌ تشير إلى
   /// فاتورتها، وتُسقَط إن سُحبت قبلها.
   static const List<String> _pullOrder = [
     'restaurant_tables',
@@ -43,6 +43,7 @@ class TableReplicaSync {
     'sales_invoices',
     'table_order_payments',
     'work_order_items',
+    'table_bookings',
   ];
 
   Future<void> pull() async {

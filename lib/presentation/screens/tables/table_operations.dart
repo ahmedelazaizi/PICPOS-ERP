@@ -52,6 +52,31 @@ TableTapBlock? blockOnTapOpen(String status, List<String> permissions) {
   return null;
 }
 
+/// سطرُ العميل على حساب الضيف: الطاولةُ، ومعها عميلُ الطلب إن سُمّي.
+@visibleForTesting
+String billCustomerLine(String tableName, String? customer) =>
+    customer == null ? tableName : '$tableName · $customer';
+
+extension _TableOrderFacts on ConsumerState {
+  Future<String?> _orderCustomer(TableOrder order) async =>
+      order.customerId == null
+          ? order.customerName
+          : (await ref
+                  .read(partiesRepositoryProvider)
+                  .getPartyById(order.customerId!))
+              ?.name;
+
+  Future<MergeAmounts?> _mergeAmounts(
+      IRestaurantRepository repo, RestaurantTable table) async {
+    final order = await repo.getActiveOrderForTable(table.id);
+    if (order == null) return null;
+    return (
+      total: await ref.read(tableSessionServiceProvider).effectiveTotal(order.id),
+      paid: order.paidAmount,
+    );
+  }
+}
+
 /// القيدُ موسَّعٌ للسبب المشروح فوق `_TableOrderDialogsMixin`.
 mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
     on ConsumerState<T> {
@@ -160,8 +185,7 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
 
       try {
         if (transferAll) {
-          // `transferOrder` تشترط ألّا يكون دُفع من الطلب شيء، وتكتب سطرَ
-          // السجلِّ بنفسها — لا نداءَ يدويّاً بعدها.
+          // `transferOrder` تكتب سطرَ السجلِّ بنفسها — لا نداءَ يدويّاً بعدها.
           final user = ref.read(authProvider).user;
           await ref.read(tableSessionServiceProvider).transferOrder(
                 fromTableId: table.id,
@@ -435,46 +459,28 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
     }
     if (!screenContext.mounted) return;
 
-    final confirmed = await showDialog<bool>(
-          context: screenContext,
-          builder: (ctx) => Directionality(
-            textDirection: TextDirection.rtl,
-            child: AlertDialog(
-              title:  Row(
-                children: [
-                  const Icon(PhosphorIconsBold.warning, color: AppColors.error),
-                  const SizedBox(width: 8),
-                  Text(tr('إلغاء الطلب')),
-                ],
-              ),
-              content: Text(
-                tr('سيُلغى طلبُ {p0} بالكامل وتعود الطاولةُ متاحة. هذا هدمٌ لا رجعةَ فيه — ولا يُقبل إن كان قد دُفع من الطلب شيء.', {'p0': table.name}),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child:  Text(tr('تراجع')),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.error,
-                  ),
-                  child:  Text(tr('إلغاء الطلب')),
-                ),
-              ],
-            ),
-          ),
-        ) ??
+    // ما وصل المطبخَ يُلغى بسبب؛ والمسوّدةُ يكفيها التأكيد.
+    final sent = ref
+            .read(liveTableSessionsProvider)
+            .value?[table.id]
+            ?.tickets
+            .isNotEmpty ??
         false;
-    if (!confirmed || !mounted) return;
-
+    final reason = await askTableReason(
+      screenContext,
+      title: tr('إلغاء الطلب'),
+      message: tr('سيُلغى طلبُ {p0} بالكامل وتعود الطاولةُ متاحة. هذا هدمٌ لا رجعةَ فيه — ولا يُقبل إن كان قد دُفع من الطلب شيء.', {'p0': table.name}),
+      confirm: tr('إلغاء الطلب'),
+      required: sent,
+    );
+    if (reason == null || !mounted) return;
     try {
       final user = ref.read(authProvider).user;
       await ref.read(tableSessionServiceProvider).cancelOrder(
             tableId: table.id,
             userId: user?.id,
             userName: user?.displayName ?? tr('مجهول'),
+            reason: reason,
           );
       if (screenContext.mounted) {
         AppToast.show(screenContext, tr('تم إلغاء طلب {p0}', {'p0': table.name}),
@@ -642,9 +648,13 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
         change: 0,
         discount: totals.discount,
         tax: totals.taxAmount,
-        customerName: table.name,
+        customerName: billCustomerLine(table.name, await _orderCustomer(order)),
         employeeName: user?.displayName,
-        notes: tr('فاتورةٌ مبدئيّةٌ — ليست إيصالَ سداد'),
+        notes: [
+          tr('فاتورةٌ مبدئيّةٌ — ليست إيصالَ سداد'),
+          if (order.sessionNo != null)
+            tr('جلسة {p0}', {'p0': order.sessionNo}),
+        ].join(' · '),
         db: db,
         logoBytes: logoBytes,
         receiptQr: receiptQr,

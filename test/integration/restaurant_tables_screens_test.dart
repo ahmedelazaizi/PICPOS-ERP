@@ -268,7 +268,10 @@ void main() {
       expect(inPanel('Fleet dish 0'), findsOneWidget);
       expect(inPanel('قيد التحضير'), findsOneWidget);
       expect(inPanel('جديد لم يُرسل'), findsOneWidget);
-      expect(inPanel('T${seed.tableIds[0]}-$order'), findsOneWidget);
+      final session = (await db.getActiveOrderForTable(seed.tableIds[0]))!;
+      expect(inPanel(session.sessionNo!), findsWidgets);
+      expect(inPanel('على حساب الضيف T${seed.tableIds[0]}-$order'),
+          findsOneWidget);
       expect(
           find.descendant(
               of: find.byKey(const Key('restaurant_due')),

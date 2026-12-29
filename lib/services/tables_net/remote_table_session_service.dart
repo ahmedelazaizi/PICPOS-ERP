@@ -134,14 +134,16 @@ class RemoteTableSessionService extends GuardedTableSessionService {
     required int tableId,
     required int? userId,
     required String userName,
+    String? reason,
   }) async {
     if (!_remote) {
-      return super
-          .cancelOrder(tableId: tableId, userId: userId, userName: userName);
+      return super.cancelOrder(
+          tableId: tableId, userId: userId, userName: userName, reason: reason);
     }
     final command = CancelOrderCommand(
       idempotencyKey: newTableCommandKey(),
       orderGid: await _gateway.liveOrderGidOn(tableId),
+      reason: reason,
     );
     await _gateway
         .command(() => _gateway.commands.cancel(_gateway.actor, command));

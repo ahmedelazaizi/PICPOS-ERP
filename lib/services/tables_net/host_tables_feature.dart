@@ -7,7 +7,9 @@ import 'table_wire.dart';
 ///
 /// يُسأل قبل **كلِّ** أمر لا مرّةً واحدة: فشلُه يعني يقيناً أن الأمرَ لم يُرسَل،
 /// فتصحّ رسالةُ «لم يُحفظ شيء»؛ أما انقطاعٌ بعد الإرسال فلا يُعرَف أثرُه.
-Future<void> requireTablesHost() async {
+///
+/// [v2] أمرٌ يلزمه [kTablesHostFeatureV2] أيضاً، وإلا `host_needs_v2`.
+Future<void> requireTablesHost({bool v2 = false}) async {
   final health = await ServerProxy.instance.hostHealth();
   if (health == null) {
     throw TableApiException(TableErrorCode.hostUnreachable);
@@ -15,5 +17,18 @@ Future<void> requireTablesHost() async {
   final features = health['hostFeatures'];
   if (features is! List || !features.contains(kTablesHostFeature)) {
     throw TableApiException(TableErrorCode.hostTooOld);
+  }
+  if (v2 && !features.contains(kTablesHostFeatureV2)) {
+    throw TableApiException(TableErrorCode.hostNeedsV2);
+  }
+}
+
+/// هل يعلن الرئيسي [kTablesHostFeatureV2] الآن؟ بلا جوابٍ: لا.
+Future<bool> hostServesTablesV2() async {
+  try {
+    await requireTablesHost(v2: true);
+    return true;
+  } on TableApiException {
+    return false;
   }
 }

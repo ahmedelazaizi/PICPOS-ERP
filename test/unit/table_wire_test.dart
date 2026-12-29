@@ -54,7 +54,25 @@ final _commands = <TableCommand>[
   MergeOrdersCommand(
       idempotencyKey: 'k', orderGid: 'o', targetOrderGid: 'o2'),
   CancelOrderCommand(idempotencyKey: 'k', orderGid: 'o'),
-  CloseOrderCommand(idempotencyKey: 'k', orderGid: 'o'),
+  CancelOrderCommand(idempotencyKey: 'k', orderGid: 'o', reason: 'r'),
+  SetGuestCountCommand(idempotencyKey: 'k', orderGid: 'o', guestCount: 6),
+  SetOrderCustomerCommand(
+      idempotencyKey: 'k', orderGid: 'o', customerName: 'أبو سامي'),
+  SetOrderCustomerCommand(
+      idempotencyKey: 'k', orderGid: 'o', customerGid: 'party'),
+  SetOrderCustomerCommand(idempotencyKey: 'k', orderGid: 'o'),
+  BookTableCommand(
+      idempotencyKey: 'k',
+      tableGid: 't',
+      guestName: 'أحمد',
+      guestCount: 4,
+      startsAt: DateTime.utc(2026, 12, 29, 17),
+      durationMin: 90,
+      phone: '079',
+      notes: 'n'),
+  CancelBookingCommand(idempotencyKey: 'k', bookingGid: 'b', reason: 'r'),
+  SeatBookingCommand(idempotencyKey: 'k', bookingGid: 'b'),
+  NoShowBookingCommand(idempotencyKey: 'k', bookingGid: 'b'),  CloseOrderCommand(idempotencyKey: 'k', orderGid: 'o'),
   ReservePaymentCommand(idempotencyKey: 'k', orderGid: 'o', parts: const [
     TablePaymentPart(paymentGid: 'g1', amount: 4, splitLabel: 'ضيف 1'),
     TablePaymentPart(paymentGid: 'g2', amount: 6),

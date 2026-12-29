@@ -25,6 +25,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/navigation/screen_id.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/screen_navigation_provider.dart';
+import '../../../data/providers/table_desk_providers.dart';
 import '../../../data/providers/table_session_view_providers.dart';
 import '../../../domain/models/table_actions.dart';
 import '../../screens/tables/floor_plan_designer.dart';
@@ -183,13 +184,18 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
         ? (chosen ?? (sections.isEmpty ? null : sections.first.id))
         : chosen;
 
-    final tables = <RestaurantTable>[
+    // الحجزُ يبدأ وينتهي بالساعة لا بكتابة: تعيد [_clock] الحسابَ كلَّ نصف دقيقة.
+    final bookings = watchTableBookings(ref);
+    final now = ref.watch(tableBookingClockProvider)();
+    List<RestaurantTable> shownAs(List<RestaurantTable> saved) =>
+        withBookedStatus(saved, bookings, now);
+    final tables = shownAs([
       if (scopeId != null)
         ...?ref.watch(_tablesInSectionProvider(scopeId)).asData?.value
       else
         for (final section in sections)
           ...?ref.watch(_tablesInSectionProvider(section.id)).asData?.value,
-    ];
+    ]);
 
     final selected = tables
         .where((t) => t.id == uiState.selectedTableId)
@@ -241,6 +247,7 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
                                 child: _floor(uiState.statusFilter, tables,
                                     sections, scopeId, sessions, names,
                                     selectedId: selected?.id,
+                                    shownAs: shownAs,
                                     compact: compact),
                               ),
                               const SizedBox(width: Spacing.md),
@@ -256,6 +263,7 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
                                       ? null
                                       : shownSessionOf(selected, sessions),
                                   sectionName: names[selected?.sectionId],
+                                  bookings: bookings[selected?.id] ?? const [],
                                   actions: widget.actions,
                                   compact: compact,
                                 ),
@@ -289,6 +297,7 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
     Map<int, TableSessionSnapshot> sessions,
     Map<int, String> names, {
     required int? selectedId,
+    required List<RestaurantTable> Function(List<RestaurantTable>) shownAs,
     required bool compact,
   }) {
     final status = filter == 'all' ? null : filter;
@@ -324,6 +333,7 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
                       // 🔴 **القرارُ ٦: خريطةُ النادل للقراءة فقط.**
                       isEditMode: false,
                       statusFilter: status,
+                      shownAs: shownAs,
                       onTap: _tapTable,
                     ),
                   )

@@ -140,6 +140,17 @@ Future<String> allocateDocumentNumber(
   return fmt(n);
 }
 
+/// رقمُ جلسة الطاولة التالي (`table_orders.session_no`): لا يعود ولو أُلغيت
+/// الجلسة. يُنادى داخل معاملة فتح الطلب، على الرئيسي أو المستقلّ. مرجعٌ يُقال
+/// للضيف وليس سرّاً.
+Future<String> nextTableSessionNo(AppDatabase db) => allocateDocumentNumber(
+      db,
+      prefix: '',
+      sequenceKey: 'TABLE-SESSION',
+      table: 'table_orders',
+      column: 'session_no',
+    );
+
 /// معاينةٌ **لا تخصّص**: الرقم الذي كان سيُمنح الآن (بلا تقدّم عدّاد). تُستعمل
 /// كتلميحٍ على جهاز عميل لا يُدخل المستند محلياً (الخادم هو من يخصّص).
 Future<String> peekDocumentNumber(

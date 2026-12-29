@@ -264,14 +264,15 @@ void main() {
       expect(moved.discountValue, 10);
     });
 
-    test('يرفض نقلَ طلبٍ دُفع منه شيء', () async {
+    test('يرفض نقلَ طلبٍ مدفوعٍ كاملاً ينتظر إنهاءَ جلسته', () async {
       final from = await newTable('ط٢٢');
       final to = await newTable('ط٢٣');
       final orderId = await service.openTable(
           tableId: from, guestCount: 2, userId: null, userName: 'أحمد');
       await (db.update(db.tableOrders)..where((o) => o.id.equals(orderId)))
           .write(const TableOrdersCompanion(
-              total: Value(100), paidAmount: Value(40)));
+              total: Value(100), paidAmount: Value(100)));
+      await db.updateTableStatus(from, TableStatus.paid);
 
       expect(
         () => service.transferOrder(

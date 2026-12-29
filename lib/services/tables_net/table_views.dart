@@ -6,7 +6,9 @@ import 'package:drift/drift.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/line_config_loader.dart';
+import '../../domain/models/table_booking_rules.dart';
 import '../../domain/models/table_order_totals.dart';
+import '../table_booking_rows.dart';
 import '../table_kitchen_dispatch.dart';
 import '../table_session_service.dart';
 import 'table_wire.dart';
@@ -41,6 +43,7 @@ class TableViewLoader {
     final sectionGids = {
       for (final s in await sections()) s.id: s.gid,
     };
+    final booked = await _db.tablesBookedAt(DateTime.now());
     return [
       for (final t in rows)
         TableView(
@@ -49,7 +52,8 @@ class TableViewLoader {
           sectionGid: sectionGids[t.sectionId],
           name: t.name,
           capacity: t.capacity,
-          status: t.status,
+          status:
+              shownTableStatus(t.status, bookedNow: booked.contains(t.id)),
           isActive: t.isActive,
         ),
     ];

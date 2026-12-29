@@ -15,6 +15,9 @@ enum TableErrorCode {
   /// الرئيسي لا يعلن `tables_host_v1`.
   hostTooOld('host_too_old', 0),
 
+  /// الرئيسي لا يعلن `tables_host_v2`. لم يُرسَل الأمر.
+  hostNeedsV2('host_needs_v2', 0),
+
   /// الرئيسي يعمل على القاعدة البديلة.
   hostDegraded('host_degraded', 503),
   unauthenticated('unauthenticated', 401),
@@ -65,6 +68,8 @@ enum TableErrorCode {
         outcomeUnknown => tr(
             'انقطع رد الجهاز الرئيسي ولم يتأكد تنفيذ العملية. تحقق من الطاولة قبل إعادتها، ولا تحصّل مرة ثانية.'),
         hostTooOld => tr('حدّث الجهاز الرئيسي: إصداره لا يدعم الطاولات على الشبكة.'),
+        hostNeedsV2 => tr(
+            'حدّث الجهاز الرئيسي: إصداره لا يدعم الحجز وتعديل بيانات الجلسة.'),
         hostDegraded => tr(
             'الجهاز الرئيسي يعمل على قاعدة بديلة، وعمليات الطاولات متوقفة حتى إصلاحه.'),
         unauthenticated => tr('انتهت الجلسة. سجّل الدخول من جديد.'),

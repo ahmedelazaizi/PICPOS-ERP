@@ -11,7 +11,9 @@ import '../../core/i18n/tr.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/default_tax_rate.dart';
 import '../../domain/models/table_status.dart';
+import '../table_booking_service.dart';
 import '../table_kitchen_dispatch.dart';
+import '../table_session_meta_service.dart';
 import '../table_session_service.dart';
 import 'table_command_runner.dart';
 import 'table_hold_info.dart';
@@ -19,9 +21,13 @@ import 'table_locks.dart';
 import 'table_views.dart';
 import 'table_wire.dart';
 
+part 'table_booking_commands.dart';
+part 'table_session_meta_commands.dart';
+
 /// ما مسّه أمر: تُبنى منه لقطةُ النتيجة.
 class _Touched {
-  const _Touched(this.orders, {this.subject, this.mergeDiscount});
+  const _Touched(this.orders,
+      {this.subject, this.mergeDiscount, this.tables = const {}});
 
   /// معرّفاتُ الطلبات المتغيّرة. طاولاتُها تُضاف إلى النتيجة.
   final Set<int> orders;
@@ -29,6 +35,9 @@ class _Touched {
   /// الطلبُ المقصودُ (`TableCommandResult.orderGid`).
   final int? subject;
   final MergeDiscountPlan? mergeDiscount;
+
+  /// طاولاتٌ تغيّر عرضُها ولا طلبَ يدلّ عليها.
+  final Set<int> tables;
 }
 
 class TableCommandService implements TableCommandsApi {
@@ -249,6 +258,7 @@ class TableCommandService implements TableCommandsApi {
           tableId: order.tableId,
           userId: actor.userId,
           userName: actor.userName,
+          reason: command.reason,
         );
       });
 
@@ -289,6 +299,7 @@ class TableCommandService implements TableCommandsApi {
       final orders = await _views.orders(touched.orders);
       final tableIds = {
         ?before,
+        ...touched.tables,
         if (tableGid != null) (await _table(tableGid)).id,
         for (final o in await _ordersById(touched.orders)) o.tableId,
       };
