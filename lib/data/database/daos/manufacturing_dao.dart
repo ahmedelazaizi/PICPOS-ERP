@@ -446,7 +446,7 @@ extension ManufacturingDao on AppDatabase {
             lines: [
               JournalLine(
                 accountId: wipAccount.id,
-                debit: totalConsumedCost,
+                debit: inventoryLegsTotal(issueLegs),
                 credit: 0,
                 description: 'إنتاج تحت التشغيل',
               ),
@@ -845,7 +845,8 @@ extension ManufacturingDao on AppDatabase {
           revByPurpose[pk] = (revByPurpose[pk] ?? 0) + q * c;
         }
         final wipAccount = await accountingDao.getAccountByCode(wipCode);
-        final revLegs = await inventoryLegsFor(revByPurpose);
+        final revLegs = await requireInventoryLegs(
+            revByPurpose, 'عكس أمر إنتاج — ${order.orderNumber}');
         if (wipAccount != null && revLegs.isNotEmpty) {
           await accountingDao.createJournalEntry(
             date: DateTime.now(),
@@ -862,7 +863,7 @@ extension ManufacturingDao on AppDatabase {
               JournalLine(
                 accountId: wipAccount.id,
                 debit: 0,
-                credit: totalConsumedCost,
+                credit: inventoryLegsTotal(revLegs),
                 description: 'عكس إنتاج تحت التشغيل',
               ),
             ],

@@ -217,7 +217,8 @@ extension InventoryTransfersDao on AppDatabase {
 
       // 5. F-12: Generate dual accounting JE for the transfer
       if (totalTransferValue > 0) {
-        final invLegs = await inventoryLegsFor(valueByPurpose);
+        final invLegs = await requireInventoryLegs(valueByPurpose, 'تحويل المخزون');
+        final gitValue = inventoryLegsTotal(invLegs);
         final gitAccount = await accountingDao.getAccountByCode(
           await accountingDao.getMappedAccountCode('goods_in_transit', AccountingDao.accountPurposes['goods_in_transit']!),
         );
@@ -236,7 +237,7 @@ extension InventoryTransfersDao on AppDatabase {
           lines: [
             JournalLine(
               accountId: gitAccount.id,
-              debit: totalTransferValue,
+              debit: gitValue,
               description: 'بضاعة بالطريق — قيد صادر من المستودع #$fromWarehouseId',
             ),
             for (final leg in invLegs)
@@ -265,7 +266,7 @@ extension InventoryTransfersDao on AppDatabase {
               ),
             JournalLine(
               accountId: gitAccount.id,
-              credit: totalTransferValue,
+              credit: gitValue,
               description: 'تصفية بضاعة بالطريق — قيد وارد للمستودع #$toWarehouseId',
             ),
           ],

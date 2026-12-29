@@ -613,8 +613,9 @@ extension CycleCountDao on AppDatabase {
         if (shortageAcc == null) {
           throw Exception('تعذّر ترحيل قيد تسوية الجرد الدوري #$taskId: حساب عجز المخزون غير مربوط');
         }
-        lines.add(JournalLine(accountId: shortageAcc.id, debit: shortage, description: 'عجز مخزون — جرد دوري #$taskId'));
-        for (final leg in await legsFor(shortByPurpose, shortage)) {
+        final legs = await legsFor(shortByPurpose, shortage);
+        lines.add(JournalLine(accountId: shortageAcc.id, debit: inventoryLegsTotal(legs), description: 'عجز مخزون — جرد دوري #$taskId'));
+        for (final leg in legs) {
           lines.add(JournalLine(accountId: leg.account.id, credit: leg.amount, description: 'نقص مخزون — جرد دوري #$taskId'));
         }
       }
@@ -625,10 +626,11 @@ extension CycleCountDao on AppDatabase {
         if (surplusAcc == null) {
           throw Exception('تعذّر ترحيل قيد تسوية الجرد الدوري #$taskId: حساب فائض المخزون غير مربوط');
         }
-        for (final leg in await legsFor(overByPurpose, surplus)) {
+        final legs = await legsFor(overByPurpose, surplus);
+        for (final leg in legs) {
           lines.add(JournalLine(accountId: leg.account.id, debit: leg.amount, description: 'زيادة مخزون — جرد دوري #$taskId'));
         }
-        lines.add(JournalLine(accountId: surplusAcc.id, credit: surplus, description: 'فائض مخزون — جرد دوري #$taskId'));
+        lines.add(JournalLine(accountId: surplusAcc.id, credit: inventoryLegsTotal(legs), description: 'فائض مخزون — جرد دوري #$taskId'));
       }
 
       // Deterministic gid (R9). ponytail: keyed on the local taskId — see

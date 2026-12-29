@@ -1202,13 +1202,13 @@ extension InventoryDao on AppDatabase {
              throw StateError('لا يمكن ترحيل الجرد: حساب عجز المخزون غير مربوط.');
            }
            {
+            final legs = await requireInventoryLegs(shrinkByPurpose, 'ترحيل الجرد');
             lines.add(JournalLine(
               accountId: shrinkageAccount.id,
-              debit: totalShrinkage,
+              debit: inventoryLegsTotal(legs),
               description: 'عجز مخزون — جرد #$auditId',
             ));
-            for (final leg in await requireInventoryLegs(
-                shrinkByPurpose, 'ترحيل الجرد')) {
+            for (final leg in legs) {
               lines.add(JournalLine(
                 accountId: leg.account.id,
                 credit: leg.amount,
@@ -1226,8 +1226,8 @@ extension InventoryDao on AppDatabase {
              throw StateError('لا يمكن ترحيل الجرد: حساب فائض المخزون غير مربوط.');
            }
            {
-            for (final leg in await requireInventoryLegs(
-                surplusByPurpose, 'ترحيل الجرد')) {
+            final legs = await requireInventoryLegs(surplusByPurpose, 'ترحيل الجرد');
+            for (final leg in legs) {
               lines.add(JournalLine(
                 accountId: leg.account.id,
                 debit: leg.amount,
@@ -1236,7 +1236,7 @@ extension InventoryDao on AppDatabase {
             }
             lines.add(JournalLine(
               accountId: surplusAccount.id,
-              credit: totalSurplus,
+              credit: inventoryLegsTotal(legs),
               description: 'فائض مخزون — جرد #$auditId',
             ));
           }
