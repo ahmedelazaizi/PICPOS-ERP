@@ -309,7 +309,7 @@ void main() {
       final stock0 = (await db.getProductById(productId))!.currentStock;
 
       final r1 = await postSale(idem: 'k-1');
-      expect(r1.statusCode, 500);
+      expect(r1.statusCode, 422); // ن4: رفضُ عملٍ يظهر على الجهاز، لا عطل
       final body = jsonDecode(await r1.readAsString()) as Map;
       expect(body['code'], kAccountingPostFailedCode);
       expect(await state(), before, reason: 'no invoice/journal/stock/safe movement');

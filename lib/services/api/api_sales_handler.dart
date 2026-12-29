@@ -569,11 +569,12 @@ class ApiSalesHandler extends ApiHandlerBase {
                         ..limit(1))
                       .getSingleOrNull();
             }
-            original ??=
-                await (db.select(db.salesInvoices)
-                      ..where((s) => s.id.equals(originalInvoiceId))
-                      ..limit(1))
-                    .getSingleOrNull();
+            if (!hasGlobalId(originalGlobalId)) {
+              original = await (db.select(db.salesInvoices)
+                    ..where((s) => s.id.equals(originalInvoiceId))
+                    ..limit(1))
+                  .getSingleOrNull();
+            }
           } catch (e) {
             // Non-fatal: fall back to the client's id below (pre-fix behaviour).
             debugPrint('[API] postSalesReturn: original lookup failed: $e');
@@ -581,7 +582,7 @@ class ApiSalesHandler extends ApiHandlerBase {
 
           // Prefer the resolved SERVER id; fall back to the client's only when the
           // original genuinely can't be found (orphan return).
-          final linkedOriginalId = original?.id ?? originalInvoiceId;
+          final link = _returnLinkNote(original, data);
 
           // Serialize returns per original invoice: remaining-qty check + insert.
           final unlockReturn = await ReturnInvoiceLock.acquire(original?.id);
@@ -628,9 +629,8 @@ class ApiSalesHandler extends ApiHandlerBase {
               saleType: 'return',
               // Carry the original's UUID so the client can re-resolve this link
               // against its OWN ids after DeltaPull replaces this row locally.
-              notes: '${localReturnLinkNote(linkedOriginalId, originalGlobalId: original?.globalId)}'
-                  '${data['reason'] == null ? '' : ' | reason: ${data['reason']}'}',
-              items: await serverSaleCostItems(db, items, originalInvoiceId: original?.id),
+              notes: '$link${data['reason'] == null ? '' : ' | reason: ${data['reason']}'}',
+              items: await serverSaleCostItems(db, await returnLinesAsSold(db, items, original: original), originalInvoiceId: original?.id),
               // P5: Carry the client's UUID through so the persisted row matches the
               // dedup key checked above on subsequent retries.
               globalId: incomingReturnGlobalId,
@@ -786,11 +786,12 @@ class ApiSalesHandler extends ApiHandlerBase {
                       ..limit(1))
                     .getSingleOrNull();
           }
-          lookedUp ??=
-              await (db.select(db.salesInvoices)
-                    ..where((s) => s.id.equals(fallbackOriginalId))
-                    ..limit(1))
-                  .getSingleOrNull();
+          if (!hasGlobalId(originalGlobalId)) {
+            lookedUp = await (db.select(db.salesInvoices)
+                  ..where((s) => s.id.equals(fallbackOriginalId))
+                  ..limit(1))
+                .getSingleOrNull();
+          }
           // نسخةٌ نهائيّةٌ كي يترقّى النوعُ داخل المُغلَقات.
           final original = lookedUp;
           final saleLines =
@@ -845,7 +846,7 @@ class ApiSalesHandler extends ApiHandlerBase {
                   leg,
                   items: items,
                   original: original,
-                  fallbackOriginalId: fallbackOriginalId,
+                  exchange: data,
                   exchangeKey: exchangeKey,
                   cashSafeId: returnSafeId,
                 );
@@ -858,9 +859,10 @@ class ApiSalesHandler extends ApiHandlerBase {
                 saleData,
                 items: saleItems,
                 creditActorId: ApiUserCtx.userIdOf(request),
+                soldAt: saleInstantOf(request, saleData),
                 exchangeKey: exchangeKey,
                 returnDocumentId: original?.id ??
-                    (fallbackOriginalId != 0
+                    (fallbackOriginalId != 0 && !hasGlobalId(originalGlobalId)
                         ? fallbackOriginalId
                         : firstReturnId!),
               );
@@ -917,13 +919,9 @@ class ApiSalesHandler extends ApiHandlerBase {
         },
       );
     } catch (e, st) {
-      if (e is TableApiException) return _tableRefusal(e);
-      if (e is ComboException) {
-        return ApiErrors.failClean(e, st: st, statusCode: 422, code: e.code);
-      }
       debugPrint('[API] postSalesExchange error: $e\n$st');
-      return cashCreditRefusal(e) ??
-          ApiErrors.fail(e, 'Failed to process exchange');
+      // ن4: ما يرفضه البيعُ يرفضه شقُّ البيع هنا، بالكود نفسه.
+      return cashCreditRefusal(e) ?? await _saleFailure(e, st);
     }
   }
 
@@ -932,7 +930,7 @@ class ApiSalesHandler extends ApiHandlerBase {
     Map<String, dynamic> leg, {
     required List<SalesInvoiceItemsCompanion> items,
     required SalesInvoiceData? original,
-    required int fallbackOriginalId,
+    required Map<String, dynamic> exchange,
     required String exchangeKey,
     required int? cashSafeId,
   }) async {
@@ -959,7 +957,6 @@ class ApiSalesHandler extends ApiHandlerBase {
       isCustomer: true,
     );
 
-    final linkedOriginalId = original?.id ?? fallbackOriginalId;
     final returnId = await db.createSalesInvoice(
       invoiceNumber: leg['invoiceNumber'] as String?,
       customerId: resolvedCustomerId,
@@ -981,11 +978,12 @@ class ApiSalesHandler extends ApiHandlerBase {
       // «المتبقّي» على الخادم.
       // بلا فاتورة: لا `Return for invoice #` وإلا تخطّى حارسَ «سبق البيع»
       // وسقفَ المرتجع بلا فاتورة داخل `createSalesInvoice`.
-      notes: (original == null && fallbackOriginalId == 0)
+      notes: (original == null &&
+              parseInt(exchange['originalInvoiceId']) == 0 &&
+              !hasGlobalId(exchange['originalInvoiceGlobalId']))
           ? 'استبدال بلا فاتورة${exchangeLinkTag(exchangeKey)}'
-          : '${localReturnLinkNote(linkedOriginalId, originalGlobalId: original?.globalId)}'
-              '${exchangeLinkTag(exchangeKey)}',
-      items: await serverSaleCostItems(db, items, originalInvoiceId: original?.id),
+          : '${_returnLinkNote(original, exchange)}${exchangeLinkTag(exchangeKey)}',
+      items: await serverSaleCostItems(db, await returnLinesAsSold(db, items, original: original), originalInvoiceId: original?.id),
       globalId: leg['globalId'] as String?,
       returnSkipStockProductIds: await _recipeOnlyProductIds(original),
     );
@@ -1001,6 +999,7 @@ class ApiSalesHandler extends ApiHandlerBase {
     Map<String, dynamic> sale, {
     required List<SalesInvoiceItemsCompanion> items,
     required int? creditActorId,
+    required DateTime soldAt,
     required String exchangeKey,
     required int returnDocumentId,
   }) async {
@@ -1044,6 +1043,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       warehouseId: resolvedWarehouseId,
       userId: resolvedUserId,
       creditActorId: creditActorId,
+      invoiceDate: soldAt,
       subtotal: (parseDoubleNullable(sale['subtotal']))?.toDouble() ?? 0,
       discount: (parseDoubleNullable(sale['discount']))?.toDouble() ?? 0,
       tax: (parseDoubleNullable(sale['tax']))?.toDouble() ?? 0,
@@ -1270,16 +1270,16 @@ class ApiSalesHandler extends ApiHandlerBase {
             ),
           );
 
-          // Resolution chain: globalId (deterministic) → invoiceNumber → id
-          // (legacy). Client/server ids diverge routinely; globalId is the only
-          // stable key. No isDeleted filter here — an already-voided invoice
+          // globalId (deterministic); without one (legacy) invoiceNumber → id.
+          // ن8: never the number when an id was sent: a restored main issues its
+          // numbers again. No isDeleted filter here — an already-voided invoice
           // must still resolve so the idempotency short-circuit can fire.
           var lookup = (salesGlobalId != null && salesGlobalId.isNotEmpty)
               ? await (db.select(db.salesInvoices)
                       ..where((s) => s.globalId.equals(salesGlobalId)))
                     .getSingleOrNull()
               : null;
-          if (lookup == null &&
+          if (!hasGlobalId(salesGlobalId) &&
               invoiceNumber != null &&
               invoiceNumber.isNotEmpty) {
             lookup =
@@ -1443,14 +1443,14 @@ class ApiSalesHandler extends ApiHandlerBase {
             ),
           );
 
-          // Same resolution chain as postVoidSale: globalId (deterministic) →
-          // invoiceNumber → id (legacy). Client/server ids diverge routinely.
+          // Same resolution as postVoidSale: the globalId, or without one
+          // invoiceNumber → id (legacy).
           var lookup = (salesGlobalId != null && salesGlobalId.isNotEmpty)
               ? await (db.select(db.salesInvoices)
                       ..where((s) => s.globalId.equals(salesGlobalId)))
                     .getSingleOrNull()
               : null;
-          if (lookup == null &&
+          if (!hasGlobalId(salesGlobalId) &&
               invoiceNumber != null &&
               invoiceNumber.isNotEmpty) {
             lookup =

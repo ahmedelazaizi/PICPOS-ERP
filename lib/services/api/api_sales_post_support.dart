@@ -182,6 +182,18 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     });
   }
 
+  /// وسمُ المرتجع بأصله. ن8: أصلٌ سمّاه الجهازُ بمعرّفه وليس هنا يُربط بالمعرّف
+  /// وحدَه: رقمُه على الجهاز قد يكون رقمَ فاتورةٍ أخرى على هذا الرئيسي.
+  String _returnLinkNote(SalesInvoiceData? original, Map<String, dynamic> data) {
+    final sent = data['originalInvoiceGlobalId'];
+    if (original != null || !hasGlobalId(sent)) {
+      return localReturnLinkNote(
+          original?.id ?? parseInt(data['originalInvoiceId']),
+          originalGlobalId: original?.globalId);
+    }
+    return localReturnLinkNote(0, originalGlobalId: sent as String);
+  }
+
   /// ردُّ [ApiSalesHandler.postSale] على بيعٍ لم يُحفظ.
   Future<Response> _saleFailure(Object e, StackTrace st) async {
     debugPrint('[API] postSale error: $e\n$st');

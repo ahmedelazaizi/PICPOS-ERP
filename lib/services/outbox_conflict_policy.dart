@@ -57,9 +57,15 @@ OutboxConflict? outboxConflictOf(Object error) {
   return OutboxConflict.refused;
 }
 
-/// The main answered 5xx: it failed, and said nothing about the operation.
-bool isServerFault(Object error) =>
-    _serverError.firstMatch('$error')?.group(1)!.startsWith('5') ?? false;
+/// The main answered 5xx: it failed, and said nothing about the operation. A
+/// 5xx that names its failure (a `code` other than `internal_error`) did say
+/// something, so it counts as an attempt (ن4).
+bool isServerFault(Object error) {
+  final match = _serverError.firstMatch('$error');
+  if (match == null || !match.group(1)!.startsWith('5')) return false;
+  final code = _json(match.group(2)!)?['code'];
+  return code is! String || code.isEmpty || code == 'internal_error';
+}
 
 Map<String, dynamic>? _json(String body) {
   try {

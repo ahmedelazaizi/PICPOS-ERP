@@ -342,7 +342,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       var totalReturn = 0.0;
 
       // Look up the original purchase invoice on the server.
-      // Resolution order: globalId (deterministic) → invoiceNumber → id (legacy).
+      // globalId (deterministic), or without one invoiceNumber → id (legacy).
       // Client and server IDs often diverge — globalId is the only stable key.
       // (Type inferred via `var` to avoid importing the Drift row class.)
       var lookup = (purchaseGlobalId != null && purchaseGlobalId.isNotEmpty)
@@ -350,7 +350,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
                 ..where((p) => p.globalId.equals(purchaseGlobalId)))
               .getSingleOrNull()
           : null;
-      if (lookup == null && invoiceNumber != null && invoiceNumber.isNotEmpty) {
+      // ن8: nor its invoice number, which a restored main issues again.
+      if (!hasGlobalId(purchaseGlobalId) && invoiceNumber != null && invoiceNumber.isNotEmpty) {
         lookup = await (db.select(db.purchaseInvoices)
               ..where((p) => p.invoiceNumber.equals(invoiceNumber)))
             .getSingleOrNull();
@@ -667,14 +668,14 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         if (denied != null) return denied;
       }
 
-      // Same invoice resolution chain as postPurchaseReturn (globalId →
-      // invoiceNumber → id) — globalId is the only stable cross-node key.
+      // Same invoice resolution as postPurchaseReturn (globalId, or without one
+      // invoiceNumber → id).
       var lookup = (purchaseGlobalId != null && purchaseGlobalId.isNotEmpty)
           ? await (db.select(db.purchaseInvoices)
                 ..where((p) => p.globalId.equals(purchaseGlobalId)))
               .getSingleOrNull()
           : null;
-      if (lookup == null && invoiceNumber != null && invoiceNumber.isNotEmpty) {
+      if (!hasGlobalId(purchaseGlobalId) && invoiceNumber != null && invoiceNumber.isNotEmpty) {
         lookup = await (db.select(db.purchaseInvoices)
               ..where((p) => p.invoiceNumber.equals(invoiceNumber)))
             .getSingleOrNull();
@@ -1115,15 +1116,14 @@ class ApiPurchaseHandler extends ApiHandlerBase {
               'invoiceNumber=$invoiceNumber purchaseId=$purchaseId '
               'purchaseGlobalId=$purchaseGlobalId voidGlobalId=$voidGlobalId'));
 
-          // Same resolution chain as postPurchaseReturn: globalId
-          // (deterministic) → invoiceNumber → id (legacy). Client/server
-          // ids diverge routinely, globalId is the only stable key.
+          // Same resolution as postPurchaseReturn: globalId, or without one
+          // invoiceNumber → id (legacy).
           var lookup = (purchaseGlobalId != null && purchaseGlobalId.isNotEmpty)
               ? await (db.select(db.purchaseInvoices)
                     ..where((p) => p.globalId.equals(purchaseGlobalId)))
                   .getSingleOrNull()
               : null;
-          if (lookup == null && invoiceNumber != null && invoiceNumber.isNotEmpty) {
+          if (!hasGlobalId(purchaseGlobalId) && invoiceNumber != null && invoiceNumber.isNotEmpty) {
             lookup = await (db.select(db.purchaseInvoices)
                   ..where((p) => p.invoiceNumber.equals(invoiceNumber)))
                 .getSingleOrNull();
@@ -1256,14 +1256,14 @@ class ApiPurchaseHandler extends ApiHandlerBase {
               'purchaseGlobalId=$purchaseGlobalId amount=$amount '
               'globalId=$paymentGlobalId'));
 
-          // Same resolution chain as postVoidPurchase: globalId (deterministic)
-          // → invoiceNumber → id (legacy). Client/server ids diverge routinely.
+          // Same resolution as postVoidPurchase: globalId, or without one
+          // invoiceNumber → id (legacy).
           var lookup = (purchaseGlobalId != null && purchaseGlobalId.isNotEmpty)
               ? await (db.select(db.purchaseInvoices)
                     ..where((p) => p.globalId.equals(purchaseGlobalId)))
                   .getSingleOrNull()
               : null;
-          if (lookup == null && invoiceNumber != null && invoiceNumber.isNotEmpty) {
+          if (!hasGlobalId(purchaseGlobalId) && invoiceNumber != null && invoiceNumber.isNotEmpty) {
             lookup = await (db.select(db.purchaseInvoices)
                   ..where((p) => p.invoiceNumber.equals(invoiceNumber)))
                 .getSingleOrNull();

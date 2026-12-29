@@ -66,16 +66,28 @@ List<String> invalidSaleHeader(Map<String, dynamic> data,
 }
 
 /// The same for the lines, named `items[i].field`.
-List<String> invalidSaleLines(List<dynamic> lines) => [
-      for (final (index, line) in lines.indexed)
-        if (line is! Map)
-          'items[$index]'
-        else
-          for (final key in _lineAmounts)
-            if (!_absent(line[key]) &&
-                (finiteAmount(line[key]) ?? double.negativeInfinity) < _dust)
-              'items[$index].$key',
-    ];
+///
+/// ن1: devices not updated yet take the discount of a sold line, a percentage,
+/// for an amount: 5.000 less 10% comes back as 5 − 10 = −5.000. The main works
+/// both figures out itself (`returnLinesAsSold`), so on a return their sign says
+/// nothing.
+List<String> invalidSaleLines(List<dynamic> lines, {bool isReturn = false}) {
+  bool bad(String key, Object? raw) {
+    if (_absent(raw)) return false;
+    final value = finiteAmount(raw);
+    final signed = isReturn && (key == 'discount' || key == 'total');
+    return value == null || (!signed && value < _dust);
+  }
+
+  return [
+    for (final (index, line) in lines.indexed)
+      if (line is! Map)
+        'items[$index]'
+      else
+        for (final key in _lineAmounts)
+          if (bad(key, line[key])) 'items[$index].$key',
+  ];
+}
 
 Response invalidSaleValueResponse(List<String> fields) => Response(
       422,
