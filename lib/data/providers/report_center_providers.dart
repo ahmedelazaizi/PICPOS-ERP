@@ -1,0 +1,43 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/reporting/reporting.dart';
+import '../../services/network_service.dart';
+import '../../services/reporting/report_center_service.dart';
+import '../../services/reporting/user_report_grants.dart';
+import '../reporting/remote/remote_report_center.dart';
+import 'providers.dart';
+
+/// مركز التقارير لهذا الجهاز: الرئيسي والمستقل ينفّذان من قاعدتهما، والفرعي
+/// والمرآة عبر الرئيسي.
+final _reportCenterProvider =
+    Provider.autoDispose<(ReportEngine, ReportFilterOptionSource)>((ref) {
+  if (NetworkService.instance.isBranchScopedDevice) {
+    final remote = RemoteReportCenter();
+    return (remote, remote);
+  }
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  final host = HostReportCenter(
+      ReportCenterService(ref.watch(databaseProvider)), userId ?? -1);
+  return (host, host);
+});
+
+final reportEngineProvider = Provider.autoDispose<ReportEngine>(
+    (ref) => ref.watch(_reportCenterProvider).$1);
+
+final reportFilterOptionSourceProvider =
+    Provider.autoDispose<ReportFilterOptionSource>(
+        (ref) => ref.watch(_reportCenterProvider).$2);
+
+final reportEnvironmentProvider = FutureProvider.autoDispose<ReportEnvironment>(
+    (ref) => ReportCenterService.hostEnvironment(ref.watch(databaseProvider)));
+
+/// لإظهار القائمة والأعمدة فقط؛ المنفّذ يحسب الصلاحية من جديد.
+final reportMenuAccessProvider =
+    FutureProvider.autoDispose<ReportAccess>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return UserReportGrants.denied;
+  // يُعاد الحساب مع كل إبطال لرموز المستخدم.
+  ref.watch(currentUserPermissionsProvider);
+  return (await UserReportGrants.load(ref.watch(databaseProvider), userId))
+      .menu;
+});

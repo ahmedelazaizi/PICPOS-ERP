@@ -40,8 +40,6 @@ const List<PermissionEntry> kPermissionEntriesPart5 = [
     masterOrder: 181,
     doc:
         'تقرير العملاء',
-    nonToggleableOrder: 23,
-    nonToggleableReason: 'الشاشة كلها مبوّبة بـ reports_view',
   ),
   PermissionEntry(
     key: 'UNMAPPED.172',
@@ -80,8 +78,6 @@ const List<PermissionEntry> kPermissionEntriesPart5 = [
     masterOrder: 183,
     doc:
         'تقرير الأرباح',
-    nonToggleableOrder: 26,
-    nonToggleableReason: 'مغطّى بـ reports_view (وبعض البطاقات بـ reports_category_profit)',
   ),
   PermissionEntry(
     key: 'UNMAPPED.174',
@@ -101,8 +97,6 @@ const List<PermissionEntry> kPermissionEntriesPart5 = [
     masterOrder: 184,
     doc:
         'تقرير المنتجات',
-    nonToggleableOrder: 25,
-    nonToggleableReason: 'الشاشة كلها مبوّبة بـ reports_view',
   ),
   PermissionEntry(
     key: 'UNMAPPED.175',
@@ -122,8 +116,6 @@ const List<PermissionEntry> kPermissionEntriesPart5 = [
     masterOrder: 185,
     doc:
         'تقرير الورديات',
-    nonToggleableOrder: 28,
-    nonToggleableReason: 'مغطّى بـ reports_sales',
   ),
   PermissionEntry(
     key: 'UNMAPPED.176',

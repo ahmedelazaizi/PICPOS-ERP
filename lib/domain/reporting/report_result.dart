@@ -45,7 +45,8 @@ class ReportResult {
   final String currencyCode;
   final int decimalPlaces;
 
-  /// صفوف هذه الصفحة: معرّف الحقل أو المقياس ← قيمته.
+  /// صفوف هذه الصفحة: معرّف الحقل أو المقياس ← قيمته. و`<حقل>.id` معرّف
+  /// السجل حين يكون للخلية سجل، فيُميَّز به سجلان باسم واحد.
   final List<Map<String, Object?>> rows;
 
   /// عدد كل النتائج المطابقة.

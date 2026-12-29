@@ -258,6 +258,9 @@ Map<String, PermissionCategory> get permissionCategories => {
       PermissionCodes.reportsTaxes: tr('تقرير الضرائب'),
       PermissionCodes.reportsCategoryProfit: tr('تقرير أرباح التصنيفات'),
       PermissionCodes.reportsDeliveryRecon: tr('مطابقة حسابات شركات التوصيل'),
+      PermissionCodes.reportsSchedule: tr('جدولة التقارير'),
+      PermissionCodes.reportsShare: tr('مشاركة التقارير'),
+      PermissionCodes.reportsDesign: tr('تصميم التقارير'),
     },
   ),
   'settings':  PermissionCategory(

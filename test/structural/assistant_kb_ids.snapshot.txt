@@ -205,6 +205,7 @@ perm.quotes_view
 perm.reports_category_profit
 perm.reports_customers
 perm.reports_delivery_recon
+perm.reports_design
 perm.reports_export
 perm.reports_inventory
 perm.reports_order_type
@@ -212,6 +213,8 @@ perm.reports_products
 perm.reports_profit
 perm.reports_purchases
 perm.reports_sales
+perm.reports_schedule
+perm.reports_share
 perm.reports_shifts
 perm.reports_suppliers
 perm.reports_taxes

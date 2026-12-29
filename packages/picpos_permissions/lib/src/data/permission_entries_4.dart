@@ -822,8 +822,6 @@ const List<PermissionEntry> kPermissionEntriesPart4 = [
     masterOrder: 178,
     doc:
         'تقرير المشتريات',
-    nonToggleableOrder: 27,
-    nonToggleableReason: 'الشاشة كلها مبوّبة بـ reports_view',
   ),
   PermissionEntry(
     key: 'UNMAPPED.169',
@@ -843,7 +841,5 @@ const List<PermissionEntry> kPermissionEntriesPart4 = [
     masterOrder: 179,
     doc:
         'تقرير المخزون',
-    nonToggleableOrder: 24,
-    nonToggleableReason: 'الشاشة كلها مبوّبة بـ reports_view',
   ),
 ];

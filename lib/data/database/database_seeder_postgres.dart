@@ -414,6 +414,7 @@ extension DatabaseSeederPostgres on AppDatabase {
     total += await wire(branchManagerId, branchManagerPerms);
     total += await wire(advancedAccountantId, advancedAccountantPerms);
     total += await wire(inventoryManagerId, inventoryManagerPerms);
+    await grantReportCodesToViewersOnce();
     return total;
   }
 
