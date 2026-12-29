@@ -19,6 +19,7 @@
 import '../../core/utils/number_utils.dart';
 import '../entities/cart_item_entity.dart';
 import '../usecases/sales/calculate_invoice_totals_usecase.dart';
+import 'line_extras.dart';
 import 'tax_rate_bounds.dart';
 
 /// هل يولد طلبُ طاولةٍ بضريبة؟ نعم إن كانت الضريبةُ مفعّلةً في إعداد المتجر
@@ -40,6 +41,7 @@ class TableOrderLine {
     required this.unitPrice,
     this.taxRate = 0,
     this.taxExempt = false,
+    this.config,
   });
 
   final double quantity;
@@ -66,6 +68,25 @@ class TableOrderLine {
   /// في `TableOrderItems` — فهذا يقابل `subtotal` و`totalBeforeTax` معاً في
   /// نظيره في السلّة.
   double get lineNet => NumberUtils.roundCurrency(quantity * unitPrice);
+
+  /// `config_json` السطر؛ منه مكوّناتُ الوجبة.
+  final String? config;
+
+  /// الوجبةُ تُحسب بمكوّناتها (حصّةٌ وضريبةٌ لكلٍّ) كما ستُحسب فاتورتُها؛ وغيرُها
+  /// سطرٌ واحد.
+  List<TableOrderLine> get parts {
+    final parts = [
+      for (final c in LineConfig.parse(config)?.combo ?? const <Object?>[])
+        if (c is Map && c['s'] is num)
+          TableOrderLine(
+            quantity: quantity,
+            unitPrice: (c['s'] as num).toDouble(),
+            taxRate: c['t'] is num ? (c['t'] as num).toDouble() : 0,
+            taxExempt: c['e'] == true,
+          ),
+    ];
+    return parts.isEmpty ? [this] : parts;
+  }
 }
 
 /// إجمالياتُ طلبِ طاولةٍ محسوبةً مرّةً واحدةً لكلّ من يحتاجها.
@@ -165,21 +186,23 @@ class TableOrderTotals {
     double taxPercent = 0,
     bool pricesIncludeTax = false,
   }) {
+    final expanded = [for (final line in lines) line.parts];
+    final flat = [for (final parts in expanded) ...parts];
     // **الحارسُ مشروطٌ بالتفعيل**: النسبُ لا تدخل حسابَ طلبٍ مطفأ. وترقيةُ
     // v157 **تُبقي** لقطةً دون الحدّ على طلبٍ مطفأ — القيدُ لا يطارد مطفأً —
     // فحارسٌ غيرُ مشروطٍ كان يُسقط حسابَ تلك الطاولة في التطوير.
     if (taxEnabled) {
       _requirePercent(taxPercent, 'نسبةُ الطلب');
-      for (final line in lines) {
+      for (final line in flat) {
         _requirePercent(line.taxRate, 'نسبةُ البند');
       }
     }
-    if (lines.isEmpty) return const TableOrderTotals.empty();
+    if (flat.isEmpty) return const TableOrderTotals.empty();
 
-    final gross = lines.fold<double>(0, (sum, line) => sum + line.lineNet);
+    final gross = flat.fold<double>(0, (sum, line) => sum + line.lineNet);
     final invoice = CalculateInvoiceTotalsUseCase().execute(
       items: [
-        for (final line in lines)
+        for (final line in flat)
           CartItemEntity(
             productId: 0,
             productName: '',
@@ -202,6 +225,17 @@ class TableOrderTotals {
     );
 
     final inside = pricesIncludeTax ? invoice.taxAmount : 0.0;
+    // حصّةُ سطر الطلب = مجموعُ حصص مكوّناته.
+    var at = 0;
+    List<double> perLine(double Function(int i) of) {
+      at = 0;
+      return [
+        for (final parts in expanded)
+          NumberUtils.roundCurrency(
+              parts.fold<double>(0, (sum, _) => sum + of(at++))),
+      ];
+    }
+
     return TableOrderTotals(
       subtotal: NumberUtils.roundCurrency(invoice.subtotal - inside),
       discount: invoice.invoiceDiscount,
@@ -209,11 +243,9 @@ class TableOrderTotals {
           NumberUtils.roundCurrency(invoice.total - invoice.taxAmount),
       taxAmount: invoice.taxAmount,
       total: invoice.total,
-      lineTotals: [
-        for (var i = 0; i < lines.length; i++)
-          NumberUtils.roundCurrency(invoice.lineNets[i] + invoice.lineTaxes[i]),
-      ],
-      includedLineTaxes: pricesIncludeTax ? invoice.lineTaxes : const [],
+      lineTotals: perLine((i) => invoice.lineNets[i] + invoice.lineTaxes[i]),
+      includedLineTaxes:
+          pricesIncludeTax ? perLine((i) => invoice.lineTaxes[i]) : const [],
     );
   }
 

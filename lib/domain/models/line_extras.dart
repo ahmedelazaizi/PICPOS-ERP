@@ -85,6 +85,11 @@ class LineConfig {
   double get addOnsPrice => NumberUtils.roundCurrency(
       addOns.fold<double>(0, (sum, a) => sum + a.price * a.quantity));
 
+  /// ما فوق سعر الباقة: الإضافاتُ و`extra_price` البدائل المختارة.
+  double get extrasPrice => NumberUtils.roundCurrency(combo.fold<double>(
+      addOnsPrice,
+      (sum, c) => sum + (c is Map && c['x'] is num ? c['x'] as num : 0)));
+
   bool get isEmpty => addOns.isEmpty && combo.isEmpty && basePrice == null;
 
   /// `null`: لا تكوينَ في [raw]، أو ليس بالصيغة أو فوق [kLineConfigMaxBytes].

@@ -21,6 +21,7 @@ import 'package:shelf/shelf.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
+import 'sale_line_v203_fields.dart';
 import '../../data/repositories/offer_price_verifier.dart';
 import '../../data/repositories/table_order_prices.dart';
 import '../../domain/models/quick_sale_policy.dart';
@@ -406,6 +407,23 @@ Future<Response?> enforceSalePriceDiscountPolicy(
   final isReturn = data['saleType'] == 'return';
   final at = saleInstantOf(request, data);
   final saleLines = saleOfferLines(data, items);
+  // ب6: الوجبةُ سطرٌ واحدٌ بسعرها؛ مكوّناتُها لا تُقاس على كتالوجها.
+  final sent = data['items'];
+  final meals = await db.comboMealPrices([
+    for (final (index, item) in items.indexed)
+      sent is List && index < sent.length && sent[index] is Map
+          ? withSaleLineV203(
+              item, Map<String, dynamic>.from(sent[index] as Map))
+          : item,
+  ], data['globalId'] as String?);
+  for (final MapEntry(key: index, value: meal) in meals.meals.entries) {
+    final line = saleLines[index];
+    saleLines[index] = OfferSaleLine(
+        productId: line.productId,
+        quantity: line.quantity,
+        unitPrice: meal.price,
+        quantityInBase: line.quantityInBase);
+  }
   final offers = isReturn
       ? OfferVerification.none
       : await verifyOfferLines(db, saleLines, at: at, enforceUsageLimit: false);
@@ -418,10 +436,11 @@ Future<Response?> enforceSalePriceDiscountPolicy(
           at: at, offerVerified: offers.verified);
   final lines = [
     for (final (index, i) in items.indexed)
-      GuardLine(
-        productId: i.productId.value,
-        quantity: i.quantity.value,
-        unitPrice: i.unitPrice.value,
+      if (!meals.portions.contains(index))
+        GuardLine(
+          productId: i.productId.value,
+          quantity: i.quantity.value,
+          unitPrice: meals.meals[index]?.package ?? i.unitPrice.value,
         discountPercent: i.discount.present ? i.discount.value : 0,
         quantityInBase: i.quantityInBase.present ? i.quantityInBase.value : 1,
         offerVerified:

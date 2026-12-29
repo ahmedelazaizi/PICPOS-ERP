@@ -84,7 +84,9 @@ class TableDesk {
                   paidAmount: due,
                   cashAmount: due,
                   cashOutsideDrawer: true, // no shift is opened in this fleet
-                  taxEnabled: false,
+                  // The order's tax, as `fillCartFromTableOrder` put it.
+                  taxEnabled: app.read(cartControllerProvider).taxEnabled,
+                  taxPercent: app.read(cartControllerProvider).taxRate * 100,
                   saleType: kTableSaleType,
                   globalId: UuidV7.generate(),
                   tablePaymentGids: app

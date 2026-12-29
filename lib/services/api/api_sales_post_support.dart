@@ -188,6 +188,9 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
       '❌ FAILED to persist client sale: $e',
     );
     if (e is TableApiException) return _tableRefusal(e);
+    if (e is ComboException) {
+      return ApiErrors.failClean(e, st: st, statusCode: 422, code: e.code);
+    }
     final rawMessage = e.toString().replaceFirst(
       RegExp(r'^Exception:\s*'),
       '',

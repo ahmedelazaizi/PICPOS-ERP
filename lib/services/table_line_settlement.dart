@@ -11,6 +11,7 @@ import '../data/repositories/line_price_loader.dart';
 import '../data/repositories/offer_price_verifier.dart';
 import '../domain/models/line_extras.dart';
 import '../domain/models/offer_bundle_pricing.dart';
+import '../domain/pricing/combo_allocation.dart';
 import '../domain/pricing/line_price_resolver.dart';
 import 'table_kitchen_dispatch.dart';
 import 'tables_net/table_wire.dart';
@@ -77,7 +78,11 @@ Future<List<KitchenCartLine>> settleOrderLines(
     for (final l in saved)
       if (l.extras.config != null) l.orderKey,
   };
-  if (cart.every((l) => settled.contains(l.orderKey))) return cart;
+  final combos =
+      await db.comboProductIds([for (final l in cart) l.productId]);
+  if (combos.isEmpty && cart.every((l) => settled.contains(l.orderKey))) {
+    return cart;
+  }
 
   final now = DateTime.now();
   final facts = await db.loadLinePriceFacts({for (final l in cart) l.productId},
@@ -99,6 +104,14 @@ Future<List<KitchenCartLine>> settleOrderLines(
 
   final out = <KitchenCartLine>[];
   for (final (index, line) in cart.indexed) {
+    // الوجبةُ المحفوظةُ تبقى بتكوين الطلب، لا بما أرسله الجهاز.
+    final kept = combos.contains(line.productId)
+        ? saved.where((s) => s.orderKey == line.orderKey).firstOrNull
+        : null;
+    if (kept != null) {
+      out.add(line.withExtras(kept.extras));
+      continue;
+    }
     if (settled.contains(line.orderKey) ||
         !facts.products.containsKey(line.productId)) {
       out.add(line);
@@ -106,14 +119,19 @@ Future<List<KitchenCartLine>> settleOrderLines(
     }
     final unit = hostUnitOf(facts, line.productId, line.extras);
     final factor = unit?.quantityInBase ?? 1;
-    final config = await hostConfigOf(
+    var config = await hostConfigOf(
             db,
             line.extras.config ??
                 (await db.lineConfigOf(line.modifiers))?.encode(),
             saved) ??
         const LineConfig();
+    if (combos.contains(line.productId)) {
+      config = LineConfig(
+          addOns: config.addOns,
+          combo: await _hostCombo(db, line, config));
+    }
     final base =
-        NumberUtils.roundCurrency(line.unitPrice - config.addOnsPrice);
+        NumberUtils.roundCurrency(line.unitPrice - config.extrasPrice);
     final origin = _ordered(saved, line, base) ??
         (offers.verified.contains(index)
             ? (offerId: line.extras.offerId, priceListId: null)
@@ -134,6 +152,25 @@ Future<List<KitchenCartLine>> settleOrderLines(
 }
 
 typedef _PriceOrigin = ({int? offerId, int? priceListId});
+
+/// وجبةٌ جديدةٌ على الطلب: اختياراتُها من هذه القاعدة، ومعها حصصُها وضريبتُها.
+/// جهازٌ لا يعرف الكومبو لا يرسل اختياراتٍ فيُرفض.
+Future<List<Object?>> _hostCombo(
+    AppDatabase db, KitchenCartLine line, LineConfig config) async {
+  final choices = comboChoicesOf(config.combo);
+  if (choices.isEmpty) {
+    throw TableApiException(TableErrorCode.validationFailed,
+        serverMessage: tr('هذا الصنف يحتاج تحديث التطبيق'));
+  }
+  try {
+    final meal = await db.comboMeal(line.productId, choices, line.unitPrice,
+        newChoice: true);
+    return [for (final p in meal.portions) p.toJson(priced: true)];
+  } on ComboException catch (e) {
+    throw TableApiException(TableErrorCode.validationFailed,
+        serverMessage: e.message);
+  }
+}
 
 /// السعرُ نفسُه أُقرّ لهذا الصنف ووحدته على الطلب من قبل.
 _PriceOrigin? _ordered(

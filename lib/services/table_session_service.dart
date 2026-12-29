@@ -602,6 +602,7 @@ class TableSessionService {
                 unitPrice: i.unitPrice,
                 taxRate: i.taxRate,
                 taxExempt: exemptProductIds.contains(i.productId),
+                config: i.configJson,
               ))
           .toList(),
       discountType: order.discountType,

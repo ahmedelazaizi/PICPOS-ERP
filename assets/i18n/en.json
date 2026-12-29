@@ -14093,5 +14093,10 @@
   "خصم المخزون: {p0}": "Stock deduction: {p0}",
   "الكمية المخصومة لكل إضافة (بالوحدة الأساسية)": "Quantity deducted per add-on (base unit)",
   "تعذّر حفظ ربط المخزون": "Could not save the stock link",
-  "خصم المخزون": "Stock deduction"
+  "خصم المخزون": "Stock deduction",
+  "صنف الكومبو لا يتتبّع مخزوناً: مكوّناتُه هي التي تُخصم.": "A combo item does not track stock: its components are deducted.",
+  "مكوّنُ الكومبو صنفٌ عاديٌّ بكميّةٍ موجبة.": "A combo component is an ordinary item with a positive quantity.",
+  "اختياراتُ الوجبة لا تطابق تعريفَها على هذا الجهاز.": "The meal choices do not match its definition on this device.",
+  "هذا الصنف يحتاج تحديث التطبيق": "This item needs an app update",
+  "حصصُ مكوّنات الوجبة لا تطابق حسابَ هذا الجهاز.": "The meal component shares do not match this device's calculation."
 }

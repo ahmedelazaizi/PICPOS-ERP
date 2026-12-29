@@ -232,6 +232,11 @@ class TableKitchenCommands implements TableKitchenApi {
       int? branchId) async {
     final kept = saved.where((s) => s.orderKey == line.orderKey).firstOrNull;
     if (kept == null && !product.isActive) throw _unavailable(product.name);
+    // الهاتفُ لا يختار مكوّنات وجبة، وسعرُه هنا بلا إضافات بدائلها.
+    if (kept == null && await _db.isComboProduct(product.id)) {
+      throw TableApiException(TableErrorCode.validationFailed,
+          serverMessage: tr('هذا الصنف يحتاج تحديث التطبيق'));
+    }
     final unit =
         kept == null ? hostUnitOf(prices, product.id, line.extras) : null;
     final config = kept == null

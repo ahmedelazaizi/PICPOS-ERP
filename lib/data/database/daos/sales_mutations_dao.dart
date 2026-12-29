@@ -119,6 +119,7 @@ extension SalesMutationsDao on AppDatabase {
       if (saleType == 'return' && returnOriginalIdFromNote(notes) == null) {
         await _enforceNoInvoiceReturnCap(items);
       }
+      if (saleType != 'return') await requireComboLines(items, globalId); // ب6
 
       // Use client-provided date or current server time
       final effectiveInvoiceDate = invoiceDate ?? DateTime.now();
