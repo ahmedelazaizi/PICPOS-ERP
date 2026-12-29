@@ -14259,5 +14259,11 @@
   "اسم العميل طويل.": "The customer name is too long.",
   "هذا العميل غير موجود.": "This customer does not exist.",
   "حساب {p0} مدفوع. أنهِ جلستها أولاً.": "{p0} is paid. End its session first.",
-  "دُفع جزء من أحد الطلبين، ودمجهما يغيّر الإجمالي من {p0} إلى {p1} لاختلاف الخصم أو الضريبة. وحّدهما أو حصّل كلاً على حدة.": "One of the orders is partly paid, and merging them changes the total from {p0} to {p1} because their discount or tax differs. Make them the same, or collect each separately."
+  "دُفع جزء من أحد الطلبين، ودمجهما يغيّر الإجمالي من {p0} إلى {p1} لاختلاف الخصم أو الضريبة. وحّدهما أو حصّل كلاً على حدة.": "One of the orders is partly paid, and merging them changes the total from {p0} to {p1} because their discount or tax differs. Make them the same, or collect each separately.",
+  "حساب الطاولة مدفوع بالكامل": "The table's bill is fully paid",
+  "فاتورة الدفعة السابقة تشمل المتبقي أيضاً. أكمل من «تقسيم الفاتورة».": "The earlier payment's invoice also covers what is left. Finish from «Split bill».",
+  "فواتير الدفعات السابقة ليست كاملة على هذا الجهاز. حصّل المتبقي من الجهاز الرئيسي.": "The earlier payments' invoices are not complete on this device. Collect what is left on the main device.",
+  "أصناف الفواتير السابقة لا تطابق أصناف الطلب. أكمل من «تقسيم الفاتورة».": "The items on the earlier invoices do not match the order's items. Finish from «Split bill».",
+  "تحصيل المتبقي": "Collect what is left",
+  "على الطلب دفعة معلّقة لم تُحسم. احسمها أولاً.": "The order has a held payment that is not settled. Resolve it first."
 }

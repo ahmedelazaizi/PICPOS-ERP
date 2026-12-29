@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/design_system/spacing.dart';
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -38,6 +39,8 @@ import '../dialogs/quick_add_product_dialog.dart';
 import '../dialogs/unit_selection_dialog.dart';
 // `TableSettleStatus` / `TableSettleOutcome` — نتيجةُ حلقةِ حجز→ترحيل→تثبيت.
 import '../../../services/table_checkout_coordinator.dart';
+import '../../../services/table_unbilled_lines.dart';
+import '../../../services/tables_net/table_replica_sync.dart';
 // `KitchenCartLine` — سطرُ السلّة كما يُحفَظ ويُرسَل.
 import '../../../services/table_kitchen_dispatch.dart';
 import '../../../core/logging/app_logger.dart';
@@ -59,6 +62,7 @@ part 'table_pos_draft.dart';
 part 'table_pos_head.dart';
 part 'table_pos_kitchen_send.dart';
 part 'table_pos_operations.dart';
+part 'table_pos_remaining.dart';
 
 class TablePosScreen extends ConsumerStatefulWidget {
   final int tableId;
@@ -84,7 +88,8 @@ class _TablePosScreenState extends ConsumerState<TablePosScreen>
         _TablePosKitchenMixin,
         _TablePosDialogsMixin,
         _TablePosDraftMixin,
-        _TablePosHeadMixin {
+        _TablePosHeadMixin,
+        _TablePosRemainingMixin {
   /// شبكةُ الأصناف القديمة لترتيبها بالسحب.
   bool _arranging = false;
 
