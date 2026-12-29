@@ -14,6 +14,10 @@ enum OutboxConflict {
   /// The document it hangs on has not reached the main yet (`retry: true`).
   waitsForParent,
 
+  /// The main takes it only from an upgraded device (426). Nothing is wrong with
+  /// the row: it is kept as it is, and sent again after the upgrade.
+  waitsForUpgrade,
+
   /// The main said no. Sending it again gets the same answer.
   refused,
 }
@@ -35,6 +39,7 @@ OutboxConflict? outboxConflictOf(Object error) {
         ? OutboxConflict.alreadyOnHost
         : null;
   }
+  if (match.group(1) == '426') return OutboxConflict.waitsForUpgrade;
   if (match.group(1) != '409') return null;
   final body = _json(match.group(2)!);
   if (body == null) {

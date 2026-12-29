@@ -250,9 +250,10 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
                 ? OutboxConflict.refused
                 : outboxConflictOf(e);
 
-            if (conflict == OutboxConflict.waitsForParent) {
-              // Its document is not on the main yet: the next cycle, and no
-              // attempt is counted.
+            if (conflict == OutboxConflict.waitsForParent ||
+                conflict == OutboxConflict.waitsForUpgrade) {
+              // Its document is not on the main yet, or this device must be
+              // upgraded first: the next cycle, and no attempt is counted.
               held++;
               if (item.lastError != errorStr) {
                 await (_db!.update(_db!.syncOutbox)

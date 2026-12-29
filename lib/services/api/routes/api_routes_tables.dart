@@ -58,7 +58,10 @@ extension ApiHandlerTableRoutes on ApiHandler {
       {int? phoneBranchId}) async {
     try {
       final denied = await ApiUserCtx.requirePermission(
-          request, _db, op.permission);
+              request, _db, op.permission) ??
+          (op.method == 'GET'
+              ? null
+              : await ClientFeatureSchemaGate.denial(request, _db));
       if (denied != null) return denied;
       // The fallback database is not the restaurant's: never serve from it.
       if (PostgresConfig.isOfflineFallback) {

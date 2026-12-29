@@ -62,7 +62,7 @@ extension ApiHandlerSyncPull on ApiHandler {
           426,
           body: jsonEncode({
             'error': 'Client is too old — please upgrade the application',
-            'code': 'client_upgrade_required',
+            'code': ClientSchemaGate.upgradeRequiredCode,
             'minClientSchema': ClientSchemaGate.minSupported,
             'hostSchema': _db.schemaVersion,
           }),

@@ -101,4 +101,8 @@ const List<String> _kSyncHardenedTables = <String>[
 
   // v201 — إذن التسليم والصلاحيات الفردية لكل فرع (schema_201_spec_v2).
   'delivery_notes', 'delivery_note_items', 'user_branch_permissions',
+
+  // v203: الكومبو وإتاحة الصنف ومحطته وحجز الطاولة.
+  'combo_groups', 'combo_items', 'product_channels', 'product_stations',
+  'table_bookings',
 ];

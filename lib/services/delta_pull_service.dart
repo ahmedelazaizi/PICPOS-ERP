@@ -14,6 +14,8 @@ import 'api/client_schema_gate.dart';
 import 'delta_pull_account_twin.dart';
 import 'delta_pull_reconcile.dart';
 import 'delta_pull_retry_ledger.dart';
+import 'delta_pull_schema_follow.dart';
+import 'sync/schema_v203_sync_tables.dart';
 import 'sync/user_credential_merge.dart';
 import 'server_proxy.dart';
 import 'sync_event_bus.dart';
@@ -24,9 +26,8 @@ part 'delta_pull_journal_soft_delete.dart';
 
 /// P3.1 + P4.3 — Delta Pull Service
 ///
-/// Pulls master-data changes from the server since the last recorded watermark
-/// and upserts them into local SQLite. Transaction tables (invoices, payments)
-/// are owned by the client's outbox and are NOT pulled here.
+/// Pulls the rows changed on the server since the last recorded watermark and
+/// upserts them into local SQLite.
 ///
 /// After each successful table pull:
 ///  - emits [SyncTablePulled] on [SyncEventBus] for UI widgets
@@ -49,6 +50,7 @@ const Set<String> kFinancialSyncTables = {
 class DeltaPullService {
   DeltaPullService._();
   final _columnFilter = DeltaPullColumnFilter();
+  final _schema = DeltaPullSchemaFollow();
   static final DeltaPullService instance = DeltaPullService._();
 
   AppDatabase? _db;
@@ -291,6 +293,7 @@ class DeltaPullService {
     // `_getSyncPull` يُسقط كلَّ `List<int>`، فإدخالُها ينفخ
     // حمولةَ السحب بلا أن يصل بايتٌ واحد.
     'attachments',               // → users
+    ...kV203PullTables,
   ];
 
   /// Spec 151 P1-8b — the TRANSACTIONAL delta-pull tables (Tier 3 + Tier 4 +
@@ -398,7 +401,7 @@ class DeltaPullService {
     // v176 / §٨ — **بياناتُ عملٍ لا مرجعيّة**: وصفُ المرفق يحمل
     // اسمَ ملفٍّ وملاحظةً على فاتورةٍ أو قيدٍ — وهو فرعٌ من مستندٍ
     // محميٍّ أصلاً، فالتركُ خارجاً يُسرِّب ما تحميه أمُّه.
-    'attachments',
+    'attachments', 'table_bookings',
   };
 
   /// المرحلة ١ (W1) — الجداول الأساسية التي صار الخادم يقصّها على الفرع
@@ -559,7 +562,7 @@ class DeltaPullService {
     // علامتِها يعني جهازاً ثانياً **لا يرى ورقةً أُرفقت قبل
     // إقلاعِه أبداً** — والمراجِعُ يفتح الفاتورةَ فيراها بلا
     // بيانِها الجمركيّ فيظنُّ أنَّ أحداً لم يُرفِقه.
-    'attachments',
+    'attachments', ...kV203PullTables,
   };
 
   static const Set<String> branchScopedMasterPullTables = {
@@ -588,6 +591,7 @@ class DeltaPullService {
     ClientSchemaGate.clientSchemaVersion = db.schemaVersion; // SYNC-001
     _blobSchema = null;
     _columnFilter.reset();
+    _schema.reset();
     ConflictResolutionService.instance.initialize(db);
   }
 
@@ -673,6 +677,7 @@ class DeltaPullService {
       return 0;
     }
     try {
+      if (!await _schema.ready(_db!, table)) return 0;
       final since = await _loadWatermark(table);
 
       // ── Paged drain ─────────────────────────────────────────────────────
@@ -688,24 +693,20 @@ class DeltaPullService {
       int? cursorId;
       int? serverTime;
       var pages = 0;
-      // Only a loop that reached the server's last page may advance the
-      // watermark. Any other exit — page cap, network failure, or a row we
-      // cannot build a cursor from — must leave it untouched, or the rows we
-      // never fetched would be skipped forever.
-      var drainedFully = false;
+      // Set by the last page, or by the page cap (rows up to the cursor are
+      // applied). Any other exit keeps the old mark: no unfetched row is lost.
+      int? mark;
 
       while (true) {
         if (pages >= _maxPagesPerPull) {
-          // Leave the watermark unadvanced so the remainder is picked up on
-          // the next cycle rather than silently dropped.
-          debugPrint('[DeltaPull] $table: hit page cap ($_maxPagesPerPull) — '
-              'remainder deferred to next pull');
+          // Ordered by last_modified_at: resume at the cursor, or the next
+          // pull repeats these pages.
+          if ((cursorTs ?? 0) > 0) mark = cursorTs;
           unawaited(DiagnosticLogger.log(
             'DELTA-PULL-CAP',
-            'table=$table pages=$pages applied=$totalApplied '
-                '— watermark NOT advanced, remainder deferred',
+            'table=$table pages=$pages applied=$totalApplied resumeAt=$mark',
           ));
-          return totalApplied;
+          break;
         }
         pages++;
 
@@ -751,7 +752,7 @@ class DeltaPullService {
 
         final hasMore = result['hasMore'] == true;
         if (!hasMore || rows.isEmpty) {
-          drainedFully = true;
+          mark = serverTime;
           break;
         }
         if (cursorId == null) {
@@ -769,7 +770,7 @@ class DeltaPullService {
         }
       }
 
-      if (serverTime != null && drainedFully) {
+      if (serverTime != null && mark != null) {
         // Spec 151 P1-8b / W1 watermark guard: never advance a branch-scoped
         // table's watermark on a tokenless (zero-row) pull; see
         // [shouldWithholdWatermark].
@@ -777,7 +778,7 @@ class DeltaPullService {
             hasSessionToken: ServerProxy.instance.hasSessionToken());
         // Failed rows are retried (watermark held) and dead-lettered after 5.
         final advance = await _pullFailures.commit(_db!, table);
-        if (!withhold && advance) await _saveWatermark(table, serverTime);
+        if (!withhold && advance) await _saveWatermark(table, mark);
       }
       return totalApplied;
     } catch (e) {
@@ -808,7 +809,9 @@ class DeltaPullService {
   /// Safety valve on the paging loop so a server that always answers
   /// `hasMore: true` (bad clock, cursor bug) cannot spin forever. At the
   /// default page size this still drains 100k rows per pull.
-  static const int _maxPagesPerPull = 200;
+  static int _maxPagesPerPull = 200;
+  @visibleForTesting
+  static set maxPagesForTest(int? v) => _maxPagesPerPull = v ?? 200;
 
   /// Apply [rows] in bounded transactions, yielding to the event loop between
   /// chunks so Drift stream listeners and the UI get a turn.
@@ -1034,6 +1037,8 @@ class DeltaPullService {
         } else if (table == 'users') {
           // The bootstrap admin maps onto the local admin row (one identity).
           naturalLocalId = await localAdminIdByUsername(_db!, row);
+        } else {
+          naturalLocalId = await DeltaPullReconcile.naturalTwinId(_db!, table, row);
         }
         if (naturalLocalId != null) {
           // Adopt the server's globalId onto this local row, then treat
@@ -1379,6 +1384,7 @@ class DeltaPullService {
   /// everything the strategies already downloaded.
   Future<void> seedWatermarks(int epochSeconds) async {
     if (_db == null) return;
+    await _schema.reopenAfterUpgrade(_db!);
     // Spec 151 P1-8b — when the bootstrap ran WITHOUT a session token it could
     // not pull the branch-scoped transactional tables (the server fail-closed
     // them), so their watermarks must stay unseeded; otherwise the post-login

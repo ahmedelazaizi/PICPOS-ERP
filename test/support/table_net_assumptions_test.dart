@@ -30,6 +30,10 @@ class _ProbeSession extends TableSessionService {
   }
 }
 
+/// The replicated tables an order writes. `table_bookings` (203) is replicated
+/// too, but has no production writer yet.
+final _orderTables = [...kTableNetTables]..remove('table_bookings');
+
 /// Opens an order through the production writers and returns, per table of the
 /// six, the `global_id` / `last_modified_at` of its rows.
 Future<Map<String, List<(Object?, Object?)>>> _writeAndReadStamps(
@@ -52,7 +56,7 @@ Future<Map<String, List<(Object?, Object?)>>> _writeAndReadStamps(
     ],
   );
   return {
-    for (final name in kTableNetTables)
+    for (final name in _orderTables)
       name: [
         for (final r in await db
             .customSelect('SELECT global_id, last_modified_at FROM $name')
@@ -63,7 +67,7 @@ Future<Map<String, List<(Object?, Object?)>>> _writeAndReadStamps(
 }
 
 void _expectStampedWithGid(Map<String, List<(Object?, Object?)>> stamps) {
-  for (final name in kTableNetTables) {
+  for (final name in _orderTables) {
     expect(stamps[name], isNotEmpty, reason: name);
     for (final (gid, modified) in stamps[name]!) {
       expect(gid, isA<String>(), reason: '$name.global_id');

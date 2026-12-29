@@ -106,12 +106,14 @@ class ServerRejectedException implements Exception {
 
 /// True when an outbox replay failed with a definitive 4xx that retrying can
 /// never fix (see [isDefinitiveRejectionStatus]); 404 (parent maybe not yet
-/// synced) and 409 (dedicated conflict handling) keep their own paths.
+/// synced), 409 (dedicated conflict handling) and 426 (the same row is accepted
+/// once this device is upgraded: `outboxConflictOf`) keep their own paths.
 bool isTerminalClientRejection(Object error) {
   final rejection = serverRejectionOf(error);
   return rejection != null &&
       rejection.statusCode != 404 &&
-      rejection.statusCode != 409;
+      rejection.statusCode != 409 &&
+      rejection.statusCode != 426;
 }
 
 final RegExp _legacyServerError = RegExp(r'Server error \((\d{3})\): ([\s\S]*)');

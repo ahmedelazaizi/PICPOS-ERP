@@ -48,6 +48,13 @@ class PartySyncStrategy extends SyncStrategy {
         address: Value(p['address'] as String?),
         taxId: Value(p['taxId'] as String?),
         tin: Value(p['tin'] as String?),
+        // Absent from a host below schema 203: keep the local value.
+        email: p.containsKey('email')
+            ? Value(p['email'] as String?)
+            : const Value.absent(),
+        customerKind: p.containsKey('customerKind')
+            ? Value(p['customerKind'] as String?)
+            : const Value.absent(),
         globalId: Value(globalId),
         isCustomer: Value(parseBool(p['isCustomer'], true)),
         isSupplier: Value(parseBool(p['isSupplier'], false)),

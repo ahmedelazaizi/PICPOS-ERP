@@ -26,7 +26,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
+import 'package:picpos_erp/services/id_namespace_service.dart';
 import 'package:picpos_erp/services/sync/retired_sync_tables.dart';
+import 'package:picpos_erp/services/sync/schema_v203_sync_tables.dart';
 
 /// جداولُ في القائمة المصلَّبة وليست في `pullTables` — **بحكمٍ مكتوب**.
 ///
@@ -139,5 +141,28 @@ void main() {
     };
     expect(three.difference(hardened), isEmpty);
     expect(three.difference(pulled), isEmpty);
+  });
+
+  test('🔴 v203: جداول الكومبو والإتاحة والمحطة والحجز في قوائم المزامنة كلها', () {
+    const five = {
+      'combo_groups', 'combo_items', 'product_channels', 'product_stations',
+      'table_bookings',
+    };
+    expect(five.difference(hardened), isEmpty, reason: 'الختم');
+    expect(five.difference(pulled), isEmpty, reason: 'السحب');
+    expect(five.difference(DeltaPullService.deltaOnlyTables), isEmpty,
+        reason: 'بذر العلامة يخفي ما سبق الإقلاع');
+    expect(five.difference(IdNamespaceService.namespacedTables.toSet()), isEmpty);
+    // الحجز وحده بيانات عمل: فيه اسم الضيف وهاتفه.
+    expect(DeltaPullService.branchScopedPullTables.intersection(five),
+        {'table_bookings'});
+    expect(five.where((t) => kPullTableHostSchema[t] != 203), isEmpty,
+        reason: 'رئيسي 202 لا يُطلب منه جدول لا يعرفه');
+    // الأب قبل ابنه: صف يسبق أباه يسقط بالمفتاح الأجنبي.
+    int at(String t) => DeltaPullService.pullTables.indexOf(t);
+    expect(at('combo_groups'), greaterThan(at('products')));
+    expect(at('combo_items'), greaterThan(at('combo_groups')));
+    expect(at('product_stations'), greaterThan(at('kitchen_stations')));
+    expect(at('table_bookings'), greaterThan(at('table_orders')));
   });
 }

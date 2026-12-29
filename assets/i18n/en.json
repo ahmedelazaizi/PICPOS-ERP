@@ -14079,5 +14079,6 @@
   "لا صنف يطابق البحث": "No item matches the search",
   "لهذه الوحدة سعر بالحد الأدنى نفسه في القائمة": "This unit already has a price at the same minimum quantity in the list",
   "ليس لديك صلاحية إدارة قوائم الأسعار": "You do not have permission to manage price lists",
-  "من كمية {p0}": "From quantity {p0}"
+  "من كمية {p0}": "From quantity {p0}",
+  "حدّث هذا الجهاز: ميزات الإصدار 203 مفعّلة على الرئيسي": "Update this device: version 203 features are in use on the main device"
 }

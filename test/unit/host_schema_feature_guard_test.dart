@@ -1,4 +1,5 @@
-// مخطط 201 §10 «مضيف 200 ← عميل 201»: حارس ميزات العميل.
+// مخطط 201 §10 «مضيف 200 ← عميل 201»، ومخطط 203 §2-هـ «عميل 203 ← رئيسي 202»:
+// حارس ميزات العميل، لكل ميزة حدّها.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/services/host_schema_feature_guard.dart';
 
@@ -7,32 +8,30 @@ void main() {
 
   setUp(guard.resetForTest);
 
-  test('الرسالة الموحَّدة وحدّ المخطط', () {
-    expect(HostSchemaFeatureGuard.upgradeMessage, 'تتطلب ترقية الخادم إلى 201');
-    expect(HostSchemaFeatureGuard.requiredHostSchema, 201);
-  });
+  const features201 = {
+    HostSchemaFeature.deliveryNotes,
+    HostSchemaFeature.individualBranchGrants,
+    HostSchemaFeature.salesOrderFields,
+    HostSchemaFeature.quotationFields,
+  };
 
-  test('عميل ومضيف 200: كل ميزات 201 معطَّلة بالرسالة', () {
-    guard.observeHostJson({'schemaVersion': 200});
-    for (final f in HostSchemaFeature.values) {
-      expect(
-          guard.isEnabled(f, isClientMode: true, localSchema: 201), isFalse,
-          reason: '$f');
-      expect(
-          guard.disabledReason(f, isClientMode: true, localSchema: 201),
-          'تتطلب ترقية الخادم إلى 201',
-          reason: '$f');
-    }
-  });
-
-  test('عميل ومضيف 201 (أو أحدث): الميزات متاحة بلا رسالة', () {
-    for (final host in [201, 202]) {
+  test('مضيف أقدم من حدّ الميزة: معطَّلة برسالة حدّها؛ وعند الحدّ متاحة', () {
+    for (final (host, open) in [
+      (200, const <HostSchemaFeature>{}),
+      (201, features201),
+      (202, features201),
+      (203, HostSchemaFeature.values.toSet()),
+    ]) {
       guard.observeHostJson({'schemaVersion': host});
       for (final f in HostSchemaFeature.values) {
-        expect(guard.isEnabled(f, isClientMode: true, localSchema: 201),
-            isTrue);
-        expect(guard.disabledReason(f, isClientMode: true, localSchema: 201),
-            isNull);
+        final needed = features201.contains(f) ? 201 : 203;
+        expect(guard.isEnabled(f, isClientMode: true, localSchema: 203),
+            open.contains(f),
+            reason: '$f على مضيف $host');
+        expect(
+            guard.disabledReason(f, isClientMode: true, localSchema: 203),
+            open.contains(f) ? isNull : 'تتطلب ترقية الخادم إلى $needed',
+            reason: '$f على مضيف $host');
       }
     }
   });

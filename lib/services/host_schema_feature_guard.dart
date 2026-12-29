@@ -22,17 +22,34 @@ enum HostSchemaFeature {
 
   /// حقول العرض الجديدة (11 + 3 أعمدة).
   quotationFields,
+
+  /// قائمة أسعار لقناة أو فرع أو وحدة (`price_lists.channel` وأخواته).
+  channelPriceLists(203),
+
+  /// أصناف الكومبو (`combo_groups` و`combo_items`).
+  combos(203),
+
+  /// ربط الإضافة بصنف مخزون (`modifier_items.linked_product_id`).
+  modifierStock(203),
+
+  /// إتاحة الصنف لكل قناة ومحطته (`product_channels` و`product_stations`).
+  productRouting(203),
+
+  /// حجز الطاولات (`table_bookings`).
+  tableBookings(203);
+
+  const HostSchemaFeature([this.minHostSchema = 201]);
+
+  /// أدنى مخطط مضيف تعمل عليه الميزة.
+  final int minHostSchema;
+
+  /// الرسالة التي تظهر بدل الميزة المعطَّلة (مفتاح `tr`).
+  String get upgradeMessage => 'تتطلب ترقية الخادم إلى $minHostSchema';
 }
 
 class HostSchemaFeatureGuard {
   HostSchemaFeatureGuard._();
   static final HostSchemaFeatureGuard instance = HostSchemaFeatureGuard._();
-
-  /// أدنى مخطط مضيف تعمل عليه ميزات 201.
-  static const int requiredHostSchema = 201;
-
-  /// الرسالة الموحَّدة التي تظهر بدل الميزة المعطَّلة.
-  static const String upgradeMessage = 'تتطلب ترقية الخادم إلى 201';
 
   int? _observedHostSchema;
 
@@ -58,7 +75,7 @@ class HostSchemaFeatureGuard {
     required int localSchema,
   }) {
     final host = isClientMode ? _observedHostSchema : localSchema;
-    return host != null && host >= requiredHostSchema;
+    return host != null && host >= feature.minHostSchema;
   }
 
   /// الرسالة الواجب عرضها للميزة المعطَّلة، أو `null` إن كانت متاحة.
@@ -70,7 +87,7 @@ class HostSchemaFeatureGuard {
       isEnabled(feature,
               isClientMode: isClientMode, localSchema: localSchema)
           ? null
-          : upgradeMessage;
+          : feature.upgradeMessage;
 
   @visibleForTesting
   void resetForTest() => _observedHostSchema = null;

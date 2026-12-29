@@ -32,6 +32,8 @@ extension ApiHandlerDirectoryGets on ApiHandler {
               'phone': p.phone,
               'address': p.address,
               'taxId': p.taxId,
+              'email': p.email,
+              'customerKind': p.customerKind,
               'isCustomer': p.isCustomer,
               'isSupplier': p.isSupplier,
               'isDeliveryCompany': p.isDeliveryCompany,

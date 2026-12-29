@@ -163,12 +163,7 @@ const _unsyncedBaseline = <String>{
   'ChequeLocations', 'PaperMovements',
   'SalesInvoicePaymentParts', 'AccountAccessRules', 'CostCenterSplits',
 
-  // === v203 (D:\qa\schema203\design.md §3 و§6): نفس الحكم، مزامنتها دفعة
-  //     ب1 (حكمُها احمر: يجب أن تُزامَن) ===
-  // الأربعة الأولى سحب دلتا، و`TableBookings` نسخة قراءة للفرعي. تحمل أعمدة
-  // المزامنة الخمسة سلفاً، ولا كاتب لها بعد.
-  'ComboGroups', 'ComboItems', 'ProductChannels', 'ProductStations',
-  'TableBookings',
+  // ✅ v203: الكومبو والإتاحة والمحطة والحجز سُدَّت (`kV203PullTables`).
 
   // ═══ 🟡 قرارُ مالكٍ مؤجَّل ═══
   // شؤونُ الموظّفين مؤجَّلةٌ في `lite` بقرار مالك 2026-08-10 والكودُ مسيَّجٌ

@@ -8,13 +8,15 @@ extension ApiHandlerWriteRoutes on ApiHandler {
     // ── Write endpoints — delegated to sub-handlers ──
     // POS terminals (Feature 009 / T020) — must come before any catch-all
     router.post('/api/pos-terminals/register', _terminals.register);
-    // Sales
-    router.post('/api/sales', _sales.postSale);
-    router.post('/api/sales/return', _sales.postSalesReturn);
+    // Sales. 203: an older device may not write a sale once the main uses
+    // features that device cannot price or unpack.
+    Handler current(Handler h) => ClientFeatureSchemaGate.guard(_db, h);
+    router.post('/api/sales', current(_sales.postSale));
+    router.post('/api/sales/return', current(_sales.postSalesReturn));
     // الاستبدال — حمولةٌ واحدةٌ تُفكَّك إلى مستندَين في معاملةٍ واحدة، فلا
     // نافذةَ يصل فيها المردودُ ويسقط بديلُه.
-    router.post('/api/sales/exchange', _sales.postSalesExchange);
-    router.post('/api/sales/held', _sales.postHeldOrder);
+    router.post('/api/sales/exchange', current(_sales.postSalesExchange));
+    router.post('/api/sales/held', current(_sales.postHeldOrder));
     router.delete('/api/sales/held/<id>', _sales.deleteHeldOrder);
     // C-02 (Spec 151): globalId-resolved sales void — a POST so there is no
     // path-shadowing with the DELETE /<id> below. The client ships its LOCAL id
