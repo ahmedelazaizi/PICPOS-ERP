@@ -448,11 +448,7 @@ void main() {
     // search lists every entry regardless of category or scroll position.
     Future<void> scanReport(String name, String arabicTitle) async {
       await openScreen(AppScreen.reports);
-      final search = find.byWidgetPredicate(
-        (widget) =>
-            widget is TextField &&
-            widget.decoration?.hintText == tr('بحث في جميع التقارير...'),
-      );
+      final search = find.byKey(const Key('report_list_search'));
       expect(search, findsOneWidget, reason: 'Reports search field');
       await tester.enterText(search, tr(arabicTitle));
       await tester.pump();
