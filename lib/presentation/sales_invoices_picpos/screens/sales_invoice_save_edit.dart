@@ -213,6 +213,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
             isSoldByWeight: productFound.isSoldByWeight,
             selectedUnitName: item['selectedUnitName'] as String?,
             quantityInBase: (item['quantityInBase'] as double?) ?? 1.0,
+            priceListId: item['priceListId'] as int?,
           ),
         );
       }

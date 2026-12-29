@@ -14,22 +14,28 @@ ReportSheet buildReportSheet({
   required List<String> order,
   List<Map<String, Object?>>? selection,
   ReportRegistry? registry,
+  String? title,
 }) =>
     _SheetBuilder(
       registry ?? ReportRegistry.standard,
       data,
       request,
       selection,
+      title,
     ).build(order);
 
 class _SheetBuilder {
-  _SheetBuilder(this.registry, this.data, this.request, this.selection)
+  _SheetBuilder(
+      this.registry, this.data, this.request, this.selection, this.title)
       : definition = registry.report(request.reportId)!;
 
   final ReportRegistry registry;
   final ReportExportData data;
   final ReportRequest request;
   final List<Map<String, Object?>>? selection;
+
+  /// اسم التقرير المخصص؛ والفارغ = اسم التعريف.
+  final String? title;
   final ReportDefinition definition;
 
   ReportResult get result => data.result;
@@ -43,7 +49,7 @@ class _SheetBuilder {
     ];
     final by = selection == null ? request.subtotalBy.firstOrNull : null;
     return ReportSheet(
-      title: definition.title(),
+      title: title ?? definition.title(),
       company: _company(),
       facts: _facts(),
       columns: [

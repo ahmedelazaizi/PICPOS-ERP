@@ -423,21 +423,22 @@ void main() {
         expect(find.textContaining('تقسيم الفاتورة'), findsWidgets);
         expect((await m.books()).since(before)['invoices'], 0);
 
-        // A payment held and not settled yet says so, and bills nothing.
+        // A payment held and not settled yet says so (who holds it, as on a
+        // branch: the main sends its cart as a command too), and bills nothing.
         await _tap(tester, find.widgetWithText(ElevatedButton, 'حسناً'));
         await TableSessionService(t.host)
             .reservePayment(orderId: order, amount: 1);
         await _press(tester);
         for (var i = 0;
             i < 200 &&
-                find.textContaining('دفعة معلّقة لم تُحسم').evaluate().isEmpty;
+                find.textContaining('دفعة معلّقة بمبلغ 1.000').evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 50));
         }
-        expect(find.textContaining('دفعة معلّقة لم تُحسم'), findsWidgets);
+        expect(find.textContaining('دفعة معلّقة بمبلغ 1.000'), findsWidgets);
         expect((await m.books()).since(before)['invoices'], 0);
         await _unmount(tester);
       });
-    });
+    }, skip: engine == FleetEngine.postgres ? pgFleetSkip : false);
   }
 }

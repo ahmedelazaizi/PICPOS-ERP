@@ -527,19 +527,13 @@ extension ReportBuilderDao on AppDatabase {
     }
     final rawFilters = report.filters?.trim() ?? '';
     if (rawFilters.isNotEmpty) {
-      // التمييزُ بأوّل حرفٍ غير فراغ: `[` ⇒ الصيغةُ المهيكلة التي توثّقها
-      // السكيما وتنتجها الواجهة. وما عداه نصُّ SQL خامّ من تقريرٍ قديم.
-      if (rawFilters.startsWith('[')) {
-        final built = _buildStructuredFilter(report.sourceEntity, rawFilters);
-        if (built == null) return null; // فلتر مرفوض ⇒ ارفض التقرير كله
-        if (built.sql.isNotEmpty) {
-          conditions.add('(${built.sql})');
-          vars.addAll(built.vars);
-        }
-      } else {
-        final safe = _buildWhereClause(rawFilters);
-        if (safe == null) return null; // فلتر مرفوض ⇒ ارفض التقرير كله
-        conditions.add('($safe)');
+      // الصيغةُ المهيكلة وحدَها. نصُّ SQL خامّ من تقريرٍ قديم ليس منها،
+      // فيُرفَض تقريرُه ولا يصل الاستعلام.
+      final built = _buildStructuredFilter(report.sourceEntity, rawFilters);
+      if (built == null) return null; // فلتر مرفوض ⇒ ارفض التقرير كله
+      if (built.sql.isNotEmpty) {
+        conditions.add('(${built.sql})');
+        vars.addAll(built.vars);
       }
     }
     if (conditions.isNotEmpty) {
@@ -638,50 +632,6 @@ extension ReportBuilderDao on AppDatabase {
       default:
         return '';
     }
-  }
-
-  /// الفلتر مخزَّن كـ«شرط WHERE جاهز» ‑ وكان بيترجع كما هو بلا أي تحقّق.
-  ///
-  /// ده مش سطح حقن نظري: الاستعلام بقى
-  /// `WHERE (حصر الفروع) AND (فلتر المستخدم)`، ففلتر زي `1=1) OR (1=1` بينتج
-  /// `WHERE (branch_id IN (1)) AND (1=1) OR (1=1)` — والـOR بيلغي الشرطين
-  /// اللي قبله ⇒ **حصر الفروع نفسه بيتكسر**. مقيس: التقرير رجّع فواتير
-  /// الفرعين لمستخدم محصور بفرع واحد.
-  ///
-  /// التحصين بيرفض الأشكال اللي بتسمح بالهروب بدل ما يعيد تصميم الصيغة:
-  /// أقواس غير متوازنة (الهروب من القوس الحاوي)، تعليق (قصّ باقي الشرط)،
-  /// فاصلة منقوطة (جملة تانية)، واقتباس غير مغلق. الفلاتر السليمة بتفضل
-  /// شغّالة زي ما هي.
-  ///
-  /// `null` = مرفوض ⇒ المُنادي بيرفض التقرير كله. الرفض بيسري على المستخدم
-  /// بالوصول الكامل كمان — الحقن مش خطره على الحصر وحده.
-  ///
-  /// ⚠️ ده **المسار القديم وحده**. الواجهة بقت تنتج [_buildStructuredFilter]،
-  /// والخامُّ باقٍ للنصوص المخزَّنة سلفاً: حذفُه كسرٌ لتقاريرَ قائمةٍ في منتجٍ
-  /// مطروح مقابل فائدةٍ صفر، لأن التحصين بيمنع الهروب أصلاً.
-  String? _buildWhereClause(String filtersJson) {
-    final f = filtersJson.trim();
-    if (f.isEmpty) return null;
-    if (f.contains(';') ||
-        f.contains('--') ||
-        f.contains('/*') ||
-        f.contains('*/')) {
-      return null;
-    }
-    var depth = 0;
-    var inQuote = false;
-    for (final c in f.split('')) {
-      if (c == "'") {
-        inQuote = !inQuote;
-        continue;
-      }
-      if (inQuote) continue;
-      if (c == '(') depth++;
-      if (c == ')') depth--;
-      if (depth < 0) return null; // قوس إغلاق زيادة ⇒ هروب
-    }
-    if (depth != 0 || inQuote) return null;
-    return f;
   }
 
   // ─────────────────────────────────────────────────────────────────────────

@@ -30,11 +30,17 @@ class TableItemPicker extends StatefulWidget {
 class _TableItemPickerState extends State<TableItemPicker> {
   String _query = '';
 
+  /// The host prices a table line on its own list, not the counter's.
+  List<Map<String, Object?>> get _catalog => [
+    for (final product in widget.catalog())
+      {...product, 'salePrice': product['tablesPrice'] ?? product['salePrice']},
+  ];
+
   List<Map<String, Object?>> get _matches {
     final query = normalizeSearchText(_query);
-    if (query.isEmpty) return widget.catalog();
+    if (query.isEmpty) return _catalog;
     return [
-      for (final product in widget.catalog())
+      for (final product in _catalog)
         if ([
           product['name'],
           product['code'],

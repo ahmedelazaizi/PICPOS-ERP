@@ -3,6 +3,7 @@ import 'catalog/report_definitions.dart';
 import 'catalog/report_fields.dart';
 import 'catalog/report_filters.dart';
 import 'catalog/report_measures.dart';
+import 'custom/custom_reports.dart';
 import 'replaced_reports.dart';
 import 'report_access.dart';
 import 'report_contract.dart';
@@ -18,6 +19,7 @@ class ReportRegistry {
     required List<ReportFilter> filters,
     required List<ReportDataset> datasets,
     required List<ReportDefinition> definitions,
+    List<CustomReportSource> customSources = const [],
   }) {
     final problems = <String>[];
     _fields = _index('field', fields, (f) => f.id, problems);
@@ -33,6 +35,11 @@ class ReportRegistry {
         _checkDefinition(d, problems);
       }
     }
+    if (problems.isEmpty) {
+      _custom = {
+        for (final s in customSources) s.datasetId: _customBase(s, problems),
+      };
+    }
     if (problems.isNotEmpty) throw ReportContractError(problems);
   }
 
@@ -42,6 +49,7 @@ class ReportRegistry {
     filters: reportFilters(),
     datasets: reportDatasets(),
     definitions: reportDefinitions(),
+    customSources: customReportSources(),
   );
 
   late final Map<String, ReportField> _fields;
@@ -50,10 +58,15 @@ class ReportRegistry {
   late final Map<String, ReportDataset> _datasets;
   late final Map<String, ReportDefinition> _definitions;
 
+  /// أسس تقارير المصمم بمعرّف مصدرها. لا تدخل [definitions]: ليست تقارير تُعرض
+  /// في قائمة أو بحث.
+  late final Map<String, ReportDefinition> _custom;
+
   Iterable<ReportDefinition> get definitions => _definitions.values;
   Iterable<ReportMeasure> get measures => _measures.values;
 
-  ReportDefinition? report(String id) => _definitions[id];
+  /// تقرير من القائمة، أو أساس تقرير مخصص بمعرّف مصدره.
+  ReportDefinition? report(String id) => _definitions[id] ?? _custom[id];
   ReportDataset? dataset(String id) => _datasets[id];
   ReportField? field(String id) => _fields[id];
   ReportMeasure? measure(String id) => _measures[id];
@@ -126,7 +139,7 @@ class ReportRegistry {
     ReportIssue issue(ReportIssueCode code, [String? subject]) =>
         ReportIssue(code, subject ?? request.reportId);
 
-    final definition = _definitions[request.reportId];
+    final definition = report(request.reportId);
     if (definition == null) return [issue(ReportIssueCode.unknownReport)];
     if (!environment.allows(definition)) {
       return [issue(ReportIssueCode.unavailableReport)];
@@ -234,6 +247,23 @@ class ReportRegistry {
   }
 
   // ── فحص التعريفات ────────────────────────────────────────────────────────
+
+  ReportDefinition _customBase(
+    CustomReportSource source,
+    List<String> problems,
+  ) {
+    final template = _definitions[source.templateId]!;
+    final base =
+        customReportBase(source, template, _datasets[source.datasetId]!);
+    if (_definitions.containsKey(base.id)) {
+      problems.add('custom source ${base.id} is also a report');
+    }
+    if (template.datasetId != base.datasetId) {
+      problems.add('custom source ${base.id}: template on another dataset');
+    }
+    _checkDefinition(base, problems);
+    return base;
+  }
 
   static Map<String, T> _index<T>(
     String kind,

@@ -1,5 +1,6 @@
 import '../core/i18n/tr.dart';
 import '../data/database/database.dart';
+import '../domain/models/line_config.dart';
 import '../domain/models/split_plan.dart';
 import '../domain/models/table_charge_check.dart';
 import 'table_session_service.dart';
@@ -80,10 +81,14 @@ class TableCheckoutCoordinator {
   ///
   /// والتثبيتُ بعد الترحيل لمن رحّل بلا حجوز؛ فاتورةُ الشاشات تثبّت حجزَها في
   /// معاملتها على كلّ جهاز، فلا يبقى للتثبيت أثر.
+  ///
+  /// [shown] أسطرُ الطلب التي مُلئت منها السلّة: تُقارَن بعد الحجز (وهو يقفل
+  /// الأصناف)، فصنفٌ استُبدل بمثل سعره وورقةُ الدفع مفتوحةٌ لا يُفوتَر غيرُه.
   Future<TableSettleOutcome> settleFull({
     required int orderId,
     required double amount,
     required Future<int?> Function() postInvoice,
+    List<TableOrderItem>? shown,
     int? userId,
     String? userName,
   }) async {
@@ -99,6 +104,16 @@ class TableCheckoutCoordinator {
       // لا شيءَ رُحِّل — لا تسويةَ تُطلَب، ورسالةٌ واحدةٌ تكفي.
       return TableSettleOutcome(
           status: TableSettleStatus.rejected, message: e.message);
+    }
+
+    if (shown != null &&
+        !sameLines(
+            _lines(shown), _lines(await _db.getTableOrderItems(orderId)))) {
+      await releaseReservations([reservationId],
+          userId: userId, userName: userName);
+      return TableSettleOutcome(
+          status: TableSettleStatus.rejected,
+          message: TableErrorCode.orderChanged.message);
     }
 
     int? invoiceId;
@@ -143,6 +158,16 @@ class TableCheckoutCoordinator {
     return TableSettleOutcome(
         status: TableSettleStatus.success, invoiceId: invoiceId);
   }
+
+  static Map<OrderLineKey, double> _lines(List<TableOrderItem> rows) =>
+      sumLines([
+        for (final r in rows)
+          (
+            orderLineKey(r.productId, r.unitPrice, r.notes,
+                unitTag(r.unitName, r.quantityInBase)),
+            r.quantity,
+          ),
+      ]);
 
   /// لم يعد رقمُ فاتورة: يُحرَّر الحجزُ ويعود [message].
   ///

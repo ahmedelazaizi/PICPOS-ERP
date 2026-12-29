@@ -15,9 +15,7 @@ import '../../domain/models/pos_shortcut_fab_gate.dart';
 import '../../domain/models/nav_search.dart';
 import '../../core/navigation/screen_id.dart';
 import '../providers/pending_picpos_report.dart';
-import '../reports_picpos/screens/reports_picpos_screen.dart';
 import 'report_category_nav.dart';
-import '../../data/providers/e_invoicing_providers.dart';
 import '../widgets/permission_guard.dart' show hasPermissionWithAdminBypass;
 
 import '../../data/providers/providers.dart';
@@ -620,10 +618,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (reportsItem != null)
         ...reportSearchEntries(
           reportsScreenIndex: reportsItem.index,
-          categories: hideLiteReportEntries(buildPicposReportCatalog(
-            actions: PicposReportActions.inert,
-            eInvoicePlatform: ref.watch(activeEInvoicePlatformProvider).value,
-          )),
+          reports: watchReportMenu(ref),
+          query: _navQuery,
         ),
     ];
 

@@ -13,6 +13,7 @@ import 'guest_order_requests.dart';
 import '../domain/models/table_order_totals.dart';
 import '../domain/models/table_status.dart';
 import '../domain/models/tax_rate_bounds.dart';
+import 'table_billing.dart';
 import 'table_booking_rows.dart';
 import 'table_merge_discount.dart';
 import 'tables_net/table_hold_info.dart';
@@ -165,6 +166,7 @@ class TableSessionService {
             'الطلبُ #${settled.id} لم يُسدَّد كاملاً — دُفع ${settled.paidAmount} '
             'من ${(await _totalsOf(settled)).total}');
       }
+      await _requireAllBilled(settled, table);
 
       await (_db.update(_db.tableOrders)
             ..where((o) => o.id.equals(settled.id)))
@@ -254,6 +256,7 @@ class TableSessionService {
             'لا يمكن الإغلاق قبل اكتمال الدفع — دُفع ${order.paidAmount} '
             'من ${(await _totalsOf(order)).total}');
       }
+      await _requireAllBilled(order, table);
 
       await (_db.update(_db.tableOrders)
             ..where((o) => o.id.equals(order.id)))
@@ -701,6 +704,7 @@ class TableSessionService {
         throw TableTransitionException(
             'الخصمُ $value يتجاوز إجماليَّ الطلب ${order.total}');
       }
+      await _requireDiscountLimit(order, type, value, userId);
 
       await (_db.update(_db.tableOrders)..where((o) => o.id.equals(orderId)))
           .write(TableOrdersCompanion(

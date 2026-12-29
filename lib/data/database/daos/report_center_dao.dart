@@ -8,13 +8,14 @@ import '../database.dart';
 /// كل تعديل وحذف مشروط بالمالك في جملة SQL نفسها، فلا يصل طلب مزوّر إلى صف
 /// غيره. الصلاحيات في `ReportLibraryService`.
 extension ReportCenterDao on AppDatabase {
-  static const String _kind = 'view';
+  /// عرض لتقرير جاهز، وتقرير من المصمم. نوع غير معروف لا يُقرأ.
+  static const List<String> _kinds = ['view', 'custom'];
 
   /// عروض [userId] وما شاركه غيره، بلا المحذوف. نطاق المشارَك عند المستدعي.
   Future<List<ReportViewData>> reportViewsFor(int userId) =>
       (select(reportViews)
             ..where((v) =>
-                v.kind.equals(_kind) &
+                v.kind.isIn(_kinds) &
                 v.deletedAt.isNull() &
                 v.globalId.isNotNull() &
                 (v.userId.equals(userId) |
@@ -36,7 +37,7 @@ extension ReportCenterDao on AppDatabase {
           .get();
 
   Expression<bool> _own($ReportViewsTable v, int userId) =>
-      v.userId.equals(userId) & v.kind.equals(_kind) & v.deletedAt.isNull();
+      v.userId.equals(userId) & v.kind.isIn(_kinds) & v.deletedAt.isNull();
 
   Future<void> insertReportView(ReportViewsCompanion row) =>
       into(reportViews).insert(row);

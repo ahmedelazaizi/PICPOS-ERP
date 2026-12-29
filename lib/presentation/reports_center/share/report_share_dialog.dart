@@ -186,7 +186,8 @@ class _ReportShareDialogState extends State<_ReportShareDialog> {
         final definition = session.definition;
         final request = _request;
         final path = await widget.output.choosePath(
-            reportFileName(definition, request, _format), _format);
+            reportFileName(definition, request, _format, title: session.title),
+            _format);
         // إغلاق نافذة الحفظ ليس خطأً، ولا يُسجَّل به شيء.
         if (path == null) return;
         await widget.shares.recordWhatsapp(request, phone);
@@ -197,6 +198,7 @@ class _ReportShareDialogState extends State<_ReportShareDialog> {
           request: request,
           order: [...session.layout.visible],
           registry: widget.controller.registry,
+          title: session.title,
         );
         await widget.output.save(path, await buildReportFile(sheet, _format));
         final opened = await widget.openUrl(Uri.parse(buildWhatsAppUrl(
@@ -229,7 +231,7 @@ class _ReportShareDialogState extends State<_ReportShareDialog> {
     return PicPosDialog(
       icon: PhosphorIconsBold.shareNetwork,
       title: tr('مشاركة التقرير'),
-      subtitle: widget.controller.current!.definition.title(),
+      subtitle: widget.controller.current!.title,
       width: 560,
       onCancel: _busy ? null : () => Navigator.pop(context),
       primaryAction: PicPosDialogAction(

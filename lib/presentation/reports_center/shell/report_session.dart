@@ -68,6 +68,11 @@ class ReportSession {
   /// العرض المحفوظ المفتوح، كي يعدّله «حفظ العرض».
   SavedReportView? saved;
 
+  /// اسم التقرير كما يراه المستخدم: للمخصص اسم عرضه بعد حفظه.
+  String get title => definition.isCustom
+      ? saved?.name ?? definition.title()
+      : definition.title();
+
   /// أسباب رفض الفلاتر الحالية، قبل أي استعلام.
   List<ReportIssue> issues = const [];
 
@@ -138,6 +143,9 @@ class ReportSession {
         for (final c in visible)
           if (c.isMeasure) c.id,
       ],
+      groupBy: definition.isCustom && definition.groupBy.isNotEmpty
+          ? definition.groupBy
+          : null,
       sort: effectiveSort,
       subtotalBy: [?group],
       search: search.isEmpty ? null : search,

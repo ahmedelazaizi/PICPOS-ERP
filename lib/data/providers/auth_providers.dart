@@ -856,7 +856,7 @@ final _kNavItemDefsShared = [
   const NavItemDef(icon: PhosphorIconsBold.chartPie, label: 'التحليلات', permission: PermissionCodes.analyticsView, index: 15, group: 'reports'),
   const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'أداء الفروع', permission: PermissionCodes.reportsView, index: 39, group: 'reports'),
   const NavItemDef(icon: PhosphorIconsBold.chartLineUp, label: 'المؤشرات والنسب المالية', permission: PermissionCodes.reportsView, index: 87, group: 'reports'),
-  const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'اعداد وتصميم التقارير', permission: PermissionCodes.reportsView, index: 43, group: 'reports'),
+  const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'اعداد وتصميم التقارير', permission: PermissionCodes.reportsDesign, index: 43, group: 'reports'),
 
   // ═══════════════════════════════════════════
   // ⚙️ اعداد النظام
@@ -1047,7 +1047,7 @@ const screenPermissionMap = <ScreenId, String>{
   ScreenId.helpCenter: PermissionCodes.posAccess,
   ScreenId.landedCost: PermissionCodes.purchasesCreate,
   ScreenId.cycleCounting: PermissionCodes.inventoryView,
-  ScreenId.reportBuilder: PermissionCodes.reportsView,
+  ScreenId.reportBuilder: PermissionCodes.reportsDesign,
   ScreenId.salesReturns: PermissionCodes.salesReturnView,
   ScreenId.purchaseReturns: PermissionCodes.purchasesReturnView,
   ScreenId.regions: PermissionCodes.settingsView,

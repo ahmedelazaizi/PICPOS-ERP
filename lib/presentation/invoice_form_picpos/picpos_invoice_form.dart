@@ -75,6 +75,7 @@ part 'picpos_invoice_line_cells.dart';
 part 'picpos_invoice_tax_rate.dart';
 part 'picpos_purchase_cost_fields.dart';
 part 'picpos_invoice_money.dart';
+part 'picpos_invoice_list_prices.dart';
 part 'picpos_invoice_cash_rules.dart';
 part 'picpos_invoice_one_time_customer.dart';
 
@@ -207,6 +208,7 @@ class PicPosInvoiceForm extends StatefulWidget {
     this.creditPolicy = CreditLimitPolicy.block,
     this.canOverrideCreditLimit = false,
     this.onCreditOverride,
+    this.listPriceOf,
   })  :
         // 🔴 **فعلُ المسوّدة للمبيعات وحدَها** — قرارُ المالك 2026-09-19.
         //
@@ -267,6 +269,9 @@ class PicPosInvoiceForm extends StatefulWidget {
   /// إعدادُ «الأسعار شاملة الضريبة» (`prices_include_tax`) — للمبيعات: يُستخرَج
   /// منه الضريبةُ ويصل مسارَ الحفظ نفسَه (`SaleRequest.pricesIncludeTax`).
   final bool pricesIncludeTax;
+
+  /// سعرُ قائمة قناة المحلّ — للمبيعات. `null` ⇒ أسعارُ البطاقة وحدَها.
+  final PicPosListPriceOf? listPriceOf;
 
   /// رقمُ الفاتورة كما سيُولَّد — يُعرض مقفولاً كما في التصميم.
   final String invoiceNumberPreview;
@@ -754,14 +759,16 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
         // ولا يفتح سطراً ثانياً — وإلّا انقسم الصنفُ الواحدُ على سطرَين
         // بسعرَين وصار تدقيقُ الفاتورة أصعب.
         _replaceLine(
-            i, _lines[i].copyWith(quantity: _lines[i].quantity + qty));
+            i,
+            _atNewQuantity(_lines[i],
+                _lines[i].copyWith(quantity: _lines[i].quantity + qty)));
       } else {
         final rate = effectiveItemTaxRate(
           rate: p.taxRate,
           exempt: p.taxExempt,
           companyDefault: widget.systemTaxRate,
         );
-        _lines.add(PicPosInvoiceLine(
+        _lines.add(_listPriced(PicPosInvoiceLine(
           productId: p.id,
           productName: p.name,
           categoryId: p.categoryId,
@@ -774,7 +781,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
           taxEnabled: rate > 0,
           unitName: p.unitName,
           trackExpiry: !widget.kind.isSales && p.trackExpiry,
-        ));
+        )));
       }
       _quickQty = 1;
       _searchController.clear();
@@ -791,7 +798,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   }
 
   void _updateLine(int i, PicPosInvoiceLine next) {
-    setState(() => _replaceLine(i, next));
+    setState(() => _replaceLine(i, _atNewQuantity(_lines[i], next)));
     _syncAutoPaid();
   }
 

@@ -13,6 +13,7 @@ class ReportsCenterSlots {
     this.views = const [],
     this.favorites,
     this.onOpenDocument,
+    this.onFindDocument,
     this.selectsRows = false,
   });
 
@@ -28,6 +29,9 @@ class ReportsCenterSlots {
 
   /// يفتح مستنداً من الجدول. من دونه رقم المستند نص لا رابط.
   final ValueChanged<ReportDocumentRef>? onOpenDocument;
+
+  /// يبحث عن مستند برقمه من خانة البحث في القائمة، لا من تقرير مفتوح.
+  final ValueChanged<String>? onFindDocument;
 
   /// عمود اختيار الصفوف، حين يوجد ما يعمل على المختار منها.
   final bool selectsRows;

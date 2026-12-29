@@ -120,7 +120,7 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => SecurityScreenGate(
           settingKey: 'reports_access_password',
           title: tr('التقارير'),
-          child: const ReportsPicposScreen(),
+          child: const ReportsCenterScreen(),
         ),
         label: tr('التقارير'),
         icon: PhosphorIconsBold.chartBar,
@@ -484,7 +484,11 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.reportBuilder,
-        builder: (_) => const ReportBuilderPicposScreen(),
+        builder: (_) => SecurityScreenGate(
+          settingKey: 'reports_access_password',
+          title: tr('التقارير'),
+          child: const ReportsCenterScreen.designer(),
+        ),
         label: tr('اعداد وتصميم التقارير'),
         icon: PhosphorIconsBold.chartBar,
       ),

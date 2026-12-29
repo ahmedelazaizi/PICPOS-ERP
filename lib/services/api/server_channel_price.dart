@@ -24,10 +24,14 @@ bool _isTableSale(Map<String, dynamic> data) =>
 String saleChannelOf(Map<String, dynamic> data) =>
     priceChannelOf('${data['saleType'] ?? ''}', isTable: _isTableSale(data));
 
-/// The branch of the sale, else the branch its phone is paired to.
-int? saleBranchOf(Request request, Map<String, dynamic> data) =>
+/// The branch of the sale, else the branch its phone is paired to, else the
+/// branch of its warehouse (an A4 invoice names no branch).
+Future<int?> saleBranchOf(
+        Request request, AppDatabase db, Map<String, dynamic> data) async =>
     int.tryParse('${data['branchId']}') ??
-    request.context['lanDeviceBranchId'] as int?;
+    request.context['lanDeviceBranchId'] as int? ??
+    (await db.getWarehouseById(int.tryParse('${data['warehouseId']}') ?? 0))
+        ?.branchId;
 
 Map _rawLine(Map<String, dynamic> data, int index) {
   final raw = data['items'];
@@ -42,12 +46,13 @@ double _factorOf(SalesInvoiceItemsCompanion i) =>
 /// The meals of the sale as they are priced: one line at the meal's price, its
 /// components under it.
 Future<ComboMealPrices> saleMealPrices(AppDatabase db,
-        Map<String, dynamic> data, List<SalesInvoiceItemsCompanion> items) =>
+        Map<String, dynamic> data, List<SalesInvoiceItemsCompanion> items,
+        {required DateTime at}) =>
     db.comboMealPrices([
       for (final (index, item) in items.indexed)
         withSaleLineV203(
             item, Map<String, dynamic>.from(_rawLine(data, index))),
-    ], data['globalId'] as String?);
+    ], data['globalId'] as String?, at: at);
 
 /// The parsed sale [items] with the offer id each payload line claims; the claim
 /// only says which offer [verifyOfferLines] must recompute. A meal of [meals]
@@ -77,9 +82,10 @@ List<OfferSaleLine> saleOfferLines(
 /// sale type never reprices a line, so one invoice may hold two channels. The
 /// line is then held to that channel instead, and a table sale has only one.
 Future<List<PricedSaleLine>> pricedSaleLines(AppDatabase db,
-    Map<String, dynamic> data, List<SalesInvoiceItemsCompanion> items) async {
+    Map<String, dynamic> data, List<SalesInvoiceItemsCompanion> items,
+    {required DateTime at}) async {
   final isTable = _isTableSale(data);
-  final meals = await saleMealPrices(db, data, items);
+  final meals = await saleMealPrices(db, data, items, at: at);
   Future<double?> addOns(int index) async {
     final own = await _addOnsOf(db, _rawLine(data, index)['config'],
         meal: meals.meals.containsKey(index));
@@ -128,11 +134,11 @@ Future<Map<int, ChannelLinePrice>> loadChannelLinePrices(
     at: at,
     enforceUsageLimit: false,
   );
-  final lines = await pricedSaleLines(db, data, items);
+  final lines = await pricedSaleLines(db, data, items, at: at);
   return facts.channelPrices(
     lines,
     channel: saleChannelOf(data),
-    branchId: saleBranchOf(request, data),
+    branchId: await saleBranchOf(request, db, data),
     offerVerified: offerVerified,
     // A table line keeps the price it was ordered at.
     ordered: orderedAtTheirPrice(rows ?? const [], lines),

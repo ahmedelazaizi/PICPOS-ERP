@@ -274,6 +274,7 @@ class PicPosInvoiceLine {
     this.trackExpiry = false,
     this.batchNumber,
     this.expiryDate,
+    this.priceListId,
   });
 
   final int productId;
@@ -283,6 +284,9 @@ class PicPosInvoiceLine {
 
   /// سعرُ البيع في نمط المبيعات، وسعرُ الشراء في نمط المشتريات.
   final double unitPrice;
+
+  /// قائمةُ القناة التي وضعت [unitPrice]. سعرٌ آخرُ يمحوها ([copyWith]).
+  final int? priceListId;
 
   final double taxRate;
 
@@ -363,6 +367,7 @@ class PicPosInvoiceLine {
     DateTime? expiryDate,
     // اختيارُ نسبةِ السطر (استثناءٌ مسموحٌ على نسبة الصنف) — `null` = لا تغيير.
     double? taxRate,
+    int? priceListId,
   }) =>
       PicPosInvoiceLine(
         productId: productId,
@@ -377,6 +382,8 @@ class PicPosInvoiceLine {
         trackExpiry: trackExpiry,
         batchNumber: batchNumber ?? this.batchNumber,
         expiryDate: expiryDate ?? this.expiryDate,
+        priceListId:
+            priceListId ?? (unitPrice == null ? this.priceListId : null),
       );
 
   /// الشكلُ الذي يفهمه مسارُ الحفظ القائم — **بمفاتيحَ مختلفةٍ بين النمطَين**.
@@ -397,6 +404,7 @@ class PicPosInvoiceLine {
     };
     if (kind.isSales) {
       base['unitPrice'] = unitPrice;
+      if (priceListId != null) base['priceListId'] = priceListId;
       // 🔴 حبّةُ الضريبة تصل مسارَ الحفظ: السطرُ الخاضعُ المُطفأ يُحفَظ معفىً
       // (`taxExempt`)، وإلّا ضرّب المحرّكُ نسبتَه المخزَّنةَ فصار المحفوظُ ≠ المعروض.
       // ونسبةُ صفرٍ مع حبّةٍ مشعلةٍ (اختيارُ «0%» ثمّ نقرُ التبديل) معفىً أيضاً:

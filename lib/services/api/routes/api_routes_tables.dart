@@ -1,7 +1,7 @@
 // ApiHandler - restaurant tables and kitchen routes on the main.
 //
 // Verbs, paths and permission codes all come from [TableOp], and one gate serves
-// every operation: session -> permission -> host state -> executor.
+// every operation: session -> permission -> host state -> branch -> executor.
 //
 // `GET /api/tables/live?alsoOrderGids=a,b` also returns the named orders when
 // they are no longer live, so a branch can prune its replica.
@@ -77,6 +77,7 @@ extension ApiHandlerTableRoutes on ApiHandler {
         for (final e in request.params.entries)
           e.key: Uri.decodeComponent(e.value),
       };
+      final gate = TableBranchGate(_db);
       if (op == TableOp.live) {
         final also = [
           for (final v in request.url.queryParametersAll['alsoOrderGids'] ??
@@ -85,14 +86,16 @@ extension ApiHandlerTableRoutes on ApiHandler {
         ];
         final snapshot =
             await _tableCommands.live(actor, alsoOrderGids: also);
-        return _json(snapshot.toJson());
+        return _json((await gate.visible(actor.userId, snapshot)).toJson());
       }
       if (op == TableOp.paymentStatus) {
+        await gate.requirePayments(actor.userId, [params['paymentGid']!]);
         final state =
             await _tablePayments!.status(actor, params['paymentGid']!);
         return _json(state.toJson());
       }
       final command = await _tableCommand(op, request, params);
+      await gate.requireCommand(actor.userId, command);
       if (phoneBranchId != null && command is SubmitTableCartCommand) {
         await _m1RequireBranchProducts(command, phoneBranchId);
       }

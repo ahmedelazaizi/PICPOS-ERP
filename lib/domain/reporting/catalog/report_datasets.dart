@@ -57,10 +57,12 @@ List<ReportDataset> _salesDatasets() => [
       _dataset('sales_lines', ReportGrain.salesLine, fields: [
         'date', 'month', 'document', 'branch', 'warehouse', 'user', //
         'customer', 'rep', 'product', 'product_code', 'category', 'unit',
+        'sold_item',
       ], measures: [
         'sold_quantity', 'returned_quantity', 'line_net_sales', //
         'line_discount', 'line_tax', 'sales_count', 'sales_cost',
-        'line_gross_profit', 'line_margin',
+        'line_gross_profit', 'line_margin', 'sold_item_quantity',
+        'returned_item_quantity',
       ], filters: [
         ..._salesFilters, 'category', 'product', //
       ]),

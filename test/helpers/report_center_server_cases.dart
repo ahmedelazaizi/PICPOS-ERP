@@ -352,6 +352,35 @@ void reportCenterServerCases({
       expect((await post(_run, sales(), as: owner)).status, 200);
     });
 
+    test('ت15: ما يخفيه «لايت» من القائمة يرفضه الخادم كله، ولا يُنفَّذ منه شيء',
+        () async {
+      EffectiveEdition.debugOverride = 'lite';
+      addTearDown(() => EffectiveEdition.debugOverride = 'full');
+      final environment = await ReportCenterService.hostEnvironment(db);
+      final registry = ReportRegistry.standard;
+      final hidden = [
+        for (final d in registry.definitions)
+          if (!environment.allows(d)) d.id,
+      ];
+      // الخمسة من القسم 2-و وما حلّ محلها.
+      expect(
+          hidden,
+          containsAll([
+            for (final legacy in [
+              'an_financial', 'tx_vat_recon', 'inv_gl_reconciliation', //
+              'cust_reconciliation', 'tx_einvoice',
+            ])
+              for (final d in registry.resolveLegacy(legacy)) d.id,
+          ]));
+      final before = (await audit('report_view', owner)).length;
+      for (final id in hidden) {
+        final r = await post(_run, {'report': id, 'period': _december},
+            as: owner);
+        expect((r.status, codeOf(r)), (404, 'unavailableReport'), reason: id);
+      }
+      expect(await audit('report_view', owner), hasLength(before));
+    });
+
     test('سطر تدقيق لكل تنفيذ ولكل رفض', () async {
       final who = await user('audited', role, [irbid]);
       await post(_run, sales(), as: who);

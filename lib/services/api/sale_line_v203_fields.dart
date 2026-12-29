@@ -45,6 +45,15 @@ SalesInvoiceItemsCompanion withSaleLineV203(
           Value.absentIfNull(_text(data[_originalLineGlobalId])),
     );
 
+/// سطرُ مرتجعٍ ومعه تكوينُه وسطرُ البيع الذي يسمّيه؛ لا قائمةَ سعرٍ له ولا عرض.
+SalesInvoiceItemsCompanion withReturnLineV203(
+        SalesInvoiceItemsCompanion line, Map<String, dynamic> data) =>
+    line.copyWith(
+      configJson: Value.absentIfNull(_text(data[_config])),
+      originalLineGlobalId:
+          Value.absentIfNull(_text(data[_originalLineGlobalId])),
+    );
+
 /// أول سبب يمنع حفظ [lines] كما أُرسلت، أو `null`. يُرفض صراحة ولا يُسقط الحقل:
 /// سطر فقد أباه أو تكوينه يُحفظ وجبةً ناقصة بلا أثر.
 String? invalidSaleLineV203(

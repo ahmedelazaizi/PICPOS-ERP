@@ -72,6 +72,19 @@ extension LinePriceLoading on AppDatabase {
         ..where((l) => l.channel.isNotNull() & l.deletedAt.isNull()))
       .get();
 
+  /// ما تسعّره قوائمُ [channel] السارية عند [at]، في أيّ فرع.
+  Future<Set<int>> listedProductIds(String channel, DateTime at) async {
+    final lists = [
+      for (final l in await _channelLists())
+        if (l.channel == channel && isPriceListLive(l, at)) l.id,
+    ];
+    if (lists.isEmpty) return const {};
+    final items = await (select(priceListItems)
+          ..where((i) => i.priceListId.isIn(lists) & i.deletedAt.isNull()))
+        .get();
+    return {for (final i in items) i.productId};
+  }
+
   /// يحمّل ما يلزم لتسعير [productIds] عند [at]: لحظةُ البيع لا لحظةُ وصولها.
   /// [enforceUsageLimit] يُطفأ على الرئيسي كما في `verifyOfferLines`.
   Future<LinePriceFacts> loadLinePriceFacts(

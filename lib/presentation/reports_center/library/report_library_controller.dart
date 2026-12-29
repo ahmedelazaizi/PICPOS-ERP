@@ -65,9 +65,12 @@ class ReportLibraryController extends ChangeNotifier {
     _seen.add(saved.reportId);
     // العرض هو ما يُسجَّل في الأخيرة، لا تقريره معه.
     _openId = saved.reportId;
-    center
-      ..open(saved.reportId)
-      ..applyView(saved);
+    if (center.registry.report(saved.reportId)?.isCustom ?? false) {
+      center.openCustom(saved.reportId, saved.config);
+    } else {
+      center.open(saved.reportId);
+    }
+    center.applyView(saved);
     if (center.current?.saved != saved) return;
     unawaited(center.run());
     _remember(saved.key);
@@ -77,7 +80,8 @@ class ReportLibraryController extends ChangeNotifier {
     final id = center.current?.definition.id;
     if (id == _openId) return;
     _openId = id;
-    if (id == null) return;
+    // تقرير المصمم قبل حفظه لا مفتاح له في الأخيرة.
+    if (id == null || center.current!.definition.isCustom) return;
     _applyDefault();
     _remember(id);
   }

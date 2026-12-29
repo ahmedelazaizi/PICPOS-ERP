@@ -191,7 +191,8 @@ void main() {
   test('source guard: the stock write never posts a settlement journal', () {
     final src = File('lib/services/returns/sales_return_reversal_service.dart')
         .readAsStringSync();
-    expect(src, contains("type: 'return_cancel'"));
+    // 'return_cancel', or the recipe materials consumed again.
+    expect(src, contains('type: _db.undoneMovementType(m)'));
     expect(src, contains('postAdjustmentJournal: false'));
   });
 

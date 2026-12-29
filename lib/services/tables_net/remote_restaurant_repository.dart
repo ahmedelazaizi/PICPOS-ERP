@@ -83,7 +83,16 @@ class RemoteRestaurantRepository extends RestaurantRepositoryImpl {
   /// المطبخَ منه شيء.
   @override
   Future<void> clearTableOrderItems(int orderId) async {
-    if (!_remote) return super.clearTableOrderItems(orderId);
+    if (!_remote) {
+      // صدرت فاتورةٌ بأصنافه: مسحُها يترك مالاً بلا أصنافٍ على طاولةٍ «متاحة».
+      final order = await (_db.select(_db.tableOrders)
+            ..where((o) => o.id.equals(orderId)))
+          .getSingle();
+      if (order.paidAmount > 0) {
+        throw TableTransitionException(tr('لا يُمسح طلب دُفع منه شيء.'));
+      }
+      return super.clearTableOrderItems(orderId);
+    }
     final command = DiscardEmptyOrderCommand(
       idempotencyKey: newTableCommandKey(),
       orderGid: await _gateway.orderGid(orderId),

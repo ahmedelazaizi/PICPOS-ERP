@@ -96,6 +96,8 @@ extension ApiHandlerM1PosReturns on ApiHandler {
           'discount': line.discount * ratio, 'taxRate': line.taxRate,
           'taxAmount': lineTax, 'total': line.total * ratio,
           'quantityInBase': line.quantityInBase,
+          'originalLineGlobalId': ?line.globalId,
+          'config': ?line.configJson,
         });
       }
       // DEFECT-118: نفسُ صيغةِ سطح المكتب (توزيع خصم/إجمالي رأس الفاتورة
@@ -125,5 +127,65 @@ extension ApiHandlerM1PosReturns on ApiHandler {
     } on FormatException {
       return _json({'error': 'invalid_return'}, statusCode: 422);
     }
+  }
+
+  Future<Response> _m1PosInvoiceLookup(Request request) async {
+    final scope = await _m1PosScope(request, write: false);
+    if (scope == null)
+      return _json({'error': 'pos_scope_denied'}, statusCode: 403);
+    final (userId, branchId, _) = scope;
+    final globalId = request.requestedUri.queryParameters['globalId'];
+    final invoiceId = int.tryParse(
+      request.requestedUri.queryParameters['id'] ?? '',
+    );
+    final invoice = globalId != null
+        ? await (_db.select(_db.salesInvoices)..where(
+                (i) =>
+                    i.globalId.equals(globalId) &
+                    i.userId.equals(userId) &
+                    i.branchId.equals(branchId),
+              ))
+              .getSingleOrNull()
+        : invoiceId == null
+        ? null
+        : await (_db.select(_db.salesInvoices)..where(
+                (i) =>
+                    i.id.equals(invoiceId) &
+                    i.userId.equals(userId) &
+                    i.branchId.equals(branchId),
+              ))
+              .getSingleOrNull();
+    if (invoice == null)
+      return _json({'error': 'invoice_not_found'}, statusCode: 404);
+    final lines = await (_db.select(
+      _db.salesInvoiceItems,
+    )..where((i) => i.invoiceId.equals(invoice.id))).get();
+    final tag = CashTenderTag.parse(invoice.notes);
+    return _json({
+      'invoiceNumber': invoice.invoiceNumber,
+      'date': invoice.invoiceDate.toIso8601String(),
+      'subtotal': invoice.subtotal,
+      'discount': invoice.discount,
+      'tax': invoice.tax,
+      'total': invoice.total,
+      'paid': invoice.paid,
+      'remaining': await _db.getInvoiceOpenRemaining(
+        invoice.id,
+        supplier: false,
+      ),
+      ...?(tag == null
+          ? null
+          : {'tendered': tag.tendered, 'change': tag.change}),
+      'items': lines
+          .map(
+            (i) => {
+              'productId': i.productId,
+              'quantity': i.quantity,
+              'unitPrice': i.unitPrice,
+              'total': i.total,
+            },
+          )
+          .toList(),
+    });
   }
 }

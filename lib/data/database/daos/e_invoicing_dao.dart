@@ -692,7 +692,6 @@ extension EInvoicingDao on AppDatabase {
     final config = await getActiveEInvoiceConfig(platform);
     if (config == null) throw Exception('إعدادات $platform غير مفعّلة');
 
-    // Get invoice items using existing table
     final items = await (select(
       salesInvoiceItems,
     )..where((i) => i.invoiceId.equals(saleId))).get();
@@ -714,18 +713,18 @@ extension EInvoicingDao on AppDatabase {
       }
     }
 
-    // Build line items with product classification
     final lineItems = <Map<String, dynamic>>[];
     final productMap = await getProductsByIds(items.map((i) => i.productId).toList());
     // B3: «معفى» products (raw `products.tax_exempt`) → exempt classification.
     final exemptProductIds =
         await getTaxExemptProductIds(items.map((i) => i.productId));
-    for (final item in items) {
+    for (final line in await eInvoiceLinesOf(sale, items)) {
+      final item = line.item;
       final product = productMap[item.productId];
       if (product == null) continue;
       final exemptLine = isExemptEInvoiceLine(
         productExempt: exemptProductIds.contains(item.productId),
-        lineTaxAmount: item.taxAmount,
+        lineTaxAmount: line.tax,
       );
 
       // Determine item code based on config coding system
@@ -743,14 +742,14 @@ extension EInvoicingDao on AppDatabase {
       }
 
       lineItems.add({
-        'description': product.name,
+        'description': '${line.meal}${product.name}',
         'itemType': itemCodeType,
         'itemCode': itemCode,
-        'unitType': 'EA', // Each (default)
+        'unitType': 'EA',
         'quantity': item.quantity,
-        'unitPrice': item.unitPrice,
-        'discount': item.discount,
-        'totalAmount': item.total,
+        'unitPrice': line.unitPrice,
+        'discount': line.discount,
+        'totalAmount': line.total,
         // التصنيفُ الضريبيُّ من المنتج (‏T1/V009 — وصفٌ لا مبلغ)، أمّا
         // **النسبةُ والمبلغُ فمن لقطة البند**.
         //
@@ -768,7 +767,7 @@ extension EInvoicingDao on AppDatabase {
         'taxSubtype':
             exemptLine ? kEtaExemptTaxSubtype : product.itemTaxSubtype,
         'taxRate': item.taxRate,
-        'taxAmount': item.taxAmount,
+        'taxAmount': line.tax,
         if (exemptLine) 'taxExempt': true,
       });
     }

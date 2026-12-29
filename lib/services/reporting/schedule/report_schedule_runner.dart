@@ -201,6 +201,7 @@ class ReportScheduleRunner {
         request: plan.request,
         order: plan.order,
         registry: _reports.registry,
+        title: definition.isCustom ? schedule.name : null,
       ),
       format,
     );

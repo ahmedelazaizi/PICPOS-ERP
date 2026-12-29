@@ -114,6 +114,36 @@ abstract final class ReportDocumentWire {
   static Iterable<Map<String, Object?>> _maps(Object? json) =>
       (json as List<Object?>).cast<Map<String, Object?>>();
 
+  static Map<String, Object?> matches(List<ReportDocumentMatch> found) => {
+        'matches': [
+          for (final m in found)
+            {
+              'kind': m.kind.name,
+              'id': m.id,
+              'report': m.reportId,
+              'number': m.number,
+              'date': _moment(m.date),
+              'is_return': m.isReturn,
+              'party': ?m.party,
+              'branch': ?m.branch,
+            },
+        ],
+      };
+
+  static List<ReportDocumentMatch> matchesFrom(Map<String, Object?> json) => [
+        for (final m in _maps(json['matches']))
+          ReportDocumentMatch(
+            kind: ReportDocumentKind.values.byName(m['kind'] as String),
+            id: m['id'] as int,
+            reportId: m['report'] as String,
+            number: m['number'] as String,
+            date: DateTime.parse(m['date'] as String),
+            isReturn: m['is_return'] as bool,
+            party: m['party'] as String?,
+            branch: m['branch'] as String?,
+          ),
+      ];
+
   /// ساعة حائط بلا منطقة، كبقية تواريخ التقارير.
   static String _moment(DateTime t) => t.toLocal().toIso8601String();
 }
@@ -131,5 +161,13 @@ class RemoteReportDocuments implements ReportDocumentSource {
         ReportDocumentWire.path, {'report': reportId, 'id': documentId});
     if (status != 200) throw RemoteReportCenter.failure(status, json);
     return ReportDocumentWire.documentFrom(json);
+  }
+
+  @override
+  Future<List<ReportDocumentMatch>> find(String number) async {
+    final (status, json) =
+        await _send(ReportDocumentWire.path, {'number': number});
+    if (status != 200) throw RemoteReportCenter.failure(status, json);
+    return ReportDocumentWire.matchesFrom(json);
   }
 }

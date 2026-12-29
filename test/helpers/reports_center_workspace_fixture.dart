@@ -191,6 +191,22 @@ class MockupDocuments implements ReportDocumentSource {
   final List<(String, int)> opened = [];
 
   @override
+  Future<List<ReportDocumentMatch>> find(String number) async => [
+        for (final r in mockupInvoices)
+          if (r['document'] == number)
+            ReportDocumentMatch(
+              kind: ReportDocumentKind.sale,
+              id: r['document.id']! as int,
+              reportId: 'sales_main',
+              number: number,
+              date: r['date']! as DateTime,
+              isReturn: false,
+              party: r['customer'] as String?,
+              branch: r['branch'] as String?,
+            ),
+      ];
+
+  @override
   Future<ReportDocument> open(String reportId, int documentId) async {
     opened.add((reportId, documentId));
     final row = mockupInvoices.firstWhere((r) => r['document.id'] == documentId);

@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 
+import '../../core/constants/stock_movement_types.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/daos/sales_return_leg_posting.dart';
 import '../../data/database/daos/sales_return_value_cap.dart';
@@ -107,6 +108,11 @@ class SalesReturnReversalService {
     for (final m in target.movements) {
       movementIds.add(await _reverseMovement(r, original, voucher, gid, m));
     }
+    if (target.movements.any((m) =>
+            m.movementType == stockMovementSaleAutoDepleteReturn) &&
+        (await _losses(original.id)).isEmpty) {
+      await _db.reopenUnreturnedConsumption(original.id);
+    }
     await debugAfterStockWrite?.call();
 
     final cashId = await _postEntry(
@@ -179,16 +185,18 @@ class SalesReturnReversalService {
       ],
     );
     // الوجباتُ التالفةُ لا يقول أيُّ سطرٍ لأيِّ سند؛ فمع تالفٍ آخر يبقى الاستهلاكُ مغلقاً.
-    final losses = await (_db.select(_db.journalEntries)
-          ..where((e) =>
-              e.referenceType.equals('sales_return_damaged') &
-              e.referenceId.equals(r.originalInvoiceId) &
-              e.isDeleted.equals(false)))
-        .get();
-    if (losses.length == 1) {
-      await _db.reopenWrittenOffConsumption(r.originalInvoiceId);
+    if ((await _losses(r.originalInvoiceId)).length == 1) {
+      await _db.reopenUnreturnedConsumption(r.originalInvoiceId);
     }
   }
+
+  Future<List<JournalEntryData>> _losses(int invoiceId) =>
+      (_db.select(_db.journalEntries)
+            ..where((e) =>
+                e.referenceType.equals('sales_return_damaged') &
+                e.referenceId.equals(invoiceId) &
+                e.isDeleted.equals(false)))
+          .get();
 
   /// ما نزل من المرتجع عن حساب العميل يعود عليه: R1 يعيده في الأستاذ وحدَه.
   Future<void> _restoreOnAccount(SalesInvoiceData original, String voucher) async {
@@ -257,7 +265,7 @@ class SalesReturnReversalService {
       productId: m.productId,
       warehouseId: m.warehouseId,
       quantity: -m.quantity.abs(),
-      type: 'return_cancel',
+      type: _db.undoneMovementType(m),
       referenceType: 'return_cancel',
       referenceId: original.id,
       unitCost: m.unitCost,

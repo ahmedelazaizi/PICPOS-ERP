@@ -23,6 +23,24 @@ extension _ReturnsRepositoryCap on ReturnsRepositoryImpl {
     await _db.assertReturnValueWithinInvoice(original, totalReturn);
   }
 
+  /// ما أُرجع من أسطرٍ لا تكتب حركةَ مخزون، ليقرأه حدُّ الكمية والقيمة
+  /// ([SalesReturnCapDao.returnedWithoutMovement]). `null` إن كتبت كلُّها.
+  String? _unmovedLines(
+    List<SalesInvoiceItem> items,
+    Map<int, double> quantities,
+    Map<int, ProductEntity> products,
+    Set<int> componentsOnly,
+  ) {
+    final lines = {
+      for (final i in items)
+        if ((quantities[i.id] ?? 0) > 0 &&
+            (!(products[i.productId]?.trackInventory ?? false) ||
+                componentsOnly.contains(i.id)))
+          _db.returnLineKey(i): quantities[i.id],
+    };
+    return lines.isEmpty ? null : jsonEncode({kReturnedLinesKey: lines});
+  }
+
   Future<void> _lockReturnInvoiceRow(int invoiceId) async {
     final lockClause = _db.isPostgres ? ' FOR UPDATE' : '';
     await _db
