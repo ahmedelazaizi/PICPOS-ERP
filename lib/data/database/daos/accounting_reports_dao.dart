@@ -344,7 +344,7 @@ extension AccountingReportsDao on AppDatabase {
           // #2 + البند 1: inventory surplus, cash overage, purchase discounts
           // earned and rounding differences are non-operating gains, not sales.
           otherIncome += val;
-          if (val != 0) otherIncomeDetails.add({'name': name, 'amount': val});
+          if (val != 0) otherIncomeDetails.add({'name': name, 'code': code, 'amount': val});
         } else {
           revenue += val;
           // البند 1: the sales-returns account is seeded `revenue`-typed, so
@@ -352,7 +352,7 @@ extension AccountingReportsDao on AppDatabase {
           // rather than through the contra_revenue branch below. Capture the
           // magnitude here so the card can show المردودات as its own line.
           if (code == salesReturnCode) salesReturns += -val;
-          if (val != 0) revenueDetails.add({'name': name, 'amount': val});
+          if (val != 0) revenueDetails.add({'name': name, 'code': code, 'amount': val});
         }
       } else if (type == 'contra_revenue') {
         // Sales returns — debit-normal (IFRS 15.B20)
@@ -360,24 +360,24 @@ extension AccountingReportsDao on AppDatabase {
         final val = netMovement;
         revenue -= val;
         if (code == salesReturnCode) salesReturns += val;
-        if (val != 0) revenueDetails.add({'name': name, 'amount': -val});
+        if (val != 0) revenueDetails.add({'name': name, 'code': code, 'amount': -val});
       } else if (type == 'expense') {
         final val = netMovement;
         // Separate COGS and depreciation from other expenses for proper layering
         if (code == cogsCode) {
           cogs += val;
-          if (val != 0) cogsDetails.add({'name': name, 'amount': val});
+          if (val != 0) cogsDetails.add({'name': name, 'code': code, 'amount': val});
         } else if (code == depreciationCode) {
           // Item 10: Depreciation shown separately per IAS 16.73(e)
           depreciation += val;
-          if (val != 0) depreciationDetails.add({'name': name, 'amount': val});
+          if (val != 0) depreciationDetails.add({'name': name, 'code': code, 'amount': val});
         } else if (code == shrinkageCode) {
           // #2: inventory shrinkage is a non-operating loss, not an opex.
           otherExpense += val;
-          if (val != 0) otherExpenseDetails.add({'name': name, 'amount': val});
+          if (val != 0) otherExpenseDetails.add({'name': name, 'code': code, 'amount': val});
         } else {
           expenses += val;
-          if (val != 0) expenseDetails.add({'name': name, 'amount': val});
+          if (val != 0) expenseDetails.add({'name': name, 'code': code, 'amount': val});
         }
       }
     }
@@ -470,7 +470,7 @@ extension AccountingReportsDao on AppDatabase {
     // C-01: Only include POSTED entries in balance sheet (ICR-01 compliance)
     final balances = await customSelect(
       '''
-      SELECT a.id, a.name, a.account_type, SUM(l.debit - l.credit) as balance
+      SELECT a.id, a.name, a.code, a.account_type, SUM(l.debit - l.credit) as balance
       FROM accounts a
       JOIN journal_entry_lines l ON a.id = l.account_id
       JOIN journal_entries e ON l.entry_id = e.id
@@ -494,28 +494,25 @@ extension AccountingReportsDao on AppDatabase {
       final name = row.read<String>('name');
       final type = row.read<String>('account_type');
       final bal = row.read<double>('balance');
+      final code = row.read<String>('code');
 
       if (type == 'asset') {
         totalAssets += bal;
-        if (bal != 0) assetDetails.add({'name': name, 'balance': bal});
+        if (bal != 0) assetDetails.add({'name': name, 'code': code, 'balance': bal});
       } else if (type == 'contra_asset') {
         // Accumulated depreciation — deducted from assets (IAS 16.73d)
         totalAssets -= bal.abs();
-        if (bal != 0) assetDetails.add({'name': name, 'balance': -bal.abs()});
+        if (bal != 0) assetDetails.add({'name': name, 'code': code, 'balance': -bal.abs()});
       } else if (type == 'liability') {
         // M-02: Credit-normal accounts have negative debit-credit sum.
         // Use -bal instead of .abs() to preserve sign for edge cases
         // (e.g., overpaid liability with debit balance shows as negative).
         totalLiabilities += -bal;
-        if (bal != 0) {
-          liabilityDetails.add({'name': name, 'balance': -bal});
-        }
+        if (bal != 0) liabilityDetails.add({'name': name, 'code': code, 'balance': -bal});
       } else if (type == 'equity') {
         // M-02: Same as liabilities — credit-normal, negate for display
         totalEquity += -bal;
-        if (bal != 0) {
-          equityDetails.add({'name': name, 'balance': -bal});
-        }
+        if (bal != 0) equityDetails.add({'name': name, 'code': code, 'balance': -bal});
       }
     }
 

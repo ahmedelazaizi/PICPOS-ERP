@@ -9,6 +9,7 @@ const _exceptions = <String, (int, String)>{
   'lib/presentation/cycle_count_picpos/screens/cycle_count_picpos_screen.dart': (1, 'stock quantities'),
   'lib/presentation/exchange/exchange_flow.dart': (2, 'stored exchange notes'),
   'lib/presentation/pos/widgets/cart_display_settings.dart': (1, 'stored setting'),
+  'lib/presentation/reports_center/grid/report_value_format.dart': (1, 'turnover rate (times), not money'),
   'lib/presentation/screens/landed_cost_screen.dart': (1, 'quantity formatter'),
   'lib/presentation/widgets/dialogs/add_product_dialog.dart': (1, 'stored audit description'),
   'lib/presentation/screens/report_builder_screen.dart': (1, 'generic arbitrary numeric report values'),

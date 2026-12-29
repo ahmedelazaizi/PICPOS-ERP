@@ -23,6 +23,7 @@ import 'package:picpos_erp/domain/repositories/parties_repository.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
 import 'package:picpos_erp/domain/repositories/settings_repository.dart';
 import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
+import 'package:picpos_erp/presentation/reports_center/grid/report_value_format.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 
 import 'reporting_sales_fixture.dart';
@@ -422,9 +423,14 @@ void reportingRp3Cases({
       expect(turnover.kpis['turnover_cost'], 6000);
       expect(turnover.kpis['turnover_cost'],
           await ledger([(await f.account('cogs')).id]));
-      // متوسط (0 و50.000)؛ والمعدل بالمئات.
+      // متوسط (0 و50.000)؛ والمعدل بمنزلتين.
       expect(turnover.kpis['average_stock_value'], 25000);
-      expect(turnover.kpis['turnover_rate'], 24);
+      expect(turnover.kpis['turnover_rate'], 0.24);
+      // ويُعرض بمنزلتين.
+      final rate = ReportRegistry.standard.measure('turnover_rate')!;
+      const format = ReportValueFormat(decimalPlaces: 3);
+      expect(format.measure(rate, turnover.kpis['turnover_rate']), '0.24');
+      expect(format.measure(rate, 2.5), '2.50');
     });
 
     test('الراكد برصيد لا بصفر، وحد الطلب', () async {

@@ -207,6 +207,7 @@ extension CommercialPapersDao on AppDatabase {
           paper,
           oldStatus,
           newStatus,
+          userId: changedBy,
           costCenterId: costCenterId,
           counterAccountId: counterAccountId,
         );
@@ -261,6 +262,7 @@ extension CommercialPapersDao on AppDatabase {
             : paper,
         oldStatus,
         newStatus,
+        userId: changedBy,
         costCenterId: costCenterId,
         counterAccountId: counterAccountId,
       );
@@ -298,6 +300,7 @@ extension CommercialPapersDao on AppDatabase {
     CommercialPaperData paper,
     String oldStatus,
     String newStatus, {
+    int? userId,
     int? costCenterId,
     int? counterAccountId,
   }) async {
@@ -732,7 +735,7 @@ extension CommercialPapersDao on AppDatabase {
     // treasury safe balances and the party.balance snapshot in sync so
     // treasury screens, party statements, and shift-close reports agree
     // with the books.
-    await _cpApplyBalanceSideEffects(paper, oldStatus, newStatus);
+    await _cpApplyBalanceSideEffects(paper, oldStatus, newStatus, userId);
     await _cpApplyReceiptReversalBalance(paper, oldStatus, newStatus);
     await _cpMoveInvoiceAllocations(paper, oldStatus, newStatus);
   }
@@ -770,9 +773,8 @@ extension CommercialPapersDao on AppDatabase {
     CommercialPaperData paper,
     String oldStatus,
     String newStatus,
+    int? userId,
   ) async {
-
-
     if (paper.direction == 'received') {
       switch (newStatus) {
         case 'pending':
@@ -792,7 +794,7 @@ extension CommercialPapersDao on AppDatabase {
           // crediting the bank safe → books/treasury divergence).
           final collectedViaBank = oldStatus == 'deposited' ||
               oldStatus == 'deposited_for_collection';
-          await _cpCreditSafeForPaper(paper, bank: collectedViaBank);
+          await _cpMoveSafeForPaper(paper, paper.amount, collectedViaBank, userId);
           break;
         case 'bounced':
           // Spec 136 — only reverse the safe if the cheque had actually been
@@ -800,7 +802,8 @@ extension CommercialPapersDao on AppDatabase {
           // money to a safe. Reverse the SAME channel it was credited to: a
           // deposit set paper.safeId (bank); a direct cash collection didn't.
           if (oldStatus == 'cashed' || oldStatus == 'collected') {
-            await _cpDebitSafeForPaper(paper, bank: paper.safeId != null);
+            await _cpMoveSafeForPaper(
+                paper, -paper.amount, paper.safeId != null, userId);
           }
           // Reinstate the customer's AR.
           await accountingDao.adjustPartyBalance(paper.partyId, paper.amount);
@@ -820,11 +823,11 @@ extension CommercialPapersDao on AppDatabase {
         case 'collected':
         case 'cashed':
           // Issued cheques clear through the BANK (our account is debited).
-          await _cpDebitSafeForPaper(paper, bank: true);
+          await _cpMoveSafeForPaper(paper, -paper.amount, true, userId);
           break;
         case 'bounced':
           if (oldStatus == 'cashed' || oldStatus == 'collected') {
-            await _cpCreditSafeForPaper(paper, bank: true);
+            await _cpMoveSafeForPaper(paper, paper.amount, true, userId);
           }
           // Supplier is owed again.
           await accountingDao.adjustPartyBalance(paper.partyId, paper.amount);
@@ -833,26 +836,35 @@ extension CommercialPapersDao on AppDatabase {
     }
   }
 
-  Future<void> _cpCreditSafeForPaper(CommercialPaperData paper,
-      {required bool bank}) async {
+  /// الرصيد وسطره معاً: بلا السطر لا تظهر الحركة في «حركة الخزينة» ويختل
+  /// رصيدها الجاري. لا `partyId`: رصيد الطرف عدّله القيد ومساره.
+  Future<void> _cpMoveSafeForPaper(CommercialPaperData paper, double delta,
+      bool bank, int? userId) async {
     final safe = await _cpResolveSafeForPaper(paper, bank: bank);
     if (safe == null) {
       throw Exception(bank
           ? 'لا يوجد صندوق بنكي مسجل. يرجى إضافة حساب بنكي في الخزن.'
           : 'لا يوجد صندوق نقدي مسجل. يرجى إضافة صندوق نقدي في الخزن.');
     }
-    await adjustSafeBalance(safe.id, paper.amount); // يُخطر تيار safes
-  }
-
-  Future<void> _cpDebitSafeForPaper(CommercialPaperData paper,
-      {required bool bank}) async {
-    final safe = await _cpResolveSafeForPaper(paper, bank: bank);
-    if (safe == null) {
-      throw Exception(bank
-          ? 'لا يوجد صندوق بنكي مسجل. يرجى إضافة حساب بنكي في الخزن.'
-          : 'لا يوجد صندوق نقدي مسجل. يرجى إضافة صندوق نقدي في الخزن.');
+    // الجهاز الفرعي يستقبل سطر المضيف بالمزامنة.
+    if (!SyncInterceptor.isClientMode) {
+      final reversal = (delta > 0) != (paper.direction == 'received');
+      await into(safeTransactions).insert(SafeTransactionsCompanion.insert(
+        voucherNumber: await generateInvoiceNumber(delta > 0 ? 'RV' : 'PV'),
+        safeId: safe.id,
+        transactionType: delta > 0 ? 'receipt' : 'payment',
+        category: 'commercial_paper',
+        amount: delta.abs(),
+        balanceAfter: safe.balance + delta,
+        // مرجع العكس مستقل كي لا تدمجه المزامنة مع سطر التحصيل.
+        referenceType: Value(
+            reversal ? 'commercial_paper_reversal' : 'commercial_paper'),
+        referenceId: Value(paper.id),
+        description: Value(paper.paperNumber),
+        userId: Value(userId),
+      ));
     }
-    await adjustSafeBalance(safe.id, -paper.amount); // يُخطر تيار safes
+    await adjustSafeBalance(safe.id, delta); // يُخطر تيار safes
   }
 
   /// Spec 136 (field 2026-06-14): resolve the safe to move money in/out of when

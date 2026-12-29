@@ -135,8 +135,9 @@ class _KpiCard extends StatelessWidget {
     if (reference == null || value == null) return null;
     final before = reference[measure.id];
     if (before == null) return reportNotCalculable;
-    // الكميات وحدها تحمل كسوراً، والنسبة لا تتغير بضرب الطرفين.
-    int whole(num v) => measure.type == ReportValueType.quantity
+    // الكميات والمعدلات تحمل كسوراً، والنسبة لا تتغير بضرب الطرفين.
+    int whole(num v) => measure.type == ReportValueType.quantity ||
+            measure.type == ReportValueType.times
         ? (v * 1000000).round()
         : v.toInt();
     final change = ReportChange(reference: whole(before), current: whole(value));

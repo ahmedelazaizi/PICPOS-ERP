@@ -57,7 +57,7 @@ class ReportAggregator {
     return seen.length;
   }
 
-  int? _ratio(ReportMeasure measure, List<ReportFact> facts) {
+  num? _ratio(ReportMeasure measure, List<ReportFact> facts) {
     final top = registry.measure(measure.numerator!)!;
     final bottom = registry.measure(measure.denominator!)!;
     int raw(ReportMeasure m) => m.aggregation == ReportAggregation.count
@@ -66,16 +66,22 @@ class ReportAggregator {
     bool isScaled(ReportMeasure m) =>
         m.type == ReportValueType.quantity ||
         m.type == ReportValueType.minutes;
-    final part = raw(top);
+    var part = raw(top);
     var whole = raw(bottom);
     // البسط والمقام يُردَّان إلى وحدة واحدة قبل القسمة.
     if (isScaled(top) && !isScaled(bottom)) whole *= kReportScale;
-    return switch (measure.type) {
-      ReportValueType.percent => shareBasisPoints(part, whole),
-      // المعدل بالمئات: 2.50 مرة = 250.
-      ReportValueType.times => divideMinor(part * 100, whole),
-      _ => divideMinor(part, whole),
-    };
+    // مبلغ على كمية (تكلفة الوحدة المنتجة).
+    if (isScaled(bottom) && !isScaled(top)) part *= kReportScale;
+    switch (measure.type) {
+      case ReportValueType.percent:
+        return shareBasisPoints(part, whole);
+      case ReportValueType.times:
+        // المعدل بمنزلتين كما يُعرض: مرتان ونصف = 2.5.
+        final hundredths = divideMinor(part * 100, whole);
+        return hundredths == null ? null : hundredths / 100;
+      default:
+        return divideMinor(part, whole);
+    }
   }
 
   /// صفوف الجدول قبل البحث والفرز: صف لكل مجموعة، أو لكل صف خام بلا تجميع.

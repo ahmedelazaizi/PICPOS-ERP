@@ -34,7 +34,10 @@ ReportDefinition _statement({
       columns: columns,
       measures: measures,
       kpis: kpis,
-      sort: const [ReportSort('account_code')],
+      // القوائم بترتيب أسطرها؛ الميزان وحده برقم الحساب.
+      sort: statement == 'trial_balance'
+          ? const [ReportSort('account_code')]
+          : const [],
       filters: const ['branch', 'cost_center'],
       locked: {'statement': statement},
       permissions: permissions,
