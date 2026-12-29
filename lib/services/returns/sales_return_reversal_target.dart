@@ -2,6 +2,7 @@
 // `SRET-N` ← قيدُه المشتقّ ← خزنتُه ← حركاتُ مخزونه. لا يكتب شيئاً.
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 
+import '../../core/constants/stock_movement_types.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../core/utils/journal_entry_gid.dart';
 import '../../data/database/database.dart';
@@ -130,7 +131,7 @@ Future<List<StockMovement>> _wastedOf(
 
 int _minor(double v) => FinancialUtils.toMinorUnits(v);
 
-/// حركاتُ `return` بمرجع الأصل التي **لم تُعكس بعد**.
+/// حركاتُ `return` بمرجع الأصل وخاماتُ وصفاته التي **لم تُعكس بعد**.
 Future<List<StockMovement>> _movementsOf(
   AppDatabase db,
   SalesInvoiceData original,
@@ -142,7 +143,8 @@ Future<List<StockMovement>> _movementsOf(
         ..where((m) =>
             m.referenceType.equals('sales_return') &
             m.referenceId.equals(original.id) &
-            m.movementType.equals('return') &
+            m.movementType.isIn(
+                const ['return', stockMovementSaleAutoDepleteReturn]) &
             m.deletedAt.isNull())
         ..orderBy([(m) => OrderingTerm.asc(m.id)]))
       .get();

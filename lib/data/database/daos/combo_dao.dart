@@ -169,7 +169,8 @@ extension ComboDao on AppDatabase {
         ComboGroupsCompanion(
             name: Value(name.trim()),
             minSelect: Value(minSelect),
-            maxSelect: Value(maxSelect)));
+            maxSelect: Value(maxSelect),
+            lastModifiedAt: Value(DateTime.now())));
   }
 
   /// حذفٌ ناعم: وجبةٌ بيعت أو طُلبت تبقى تعرف مكوّناتها.
@@ -192,7 +193,8 @@ extension ComboDao on AppDatabase {
         ComboItemsCompanion(
             quantity: Value.absentIfNull(quantity),
             extraPrice: Value.absentIfNull(extraPrice),
-            isDefault: Value.absentIfNull(isDefault)));
+            isDefault: Value.absentIfNull(isDefault),
+            lastModifiedAt: Value(DateTime.now())));
   }
 
   Future<void> deleteComboItem(int id) =>
@@ -401,10 +403,22 @@ extension ComboDao on AppDatabase {
   }
 
   /// أيُّ أسطر [items] وجبةٌ وأيُّها مكوّنٌ لها، ببنيتها كما وصلت.
+  /// وبيعٌ تمّ عند [at] يعرف الوجبةَ ولو أُوقفت بعده.
   Future<ComboSaleLines> comboSaleLines(
-      List<SalesInvoiceItemsCompanion> items, String? invoiceGid) async {
-    final combos =
-        await comboProductIds([for (final i in items) i.productId.value]);
+      List<SalesInvoiceItemsCompanion> items, String? invoiceGid,
+      {DateTime? at}) async {
+    final sold = {for (final i in items) i.productId.value};
+    final combos = {
+      ...await comboProductIds(sold),
+      if (at != null)
+        for (final g in await (select(comboGroups)
+              ..where((g) =>
+                  g.productId.isIn(sold) &
+                  (g.lastModifiedAt.isBiggerThanValue(at) |
+                      g.deletedAt.isBiggerThanValue(at))))
+            .get())
+          g.productId,
+    };
     final meals = <int, List<int>>{};
     final portions = <int>{};
     for (final (index, line) in items.indexed) {
@@ -430,28 +444,35 @@ extension ComboDao on AppDatabase {
   /// وجباتُ فاتورةٍ كما تُسعَّر: رقمُ سطر الأب ← سعرُ الوجبة وسعرُ باقتها (بلا
   /// إضافات البدائل، وهي من هذه القاعدة)، وأرقامُ أسطر المكوّنات. فحارسُ السعر
   /// يحكم على سعر الوجبة لا على حصص مكوّناتها.
+  /// والبيعُ الذي تمّ عند [at] تُطرح إضافاتُه كما بيعت.
   Future<ComboMealPrices> comboMealPrices(
-      List<SalesInvoiceItemsCompanion> items, String? invoiceGid) async {
-    final lines = await comboSaleLines(items, invoiceGid);
+      List<SalesInvoiceItemsCompanion> items, String? invoiceGid,
+      {DateTime? at}) async {
+    final lines = await comboSaleLines(items, invoiceGid, at: at);
     final meals = <int, ({double price, double package})>{};
     for (final MapEntry(key: index, value: children) in lines.meals.entries) {
-      final raw = items[index].configJson;
-      final choices = comboChoicesOf(
-          LineConfig.parse(raw.present ? raw.value : null)?.combo ?? const []);
+      final choices = _choicesOf(items[index]);
       if (children.isEmpty || choices.isEmpty) continue; // يرفضه حفظُ الفاتورة.
       final price =
           children.fold<double>(0, (s, i) => s + items[i].unitPrice.value);
-      final meal = await comboMeal(items[index].productId.value, choices, price);
+      final portions = [for (final i in children) items[i]];
+      final asSold = at == null || await _isTodaysMeal(items[index], portions, choices)
+          ? null
+          : await _comboMealAsSold(items[index], portions, at);
+      final meal = asSold ??
+          await comboMeal(items[index].productId.value, choices, price);
       meals[index] = (price: price, package: price - meal.extras);
     }
     return (meals: meals, portions: lines.portions);
   }
 
   /// كلُّ صنف كومبو على بيعٍ: أبٌ بصفر، ومكوّناتُه بالحصص التي تحسبها هذه
-  /// القاعدة من سعر الوجبة (مجموع حصصها).
-  Future<void> requireComboLines(
-      List<SalesInvoiceItemsCompanion> items, String? invoiceGid) async {
-    final lines = await comboSaleLines(items, invoiceGid);
+  /// القاعدة من سعر الوجبة (مجموع حصصها). وبيعٌ تمّ عند [at] يُقبل أيضاً بحصص
+  /// وقته (ق-م4)، ويُترك للمراجعة. يرجع أرقامَ أسطر الوجبات.
+  Future<Set<int>> requireComboLines(
+      List<SalesInvoiceItemsCompanion> items, String? invoiceGid,
+      {DateTime? at}) async {
+    final lines = await comboSaleLines(items, invoiceGid, at: at);
     for (final (index, line) in items.indexed) {
       // مكوّنٌ بلا وجبةٍ يمرّ بمعاملٍ وسعرٍ لا يحكمهما شيء.
       if (line.parentLineGlobalId.present &&
@@ -463,34 +484,151 @@ extension ComboDao on AppDatabase {
     }
     for (final MapEntry(key: index, value: children) in lines.meals.entries) {
       final meal = items[index];
-      final config =
-          LineConfig.parse(meal.configJson.present ? meal.configJson.value : null);
-      final choices = comboChoicesOf(config?.combo ?? const []);
+      final choices = _choicesOf(meal);
       if (children.isEmpty ||
           choices.isEmpty ||
           meal.unitPrice.value.abs() > _comboTolerance) {
         throw ComboException(
             kItemNeedsUpgradeCode, tr('هذا الصنف يحتاج تحديث التطبيق'));
       }
-      final price = children.fold<double>(
-          0, (s, i) => s + items[i].unitPrice.value);
-      final expected =
-          (await comboMeal(meal.productId.value, choices, price)).portions;
-      final meals = meal.quantity.value;
-      var matches = expected.length == children.length;
-      for (var n = 0; matches && n < expected.length; n++) {
-        final line = items[children[n]];
-        final factor =
-            line.quantityInBase.present ? line.quantityInBase.value : 1.0;
-        matches = line.productId.value == expected[n].productId &&
-            (line.quantity.value - meals).abs() < 1e-9 &&
-            (factor - expected[n].quantity).abs() < 1e-9 &&
-            (line.unitPrice.value - expected[n].share).abs() <= _comboTolerance;
-      }
-      if (!matches) {
+      final portions = [for (final i in children) items[i]];
+      if (!await _isTodaysMeal(meal, portions, choices) &&
+          (at == null || await _comboMealAsSold(meal, portions, at) == null)) {
         throw ComboException(kComboMismatchCode,
             tr('حصصُ مكوّنات الوجبة لا تطابق حسابَ هذا الجهاز.'));
       }
     }
+    return lines.meals.keys.toSet();
   }
+
+  /// الوجبةُ كما تُحسب لبيعٍ تمّ عند [at] ووصل بعد أن تغيّر شيء، أو `null` إن لم
+  /// تكن حصصُ [children] حصصَها حينها. أسعارُ المكوّنات من سجلّ تغيّرها؛ وما عُدِّل
+  /// من التعريف بعد [at] لا سجلَّ له، فتُؤخذ كميّةُ بنده وإضافتُه كما بيعا (`q`
+  /// و`x`)، ثم تُحسب الحصصُ كلُّها هنا وتُقارن.
+  Future<ComboMeal?> _comboMealAsSold(SalesInvoiceItemsCompanion meal,
+      List<SalesInvoiceItemsCompanion> children, DateTime at) async {
+    bool changed(DateTime? modified, DateTime? deleted) =>
+        (modified?.isAfter(at) ?? false) || (deleted?.isAfter(at) ?? false);
+    final sent = [
+      for (final c in LineConfig.parse(
+                  meal.configJson.present ? meal.configJson.value : null)
+              ?.combo ??
+          const <Object?>[])
+        if (c is Map && c['i'] is String) c,
+    ];
+    final groups = await _comboGroups(meal.productId.value);
+    final items = {
+      for (final i in await (select(comboItems)
+            ..where((i) => i.groupId.isIn([for (final g in groups) g.id])))
+          .get())
+        i.globalId: i,
+    };
+    final counts = <int, int>{};
+    final portions = <ComboPortion>[];
+    var extras = 0.0;
+    for (final choice in sent) {
+      final item = items[choice['i']];
+      if (item == null) return null;
+      counts.update(item.groupId, (n) => n + 1, ifAbsent: () => 1);
+      final edited = changed(item.lastModifiedAt, item.deletedAt);
+      double was(String key, double now) => switch (choice[key]) {
+            final num v when edited && v.isFinite && v >= 0 => v.toDouble(),
+            _ => now,
+          };
+      final product = await getProductById(item.componentProductId);
+      final quantity = was('q', item.quantity);
+      if (product == null || quantity <= 0) return null;
+      final extra = was('x', item.extraPrice);
+      extras += extra;
+      portions.add(ComboPortion(
+        groupGid: '',
+        itemGid: item.globalId!,
+        name: product.name,
+        productId: product.id,
+        quantity: quantity,
+        extra: extra,
+        share: 0,
+        taxRate: 0,
+        taxExempt: false,
+        weight: await _salePriceAt(product, at) * quantity,
+      ));
+    }
+    final withinLimits = groups.every((g) {
+      final count = counts[g.id] ?? 0;
+      return !g.isActive ||
+          g.deletedAt != null ||
+          changed(g.lastModifiedAt, g.deletedAt) ||
+          (count >= g.minSelect && count <= g.maxSelect);
+    });
+    final price = children.fold<double>(0, (s, c) => s + c.unitPrice.value);
+    if (portions.isEmpty || !withinLimits || price - extras < -_comboTolerance) {
+      return null;
+    }
+    final sold = ComboMeal(price, portions).at(price);
+    return _sameComboLines(meal, children, sold) ? sold : null;
+  }
+
+  Future<double> _salePriceAt(Product product, DateTime at) async {
+    final next = await (select(fieldAuditLogs)
+          ..where((a) =>
+              a.entityType.equals('product') &
+              a.entityId.equals(product.id) &
+              a.fieldKey.equals('sale_price') &
+              a.createdAt.isBiggerThanValue(at))
+          ..orderBy([
+            (a) => OrderingTerm.asc(a.createdAt),
+            (a) => OrderingTerm.asc(a.id),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+    return double.tryParse(next?.oldValue ?? '') ?? product.salePrice;
+  }
+
+  bool _sameComboLines(SalesInvoiceItemsCompanion meal,
+      List<SalesInvoiceItemsCompanion> children, ComboMeal expected) {
+    if (expected.portions.length != children.length) return false;
+    for (final (n, portion) in expected.portions.indexed) {
+      final line = children[n];
+      final factor =
+          line.quantityInBase.present ? line.quantityInBase.value : 1.0;
+      if (line.productId.value != portion.productId ||
+          (line.quantity.value - meal.quantity.value).abs() >= 1e-9 ||
+          (factor - portion.quantity).abs() >= 1e-9 ||
+          (line.unitPrice.value - portion.share).abs() > _comboTolerance) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// حصصُ الأسطر بتعريف اليوم وأسعاره؟
+  Future<bool> _isTodaysMeal(SalesInvoiceItemsCompanion meal,
+      List<SalesInvoiceItemsCompanion> children, List<String> choices) async {
+    final price = children.fold<double>(0, (s, c) => s + c.unitPrice.value);
+    try {
+      return _sameComboLines(meal, children,
+          await comboMeal(meal.productId.value, choices, price));
+    } on ComboException {
+      return false;
+    }
+  }
+
+  /// أرقامُ أسطر الوجبات التي قُبلت بما كانت عليه عند [at] لا بما هي الآن.
+  Future<Set<int>> comboMealsOfTheirTime(List<SalesInvoiceItemsCompanion> items,
+      String? invoiceGid, DateTime at) async {
+    final lines = await comboSaleLines(items, invoiceGid, at: at);
+    return {
+      for (final MapEntry(key: index, value: children) in lines.meals.entries)
+        if (children.isNotEmpty &&
+            !await _isTodaysMeal(items[index],
+                [for (final i in children) items[i]], _choicesOf(items[index])))
+          index,
+    };
+  }
+
+  List<String> _choicesOf(SalesInvoiceItemsCompanion meal) =>
+      comboChoicesOf(LineConfig.parse(
+                  meal.configJson.present ? meal.configJson.value : null)
+              ?.combo ??
+          const []);
 }

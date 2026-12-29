@@ -1187,6 +1187,8 @@ extension ManufacturingDao on AppDatabase {
 
     final cogsBreakdown = <CogsLine>[];
     final coveredSaleItemIds = <int>{};
+    // Per sale, not per line: two lines may share a material.
+    var seq = 0;
 
     for (final item in items) {
       // 1. Look up the active auto-deplete BOM for this finished product.
@@ -1289,7 +1291,6 @@ extension ManufacturingDao on AppDatabase {
       // 4. Persist one sale_bom_consumptions row per consumed leaf line.
       //    The deterministic globalId is critical for idempotency under
       //    fire-and-forget mirror-mode pushes (Feature 007 contract).
-      var seq = 0;
       for (final line in consumed) {
         final consumptionGlobalId = UuidV7.deriveConsumptionGlobalId(
           saleGlobalId: saleGlobalId,
@@ -1370,6 +1371,7 @@ extension ManufacturingDao on AppDatabase {
     required int saleInvoiceId,
     required int salesReturnId,
     required Map<int, double> itemReturnFractions,
+    String? voucher,
   }) async {
     if (itemReturnFractions.isEmpty) {
       return const SaleAutoDepleteResult(cogsBreakdown: []);
@@ -1430,7 +1432,8 @@ extension ManufacturingDao on AppDatabase {
         referenceType: 'sales_return',
         referenceId: salesReturnId,
         unitCost: row.unitCostAtSale,
-        notes: 'إرجاع تلقائي: مرتجع رقم $salesReturnId',
+        notes: 'إرجاع تلقائي: مرتجع رقم $salesReturnId'
+            '${voucher == null ? '' : ' [$voucher]'}',
       );
 
       cogsBreakdown.add(CogsLine(

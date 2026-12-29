@@ -236,31 +236,21 @@ Future<Response?> enforceReturnPolicy(
 }
 
 /// Exchange guard: every return leg (merged) against the original, then the new
-/// sale lines exactly like POST /api/sales. [parseItems] is the handler's own
-/// payload→items parser so product resolution cannot drift.
+/// sale lines exactly like POST /api/sales, both as the handler parsed them.
 Future<Response?> enforceExchangePolicy(
   Request request,
   AppDatabase db,
   Map<String, dynamic> data, {
-  required List<dynamic> legs,
+  required List<SalesInvoiceItemsCompanion> returnItems,
   required Map<String, dynamic> sale,
+  required List<SalesInvoiceItemsCompanion> saleItems,
   required SalesInvoiceData? original,
-  required Future<List<SalesInvoiceItemsCompanion>> Function(
-          List<dynamic> rawItems, String label)
-      parseItems,
 }) async {
-  final returnItems = <SalesInvoiceItemsCompanion>[];
-  for (final leg in legs) {
-    final raw = ((leg as Map)['items'] as List?) ?? const <dynamic>[];
-    returnItems.addAll(await parseItems(raw, 'exchange return'));
-  }
   final deniedReturn = await enforceReturnPolicy(
       request, db, {...data, 'discount': 0}, returnItems,
       original: original, context: 'exchange');
   if (deniedReturn != null) return deniedReturn;
 
-  final saleItems = await parseItems(
-      (sale['items'] as List?) ?? const <dynamic>[], 'exchange sale');
   final saleAsDefault = {...sale, 'saleType': 'default'};
   // The replacement sale leg states its own line tax rates (owner decision:
   // a differing rate needs `pos_tax_toggle`); the return legs were judged

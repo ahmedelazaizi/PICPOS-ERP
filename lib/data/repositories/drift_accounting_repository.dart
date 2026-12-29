@@ -601,7 +601,10 @@ class DriftAccountingRepository
       {required String notes, int? userId}) async {
     for (final m in movements) {
       await _db.undoReturnMovement(m,
-          type: 'return_cancel', notes: notes, userId: userId);
+          type: _db.undoneMovementType(m), notes: notes, userId: userId);
+    }
+    for (final id in {for (final m in movements) ?m.referenceId}) {
+      await _db.reopenUnreturnedConsumption(id);
     }
   }
 

@@ -60,7 +60,7 @@ Future<LateSale?> loadLateSale(
   if (facts == null) return null;
   final offers = await verifyOfferLines(db, saleOfferLines(data, items),
       at: at, enforceUsageLimit: false, products: facts.products);
-  final lines = await pricedSaleLines(db, data, items);
+  final lines = await pricedSaleLines(db, data, items, at: at);
   return LateSale._(
     facts,
     lines,
@@ -84,31 +84,38 @@ Future<void> recordLatePriceReview(
 }) async {
   // A table order keeps the price it was ordered at; that is no late sale.
   if (data['saleType'] == kTableSaleType) return;
+  final meals = await db.comboMealsOfTheirTime(
+      items, data['globalId'] as String?, at);
   final sale = await loadLateSale(db, data, items, at: at, branchId: branchId);
-  if (sale == null) return;
+  if (sale == null && meals.isEmpty) return;
+  final lines =
+      sale?.lines ?? await pricedSaleLines(db, data, items, at: at);
   final now = await db.loadLinePriceFacts(
-      {for (final l in sale.lines) l.productId},
+      {for (final l in lines) l.productId},
       at: DateTime.now(), enforceUsageLimit: false);
-  final listedNow = now.channelPrices(sale.lines,
+  final listedNow = now.channelPrices(lines,
       channel: saleChannelOf(data), branchId: branchId);
 
   String money(double v) => v.toStringAsFixed(AppConstants.decimalPlaces);
   final changed = <Map<String, dynamic>>[];
-  for (final (index, line) in sale.lines.indexed) {
+  for (final (index, line) in lines.indexed) {
     bool has(List<double> prices) => prices
         .any((p) => (p - line.unitPrice).abs() <= kLinePriceTolerance);
     final current = listedNow[index]?.prices ?? now.cardPrices(line);
-    if (current.isEmpty ||
-        has(current) ||
-        !has(sale.channel[index]?.prices ?? sale.facts.cardPrices(line))) {
-      continue;
-    }
+    final repriced = sale != null &&
+        current.isNotEmpty &&
+        !has(current) &&
+        has(sale.channel[index]?.prices ?? sale.facts.cardPrices(line));
+    final recomposed = meals.contains(index);
+    if (!repriced && !recomposed) continue;
     changed.add({
       'productId': line.productId,
       'name': now.products[line.productId]?.name ?? '#${line.productId}',
       'quantity': line.quantity,
       'soldAt': money(line.unitPrice),
-      'priceNow': money(current.first),
+      'priceNow':
+          money(current.isEmpty ? line.unitPrice : current.first),
+      if (recomposed) 'meal': true,
     });
   }
   if (changed.isEmpty) return;
@@ -125,7 +132,8 @@ Future<void> recordLatePriceReview(
         reason: Value('بيع حُفظ بسعر وقته وقد تغيّر السعر على الرئيسي قبل وصوله: '
             '${[
           for (final c in changed)
-            '${c['name']} بيع بـ${c['soldAt']} وسعره الآن ${c['priceNow']}',
+            '${c['name']} بيع بـ${c['soldAt']} وسعره الآن ${c['priceNow']}'
+                '${c['meal'] == true ? ' (وجبة تغيّرت مكوّناتها أو أسعارها)' : ''}',
         ].join('، ')}'),
       ));
 }

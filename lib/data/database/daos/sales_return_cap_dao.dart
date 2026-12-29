@@ -1,5 +1,8 @@
 part of '../database.dart';
 
+/// مفتاحُ كميّات الأسطر في `old_value` سجلّ مرتجع الشاشة.
+const String kReturnedLinesKey = 'returnedLines';
+
 extension SalesReturnCapDao on AppDatabase {
   /// الكميةُ المرتجعة الصافية لكل صنف على فاتورة بيع [originalInvoiceId]،
   /// بوحدة الأساس — **المصدرُ الوحيد** لكل حدود الكمية (المكتب والمسودات
@@ -12,7 +15,8 @@ extension SalesReturnCapDao on AppDatabase {
   ///     `notes` حاسمٌ متى وُجد على الطرفين؛ وإلا العمودُ `original_invoice_id`؛
   ///     وإلا الرقمُ في `notes` (للصفوف الأقدم التي لم يُعبَّأ عمودُها).
   ///  2. **حركاتُ `sales_return`** بمرجع الأصل (مرتجعُ الاستمارة والمسودات
-  ///     والاستبدال: لا يُنشئ مستنداً) ناقصاً حركاتِ `return_cancel` بمرجعه.
+  ///     والاستبدال: لا يُنشئ مستنداً) ناقصاً حركاتِ `return_cancel` بمرجعه،
+  ///     ومعها ما لا حركةَ له من سجلّها ([returnedWithoutMovement]).
   Future<Map<int, double>> getReturnedBaseQtyByProduct(
     int originalInvoiceId,
   ) async {
@@ -73,10 +77,78 @@ extension SalesReturnCapDao on AppDatabase {
       variables: [Variable<int>(originalInvoiceId)],
       readsFrom: {stockMovements},
     ).get();
-    return {
+    final net = {
       for (final row in rows)
         row.data['product_id'] as int: (row.data['net'] as num).toDouble(),
     };
+    final original = await getSalesInvoiceById(originalInvoiceId);
+    if (original == null) return net;
+    final unmoved = await returnedWithoutMovement(original);
+    if (unmoved.isEmpty) return net;
+    for (final line in await getSalesInvoiceItems(originalInvoiceId)) {
+      final quantity = unmoved[returnLineKey(line)];
+      if (quantity == null) continue;
+      final factor = line.quantityInBase > 0 ? line.quantityInBase : 1.0;
+      net[line.productId] = (net[line.productId] ?? 0) + quantity * factor;
+    }
+    return net;
+  }
+
+  /// هويّةُ سطر بيعٍ في سجلّ مرتجعه: معرّفُه العامّ، فهو نفسُه على كلّ قاعدة.
+  String returnLineKey(SalesInvoiceItem line) => line.globalId ?? '#${line.id}';
+
+  /// ما أرجعته شاشةُ المرتجعات من [original] ولم يكتب حركةَ مخزون (وصفةٌ أو صنفٌ
+  /// لا يتتبّع مخزوناً) وما زال حيّاً: {هويّةُ السطر: كميتُه بوحدة بيعه}.
+  ///
+  /// تكتبه الشاشةُ في `old_value` سجلِّ `refund` مع سنده. ومرتجعٌ أقدمُ من ذلك
+  /// بلا كميّة: يحدّه حدُّ القيمة وحدَه.
+  Future<Map<String, double>> returnedWithoutMovement(
+    SalesInvoiceData original,
+  ) async {
+    final logs = await (select(activityLogs)
+          ..where((l) =>
+              l.entityType.equals('invoice') &
+              l.entityId.equals(original.id) &
+              l.action.equals('refund') &
+              l.oldValue.isNotNull() &
+              l.newValue.isNotNull()))
+        .get();
+    if (logs.isEmpty) return const {};
+    final undone = await undoneReturnVouchers(
+        original, {for (final l in logs) l.newValue!});
+    final out = <String, double>{};
+    for (final l in logs) {
+      if (undone.contains(l.newValue)) continue;
+      final Object? json = jsonDecode(l.oldValue!);
+      final lines = json is Map ? json[kReturnedLinesKey] : null;
+      if (lines is! Map) continue;
+      for (final MapEntry(:key, :value) in lines.entries) {
+        if (value is! num) continue;
+        out.update('$key', (v) => v + value,
+            ifAbsent: () => value.toDouble());
+      }
+    }
+    return out;
+  }
+
+  /// سنداتُ [vouchers] التي أُلغيت أو عُكست: لقيد كلٍّ منها قيدٌ `-rev`.
+  Future<Set<String>> undoneReturnVouchers(
+    SalesInvoiceData original,
+    Set<String> vouchers,
+  ) async {
+    final reversal = {
+      for (final v in vouchers)
+        '${JournalEntryGid.compute(
+          sourceType: JournalEntryGid.sourceSalesReturn,
+          sourceGid: _salesReturnSourceGid(original, v),
+          verb: 'post',
+        )}-rev': v,
+    };
+    final found = await (select(journalEntries)
+          ..where((e) =>
+              e.globalId.isIn(reversal.keys) & e.isDeleted.equals(false)))
+        .get();
+    return {for (final e in found) reversal[e.globalId]!};
   }
 
   bool _returnDocLinksTo(SalesInvoiceData doc, int originalId, String? gid) {
@@ -114,7 +186,7 @@ class LiveSalesReturn {
     required this.entries,
   });
 
-  /// حركاتُ `return` التي أعادت بضاعةً إلى الرفّ.
+  /// حركاتُ `return` التي أعادت بضاعةً إلى الرفّ، وما أعاد خاماتِ الوصفات.
   final List<StockMovement> movements;
 
   /// ما خرج من الخزائن رداً.
@@ -191,9 +263,11 @@ extension SalesReturnCancelDao on AppDatabase {
       movements: await _liveReturnMovements(
         event.id,
         (m) =>
-            m.referenceType.isIn(const ['sales_return', 'sales_invoice']) &
-            m.movementType.equals('return'),
-        undoneAs: 'return_cancel',
+            (m.referenceType.isIn(const ['sales_return', 'sales_invoice']) &
+                m.movementType.equals('return')) |
+            (m.referenceType.equals('sales_return') &
+                m.movementType.equals(stockMovementSaleAutoDepleteReturn)),
+        undoneAs: const ['return_cancel', stockMovementSaleAutoDeplete],
       ),
       refunds: [
         for (final t in cash)
@@ -208,7 +282,7 @@ extension SalesReturnCancelDao on AppDatabase {
       _liveReturnMovements(
         returnId,
         (m) => m.referenceType.equals('sales_return_damaged'),
-        undoneAs: 'waste',
+        undoneAs: const ['waste'],
       );
 
   /// الحركةُ المأخوذة تشير إليها حركةُ إلغائها بمعرّفها. والإلغاءاتُ الأقدم بلا
@@ -216,7 +290,7 @@ extension SalesReturnCancelDao on AppDatabase {
   Future<List<StockMovement>> _liveReturnMovements(
     int returnId,
     Expression<bool> Function($StockMovementsTable) written, {
-    required String undoneAs,
+    required List<String> undoneAs,
   }) async {
     Future<List<StockMovement>> read(
             Expression<bool> Function($StockMovementsTable) which) =>
@@ -229,7 +303,7 @@ extension SalesReturnCancelDao on AppDatabase {
             .get();
     final undone = await read((m) =>
         m.referenceType.equals('return_cancel') &
-        m.movementType.equals(undoneAs));
+        m.movementType.isIn(undoneAs));
     final taken = {for (final m in undone) m.reversesMovementGlobalId};
     final lastUnlinked = undone
         .where((m) => m.reversesMovementGlobalId == null)
