@@ -1,8 +1,53 @@
 // حمولةُ دفعِ البيعة إلى الخادم: سطورُ الفاتورة غيرِ الصادرة من الكاشير.
 // خرجت من المنسّق (سقف الحجم).
+import '../../core/utils/financial_utils.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/entities/sync_dtos.dart';
 import '../database/database.dart';
+import 'line_config_loader.dart';
+
+/// سطرُ [item] كما يُدفع: الخادمُ يعيد حسابَه من السعر المُباع.
+Future<SyncSaleItem> _syncItem(
+  AppDatabase db,
+  CartItemEntity item, {
+  required double taxRate,
+  required double taxAmount,
+  required double total,
+}) async {
+  final product = await db.getProductById(item.productId);
+  return SyncSaleItem(
+    productId: item.productId,
+    quantity: item.quantity,
+    unitPrice: item.effectivePrice,
+    discount: item.discountPercent,
+    taxRate: taxRate,
+    taxAmount: taxAmount,
+    total: total,
+    note: item.note,
+    costPrice: product?.costPrice ?? 0,
+    quantityInBase: item.quantityInBase,
+    offerId: item.offerId,
+    priceListId: item.priceListId,
+    unitName: item.selectedUnitName,
+    config: (await db.lineConfigOf(item.modifiers))?.encode(),
+  );
+}
+
+/// سطورُ بيعة الكاشير بصافيها وضريبتها المحسوبَين على الفاتورة كلِّها.
+Future<List<SyncSaleItem>> buildPosSyncItems(
+  AppDatabase db,
+  List<CartItemEntity> items, {
+  required List<double> nets,
+  required List<double> taxes,
+  required List<double> rates,
+}) async =>
+    [
+      for (final (i, item) in items.indexed)
+        await _syncItem(db, item,
+            taxRate: rates[i],
+            taxAmount: taxes[i],
+            total: FinancialUtils.round(nets[i] + taxes[i])),
+    ];
 
 Future<List<SyncSaleItem>> buildNonPosSyncItems(
   AppDatabase db,
@@ -10,23 +55,14 @@ Future<List<SyncSaleItem>> buildNonPosSyncItems(
 ) async {
   final syncItems = <SyncSaleItem>[];
   for (final item in items) {
-    // السعرُ المُباع (عرض/وحدة/إضافات): الخادمُ يعيد الحسابَ منه.
-    final price = item.customPrice ?? item.unitPrice;
-    final itemSubtotal = price * item.quantity;
+    final itemSubtotal = item.effectivePrice * item.quantity;
     final itemDiscount = itemSubtotal * (item.discountPercent / 100);
-    final product = await db.getProductById(item.productId);
-    syncItems.add(SyncSaleItem(
-      productId: item.productId,
-      quantity: item.quantity,
-      unitPrice: price,
-      discount: item.discountPercent,
+    syncItems.add(await _syncItem(
+      db,
+      item,
       taxRate: 0,
       taxAmount: item.taxAmount,
       total: itemSubtotal - itemDiscount + item.taxAmount,
-      note: item.note,
-      costPrice: product?.costPrice ?? 0,
-      quantityInBase: item.quantityInBase,
-      offerId: item.offerId,
     ));
   }
   return syncItems;

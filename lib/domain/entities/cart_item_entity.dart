@@ -51,6 +51,13 @@ class CartItemEntity {
   /// found the offer itself). Asked-for sets are priced before the others.
   final int offerRequested;
 
+  /// The channel price list that settled this line's price (`null` = none).
+  final int? priceListId;
+
+  /// The price is the one a saved table order holds: offers neither re-price
+  /// this line nor take it back to the catalog price.
+  final bool priceFixed;
+
   const CartItemEntity({
     required this.productId,
     this.categoryId,
@@ -76,6 +83,8 @@ class CartItemEntity {
     this.offerBasePrice,
     this.offerGift = false,
     this.offerRequested = 0,
+    this.priceListId,
+    this.priceFixed = false,
   });
 
   /// Effective price per unit
@@ -131,6 +140,8 @@ class CartItemEntity {
     double? offerBasePrice,
     bool? offerGift,
     int? offerRequested,
+    int? priceListId,
+    bool? priceFixed,
     // `x ?? this.x` معناها إن `null` = «ما تغيّرش»، فمفيش طريقة تمسح ملاحظة
     // اتكتبت غلط: الكاشير يمسحها ويحفظ وهي تفضل مكتوبة وتتطبع على تذكرة
     // المطبخ. العلمين دول المخرج الوحيد. القيمة الافتراضية `false` =
@@ -166,6 +177,8 @@ class CartItemEntity {
           clearOffer ? null : (offerBasePrice ?? this.offerBasePrice),
       offerGift: !clearOffer && (offerGift ?? this.offerGift),
       offerRequested: clearOffer ? 0 : (offerRequested ?? this.offerRequested),
+      priceListId: priceListId ?? this.priceListId,
+      priceFixed: !clearOffer && (priceFixed ?? this.priceFixed),
     );
   }
 

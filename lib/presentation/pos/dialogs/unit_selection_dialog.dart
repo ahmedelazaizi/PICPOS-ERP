@@ -6,7 +6,35 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/database/database.dart';
+import '../../../data/providers/providers.dart' show productRepositoryProvider;
+import '../../../domain/entities/product_entity.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../services/pos_item_entry.dart';
+
+/// منتقي الوحدة حين يُباع الصنفُ بأكثرَ من تغليف، للبيع السريع وللطاولة.
+/// `null` = ألغى الكاشير — guessing a unit would silently price the line wrong.
+Future<({PosEntryUnit? unit})?> pickSaleUnit(
+    BuildContext context, PosRead read, ProductEntity product) async {
+  final units =
+      await read(productRepositoryProvider).getProductUnits(product.id);
+  if (!context.mounted) return null;
+  if (units.length <= 1) return (unit: null);
+
+  final selected = await UnitSelectionDialog.show(
+    context,
+    productName: product.name,
+    units: units,
+  );
+  if (selected == null) return null;
+  return (
+    unit: PosEntryUnit(
+      id: selected.id,
+      name: selected.unitName,
+      quantityInBase: selected.quantityInBase,
+      salePrice: selected.salePrice,
+    )
+  );
+}
 
 /// Dialog for selecting product packaging unit (UOM) in POS
 /// Only shown for products that have multiple units defined (e.g. carton, box, piece)

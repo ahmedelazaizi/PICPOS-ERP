@@ -53,6 +53,7 @@ class SalesInvoiceEditReconciler {
     await _insertEditedLines(_SalesInvoiceEditLines(
       invoiceId: invoiceId,
       warehouseId: warehouseId,
+      previous: previousLines,
       items: items,
       costSnapshots: currentCosts,
       amounts: lineAmounts,
@@ -134,11 +135,23 @@ class SalesInvoiceEditReconciler {
   }
 
   Future<void> _insertEditedLines(_SalesInvoiceEditLines edit) async {
+    // حقولٌ لا تعرضها شاشةُ التعديل: تُنقل من السطر نفسِه، وإلا ضاع تكوينُه.
+    final unmatched = [...edit.previous];
+    SalesInvoiceItem? soldAs(CartItemEntity item) {
+      final at = unmatched.indexWhere((line) =>
+          line.productId == item.productId &&
+          line.unitName == item.selectedUnitName &&
+          (line.note ?? '') == (item.note ?? ''));
+      return at < 0 ? null : unmatched.removeAt(at);
+    }
+
     for (var index = 0; index < edit.items.length; index++) {
       final item = edit.items[index];
       final product = await _db.getProductById(item.productId);
       final unitCost = edit.costSnapshots[item.productId] ?? 0.0;
       final lineTax = edit.amounts.lineTaxes[index];
+      final sold = soldAs(item);
+      final samePrice = sold?.unitPrice == item.unitPrice;
       await _db.into(_db.salesInvoiceItems).insert(SalesInvoiceItemsCompanion.insert(
         invoiceId: edit.invoiceId,
         productId: item.productId,
@@ -152,6 +165,12 @@ class SalesInvoiceEditReconciler {
         taxRate: Value(item.taxRate),
         taxAmount: Value(lineTax),
         note: Value(item.note),
+        configJson: Value(sold?.configJson),
+        parentLineGlobalId: Value(sold?.parentLineGlobalId),
+        originalLineGlobalId: Value(sold?.originalLineGlobalId),
+        // سعرٌ غيّره التعديلُ لم يعد من قائمةٍ ولا عرض.
+        priceListId: Value(samePrice ? sold?.priceListId : null),
+        offerId: Value(samePrice ? sold?.offerId : null),
       ));
       if (product == null || !product.trackInventory) continue;
       await _db.adjustStock(
@@ -195,6 +214,7 @@ class _SalesInvoiceEditLines {
   const _SalesInvoiceEditLines({
     required this.invoiceId,
     required this.warehouseId,
+    required this.previous,
     required this.items,
     required this.costSnapshots,
     required this.amounts,
@@ -202,6 +222,7 @@ class _SalesInvoiceEditLines {
 
   final int invoiceId;
   final int warehouseId;
+  final List<SalesInvoiceItem> previous;
   final List<CartItemEntity> items;
   final Map<int, double> costSnapshots;
   final ({

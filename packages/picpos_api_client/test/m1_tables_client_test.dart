@@ -96,6 +96,53 @@ void main() {
     expect(result.tickets.single.printError, 'offline printer');
   });
 
+  test('a line already ordered goes back with its price, unit and additions; '
+      'a new piece carries none', () async {
+    transport.handler = (_) => const ApiResponse(
+      200,
+      '{"order":{"gid":"o1","tableGid":"t1","status":"open","total":5,'
+      '"items":[]},"tickets":[]}',
+    );
+    final carton = M1TableItem.fromJson({
+      'gid': 'i1',
+      'productId': 7,
+      'productName': 'Cola',
+      'quantity': 1,
+      'unitPrice': 5,
+      'total': 5,
+      'unitName': 'carton',
+      'quantityInBase': 12,
+      'config': '{"v":1,"b":5.0}',
+    });
+    expect(carton.title, 'Cola (carton)');
+    await api.send(
+      M1TableCommands.cart(
+        'o1',
+        base: {7: 1},
+        baseLines: [M1TableCartLine.of(carton)],
+        lines: [
+          M1TableCartLine.of(carton),
+          const M1TableCartLine(productId: 7, productName: 'Cola', quantity: 1),
+        ],
+      ),
+    );
+    final body = transport.requests.single.body! as Map;
+    const ordered = {
+      'productId': 7,
+      'productName': 'Cola',
+      'quantity': 1.0,
+      'unitPrice': 5.0,
+      'unitName': 'carton',
+      'quantityInBase': 12.0,
+      'config': '{"v":1,"b":5.0}',
+    };
+    expect(body['baseLines'], [ordered]);
+    expect(body['lines'], [
+      ordered,
+      {'productId': 7, 'productName': 'Cola', 'quantity': 1.0, 'unitPrice': 0},
+    ]);
+  });
+
   test('reprint and live use the phone routes', () async {
     transport.handler = (request) => request.method == 'GET'
         ? const ApiResponse(

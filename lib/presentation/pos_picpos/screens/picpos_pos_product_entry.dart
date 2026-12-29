@@ -83,7 +83,7 @@ extension _PicPosProductEntryOps on _PicPosOperations {
       product,
       allowStock: _ensureOversellAllowed,
       askQuantity: () => _askTapQuantity(product),
-      pickUnit: () => _pickUnit(product),
+      pickUnit: () => pickSaleUnit(context, ref.read, product),
       configure: _configureLine,
       stacking: resolveStackingFlags(
         isSoldByWeight: product.isSoldByWeight,
@@ -139,29 +139,6 @@ extension _PicPosProductEntryOps on _PicPosOperations {
     return weight == null || weight <= 0 ? null : weight;
   }
 
-  /// منتقي الوحدة حين يُباع الصنفُ بأكثرَ من تغليف. `null` = ألغى الكاشير —
-  /// guessing a unit would silently price the line wrong.
-  Future<({PosEntryUnit? unit})?> _pickUnit(ProductEntity product) async {
-    final units =
-        await ref.read(productRepositoryProvider).getProductUnits(product.id);
-    if (!mounted) return null;
-    if (units.length <= 1) return (unit: null);
-
-    final selected = await UnitSelectionDialog.show(
-      context,
-      productName: product.name,
-      units: units,
-    );
-    if (selected == null) return null;
-    return (
-      unit: PosEntryUnit(
-        id: selected.id,
-        name: selected.unitName,
-        quantityInBase: selected.quantityInBase,
-        salePrice: selected.salePrice,
-      )
-    );
-  }
 
   /// نافذةُ الحجم والإضافات للّمس والمسح معاً.
   Future<ModifierSelectionResult?> _configureLine(

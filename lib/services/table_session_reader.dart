@@ -250,7 +250,11 @@ class TableSessionReader {
     Map<KitchenLineKey, double> sent,
     Map<KitchenLineKey, KitchenLineState> states,
   ) {
-    final keys = [for (final i in items) kitchenLineKey(i.productId, i.notes)];
+    final keys = [
+      for (final i in items)
+        kitchenLineKey(
+            i.productId, i.notes, unitTag(i.unitName, i.quantityInBase)),
+    ];
     final shares = allocateSent([
       for (final (n, i) in items.indexed) (key: keys[n], quantity: i.quantity),
     ], sent);
@@ -258,7 +262,8 @@ class TableSessionReader {
       for (final (index, i) in items.indexed)
         TableSessionLine(
           productId: i.productId,
-          name: names[i.productId] ?? '#${i.productId}',
+          name: lineTitle(names[i.productId] ?? '#${i.productId}', i.unitName,
+              i.quantityInBase),
           quantity: i.quantity,
           unitPrice: i.unitPrice,
           total: i.total,

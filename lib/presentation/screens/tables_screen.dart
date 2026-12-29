@@ -13,6 +13,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/providers/providers.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/models/line_config.dart' show lineTitle;
 import '../../domain/models/table_actions.dart';
 import '../../domain/models/table_status.dart';
 import '../../domain/models/table_name_rules.dart';

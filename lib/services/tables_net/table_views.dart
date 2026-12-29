@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
+import '../../data/repositories/line_config_loader.dart';
 import '../../domain/models/table_order_totals.dart';
 import '../table_kitchen_dispatch.dart';
 import '../table_session_service.dart';
@@ -136,6 +137,7 @@ class TableViewLoader {
         taxRate: i.taxRate,
         total: i.total,
         notes: (i.notes?.isEmpty ?? true) ? null : i.notes,
+        extras: i.extras,
       ));
     }
     return byOrder;

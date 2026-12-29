@@ -195,9 +195,6 @@ class PicposSearchController extends Notifier<PicposSearchState> {
   /// نافذةُ تكوينِ الصنف على مسار المسح — تحقنها الشاشةُ كخطّاف الكمية.
   PosConfigureLine? configureLine;
 
-  /// طلبُ الطاولة: تُرفض وحدةُ التغليف ([PosItemEntry.add]). تضبطه شاشتُها حول
-  /// كلّ مسحةٍ وتعيده، فالمتحكّمُ مشتركٌ مع البيع السريع.
-  bool baseUnitOnly = false;
 
   /// المسحُ يدخل السلّةَ من مسار اللمس نفسِه ([PosItemEntry]). رفضُ المخزون
   /// صامتٌ هنا: الشاشةُ تسأل عن السالب ثمّ تعيد المسح.
@@ -215,7 +212,6 @@ class PicposSearchController extends Notifier<PicposSearchState> {
       stacking: stacking,
       askQuantity: askQuantity,
       configure: configureLine,
-      baseUnitOnly: baseUnitOnly,
     );
     state = state.copyWith(searchResults: [], clearError: true);
     if (result.outcome == PosEntryOutcome.added) {

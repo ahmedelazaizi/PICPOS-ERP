@@ -167,15 +167,9 @@ class TablesController extends ChangeNotifier {
         M1TableCommands.cart(
           order.gid,
           base: order.quantities,
+          baseLines: [for (final i in order.items) M1TableCartLine.of(i)],
           lines: [
-            for (final item in order.items)
-              M1TableCartLine(
-                productId: item.productId,
-                productGid: item.productGid,
-                productName: item.productName,
-                quantity: item.quantity,
-                note: item.notes,
-              ),
+            for (final item in order.items) M1TableCartLine.of(item),
             for (final line in held.added.values)
               M1TableCartLine(
                 productId: line.productId,

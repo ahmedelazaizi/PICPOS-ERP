@@ -274,7 +274,7 @@ extension TablesDao on AppDatabase {
   }) async {
     return transaction(() async {
       await lockOpenTableOrder(orderId);
-      final existing = (await (select(tableOrderItems)..where((i) => i.tableOrderId.equals(orderId) & i.productId.equals(productId) & i.unitPrice.equals(unitPrice) & (i.notes.isNull() | i.notes.equals('')))).get()).firstOrNull; // plain rows only; >1 after merge
+      final existing = (await (select(tableOrderItems)..where((i) => i.tableOrderId.equals(orderId) & i.productId.equals(productId) & i.unitPrice.equals(unitPrice) & i.quantityInBase.equals(1) & (i.notes.isNull() | i.notes.equals('')))).get()).firstOrNull; // plain rows only; >1 after merge
 
       if (existing != null) {
         final newQty = existing.quantity + quantity;
@@ -474,13 +474,15 @@ extension TablesDao on AppDatabase {
               : qtyToMove;
           final bool moveFullItem = finalQtyToMove == item.quantity;
 
-          // Same product, price AND text in the target; after a merge there may
-          // be more than one row, and another price or text is another line.
+          // Same product, price, unit AND text in the target; after a merge there
+          // may be more than one row, and a difference in any is another line.
           final existingInTarget =
               (await (select(tableOrderItems)
                     ..where((i) => i.tableOrderId.equals(targetOrder!.id))
                     ..where((i) => i.productId.equals(item.productId))
-                    ..where((i) => i.unitPrice.equals(item.unitPrice)))
+                    ..where((i) => i.unitPrice.equals(item.unitPrice))
+                    ..where(
+                        (i) => i.quantityInBase.equals(item.quantityInBase)))
                   .get())
                   .where((i) => (i.notes ?? '') == (item.notes ?? ''))
                   .firstOrNull;
@@ -534,6 +536,11 @@ extension TablesDao on AppDatabase {
                   total: finalQtyToMove * item.unitPrice,
                   taxRate: Value(item.taxRate),
                   notes: Value(item.notes),
+                  unitName: Value(item.unitName),
+                  quantityInBase: Value(item.quantityInBase),
+                  configJson: Value(item.configJson),
+                  priceListId: Value(item.priceListId),
+                  offerId: Value(item.offerId),
                   globalId: Value(UuidV7.generate()),
                 ),
               );

@@ -15,6 +15,13 @@ class SyncSaleItem {
   final double quantityInBase;
   // The offer that priced the line: tells the server which offer to recompute.
   final int? offerId;
+  final int? priceListId;
+
+  /// The selling unit: the server takes the factor from its own catalogue row.
+  final String? unitName;
+
+  /// `config_json` of the line (its additions by global id), as text.
+  final String? config;
 
   SyncSaleItem({
     required this.productId,
@@ -28,6 +35,9 @@ class SyncSaleItem {
     required this.costPrice,
     this.quantityInBase = 1.0,
     this.offerId,
+    this.priceListId,
+    this.unitName,
+    this.config,
   });
 
   Map<String, dynamic> toJson() => {
@@ -42,6 +52,9 @@ class SyncSaleItem {
     'costPrice': costPrice,
     'quantityInBase': quantityInBase,
     'offerId': ?offerId,
+    'priceListId': ?priceListId,
+    'unitName': ?unitName,
+    'config': ?config,
   };
 }
 

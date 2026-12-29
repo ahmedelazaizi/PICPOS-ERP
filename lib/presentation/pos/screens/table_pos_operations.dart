@@ -55,13 +55,24 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     if (product.isSoldByWeight) {
       await _enterProduct(product, askQuantity: () => _askWeight(product));
     } else {
+      // غيرُ المتوفّر يُرفض قبل سؤاله عن الوحدة.
+      final blocked = ref.read(cartControllerProvider.notifier).isBlockedByStock(
+          product,
+          globalNegativeSales:
+              ref.read(enableNegativeSalesProvider).value ?? false);
+      final picked = blocked
+          ? (unit: null)
+          : await pickSaleUnit(context, ref.read, product);
+      if (picked == null || !mounted) return;
+      final unit = picked.unit;
       // If an active offer requires a minQuantity and the product isn't in
       // the cart yet, add that minQuantity so the offer triggers automatically.
       double tapQuantity = 1;
       try {
         final cartItems = ref.read(cartControllerProvider).items;
         final alreadyInCart = cartItems.any((i) => i.productId == product.id);
-        if (!alreadyInCart) {
+        // حدُّ العرض بالحبّات، فلا يُضرَب في عدد الكراتين.
+        if (!alreadyInCart && (unit?.quantityInBase ?? 1) == 1) {
           // ISS-06: Route through offersRepositoryProvider instead of direct DB access
           final offersRepo = ref.read(offersRepositoryProvider);
           final activeOffers = await offersRepo.getActiveOffers();
@@ -89,7 +100,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
           }
         }
       } catch (_) {}
-      await _enterProduct(product, quantity: tapQuantity);
+      await _enterProduct(product, quantity: tapQuantity, unit: unit);
     }
     barcodeFocus.requestFocus();
   }
@@ -98,14 +109,15 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
   Future<void> _enterProduct(
     ProductEntity product, {
     double quantity = 1,
+    PosEntryUnit? unit,
     Future<double?> Function()? askQuantity,
   }) async {
     final result = await PosItemEntry(ref.read).add(
       product,
       quantity: quantity,
+      unit: unit,
       askQuantity: askQuantity,
       configure: _configureLine,
-      baseUnitOnly: true,
       offerOptional: true,
     );
     final message = result.outcome == PosEntryOutcome.outOfStock
@@ -134,7 +146,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     if (!mounted) return null;
     return ModifierSelectionDialog.showForEntry(
       context,
-      productName: product.name,
+      productName:
+          unitName == null ? product.name : '${product.name} ($unitName)',
       modifierGroups: groups,
       unitPrice: unitPrice,
       quantity: quantity,
@@ -146,13 +159,8 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     final search = ref.read(picposSearchControllerProvider.notifier)
       ..clearSearchResults()
       ..askQuantity = null
-      ..configureLine = _configureLine
-      ..baseUnitOnly = true;
-    try {
-      await search.searchBarcode(barcode);
-    } finally {
-      search.baseUnitOnly = false;
-    }
+      ..configureLine = _configureLine;
+    await search.searchBarcode(barcode);
     return ref.read(picposSearchControllerProvider);
   }
 

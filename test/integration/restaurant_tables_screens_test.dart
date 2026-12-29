@@ -14,6 +14,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/models/table_actions.dart';
+import 'package:picpos_erp/presentation/pos/dialogs/unit_selection_dialog.dart';
 import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_controller.dart';
 import 'package:picpos_erp/presentation/pos/screens/pos_table_service_screen.dart';
@@ -743,24 +744,50 @@ void main() {
       });
     });
 
-    testWidgets('a carton is refused with its name: the order keeps pieces '
-        'only', (tester) async {
-      await db.into(db.productUnits).insert(ProductUnitsCompanion.insert(
+    testWidgets('a scanned carton and a tapped one are the same line, named by '
+        'its unit; the order keeps the factor', (tester) async {
+      final pieceId = await db.into(db.productUnits).insert(
+          ProductUnitsCompanion.insert(
+              productId: seed.productIds[0],
+              unitName: 'حبة',
+              isBaseUnit: const Value(true),
+              salePrice: const Value(10)));
+      final cartonId = await db
+          .into(db.productUnits)
+          .insert(ProductUnitsCompanion.insert(
           productId: seed.productIds[0],
           unitName: 'كرتونة',
           barcode: const Value('6251112223334'),
           quantityInBase: const Value(12),
           salePrice: const Value(100)));
-      await _serve(0, {0: 1});
+      addTearDown(() => (db.delete(db.productUnits)
+            ..where((u) => u.id.isIn([pieceId, cartonId])))
+          .go());
+      final order = await _serve(0, {0: 1});
       await _openOrder(tester, 0);
       await _scan(tester, '6251112223334');
+      await _tap(tester, _product(0));
+      await _until(tester, find.byType(UnitSelectionDialog));
+      await _tap(
+          tester,
+          find.descendant(
+              of: find.byType(UnitSelectionDialog),
+              matching: find.text('كرتونة')));
+      await _untilGone(tester, find.byType(UnitSelectionDialog));
       expect(
           [
             for (final i in _app(tester).read(cartControllerProvider).items)
               (i.quantity, i.quantityInBase, i.effectivePrice),
           ],
-          [(1.0, 1.0, 10.0)]);
-      expect(find.textContaining('كرتونة'), findsOneWidget);
+          [(1.0, 1.0, 10.0), (2.0, 12.0, 100.0)]);
+      expect(find.textContaining('(كرتونة ×12)'), findsOneWidget);
+
+      await _tap(tester, find.byKey(const Key('table_save_back')));
+      await _untilGone(tester, find.byType(TablePosScreen));
+      expect([
+        for (final r in await db.getTableOrderItems(order))
+          (r.quantity, r.unitName, r.quantityInBase),
+      ], unorderedEquals([(1.0, null, 1.0), (2.0, 'كرتونة', 12.0)]));
       await _unmount(tester);
     });
 

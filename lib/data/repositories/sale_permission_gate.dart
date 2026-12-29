@@ -11,7 +11,8 @@
 //  * سعرُ سطرٍ يخالف سعرَ الكتالوج (أيَّ مستوى سعرٍ للصنف أو سعرَ وحدةٍ له)
 //    ⇒ `pos_price_edit`. وليس تعديلاً يدوياً: سعرُ عرضٍ ساري (يُعاد حسابُه من
 //    القاعدة في `offer_price_verifier.dart`؛ الملاحظةُ لا تُصدَّق)، وإضافاتُ
-//    المعدِّلات، وأسعارُ عرض السعر المحوَّل.
+//    المعدِّلات، وأسعارُ عرض السعر المحوَّل، وسعرٌ أقرّه الرئيسي على طلب الطاولة
+//    (`table_order_prices.dart`).
 //  * مرتجعٌ بلا فاتورة (saleType=return) ⇒ `pos_return` أو `pos_exchange`
 //    (شقُّ مردودِ الاستبدال بلا فاتورة يمرّ من هنا بصلاحية الاستبدال).
 //
@@ -30,6 +31,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../../services/manager_approval_ledger.dart';
 import '../database/database.dart';
 import 'offer_price_verifier.dart';
+import 'table_order_prices.dart';
 
 /// رمزُ الخطأ الموحَّد لرفض الصلاحية في طبقة الخدمة.
 const String kPermissionDeniedCode = 'permission_denied';
@@ -173,10 +175,12 @@ class SalePermissionGate {
     List<QuotationItem> quotationItems = const [];
     final qid = r.quotationId;
     if (qid != null) quotationItems = await _db.getQuotationItems(qid);
-    final offers = await verifyOfferLines(
-        _db, [for (final i in r.items) OfferSaleLine.ofCart(i)]);
+    final lines = [for (final i in r.items) OfferSaleLine.ofCart(i)];
+    final offers = await verifyOfferLines(_db, lines);
+    final ordered = await orderedPriceLines(_db, r.tablePaymentGids, lines);
     for (final (index, item) in r.items.indexed) {
       if (offers.verified.contains(index)) continue; // سعرُ عرضٍ ساري.
+      if (ordered.contains(index)) continue;
       if (await _isCustom(item, quotationItems)) return true;
     }
     return false;

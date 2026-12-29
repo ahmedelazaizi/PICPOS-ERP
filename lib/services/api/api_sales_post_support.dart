@@ -388,7 +388,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
           }
         }
       }
-      canonicalItems.add(
+      canonicalItems.add(withSaleLineV203(
         SalesInvoiceItemsCompanion(
           productId: Value(line.productId),
           quantity: Value(calculationItems[i].quantity),
@@ -396,11 +396,23 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
           discount: Value(calculationItems[i].discountPercent),
           total: Value(calculatedTotal),
           costPrice: items[i].costPrice,
+          unitName: Value(line.data['unitName'] as String?),
           quantityInBase: items[i].quantityInBase,
           taxRate: Value(calculationItems[i].taxRate),
           taxAmount: Value(totals.lineTaxes[i]),
           note: Value(line.data['note'] as String?),
         ),
+        line.data,
+      ));
+    }
+    final badLine = invalidSaleLineV203(
+        data['globalId'] as String?, [for (final l in resolvedSaleLines) l.data]);
+    if (badLine != null) {
+      return (
+        rejection: errorResponse('Validation Error: $badLine', statusCode: 422),
+        totals: totals,
+        serverSubtotal: serverSubtotal,
+        serverTotal: serverTotal,
       );
     }
     if (mismatch.isNotEmpty) {

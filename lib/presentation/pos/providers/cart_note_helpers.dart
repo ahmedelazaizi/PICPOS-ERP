@@ -36,10 +36,13 @@ bool isManualOfferLine(CartItemEntity i) =>
     i.offerId == null && (i.note?.startsWith(kManualOfferNotePrefix) ?? false);
 
 /// سطرٌ سعّرته جولةُ العروض — تصفّره قبل إعادة الحساب.
+/// وسطرُ طلبِ طاولةٍ محفوظٍ بعرضه ([CartItemEntity.priceFixed]) ليس منها: سعرُه
+/// ما طُلب به وإن انتهى العرض.
 bool isAutoOfferLine(CartItemEntity i) =>
-    i.offerId != null ||
-    i.offerGift ||
-    (i.note?.startsWith(kAutoOfferNotePrefix) ?? false);
+    !i.priceFixed &&
+    (i.offerId != null ||
+        i.offerGift ||
+        (i.note?.startsWith(kAutoOfferNotePrefix) ?? false));
 
 /// سطرٌ مسعَّرٌ بعرضٍ فلا يُعدّ كميةَ أساسٍ ولا يُسعَّر ثانيةً.
 bool isOfferLine(CartItemEntity i) =>

@@ -1,16 +1,20 @@
-// طلبُ الطاولة ← السلّة: دالّةٌ واحدةٌ لفتح الشاشة وللتحصيل وللتقسيمين.
+// طلبُ الطاولة ← السلّة وعكسُه: دالّةٌ واحدةٌ لفتح الشاشة وللتحصيل وللتقسيمين.
 //
-// الأسعارُ من الطلب، والإضافاتُ تُستعاد من نصّ السطر بمطابقته مع مجموعات الصنف
-// **وبأسعار القاعدة**: إضافةٌ مدفوعةٌ تُعرَف فلا تبدو سعراً يدويّاً، ونصٌّ لا
-// يطابق شيئاً يبقى كما هو بلا إضافات، فتحكم بوّابةُ `pos_price_edit` كما كانت.
+// الأسعارُ من الطلب، والإضافاتُ من تكوين السطر (`config_json`) بأسعارها ساعةَ
+// الطلب. وسطرٌ كتبه إصدارٌ سابقٌ بلا تكوينٍ تُستعاد إضافاتُه من نصّه بمطابقته مع
+// مجموعات الصنف وبأسعار القاعدة؛ ونصٌّ لا يطابق شيئاً يبقى كما هو بلا إضافات،
+// فتحكم بوّابةُ `pos_price_edit` كما كانت.
 //
 // ignore_for_file: invalid_use_of_protected_member
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import '../../../data/providers/providers.dart';
+import '../../../data/repositories/line_config_loader.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/entities/product_entity.dart';
+import '../../../domain/models/line_extras.dart';
 import '../../../domain/models/table_charge_check.dart' show tableMoneyUnits;
 import '../../../services/table_bill_split_service.dart';
+import '../../../services/table_kitchen_dispatch.dart' show KitchenCartLine;
 import '../services/pos_item_entry.dart';
 import 'cart_controller.dart';
 
@@ -19,6 +23,28 @@ import 'cart_controller.dart';
 String? tableLineNote(CartItemEntity i) => isOfferLine(i) && i.effectivePrice > 0
     ? composeCartItemNote(i.modifiers, i.itemNote)
     : i.note;
+
+/// سطورُ السلّة كما تُحفظ على الطلب وتُرسَل للمطبخ.
+List<KitchenCartLine> tableOrderLines(List<CartItemEntity> items) => [
+      for (final i in items)
+        KitchenCartLine(
+          productId: i.productId,
+          productName: i.productName,
+          quantity: i.quantity,
+          unitPrice: i.effectivePrice,
+          // نسبةُ الصنف تُثبَّت على البند ساعةَ الطلب — هي التي تجعل
+          // حسابَ الطاولة يطابق حسابَ السلّة عند التحصيل.
+          taxRate: i.taxRate,
+          note: tableLineNote(i),
+          extras: LineExtras(
+            unitName: i.selectedUnitName,
+            quantityInBase: i.quantityInBase,
+            offerId: i.offerId,
+            priceListId: i.priceListId,
+          ),
+          modifiers: i.modifiers,
+        ),
+    ];
 
 /// يكتب [note] على ما لم يُرسَل من السطر [index]. [sentPart] منه وصل المطبخَ بلا
 /// هذه الملاحظة، فينفصل في سطره: وإلا أُلغي ما يُحضَّر وأُعيد إرسالُه.
@@ -47,14 +73,7 @@ typedef RestoredLineConfig = ({
 /// النصَّ نفسَه حرفاً بحرف؛ وإلا فالنصُّ كلُّه ملاحظةٌ لا تضيع عند تعديلها.
 RestoredLineConfig restoreLineConfig(
     String note, List<ModifierGroupWithItems> groups) {
-  final at = note.startsWith(kCartItemNotePrefix)
-      ? 0
-      : note.indexOf(' | $kCartItemNotePrefix');
-  final head = at < 0 ? note : note.substring(0, at);
-  final itemNote = at < 0
-      ? null
-      : note.substring(
-          note.indexOf(kCartItemNotePrefix, at) + kCartItemNotePrefix.length);
+  final (head, itemNote) = _splitNote(note);
 
   final left = [for (final g in groups) ...modifiersOf(g)];
   final modifiers = <SelectedModifier>[];
@@ -69,6 +88,19 @@ RestoredLineConfig restoreLineConfig(
       : (modifiers: const [], itemNote: note);
 }
 
+/// نصُّ الإضافات وملاحظةُ الكاشير من [note] المركّب.
+(String, String?) _splitNote(String note) {
+  final at = note.startsWith(kCartItemNotePrefix)
+      ? 0
+      : note.indexOf(' | $kCartItemNotePrefix');
+  if (at < 0) return (note, null);
+  return (
+    note.substring(0, at),
+    note.substring(
+        note.indexOf(kCartItemNotePrefix, at) + kCartItemNotePrefix.length),
+  );
+}
+
 /// سطرُ سلّةٍ لكلّ صفٍّ من [rows] — ضمُّ صفّين يغيّر تقريبَ الضريبة عمّا على
 /// الطلب. [quantities] (معرّفُ الصفّ ← كمّيّتُه) يقصرها على حصّةِ تقسيم.
 Future<List<CartItemEntity>> tableCartItems(
@@ -79,6 +111,7 @@ Future<List<CartItemEntity>> tableCartItems(
   final repo = read(productRepositoryProvider);
   final products = <int, ProductEntity?>{};
   final groups = <int, List<ModifierGroupWithItems>>{};
+  final units = <int, List<ProductUnit>>{};
   final out = <CartItemEntity>[];
   for (final row in [...rows]..sort((a, b) => a.id.compareTo(b.id))) {
     if (quantities != null && !quantities.containsKey(row.id)) continue;
@@ -88,10 +121,31 @@ Future<List<CartItemEntity>> tableCartItems(
     if (product == null) continue;
 
     final note = row.notes?.trim() ?? '';
-    final config = note.isEmpty || isOfferLineNote(note)
+    final stored = LineConfig.parse(row.configJson);
+    final chosen = stored == null || stored.addOns.isEmpty
         ? null
-        : restoreLineConfig(
-            note, groups[id] ??= await repo.getProductModifiers(id));
+        : await read(databaseProvider).modifiersOfConfig(stored);
+    final config = chosen != null
+        ? (modifiers: chosen, itemNote: _splitNote(note).$2)
+        : note.isEmpty || isOfferLineNote(note)
+            ? null
+            : restoreLineConfig(
+                note, groups[id] ??= await repo.getProductModifiers(id));
+
+    // الوحدةُ بالاسم والمعامل كما طُلبت، ولو حُذفت من البطاقة بعده.
+    final unit = row.unitName == null && row.quantityInBase == 1
+        ? null
+        : (units[id] ??= await repo.getProductUnits(id))
+            .where((u) =>
+                u.unitName == row.unitName &&
+                u.quantityInBase == row.quantityInBase)
+            .firstOrNull;
+    final listed = (unit != null && unit.salePrice > 0
+            ? unit.salePrice
+            : product.salePrice) +
+        (config?.modifiers ?? const [])
+            .fold<double>(0, (sum, m) => sum + m.extraPrice);
+    final gift = row.offerId != null && row.unitPrice == 0;
     out.add(CartItemEntity(
       productId: product.id,
       categoryId: product.categoryId,
@@ -110,6 +164,18 @@ Future<List<CartItemEntity>> tableCartItems(
       modifiers: config?.modifiers ?? const [],
       itemNote: config?.itemNote,
       note: note.isEmpty ? null : note,
+      selectedUnitId: unit?.id,
+      selectedUnitName: row.unitName,
+      quantityInBase: row.quantityInBase,
+      offerId: row.offerId,
+      offerGift: gift,
+      priceListId: row.priceListId,
+      // الحبّةُ بسعرٍ غير سعرها تعرفها جولةُ العروض وحدَها.
+      priceFixed: !gift &&
+          (row.offerId != null ||
+              row.priceListId != null ||
+              ((unit != null || row.quantityInBase != 1) &&
+                  (listed - row.unitPrice).abs() > 0.0005)),
     ));
   }
   return out;

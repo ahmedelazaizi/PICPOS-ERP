@@ -1,5 +1,5 @@
 // مسارُ إضافةِ الصنف الواحد للّمس والمسح، بترتيبٍ واحد:
-// مفعّل ← الوحدةُ مسموحة ← المخزون ← الوزن/الكمية ← الوحدة ← السعر موجود ← المجموعات الإلزاميّة
+// مفعّل ← المخزون ← الوزن/الكمية ← الوحدة ← السعر موجود ← المجموعات الإلزاميّة
 // ← السلّة.
 //
 // لا يعرف شاشةً: كلُّ سؤالٍ للكاشير دالّةٌ تمرّرها الشاشة.
@@ -52,7 +52,6 @@ enum PosEntryOutcome {
   cancelled,
   inactive,
   outOfStock,
-  unitNotAllowed,
   noUnitPrice,
   needsConfiguration,
 }
@@ -80,9 +79,7 @@ class PosItemEntry {
   /// يُرجع `null` حين يلغي الكاشير. [stacking] أعلامُ التكديس إن فرضها المنادي
   /// (ملصقُ الميزان)، وإلا فمن الإعداد ونوعِ الصنف.
   ///
-  /// [baseUnitOnly] لطلب الطاولة: سطرُه بلا وحدةٍ ولا معامل، فالكرتونةُ عليه
-  /// تُخصم من المخزون حبّةً واحدة؛ تُرفض برسالة. و[offerOptional] يفتح نافذةَ
-  /// التكوين لصنفٍ إضافاتُه كلُّها اختيارية.
+  /// [offerOptional] يفتح نافذةَ التكوين لصنفٍ إضافاتُه كلُّها اختيارية.
   Future<PosEntryResult> add(
     ProductEntity product, {
     double quantity = 1,
@@ -92,7 +89,6 @@ class PosItemEntry {
     Future<double?> Function()? askQuantity,
     Future<({PosEntryUnit? unit})?> Function()? pickUnit,
     PosConfigureLine? configure,
-    bool baseUnitOnly = false,
     bool offerOptional = false,
   }) async {
     const cancelled = PosEntryResult(PosEntryOutcome.cancelled);
@@ -106,17 +102,6 @@ class PosItemEntry {
       );
     }
 
-    PosEntryResult? refusedUnit(PosEntryUnit? unit) =>
-        !baseUnitOnly || unit == null || unit.quantityInBase == 1
-            ? null
-            : PosEntryResult(
-                PosEntryOutcome.unitNotAllowed,
-                message: tr(
-                  'لا تُباع وحدة «{p0}» من «{p1}» على الطاولة: الطلب يُحسب بالحبة. أضف الحبات، أو بِع الوحدة من البيع السريع.',
-                  {'p0': unit.name, 'p1': product.name},
-                ),
-              );
-    if (refusedUnit(unit) case final refusal?) return refusal;
 
     final cart = read(cartControllerProvider.notifier);
     if (cart.isBlockedByStock(product,
@@ -139,7 +124,6 @@ class PosItemEntry {
       final picked = await pickUnit();
       if (picked == null) return cancelled;
       chosen = picked.unit;
-      if (refusedUnit(chosen) case final refusal?) return refusal;
     }
 
     final listPrice = CartController.resolveProductPrice(

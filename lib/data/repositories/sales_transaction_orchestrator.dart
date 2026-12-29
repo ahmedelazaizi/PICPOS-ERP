@@ -10,6 +10,7 @@ import '../../domain/models/sales_return_refund_split.dart';
 import '../../domain/models/distribution_model.dart' show RepStamp;
 import '../../domain/models/quick_sale_policy.dart';
 import '../../domain/repositories/sales_repository.dart';
+import 'line_config_loader.dart';
 import 'offer_price_verifier.dart';
 import 'sale_credit_party_guard.dart';
 import 'sale_permission_gate.dart';
@@ -294,7 +295,7 @@ class SalesTransactionOrchestrator {
         paid: paid,
         roundingAdjustment: roundingAdjustment,
         paymentMethod: paymentMethod,
-        items: itemCompanions,
+        items: await _db.withSoldConfig(itemCompanions, items),
         saleType: saleType ?? 'default',
         costCenterId: costCenterId,
         cashAmount: cashAmount,
@@ -702,31 +703,11 @@ class SalesTransactionOrchestrator {
     final perLineTax = totals.lineTaxes;
     final perLineBeforeTax = totals.lineNets;
     final perLineRate = request.items.map(lineRate).toList();
-    final syncItems = <SyncSaleItem>[];
-
-    for (var i = 0; i < request.items.length; i++) {
-      final item = request.items[i];
-      final lineTax = perLineTax[i];
-
-      // ALWAYS build sync items in client mode (even if SyncService is null)
-      if (isClientMode) {
-        // M-07 FIX: Look up actual cost price instead of hardcoding 0
-        final product = await _db.getProductById(item.productId);
-        syncItems.add(SyncSaleItem(
-          productId: item.productId,
-          quantity: item.quantity,
-          unitPrice: item.customPrice ?? item.unitPrice, // السعر المباع
-          discount: item.discountPercent,
-          taxRate: perLineRate[i],
-          taxAmount: lineTax,
-          total: FinancialUtils.round(perLineBeforeTax[i] + lineTax),
-          note: item.note, // POS-6 FIX: Include item notes
-          costPrice: product?.costPrice ?? 0, // M-07 FIX: Use actual WAC cost price
-          quantityInBase: item.quantityInBase,
-          offerId: item.offerId,
-        ));
-      }
-    }
+    // ALWAYS build sync items in client mode (even if SyncService is null)
+    final syncItems = isClientMode
+        ? await buildPosSyncItems(_db, request.items,
+            nets: perLineBeforeTax, taxes: perLineTax, rates: perLineRate)
+        : const <SyncSaleItem>[];
 
     final finalDiscount = totalDiscountValue;
     final finalTotal = totals.grandTotal;
@@ -1194,7 +1175,7 @@ class SalesTransactionOrchestrator {
             saleType: Value(request.saleType ?? 'default'),
             originClientId: Value(_deviceName()),
           ),
-          items: itemCompanions,
+          items: await _db.withSoldConfig(itemCompanions, request.items),
         );
         if (!isReturn) {
           await _db.recordCartOfferUses(request.items);

@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/repositories/restaurant_repository.dart';
 import '../../../domain/entities/product_entity.dart';
+import '../../../domain/models/line_config.dart' show lineTitle;
 import '../../../domain/models/split_plan.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/split_settlement_runner.dart';
@@ -645,7 +646,10 @@ class _SplitTableDialogState extends ConsumerState<SplitTableDialog>
         final owner = _itemAssignment[item.id];
         return ListTile(
           dense: true,
-          title: Text(product?.name ?? tr('صنف #{p0}', {'p0': item.productId})),
+          title: Text(lineTitle(
+              product?.name ?? tr('صنف #{p0}', {'p0': item.productId}),
+              item.unitName,
+              item.quantityInBase)),
           subtitle: Text(
             '${item.quantity.toStringAsFixed(0)} × '
             '${item.unitPrice.toStringAsFixed(AppConstants.decimalPlaces)} = '

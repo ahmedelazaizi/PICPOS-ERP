@@ -50,6 +50,7 @@ import 'server_payment_permission_guard.dart';
 import 'server_return_exchange_guard.dart';
 import 'server_invoice_number.dart';
 import 'server_sale_cost.dart';
+import 'sale_line_v203_fields.dart';
 import 'server_sale_unit_factor.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../core/utils/client_invoice_number.dart';

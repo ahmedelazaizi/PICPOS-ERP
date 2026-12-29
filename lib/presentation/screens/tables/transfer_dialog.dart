@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/database/database_barrel.dart';
 import '../../../domain/repositories/restaurant_repository.dart';
 import '../../../domain/entities/product_entity.dart';
+import '../../../domain/models/line_config.dart' show lineTitle;
 import '../../../../data/providers/repository_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -114,9 +115,12 @@ class _TransferDialogState extends State<TransferDialog> {
                                   final product = snap.data;
                                   return CheckboxListTile(
                                     dense: true,
-                                    title: Text(
-                                      product?.name ?? tr('صنف #{p0}', {'p0': item.productId}),
-                                    ),
+                                    title: Text(lineTitle(
+                                        product?.name ??
+                                            tr('صنف #{p0}',
+                                                {'p0': item.productId}),
+                                        item.unitName,
+                                        item.quantityInBase)),
                                     subtitle: Text(
                                       '${item.quantity.toStringAsFixed(0)} × ${item.unitPrice.toStringAsFixed(3)}'
                                       '${item.notes?.isNotEmpty ?? false ? '\n${item.notes}' : ''}',
