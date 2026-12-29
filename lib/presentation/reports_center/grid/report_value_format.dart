@@ -14,6 +14,7 @@ class ReportValueFormat {
   static final NumberFormat _grouped = NumberFormat('#,##0', 'en');
   static final NumberFormat _quantity = NumberFormat('#,##0.###', 'en');
   static final NumberFormat _plain = NumberFormat('0.######', 'en');
+  static final NumberFormat _times = NumberFormat('#,##0.00', 'en');
 
   /// علامة الخلية التي لا قيمة لها.
   static const String empty = '—';
@@ -25,10 +26,8 @@ class ReportValueFormat {
       ReportValueType.quantity => _quantity.format(value),
       ReportValueType.percent => formatBasisPoints(value.toInt()),
       ReportValueType.minutes => _duration(value.toInt()),
-      ReportValueType.count ||
-      ReportValueType.days ||
-      ReportValueType.times =>
-        _grouped.format(value),
+      ReportValueType.count || ReportValueType.days => _grouped.format(value),
+      ReportValueType.times => _times.format(value),
     };
   }
 

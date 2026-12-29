@@ -14028,5 +14028,10 @@
   "تاريخ الفاتورة غير صالح.": "The invoice date is not valid.",
   "المرتجع يُلغى من الجهاز الرئيسي. لم يتغيّر شيء.": "Returns are cancelled on the main device. Nothing has changed.",
   "إنقاص صنف وصل المطبخ يحتاج صلاحية «إلغاء طلب الطاولة».": "Reducing an item the kitchen already received needs the u{201C}cancel table orderu{201D} permission.",
-  "لا تنقسم أصنافُه بالفلس ({p0} على الفاتورة و{p1} حصّته). أسنِد الصنف كاملاً لشخص واحد أو قسّم بالتساوي.": "These items do not split to the exact amount ({p0} on the invoice, {p1} for the share). Give the whole item to one person, or split equally."
+  "لا تنقسم أصنافُه بالفلس ({p0} على الفاتورة و{p1} حصّته). أسنِد الصنف كاملاً لشخص واحد أو قسّم بالتساوي.": "These items do not split to the exact amount ({p0} on the invoice, {p1} for the share). Give the whole item to one person, or split equally.",
+  "بلا قسم": "No department",
+  "تعديل فاتورة شراء": "Purchase invoice edit",
+  "حذف فاتورة بيع": "Sales invoice deletion",
+  "حذف فاتورة شراء": "Purchase invoice deletion",
+  "مبيعات: مرتجعات وخصومات وقيود خارج النسب": "Sales: returns, discounts and entries outside the rates"
 }
