@@ -25,6 +25,7 @@ import '../database/sync_interceptor.dart';
 import '../../core/permissions/permission_codes.dart';
 import 'sale_permission_gate.dart';
 import 'return_receipt_loyalty.dart';
+import 'invoice_shown_lines.dart';
 
 part 'returns_repository_cap.dart';
 
@@ -843,11 +844,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           final netUnitPrice = (item.total / item.quantity) * factor;
           final itemRefundTotal = returnQty * netUnitPrice;
 
-          // ⚠️ **الخصمُ والضريبةُ يُقسَّطان بنسبة المرتجَع** — لا يُنقلان كما
-          //    هما. القيمتان المخزَّنتان تخصّان السطرَ **كاملاً**، ومرتجعُ
-          //    صنفَين من عشرةٍ ينقلهما حرفيّاً فيطبع خصماً أكبرَ من قيمة
-          //    المرتجَع نفسِه — رقمٌ خاطئٌ على مستندٍ ماليّ. والتقسيطُ هو
-          //    عينُ ما يفعله `netUnitPrice` أعلاه بالسعر.
+          // ⚠️ **الخصمُ والضريبةُ بحصّة المرتجَع** لا بالسطر كاملاً: مرتجعُ
+          //    صنفَين من عشرةٍ لا يطبع خصمَ العشرة ولا ضريبتَها.
           final returnRatio =
               item.quantity > 0 ? returnQty / item.quantity : 0.0;
 
@@ -860,7 +858,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
               code: product?.code,
               barcode: product?.barcode,
               unit: item.unitName,
-              discount: item.discount * returnRatio,
+              discount: soldLineDiscount(item, returnQty),
               tax: item.taxAmount * returnRatio,
             ),
           );
@@ -877,8 +875,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         final items = await _db.getSalesInvoiceItems(inv.id);
         for (final item in items) {
           final product = await _db.getProductById(item.productId);
-          // هنا الكمّيّةُ كاملةٌ (مرتجعٌ من السجلّ لا جلسةٌ جزئيّة)، فالخصمُ
-          // والضريبةُ يُنقلان كما هما بلا تقسيط.
+          // هنا الكمّيّةُ كاملةٌ (مرتجعٌ من السجلّ لا جلسةٌ جزئيّة)، فلا تقسيط.
           printableItems.add(
             InvoiceItem(
               name: product?.name ?? 'منتج #${item.productId}',
@@ -888,7 +885,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
               code: product?.code,
               barcode: product?.barcode,
               unit: item.unitName,
-              discount: item.discount,
+              discount: soldLineDiscount(item),
               tax: item.taxAmount,
             ),
           );

@@ -18,6 +18,7 @@ SavedInvoiceLine _line(String name, double price, double total,
         double quantity = 2,
         double inBase = 1,
         double tax = 0,
+        double discount = 0,
         String? note}) =>
     (
       globalId: gid,
@@ -27,7 +28,7 @@ SavedInvoiceLine _line(String name, double price, double total,
       quantityInBase: inBase,
       unitPrice: price,
       total: total,
-      discount: 0,
+      discount: discount,
       tax: tax,
       note: note,
     );
@@ -61,6 +62,15 @@ void main() {
     final shown = invoiceLinesShown([_line('مشروب', 0.437, 0.507, parent: 'x')]);
     expect((shown.single.unitPrice, shown.single.total), (0.437, 0.507));
     expect(shown.single.parts, isEmpty);
+  });
+
+  test('خصمُ الوجبة المبلغُ المجموعُ من مكوّناتها', () {
+    final shown = invoiceLinesShown([
+      _line('وجبة', 0, 0, gid: 'm'),
+      _line('شاورما', 2, 3.6, parent: 'm', discount: 0.4),
+      _line('بطاطا', 1, 1.8, parent: 'm', discount: 0.2),
+    ]);
+    expect(shown.single.discount, 0.6);
   });
 
   test('الإيصال وA4 وجدولُ القالب تُبنى بها', () async {

@@ -5,6 +5,7 @@
 // معاملة المنفِّذ يُرجِع المعاملة كلَّها (بما فيها سطرُ التدقيق) ويبتلعه العاملُ.
 //
 // ما يُقاس هنا:
+// (المرتجعُ على عميلٍ مسجَّل: المؤجَّلُ على «عميل نقدي» مرفوضٌ بقرار CASH-2.)
 //   (أ) استثناءٌ عامٌّ داخل التنفيذ ⇒ `rejected/execution_failed` + سطرُ تدقيقٍ
 //       واحد، بلا أثرٍ جزئيّ، والمعرّفُ غيرُ محجوز؛
 //   (ب) غيابُ الخزنة النقدية ⇒ رمزٌ مسمّى `no_cash_safe` (لا استثناءٌ عامّ)؛
@@ -42,6 +43,7 @@ void main() {
   late int userId;
   late int warehouseId;
   late int productId;
+  late int customerId;
   late SignedAdminHarness phone;
 
   setUp(() async {
@@ -124,33 +126,40 @@ void main() {
       type: 'in',
       notes: 'CON-C fixture stock',
     );
+    customerId = await db.insertParty(
+      PartiesCompanion.insert(name: 'CON-C customer', isCustomer: const Value(true)),
+    );
   });
 
   tearDown(() => db.close());
 
-  /// A cash sale D-1 and its draft sales return (status `draft`).
-  Future<int> seedDraft() async {
-    final invoiceId = await db.createSalesInvoice(
-      invoiceNumber: 'CONC-SALE',
-      warehouseId: warehouseId,
-      userId: userId,
-      subtotal: 100,
-      discount: 0,
-      tax: 0,
-      total: 100,
-      paid: 100,
-      paymentMethod: 'cash',
-      items: [
-        SalesInvoiceItemsCompanion.insert(
-          invoiceId: 0,
-          productId: productId,
-          quantity: 1,
-          unitPrice: 100,
-          total: 100,
-          costPrice: const Value(60),
-        ),
-      ],
-    );
+  /// A paid cash sale of [sold] units (100 each) to [buyer]; `null` is a
+  /// walk-in sale, which lands on the system cash customer.
+  Future<int> seedSale({int? buyer, double sold = 1}) => db.createSalesInvoice(
+    invoiceNumber: 'CONC-SALE',
+    warehouseId: warehouseId,
+    userId: userId,
+    customerId: buyer,
+    subtotal: 100 * sold,
+    discount: 0,
+    tax: 0,
+    total: 100 * sold,
+    paid: 100 * sold,
+    paymentMethod: 'cash',
+    items: [
+      SalesInvoiceItemsCompanion.insert(
+        invoiceId: 0,
+        productId: productId,
+        quantity: sold,
+        unitPrice: 100,
+        total: 100 * sold,
+        costPrice: const Value(60),
+      ),
+    ],
+  );
+
+  /// A draft sales return (status `draft`) of [quantity] units of [invoiceId].
+  Future<int> draftFor(int invoiceId, {double quantity = 1}) async {
     final invoice = await (db.select(
       db.salesInvoices,
     )..where((row) => row.id.equals(invoiceId))).getSingle();
@@ -159,17 +168,22 @@ void main() {
       ReturnDraftInput(
         kind: ReturnDraftKind.sales,
         originalInvoiceId: invoiceId,
-        quantities: {item.id: 1},
+        quantities: {item.id: quantity},
         partyId: invoice.customerId,
         branchId: invoice.branchId,
         warehouseId: warehouseId,
         reason: 'commercial reason',
-        total: 100,
+        total: 100 * quantity,
         settlement: 'cash',
         userId: userId,
       ),
     );
   }
+
+  Future<int> seedDraft() async => draftFor(await seedSale(buyer: customerId));
+
+  Future<double> balanceOf(int partyId) async =>
+      (await db.getPartyById(partyId))!.balance;
 
   Future<int> versionOf(int draftId) async => (await db
       .customSelect(
@@ -341,7 +355,48 @@ void main() {
         ReturnRecordStatus.posted,
       );
       expect((await db.getProductById(productId))!.currentStock, 10);
+      // The refund is owed to the customer, not paid out.
+      expect(await balanceOf(customerId), -100);
       expect(await rejectedAuditRows(), isEmpty);
+    });
+
+    // CASH-2: the cash customer never carries a balance, and a deferred refund
+    // would leave one; the return is approved at the till, with the payout.
+    test('a walk-in cash sale cannot be approved remotely, no effect', () async {
+      final draftId = await draftFor(await seedSale());
+      final cashId = (await db.systemPartyId(kSystemRoleCashCustomer))!;
+      final before = await footprint();
+
+      final result = await approve(draftId);
+
+      expect(result, {'status': 'rejected', 'reason': 'validation_failed'});
+      expect(await footprint(), before);
+      expect(await balanceOf(cashId), 0);
+      expect(
+        (await db.getReturnDraft(draftId))!.status,
+        ReturnRecordStatus.draft,
+      );
+    });
+
+    test('a draft above what is left to return is refused, no effect', () async {
+      final invoiceId = await seedSale(buyer: customerId, sold: 2);
+      final first = await approve(await draftFor(invoiceId), label: 'cap-1');
+      expect(first['status'], 'done', reason: '$first');
+      final excess = await draftFor(invoiceId, quantity: 2);
+      final before = await footprint();
+
+      final result = await approve(excess, label: 'cap-2');
+
+      expect(result, {
+        'status': 'rejected',
+        'reason': CommandRejectCodes.executionFailed,
+      });
+      expect(await footprint(), before);
+      expect(await balanceOf(customerId), -100);
+      expect(
+        (await db.getReturnDraft(excess))!.status,
+        ReturnRecordStatus.draft,
+      );
     });
 
     // قرار المحاسب (البند 8): الاعتمادُ البعيد لا يصرف نقداً فلا يشترط ورديةً
