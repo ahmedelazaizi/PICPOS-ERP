@@ -76,7 +76,14 @@ extension CommercialPaperCashAccountDao on AppDatabase {
             (branch == null || s.branchId == null || s.branchId == branch))
           s,
     ]..sort((a, b) => rank(a).compareTo(rank(b)));
-    return tills.isEmpty ? throw _cpNoSafe(false) : tills.first;
+    if (tills.isNotEmpty) return tills.first;
+    if (!(await _cpActiveSafes()).any((s) => s.safeType == 'cash')) {
+      throw _cpNoSafe(false);
+    }
+    // ن11: الخزائن موجودة، ولا يُدخل البرنامج نقداً في درج غيره من عنده.
+    throw CashDrawerException(
+        tr('اختر خزنة التحصيل من «الحساب المقابل»: كل خزائن النقد هنا أدراج لمستخدمين آخرين أو لفروع أخرى. أو خصّص لك صندوقاً من «صناديق المستخدمين».'),
+        code: 'cash_safe_choice_needed');
   }
 
   Future<List<Safe>> _cpActiveSafes() => (select(safes)

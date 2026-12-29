@@ -12,13 +12,14 @@ int _units(double quantity, double factor) =>
     (quantity * (factor > 0 ? factor : 1) * 1000).round();
 
 class TableBilling {
-  const TableBilling._(this._rows, this._lines, this._known);
+  const TableBilling._(this._rows, this._lines, this._known, this._partPaid);
 
   final List<TableOrderItem> _rows;
 
   /// أسطرُ الفواتير بلا مكوّنات الوجبات: الوجبةُ على الطلب سطرٌ واحد.
   final List<SalesInvoiceItem> _lines;
   final bool _known;
+  final bool _partPaid;
 
   /// [allBut]: فاتورةٌ تصدر الآن، لا تُعدّ من السابقة.
   static Future<TableBilling> of(AppDatabase db, TableOrder order,
@@ -38,6 +39,7 @@ class TableBilling {
       ids.every({for (final l in lines) l.invoiceId}.contains) &&
           payments.fold<int>(0, (sum, p) => sum + money(p.amount)) >=
               money(order.paidAmount),
+      order.paidAmount > 0,
     );
   }
 
@@ -85,8 +87,17 @@ class TableBilling {
       _ordered(_rows, (r) => r.productId));
 
   /// صنفٌ على الطلب لم تصدر به فاتورة. فواتيرُ ليست أسطرُها هنا لا تقول شيئاً.
-  bool get hasUnbilled =>
-      _known && _left().values.any((units) => units > _slack);
+  ///
+  /// متى دُفع شيءٌ لا يُعدّ ما سعرُه صفر: لا يُحصَّل، ولا يُلغى طلبٌ عليه دفعة،
+  /// فكانت الطاولةُ تبقى محبوسة. له [hasUnbilledFree].
+  bool get hasUnbilled => _unbilled(pricedOnly: _partPaid);
+
+  /// صنفٌ بسعر صفرٍ خرج من طلبٍ مدفوعٍ بلا فاتورة.
+  bool get hasUnbilledFree => _partPaid && _unbilled() && !hasUnbilled;
+
+  bool _unbilled({bool pricedOnly = false}) =>
+      _known &&
+      _left(pricedOnly: pricedOnly).values.any((units) => units > _slack);
 
   /// فاتورةٌ بصنفٍ لم يعد على الطلب: أثرُ إصدارٍ كان يسمح بحذفه بعد دفعه.
   bool get editedAfterBilling => _orphans > _slack;

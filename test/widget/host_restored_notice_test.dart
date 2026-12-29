@@ -45,6 +45,16 @@ void main() {
     expect(find.byType(FilledButton), findsNothing);
   });
 
+  testWidgets('الشاشة تذكر ما لا يُعاد وحده، والشريط أن الطاولات متوقفة',
+      (tester) async {
+    HostEpochFollow.instance.pending.value = 'new';
+    await pump(tester, manager: true);
+    for (final kind in ['فواتير الطاولات', 'موافقة مدير', 'إلغاء']) {
+      expect(find.textContaining(kind), findsOneWidget, reason: kind);
+    }
+    expect(find.textContaining('الطاولات والبيع بنقاط الولاء متوقفة'), findsOneWidget);
+  });
+
   testWidgets('المدير يراجع فتعود المزامنة ويُقال كم أُعيد', (tester) async {
     HostEpochFollow.instance.pending.value = 'new';
     final asked = <bool>[];

@@ -207,6 +207,48 @@ void defineRev3TreasuryCases({
       expect(await balance(cash.id), closeTo(1000, 0.0005));
     });
 
+    test('ن11: كل خزائن النقد أدراج لغيره: يُطلب منه الاختيار، لا «لا يوجد»',
+        () async {
+      final holder = await user([]);
+      final theirs =
+          await db.createUserCashDrawer(userId: holder, actorUserId: 1);
+      await (db.update(db.safes)
+            ..where((s) =>
+                s.safeType.equals('cash') & s.id.equals(theirs).not()))
+          .write(const SafesCompanion(isActive: Value(false)));
+      final manager = await user([PermissionCodes.treasuryManage]);
+      final id = await cheque(await party('ن11 عميل'), 'N11-1');
+
+      await expectLater(
+          db.changePaperStatus(
+              paperId: id, newStatus: 'cashed', changedBy: manager),
+          throwsA(isA<CashDrawerException>()
+              .having((e) => e.code, 'code', 'cash_safe_choice_needed')
+              .having((e) => e.message, 'message',
+                  allOf(contains('اختر'), isNot(contains('لا يوجد'))))));
+      expect((await db.getCommercialPaper(id))!.status, 'pending');
+
+      // والمخرج الذي تذكره الرسالة يعمل.
+      final account = (await db.getSafeById(theirs))!.linkedAccountId!;
+      await db.changePaperStatus(
+          paperId: id,
+          newStatus: 'cashed',
+          changedBy: manager,
+          counterAccountId: account);
+      expect(await balance(theirs), closeTo(500, 0.0005));
+    });
+
+    test('ن11: بلا أي خزنة نقد تبقى رسالة «لا يوجد صندوق نقدي»', () async {
+      await (db.update(db.safes)..where((s) => s.safeType.equals('cash')))
+          .write(const SafesCompanion(isActive: Value(false)));
+      final manager = await user([PermissionCodes.treasuryManage]);
+      final id = await cheque(await party('ن11 عميل2'), 'N11-2');
+      await expectLater(
+          db.changePaperStatus(
+              paperId: id, newStatus: 'cashed', changedBy: manager),
+          throwsA(predicate((e) => '$e'.contains('لا يوجد صندوق نقدي'))));
+    });
+
     test('ح8: صاحب صندوق لا يقبض على صندوق غيره باختيار حسابه', () async {
       final mine = await user([]);
       final other = await user([]);

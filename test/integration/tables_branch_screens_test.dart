@@ -23,6 +23,8 @@ import 'package:picpos_erp/presentation/screens/tables_screen.dart';
 import 'package:picpos_erp/presentation/widgets/table_host_status.dart';
 import 'package:picpos_erp/services/api/api_rate_limiter.dart';
 import 'package:picpos_erp/services/server_proxy.dart';
+import 'package:picpos_erp/services/table_kitchen_dispatch.dart'
+    show KitchenCartLine;
 import 'package:picpos_erp/services/table_session_service.dart';
 import 'package:picpos_erp/services/tables_net/table_replica_sync.dart';
 import 'package:picpos_erp/services/tables_net/table_wire.dart';
@@ -483,6 +485,43 @@ void main() {
     await _pickWaiter(tester, 'سامي');
     await _confirmOpen(tester);
     expect((await _hostOrders(5)).map((o) => o.userId), [cashier.user.id]);
+    await _unmount(tester);
+  });
+
+  testWidgets('N9 on the main: a table cleared on its screen, then another dish: '
+      'the cart is not refused as changed by another device', (tester) async {
+    t.seed.tableIds.add(await t.host.into(t.host.restaurantTables).insert(
+        RestaurantTablesCompanion.insert(
+            name: 'T-clear', globalId: const Value('fleet-table-clear'))));
+    await _atMain();
+    await _askToOpen(tester, t.seed.tableIds.length - 1, db: t.host);
+    await _confirmOpen(tester);
+    final order = _screen(tester).read(posControllerProvider).orderId!;
+    Future<void> save() async {
+      final container = _screen(tester);
+      await container.read(tableKitchenDispatchProvider).syncOrderToCart(
+          order, [
+        for (final i in container.read(cartControllerProvider).items)
+          KitchenCartLine(
+              productId: i.productId,
+              productName: '',
+              quantity: i.quantity,
+              unitPrice: i.unitPrice),
+      ]);
+    }
+
+    await _addDish(tester, 0, 1);
+    await save();
+    expect(await t.host.getTableOrderItems(order), hasLength(1));
+    await _tap(tester, find.byKey(const Key('table_clear_all')));
+    await _tap(tester, find.text('إفراغ وتحويل لمتاحة'));
+    expect(await t.host.getTableOrderItems(order), isEmpty);
+
+    await _addDish(tester, 1, 1);
+    await save();
+
+    expect((await t.host.getTableOrderItems(order)).map((i) => i.productId),
+        [t.seed.productIds[1]]);
     await _unmount(tester);
   });
 

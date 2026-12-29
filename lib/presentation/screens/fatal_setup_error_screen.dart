@@ -39,11 +39,15 @@ class FatalSetupErrorApp extends StatelessWidget {
     this.onResetWizard,
     this.onRetrySelfHeal,
     this.onMirrorRepair,
+    this.action,
   });
 
   final ReconcileInconsistent result;
   final VoidCallback? onEnterDevTools;
   final VoidCallback? onResetWizard;
+
+  /// What the user can do about this problem, above the other buttons.
+  final Widget? action;
 
   /// Spec 130 — additional callback for the "إعادة محاولة الإصلاح الذاتى"
   /// button, shown only when [result.kind] is [ReconcileFatalKind.pgSchemaParity].
@@ -94,6 +98,7 @@ class FatalSetupErrorApp extends StatelessWidget {
         onResetWizard: onResetWizard,
         onRetrySelfHeal: onRetrySelfHeal,
         onMirrorRepair: onMirrorRepair,
+        action: action,
       ),
     );
   }
@@ -109,11 +114,24 @@ class FatalSetupErrorScreen extends StatelessWidget {
     this.onResetWizard,
     this.onRetrySelfHeal,
     this.onMirrorRepair,
+    this.action,
   });
 
   final ReconcileInconsistent result;
   final VoidCallback? onEnterDevTools;
   final VoidCallback? onResetWizard;
+  final Widget? action;
+
+  /// A database that was not opened is intact: setting up again would not help,
+  /// and no command runs on it.
+  bool get _offersReset => switch (result.kind) {
+        ReconcileFatalKind.upgradeBackupFailed ||
+        ReconcileFatalKind.databaseKeyMissing =>
+          false,
+        ReconcileFatalKind.pgSchemaParity =>
+          onEnterDevTools != null || onResetWizard != null,
+        _ => true,
+      };
 
   /// Spec 130 — shown only when [result.kind] is
   /// [ReconcileFatalKind.pgSchemaParity]. Triggers an in-process retry of
@@ -141,8 +159,11 @@ class FatalSetupErrorScreen extends StatelessWidget {
         isPgParity ? Colors.orange.shade900 : AppColors.errorDark;
     final isUpgradeBackup =
         result.kind == ReconcileFatalKind.upgradeBackupFailed;
+    final isKeyMissing = result.kind == ReconcileFatalKind.databaseKeyMissing;
     final titleAr = isUpgradeBackup
         ? tr('أُوقفت ترقية قاعدة البيانات')
+        : isKeyMissing
+        ? tr('تعذّر فتح قاعدة البيانات')
         : isPgParity
         ? tr('فشل التهيئة الذاتية لقاعدة البيانات')
         : isMirrorDivergence
@@ -150,6 +171,8 @@ class FatalSetupErrorScreen extends StatelessWidget {
             : tr('النظام يحتاج لإعادة الإعداد');
     final subtitleAr = isUpgradeBackup
         ? tr('لم تؤخذ النسخة الاحتياطية التي تسبق الترقية، فلم يتغير شيء في بياناتك. عالج السبب أدناه، ثم أغلق البرنامج وافتحه.')
+        : isKeyMissing
+        ? tr('مفتاح تشفير القاعدة غير متاح، فلم تُفتح ولم يتغير شيء في بياناتك.')
         : isPgParity
         ? tr('تم اكتشاف انحراف فى مخطط قاعدة بيانات PostgreSQL لم يستطع الإصلاح الذاتى معالجته. الكتابة والقراءة محظورتان حتى الإصلاح.')
         : isMirrorDivergence
@@ -291,6 +314,11 @@ class FatalSetupErrorScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                     ],
+                    if (action case final action?) ...[
+                      action,
+                      const SizedBox(height: 12),
+                    ],
+                    if (_offersReset) ...[
                     FilledButton.icon(
                       onPressed: onEnterDevTools,
                       icon: const Icon(PhosphorIconsBold.wrench),
@@ -314,6 +342,7 @@ class FatalSetupErrorScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    ],
                     const SizedBox(height: 32),
                     Divider(color: theme.colorScheme.outlineVariant),
                     const SizedBox(height: 8),

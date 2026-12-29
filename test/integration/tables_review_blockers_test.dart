@@ -282,6 +282,23 @@ void main() {
         expect(cancelled.status, 200, reason: '$cancelled');
       });
 
+      test('N9 a paid table with a line of price 0 closes, and the free line '
+          'leaves a note for review', () async {
+        final free = Dish(water.id, water.gid, 0);
+        final gid = await wireA.serve(2, {burger: 1, free: 2}, taxed: false);
+        expect(await wireA.collect(gid, {burger: 1}, taxed: false), 'paid');
+
+        final closed = await wireA.run(TableOp.close, {'orderGid': gid});
+
+        expect(closed.status, 200, reason: '$closed');
+        final id = (await m.order(gid)).id;
+        final notes = (await t.host.select(t.host.activityLogs).get()).where(
+            (l) =>
+                l.action == 'table_payment_reconcile_needed' &&
+                l.description.contains('#$id'));
+        expect(notes, hasLength(1));
+      });
+
       test('H5 a user limited to 10% cannot give 100%, and an order somebody '
           'else gave 100% does not close unbilled', () async {
         final cashier = t.fleet.userIds['cashier']!;

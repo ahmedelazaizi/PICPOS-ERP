@@ -28,6 +28,8 @@ class _CwiCommerce {
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     debugPrint('[ClientInterceptor] Routing expense to server');
+    // ن3: بلا هوية يكرر الرئيسي السند متى أُعيد: ردٌّ ضاع، أو نسخة استُعيدت.
+    globalId ??= const Uuid().v7();
     await _CwiCoreSupport.database
         ?.guardCashCustomerVoucher(isReceipt: false, partyId: partyId);
 
@@ -127,6 +129,7 @@ class _CwiCommerce {
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     debugPrint('[ClientInterceptor] Routing receipt to server');
+    final sentGlobalId = globalId ?? const Uuid().v7(); // ن3
     await _CwiCoreSupport.database?.guardCashCustomerVoucher(
         isReceipt: true,
         partyId: partyId,
@@ -237,7 +240,7 @@ class _CwiCommerce {
         'branchId': branchId,
         'costCenterId': costCenterId,
         'linkedAccountId': ?linkedAccountId,
-        'globalId': globalId,
+        'globalId': sentGlobalId,
         if (paperType != null && paperType.isNotEmpty) 'paperType': paperType,
       },
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy.submitReceipt(
@@ -253,7 +256,7 @@ class _CwiCommerce {
         branchId: branchId,
         costCenterId: costCenterId,
         linkedAccountId: linkedAccountId,
-        globalId: globalId,
+        globalId: sentGlobalId,
         paperType: paperType,
         idempotencyKey: reqIdemKey,
       ),

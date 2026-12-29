@@ -125,21 +125,25 @@ extension _TablePaymentWrites on TableSessionService {
   Future<void> _requireAllBilled(
       TableOrder order, RestaurantTable table) async {
     final billing = await TableBilling.of(_db, order);
-    if (!billing.hasUnbilled) return;
-    if (!billing.editedAfterBilling) {
+    final free = billing.hasUnbilledFree;
+    if (!billing.hasUnbilled && !free) return;
+    if (!free && !billing.editedAfterBilling) {
       throw TableTransitionException(tr(
           'على {p0} أصناف لم تصدر بها فاتورة. حصّلها أو احذفها من الطلب، أو ألغِ الطلب.',
           {'p0': table.name}));
     }
     // إصدارٌ سابقٌ سمح بحذف صنفٍ بعد فوترته: المالُ مكتملٌ فلا يُحصَّل باقٍ ولا
-    // يُلغى الطلب، فلا تُحبس الطاولة. يبقى أثرُه لمن يراجعه.
+    // يُلغى الطلب، فلا تُحبس الطاولة. وكذلك صنفٌ بسعر صفر. يبقى الأثرُ لمن يراجعه.
     await _log(
       userId: null,
       userName: 'النظام',
       action: 'table_payment_reconcile_needed',
       tableId: table.id,
-      description: 'أُغلق الطلب #${order.id} على ${table.name} وفيه أصنافٌ '
-          'لا تطابق فواتيرَه',
+      description: free
+          ? 'أُغلق الطلب #${order.id} على ${table.name} وعليه أصنافٌ بسعر صفر '
+              'لم تصدر بها فاتورة'
+          : 'أُغلق الطلب #${order.id} على ${table.name} وفيه أصنافٌ '
+              'لا تطابق فواتيرَه',
       amount: order.paidAmount,
     );
   }

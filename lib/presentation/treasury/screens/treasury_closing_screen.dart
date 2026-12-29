@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/uuid_v7.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
 import '../../../data/providers/providers.dart';
@@ -421,6 +422,8 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
 
           // If there's a variance, record it as an expense or income
           if (variance.abs() > 0.001) {
+            // هويةٌ واحدة لما يُرسل وما يُكتب هنا، فلا يعود السندُ نسخةً ثانية.
+            final globalId = UuidV7.generate();
             if (variance < 0) {
               // Deficiency - record as payment/expense
               // ── Client mode: route to server ──
@@ -428,6 +431,7 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                 amount: variance.abs(),
                 category: tr('عجز خزينة'),
                 description: tr('عجز عند إقفال اليوم لـ {p0}', {'p0': safe.name}),
+                globalId: globalId,
               );
               if (intercepted == null) {
                 await treasuryRepo.createPaymentVoucher(
@@ -435,6 +439,7 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                   category: tr('عجز خزينة'),
                   description: tr('عجز عند إقفال اليوم لـ {p0}', {'p0': safe.name}),
                   safeId: safe.id,
+                  globalId: globalId,
                 );
               }
             } else {
@@ -444,6 +449,7 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                 amount: variance,
                 category: tr('زيادة خزينة'),
                 description: tr('زيادة عند إقفال اليوم لـ {p0}', {'p0': safe.name}),
+                globalId: globalId,
               );
               if (intercepted == null) {
                 await treasuryRepo.createReceiptVoucher(
@@ -451,6 +457,7 @@ class _TreasuryClosingScreenState extends ConsumerState<TreasuryClosingScreen> {
                   category: tr('زيادة خزينة'),
                   description: tr('زيادة عند إقفال اليوم لـ {p0}', {'p0': safe.name}),
                   safeId: safe.id,
+                  globalId: globalId,
                 );
               }
             }

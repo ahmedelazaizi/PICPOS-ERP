@@ -60,6 +60,9 @@ enum ReconcileFatalKind {
   /// and the program does not open. No retry button: drift keeps the failure
   /// until the program is started again.
   upgradeBackupFailed,
+
+  /// The key of an encrypted database cannot be read: it was not opened.
+  databaseKeyMissing,
 }
 
 /// State inconsistency detected — caller MUST show Fatal screen.

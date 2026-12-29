@@ -368,13 +368,7 @@ class NetworkService {
       dbValue = (await db.getSettingValue('network_mode'))?.trim();
       if (dbValue?.isEmpty ?? false) dbValue = null;
     } catch (e, st) {
-      logReconcileDbReadFailure(e, st);
-      return const ReconcileInconsistent(
-        reasonAr: 'تعذّر قراءة إعدادات النظام. قد تكون قاعدة البيانات تالفة. '
-            'تواصل مع الدعم الفنى مع تصوير هذه الشاشة.',
-        reasonCode: ReconcileReasonCode.dbReadError,
-        dbMode: NetworkMode.standalone,
-      );
+      return judgeDbReadFailure(e, st);
     }
 
     final prefs = await SharedPreferences.getInstance();

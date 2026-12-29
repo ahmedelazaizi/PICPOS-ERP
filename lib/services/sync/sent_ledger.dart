@@ -76,6 +76,14 @@ class SentLedger {
   static bool canResend(String table, String operation) =>
       resendable[table]?.contains(operation) ?? false;
 
+  /// هل يمنع الرئيسي تكرار [payload] إن كانت عنده؟ بهويتها، أو بحالة مستندها:
+  /// الملغى لا يُلغى ثانية، والمقفلة لا تُقفل ثانية. وما عداها يراجعه المدير (ن3).
+  static bool resendIsSafe(
+          String table, String operation, Map<String, dynamic> payload) =>
+      canResend(table, operation) &&
+      (const {'void', 'close'}.contains(operation) ||
+          identityOf(table, operation, payload) != null);
+
   static bool tracks(String table, String operation) =>
       canResend(table, operation) ||
       (reviewOnly[table]?.contains(operation) ?? false);
@@ -85,6 +93,11 @@ class SentLedger {
   static String? identityOf(
       String table, String operation, Map<String, dynamic> payload) {
     if (!const {'insert', 'open', 'payment'}.contains(operation)) return null;
+    // سند الشيك يصير ورقة تجارية، ولا يحفظ الرئيسي هوية السند.
+    if (const {'expenses', 'receipts'}.contains(table) &&
+        '${payload['paperType'] ?? ''}'.isNotEmpty) {
+      return null;
+    }
     final holder = table == 'sales_exchanges' && payload['sale'] is Map
         ? payload['sale'] as Map
         : payload;

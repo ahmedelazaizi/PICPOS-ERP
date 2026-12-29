@@ -2,66 +2,21 @@
 // installation, checked with `pg_restore --list` before it counts as a backup.
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 
 import '../../core/config/data_dir.dart';
 import '../../core/i18n/tr.dart';
 import '../../data/database/backup_retention.dart' show BackupKind;
 import '../../data/database/pg_config.dart';
+import 'postgres_tools.dart';
+
+export 'postgres_tools.dart';
 
 class BackupUnavailable implements Exception {
   const BackupUnavailable(this.message);
   final String message;
   @override
   String toString() => message;
-}
-
-/// `bin` folders of the installed PostgreSQL versions, newest first.
-List<Directory> postgresBinFolders({Map<String, String>? environment}) {
-  final env = environment ?? Platform.environment;
-  final versions = <({double version, Directory bin})>[];
-  final roots = {
-    ?env['ProgramW6432'],
-    ?env['ProgramFiles'],
-    ?env['ProgramFiles(x86)'],
-  };
-  for (final root in roots) {
-    final folder = Directory(p.join(root, 'PostgreSQL'));
-    if (!folder.existsSync()) continue;
-    for (final e in folder.listSync()) {
-      if (e is! Directory) continue;
-      versions.add((
-        version: double.tryParse(p.basename(e.path)) ?? 0,
-        bin: Directory(p.join(e.path, 'bin')),
-      ));
-    }
-  }
-  versions.sort((a, b) => b.version.compareTo(a.version));
-  return [for (final v in versions) v.bin];
-}
-
-/// Runs `pg_dump` / `pg_restore` with the given arguments and environment.
-typedef PgToolRunner = Future<ProcessResult> Function(
-    String tool, List<String> args, Map<String, String> environment);
-
-/// Tests on a machine without PostgreSQL run the tools of a container.
-@visibleForTesting
-PgToolRunner? debugPgToolRunner;
-
-/// The tools of the newest installed version, or `null` when there are none.
-PgToolRunner? postgresTools({List<Directory>? binFolders}) {
-  final injected = debugPgToolRunner;
-  if (injected != null) return injected;
-  final bin = (binFolders ?? postgresBinFolders())
-      .where((d) =>
-          File(p.join(d.path, 'pg_dump.exe')).existsSync() &&
-          File(p.join(d.path, 'pg_restore.exe')).existsSync())
-      .firstOrNull;
-  if (bin == null) return null;
-  return (tool, args, environment) => Process.run(
-      p.join(bin.path, '$tool.exe'), args,
-      environment: environment);
 }
 
 /// Where the program keeps the dumps it takes.
@@ -77,13 +32,14 @@ Future<String> dumpPostgres(
   Directory? outputFolder,
   DateTime? now,
 }) async {
-  final run = postgresTools(binFolders: binFolders);
+  final run = await postgresTools(binFolders: binFolders);
   if (run == null) {
     throw BackupUnavailable(tr(
-        'لم يُعثر على pg_dump في مجلد تثبيت PostgreSQL على هذا الجهاز. شغّل البرنامج على جهاز الخادم، أو ثبّت أدوات PostgreSQL بإصدار الخادم نفسه أو أحدث.'));
+        'لم يُعثر على pg_dump على هذا الجهاز، لا في تثبيت PostgreSQL ولا في PATH. ثبّت أدوات PostgreSQL بإصدار الخادم نفسه أو أحدث، أو حدّد مجلدها إن كانت مثبتة.'));
   }
   final folder = outputFolder ?? await postgresBackupFolder();
   await folder.create(recursive: true);
+  await _dropUnfinished(folder, config.database);
   final stamp = (now ?? DateTime.now())
       .toIso8601String()
       .split('.')
@@ -145,6 +101,24 @@ Future<String> dumpPostgres(
   }
   await part.rename(file.path);
   return file.path;
+}
+
+/// A dump cut off with the program leaves its `.part` behind. One that another
+/// process is still writing cannot be deleted, and stays.
+Future<void> _dropUnfinished(Directory folder, String database) async {
+  await for (final e in folder.list()) {
+    final name = p.basename(e.path);
+    if (e is! File ||
+        !name.startsWith('${database}_backup_') ||
+        !name.endsWith('.dump.part')) {
+      continue;
+    }
+    try {
+      await e.delete();
+    } on FileSystemException {
+      continue;
+    }
+  }
 }
 
 String _escapePassField(String value) =>
