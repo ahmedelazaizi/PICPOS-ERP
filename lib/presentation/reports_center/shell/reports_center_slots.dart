@@ -13,6 +13,7 @@ class ReportsCenterSlots {
     this.views = const [],
     this.favorites,
     this.onOpenDocument,
+    this.selectsRows = false,
   });
 
   /// نهاية ترويسة المركز: المفضلة، الأخيرة، المجدولة، لوحة الإدارة.
@@ -27,6 +28,9 @@ class ReportsCenterSlots {
 
   /// يفتح مستنداً من الجدول. من دونه رقم المستند نص لا رابط.
   final ValueChanged<ReportDocumentRef>? onOpenDocument;
+
+  /// عمود اختيار الصفوف، حين يوجد ما يعمل على المختار منها.
+  final bool selectsRows;
 }
 
 class ReportsCenterView {

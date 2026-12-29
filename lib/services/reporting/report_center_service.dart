@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../core/config/app_config.dart';
 import '../../core/edition/edition_features.dart';
+import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../data/reporting/all_report_sources.dart';
 import '../../data/reporting/engine/local_report_engine.dart';
@@ -45,10 +46,15 @@ class ReportCenterService {
   }
 
   /// رموز مشروطة يفتح بها المستخدم التقرير بعد موافقة مسؤول.
-  Future<List<String>> awaitingApproval(String reportId, int userId) async {
+  Future<List<String>> awaitingApproval(
+    String reportId,
+    int userId, {
+    ReportUse use = ReportUse.view,
+  }) async {
     final report = registry.report(reportId);
     if (report == null) return const [];
-    return (await UserReportGrants.load(db, userId)).awaitingApproval(report);
+    return (await UserReportGrants.load(db, userId)).awaitingApproval(report,
+        extra: [if (use.makesFile) PermissionCodes.reportsExport]);
   }
 
   Future<ReportResult> run(
@@ -56,6 +62,8 @@ class ReportCenterService {
     required int userId,
     ReportOrigin? origin,
     Set<String> approved = const {},
+    ReportUse use = ReportUse.view,
+    int? selectedRows,
   }) async {
     final report = registry.report(request.reportId);
     final access = report == null
@@ -64,6 +72,15 @@ class ReportCenterService {
             .forReport(report);
     final ReportResult result;
     try {
+      if (use.makesFile &&
+          report != null &&
+          access.canOpen(report) &&
+          !access.can(PermissionCodes.reportsExport)) {
+        throw ReportRejected(const [
+          ReportIssue(ReportIssueCode.permissionDenied,
+              PermissionCodes.reportsExport),
+        ]);
+      }
       result = await LocalReportEngine(
         db,
         registry: registry,
@@ -80,11 +97,12 @@ class ReportCenterService {
       rethrow;
     }
     await _audit(request, userId, origin,
-        action: 'report_view',
-        text: 'عرض تقرير',
+        action: use.auditAction,
+        text: use.auditText,
         details: {
           'execution_id': result.executionId,
-          'rows': result.rowCount,
+          'rows': selectedRows ?? result.rowCount,
+          'selected_only': ?(selectedRows == null ? null : true),
           'branches': access.allowedBranchIds?.toList() ?? 'all',
         });
     return result;

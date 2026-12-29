@@ -55,6 +55,11 @@ import 'api_party_handler.dart';
 import 'api_user_permissions_handler.dart';
 import 'api_reports_handler.dart';
 import 'api_report_views_handler.dart';
+import 'api_report_schedules_handler.dart';
+import '../../data/reporting/remote/report_export_wire.dart'
+    show ReportExportWire;
+import '../../data/reporting/remote/report_schedule_wire.dart'
+    show ReportScheduleWire;
 import '../../data/reporting/remote/report_document_wire.dart'
     show ReportDocumentWire;
 import '../../data/reporting/remote/report_library_wire.dart'

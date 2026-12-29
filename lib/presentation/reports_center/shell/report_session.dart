@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import '../../../domain/reporting/reporting.dart';
 import '../analysis/report_analysis_state.dart';
 import '../filters/report_filter_draft.dart';
@@ -54,6 +56,10 @@ class ReportSession {
 
   ReportRunStatus status = ReportRunStatus.idle;
   ReportResult? result;
+
+  /// صفوف اختيرت للتصدير: موضعها في كل النتائج ← قيمها كما عُرضت. تبقى عند تصفح
+  /// الصفحات، ويمسحها كل تنفيذ يغيّر الترتيب أو النتائج.
+  final SplayTreeMap<int, Map<String, Object?>> selection = SplayTreeMap();
 
   /// العرض المختار فوق النتيجة: رسم أو مقارنة. `null` = الجدول.
   String? viewId;

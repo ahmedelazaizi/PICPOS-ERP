@@ -72,4 +72,25 @@ class ReportRequest {
 
   /// كل النتائج بلا ترقيم.
   final bool allRows;
+
+  /// الطلب نفسه لكل النتائج: ما يُصدَّر ويُطبع.
+  ReportRequest whole() => _paged(all: true);
+
+  /// صف واحد: لفحص الصلاحية ورأس الملف حين تكون الصفوف معروضة أصلاً.
+  ReportRequest firstRow() => _paged(size: 1);
+
+  ReportRequest _paged({int? size, bool all = false}) => ReportRequest(
+        reportId: reportId,
+        period: period,
+        asOf: asOf,
+        filters: filters,
+        columns: columns,
+        measures: measures,
+        groupBy: groupBy,
+        sort: sort,
+        subtotalBy: subtotalBy,
+        search: search,
+        pageSize: size ?? pageSize,
+        allRows: all,
+      );
 }

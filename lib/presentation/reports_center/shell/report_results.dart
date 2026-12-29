@@ -99,6 +99,8 @@ class ReportResults extends StatelessWidget {
             ReportStatusBar(
               result: result,
               busy: session.isBusy,
+              selected: session.selection.length,
+              onClearSelection: controller.clearSelection,
               onPage: controller.goToPage,
               onPageSize: controller.setPageSize,
             ),
@@ -117,6 +119,13 @@ class ReportResults extends StatelessWidget {
         groupBy: session.groupBy,
         onSort: controller.toggleSort,
         onPage: (delta) => controller.goToPage(session.page + delta),
+        selection: slots.selectsRows
+            ? ReportRowSelection(
+                rows: controller.selectedOnPage,
+                onToggle: controller.toggleRow,
+                onTogglePage: controller.togglePageRows,
+              )
+            : null,
         onOpenDocument:
             ReportDocumentKind.ofDataset(session.definition.datasetId) == null
                 ? null

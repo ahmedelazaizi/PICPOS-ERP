@@ -2,13 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/reporting/reporting.dart';
 import '../../services/network_service.dart';
+import '../../services/reporting/export/report_export_service.dart';
 import '../../services/reporting/report_center_service.dart';
 import '../../services/reporting/report_document_service.dart';
 import '../../services/reporting/report_library_service.dart';
+import '../../services/reporting/schedule/report_schedule_service.dart';
 import '../../services/reporting/user_report_grants.dart';
 import '../reporting/remote/remote_report_center.dart';
 import '../reporting/remote/report_document_wire.dart';
+import '../reporting/remote/report_export_wire.dart';
 import '../reporting/remote/report_library_wire.dart';
+import '../reporting/remote/report_schedule_wire.dart';
 import 'providers.dart';
 
 /// مركز التقارير لهذا الجهاز: الرئيسي والمستقل ينفّذان من قاعدتهما، والفرعي
@@ -49,6 +53,25 @@ final reportDocumentSourceProvider =
   final userId = ref.watch(authProvider.select((s) => s.user?.id));
   return HostReportDocuments(
       ReportDocumentService(ref.watch(databaseProvider)), userId ?? -1);
+});
+
+final reportExportSourceProvider =
+    Provider.autoDispose<ReportExportSource>((ref) {
+  if (NetworkService.instance.isBranchScopedDevice) return RemoteReportExports();
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  return HostReportExports(
+      ReportExportService(ReportCenterService(ref.watch(databaseProvider))),
+      userId ?? -1);
+});
+
+final reportScheduleStoreProvider =
+    Provider.autoDispose<ReportScheduleStore>((ref) {
+  if (NetworkService.instance.isBranchScopedDevice) {
+    return RemoteReportSchedules();
+  }
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  return HostReportSchedules(
+      ReportScheduleService(ref.watch(databaseProvider)), userId ?? -1);
 });
 
 final reportEnvironmentProvider = FutureProvider.autoDispose<ReportEnvironment>(
