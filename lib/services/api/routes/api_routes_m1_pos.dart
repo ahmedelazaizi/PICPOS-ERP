@@ -95,11 +95,13 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     final whIds = warehouses.map((w) => w.id).toList();
     // Stable order (id) so consecutive pages never skip or repeat a product;
     // one extra row tells us whether another page exists.
+    final hidden = await m1HiddenProductIds(_db, branchId);
     final fetched =
         await (_db.select(_db.products)
               ..where(
                 (p) =>
                     p.isActive.equals(true) &
+                    p.id.isNotIn(hidden) &
                     (p.warehouseId.isNull() | p.warehouseId.isIn(whIds)),
               )
               ..orderBy([(p) => OrderingTerm.asc(p.id)])
@@ -112,6 +114,9 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       _db.units,
     )..where((u) => u.id.isIn(unitIds))).get();
     final productIds = products.map((p) => p.id).toSet();
+    final direct = await ChannelPriceBook.load(_db, productIds: productIds);
+    final tables = await ChannelPriceBook.load(_db,
+        channel: PriceChannel.tables, productIds: productIds);
     final productUnits = await (_db.select(
       _db.productUnits,
     )..where((u) => u.productId.isIn(productIds))).get();
@@ -211,7 +216,12 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
               'name': p.name,
               'barcode': p.barcode,
               'unitId': p.unitId,
-              'salePrice': p.salePrice,
+              'salePrice':
+                  direct?.priceOf(p.id, branchId: branchId)?.price ??
+                  p.salePrice,
+              'tablesPrice':
+                  tables?.priceOf(p.id, branchId: branchId)?.price ??
+                  p.salePrice,
               'taxRate': effectiveRates[p.id] ?? 0.0,
               'taxCategory': p.itemTaxType,
               'taxSubtype': p.itemTaxSubtype,
@@ -420,7 +430,17 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       };
       // ح-١: لا نصَّ من العميل يحمل وسمَ المستلَم/الباقي (يكتبه الخادمُ وحدَه).
       scrubClientTenderText(safe);
-      if (safe['dryRun'] == true) return _m1PosPreview(request, safe);
+      final barred = await m1UnavailableItemDenial(request, _db, safe,
+          branchId: branchId);
+      if (barred != null) return barred;
+      // The preview is where the phone learns the price; what it then sends to
+      // be sold is only checked.
+      if (safe['dryRun'] == true) {
+        return _m1PosPreview(
+          request,
+          await m1ListPricedSale(_db, safe, branchId: branchId),
+        );
+      }
       final deviceId = request.context['lanDeviceId'] as String?;
       if (safe['invoiceNumber'] != null && deviceId != null) {
         final terminal = await (_db.select(_db.posTerminals)..where((t) =>
@@ -703,65 +723,5 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     } catch (e, st) {
       return ApiErrors.failClean(e, st: st, code: 'sale_failed');
     }
-  }
-
-  Future<Response> _m1PosInvoiceLookup(Request request) async {
-    final scope = await _m1PosScope(request, write: false);
-    if (scope == null)
-      return _json({'error': 'pos_scope_denied'}, statusCode: 403);
-    final (userId, branchId, _) = scope;
-    final globalId = request.requestedUri.queryParameters['globalId'];
-    final invoiceId = int.tryParse(
-      request.requestedUri.queryParameters['id'] ?? '',
-    );
-    final invoice = globalId != null
-        ? await (_db.select(_db.salesInvoices)..where(
-                (i) =>
-                    i.globalId.equals(globalId) &
-                    i.userId.equals(userId) &
-                    i.branchId.equals(branchId),
-              ))
-              .getSingleOrNull()
-        : invoiceId == null
-        ? null
-        : await (_db.select(_db.salesInvoices)..where(
-                (i) =>
-                    i.id.equals(invoiceId) &
-                    i.userId.equals(userId) &
-                    i.branchId.equals(branchId),
-              ))
-              .getSingleOrNull();
-    if (invoice == null)
-      return _json({'error': 'invoice_not_found'}, statusCode: 404);
-    final lines = await (_db.select(
-      _db.salesInvoiceItems,
-    )..where((i) => i.invoiceId.equals(invoice.id))).get();
-    final tag = CashTenderTag.parse(invoice.notes);
-    return _json({
-      'invoiceNumber': invoice.invoiceNumber,
-      'date': invoice.invoiceDate.toIso8601String(),
-      'subtotal': invoice.subtotal,
-      'discount': invoice.discount,
-      'tax': invoice.tax,
-      'total': invoice.total,
-      'paid': invoice.paid,
-      'remaining': await _db.getInvoiceOpenRemaining(
-        invoice.id,
-        supplier: false,
-      ),
-      ...?(tag == null
-          ? null
-          : {'tendered': tag.tendered, 'change': tag.change}),
-      'items': lines
-          .map(
-            (i) => {
-              'productId': i.productId,
-              'quantity': i.quantity,
-              'unitPrice': i.unitPrice,
-              'total': i.total,
-            },
-          )
-          .toList(),
-    });
   }
 }

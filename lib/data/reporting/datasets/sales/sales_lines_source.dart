@@ -37,6 +37,9 @@ class SalesLinesSource implements ReportSource {
   ) {
     // مبالغ حدث المرتجع تُطرح؛ وحدث الإلغاء سالب في نفسه فيعود موجباً.
     final sign = d.isReturn ? -1 : 1;
+    final meal = line.mealProductId;
+    // كمية الوجبة على سطرها؛ مكوّناتها تضيف إليها القيمة وحدها.
+    final asSold = meal == null ? scaled(line.quantityBase) : 0;
     final fact = ReportFact(order: factOrder(d, index), cells: {
       'date': ReportCell.day(d.date),
       'month': ReportCell.month(d.date),
@@ -47,6 +50,7 @@ class SalesLinesSource implements ReportSource {
       'customer': lookups.customer(d.customerId),
       'rep': lookups.rep(d.repId),
       ...lookups.product(line.productId),
+      'sold_item': lookups.product(meal ?? line.productId)['product']!,
     });
     fact.sums
       ..['line_net_sales'] = sign * line.net
@@ -54,10 +58,13 @@ class SalesLinesSource implements ReportSource {
       ..['sales_cost'] = sign * line.cost
       ..['line_gross_profit'] = sign * (line.net - line.cost);
     if (d.isReturn) {
-      fact.sums['returned_quantity'] = scaled(line.quantityBase);
+      fact.sums
+        ..['returned_quantity'] = scaled(line.quantityBase)
+        ..['returned_item_quantity'] = asSold;
     } else {
       fact.sums
         ..['sold_quantity'] = scaled(line.quantityBase)
+        ..['sold_item_quantity'] = asSold
         ..['line_discount'] = line.discount;
       fact.distinct['sales_count'] = d.key;
     }

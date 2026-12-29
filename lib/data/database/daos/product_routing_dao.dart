@@ -5,7 +5,7 @@ part of '../database.dart';
 // ناعم، والإضافةُ بعده تحيي الصفَّ نفسَه: الفهرسُ الفريدُ يشمل المحذوف.
 extension ProductRoutingDao on AppDatabase {
   Future<Map<int, List<AvailabilityRule>>> _availabilityRules(
-      {Iterable<int>? productIds}) async {
+      {Iterable<int>? productIds, DateTime? asOf}) async {
     final rows = await (select(productChannels)
           ..where((c) =>
               c.deletedAt.isNull() &
@@ -15,6 +15,7 @@ extension ProductRoutingDao on AppDatabase {
         .get();
     final rules = <int, List<AvailabilityRule>>{};
     for (final r in rows) {
+      if (asOf != null && (r.lastModifiedAt?.isAfter(asOf) ?? false)) continue;
       (rules[r.productId] ??= []).add((
         branchId: r.branchId,
         channel: r.channel,
@@ -28,13 +29,15 @@ extension ProductRoutingDao on AppDatabase {
       (await _availabilityRules(productIds: [productId]))[productId] ??
       const [];
 
-  /// ما لا يُباع في [channel] من [branchId].
+  /// ما لا يُباع في [channel] من [branchId]. قاعدةٌ تغيّرت بعد [asOf] لا تُحسب:
+  /// بيعٌ سبقها قد يصل بعدها.
   Future<Set<int>> unavailableProductIds(
       {required int? branchId,
       required String channel,
-      Iterable<int>? productIds}) async {
+      Iterable<int>? productIds,
+      DateTime? asOf}) async {
     if (productIds != null && productIds.isEmpty) return const {};
-    final rules = await _availabilityRules(productIds: productIds);
+    final rules = await _availabilityRules(productIds: productIds, asOf: asOf);
     return {
       for (final e in rules.entries)
         if (!isProductAvailable(e.value, branchId: branchId, channel: channel))

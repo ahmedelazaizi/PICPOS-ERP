@@ -14293,5 +14293,10 @@
   "المحطة": "Station",
   "محطة التصنيف": "Category station",
   "تشمل الوجبة: {p0}": "The meal includes: {p0}",
-  "اختر مكوّنات الوجبة": "Choose the meal components"
+  "اختر مكوّنات الوجبة": "Choose the meal components",
+  "المبيعات حسب الوجبة": "Sales by meal",
+  "كل وجبة بعددها وقيمة مكوّناتها، وبقية الأصناف كما بيعت": "Each meal with its count and the value of its components; other items as sold",
+  "الوجبة أو الصنف": "Meal or item",
+  "عدد المبيع": "Units sold",
+  "عدد المرتجع": "Units returned"
 }

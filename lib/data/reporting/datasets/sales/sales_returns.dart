@@ -1,5 +1,6 @@
 import '../../../database/database.dart';
 import 'sales_book.dart';
+import 'sales_meals.dart';
 import 'sales_queries.dart';
 
 /// قيد مرتجع أو إلغائه كما في الأستاذ.
@@ -73,7 +74,10 @@ class SalesReturns {
         if (headers[e.invoiceId]?.saleType == 'return') e,
     ];
     for (final event in documentEvents) {
-      _documentLines(event, headers[event.invoiceId]!);
+      final document = headers[event.invoiceId]!;
+      linkReturnedMeals(
+          document, originals[int.tryParse(document.originalNumber ?? '')]);
+      _documentLines(event, document);
     }
     if (withLines) {
       await _originalLines(
@@ -284,6 +288,7 @@ class SalesReturns {
           tax: taxes[i],
           discount: 0,
           cost: costs[i],
+          mealProductId: lines[i].mealProductId,
         ),
     ];
   }
@@ -369,10 +374,16 @@ class SalesReturns {
     SaleDocument original,
     Map<int, double>? moved,
   ) {
-    final sold = <int, SaleLine>{};
+    // صنف بيع منفرداً وداخل وجبة نصيبان: لكلٍّ بنسبته مما بيع منه.
+    final meals = {for (final l in mealLinesOf(original)) l.productId};
+    final sold = <(int, int?), SaleLine>{};
+    final soldQuantity = <int, double>{};
     for (final line in original.lines) {
+      if (meals.contains(line.productId)) continue;
+      soldQuantity[line.productId] =
+          (soldQuantity[line.productId] ?? 0) + line.quantityBase;
       final sum = sold.putIfAbsent(
-        line.productId,
+        (line.productId, line.mealProductId),
         () => SaleLine(
             id: line.id,
             productId: line.productId,
@@ -380,7 +391,8 @@ class SalesReturns {
             net: 0,
             tax: 0,
             discount: 0,
-            cost: 0),
+            cost: 0,
+            mealProductId: line.mealProductId),
       );
       sum
         ..quantityBase += line.quantityBase
@@ -389,8 +401,8 @@ class SalesReturns {
         ..cost += line.cost;
     }
     final matched = [
-      for (final id in sold.keys)
-        if (moved?.containsKey(id) ?? false) sold[id]!,
+      for (final l in sold.values)
+        if (moved?.containsKey(l.productId) ?? false) l,
     ];
     final returned = matched.isEmpty ? null : moved;
     final products = matched.isEmpty ? sold.values.toList() : matched;
@@ -399,9 +411,15 @@ class SalesReturns {
     final netBefore = original.lines.fold<int>(0, (s, l) => s + l.net);
     // بلا حركة مخزون: الفاتورة كلها بنسبة ما رُدّ من قيمتها.
     final part = netBefore == 0 ? 0.0 : event.beforeTax.abs() / netBefore;
-    double fraction(SaleLine l) => returned == null || l.quantityBase == 0
-        ? 1
-        : returned[l.productId]! / l.quantityBase;
+    double fraction(SaleLine l) =>
+        returned == null || soldQuantity[l.productId] == 0
+            ? 1
+            : returned[l.productId]! / soldQuantity[l.productId]!;
+    double quantity(SaleLine l) => returned == null
+        ? l.quantityBase * part
+        : l.quantityBase == soldQuantity[l.productId]
+            ? returned[l.productId]!
+            : l.quantityBase * fraction(l);
     final nets = apportion(
         event.beforeTax, [for (final l in products) l.net * fraction(l)]);
     final taxes =
@@ -413,13 +431,24 @@ class SalesReturns {
         SaleLine(
           id: products[i].id,
           productId: products[i].productId,
-          quantityBase: sign *
-              (returned?[products[i].productId] ??
-                  products[i].quantityBase * part),
+          quantityBase: sign * quantity(products[i]),
           net: nets[i],
           tax: taxes[i],
           discount: 0,
           cost: costs[i],
+          mealProductId: products[i].mealProductId,
+        ),
+      for (final MapEntry(:key, :value) in returnedMeals(original,
+              returned: returned, value: event.beforeTax.abs())
+          .entries)
+        SaleLine(
+          id: 0,
+          productId: key,
+          quantityBase: sign * value,
+          net: 0,
+          tax: 0,
+          discount: 0,
+          cost: 0,
         ),
     ];
   }
@@ -455,6 +484,7 @@ class SalesReturns {
         ..saleType = original?.saleType ?? 'default'
         ..isReturn = true
         ..countsAsReturn = true;
+      linkReturnedMeals(d, original);
     }
     return documents.values.toList();
   }

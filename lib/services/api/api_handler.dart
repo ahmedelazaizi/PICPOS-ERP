@@ -29,6 +29,8 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:drift/drift.dart';
 import '../../data/database/database.dart';
 import '../../data/database/sales_employee_link.dart';
+import '../../data/repositories/channel_price_book.dart';
+import '../../domain/pricing/line_price_resolver.dart' show PriceChannel;
 import '../network_service.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isServerSecretSettingKey;
@@ -50,6 +52,7 @@ import 'm1_pos_preview_policy.dart' show enforceM1PreviewPolicy;
 import 'sale_line_v203_fields.dart';
 import 'server_sale_unit_factor.dart';
 import 'm1_pos_catalog_tax.dart';
+import 'm1_pos_line_prices.dart';
 import 'api_data_handler.dart';
 import 'api_party_handler.dart';
 import 'api_user_permissions_handler.dart';

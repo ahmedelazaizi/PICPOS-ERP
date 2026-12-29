@@ -237,7 +237,9 @@ class SalePermissionGate {
     return facts.channelPrices(
       lines,
       channel: priceChannelOf(r.saleType, isTable: isTable),
-      branchId: r.branchId,
+      // فاتورة A4 لا تذكر فرعاً: فرعُها فرعُ مخزنها، وبه تُحفظ.
+      branchId: r.branchId ??
+          (await _db.getWarehouseById(r.warehouseId))?.branchId,
       offerVerified: offerVerified,
       ordered: isTable
           ? orderedAtTheirPrice(

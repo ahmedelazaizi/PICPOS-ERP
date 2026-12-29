@@ -39,7 +39,7 @@ Future<List<SalesInvoiceItemsCompanion>> withHostPriceSources(
   LateSale? inItsTime;
   if (claimed) {
     inItsTime = await loadLateSale(db, data, items,
-        at: at, branchId: saleBranchOf(request, data));
+        at: at, branchId: await saleBranchOf(request, db, data));
   }
 
   PriceOrigin originOf(int index) {

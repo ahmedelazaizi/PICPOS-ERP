@@ -83,7 +83,7 @@ class _PicPosDocBar extends StatelessWidget {
           title: tr('المخزن'),
           options: w.warehouses,
           selected: state._warehouseId,
-          onPick: (id) => state.setState(() => state._warehouseId = id),
+          onPick: state._selectWarehouse,
         ),
       ),
       // الضريبةُ: عرضٌ مقفولٌ من إعداد «الأسعار شاملة الضريبة» (لا اختيارَ هنا).

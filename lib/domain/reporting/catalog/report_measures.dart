@@ -85,6 +85,9 @@ List<ReportMeasure> _salesMeasures() {
     // كل كميات الأصناف بالوحدة الأساسية: كرتونتان (12) و3 حبات = 27.
     _sum('sold_quantity', _quantity, line, () => tr('الكمية المباعة')),
     _sum('returned_quantity', _quantity, line, () => tr('الكمية المرتجعة')),
+    // كما بيعت: الوجبة وحدة واحدة، ومكوّناتها لا تُعدّ.
+    _sum('sold_item_quantity', _quantity, line, () => tr('عدد المبيع')),
+    _sum('returned_item_quantity', _quantity, line, () => tr('عدد المرتجع')),
     // قبل الضريبة وبعد خصم السطر ونصيبه من خصم الفاتورة، ناقص المرتجع.
     _sum('line_net_sales', _money, line, () => tr('صافي مبيعات الصنف')),
     _sum('line_discount', _money, line, () => tr('خصم الصنف')),
