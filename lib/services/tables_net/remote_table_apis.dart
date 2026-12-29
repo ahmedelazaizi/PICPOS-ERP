@@ -49,7 +49,7 @@ Future<Map<String, dynamic>> _ask(
   TableCommand? command,
   String query = '',
 }) async {
-  await requireTablesHost();
+  await requireTablesHost(v2: op.needsV2);
   final proxy = ServerProxy.instance;
   if (!proxy.hasSessionToken()) await proxy.ensureSession();
 
@@ -85,6 +85,10 @@ Future<Map<String, dynamic>> _ask(
   }
   return jsonDecode(body) as Map<String, dynamic>;
 }
+
+/// أمرُ طاولةٍ إلى الرئيسي بلا واجهةٍ خاصّةٍ به (رأسُ الطلب والحجز).
+Future<TableCommandResult> sendTableCommand(TableCommand command) async =>
+    TableCommandResult.fromJson(await _send(command));
 
 class RemoteTableCommands implements TableCommandsApi {
   const RemoteTableCommands();

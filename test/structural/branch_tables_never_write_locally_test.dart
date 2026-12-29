@@ -21,6 +21,14 @@ const _pairs = <String, (String, Set<String>)>{
       'reservePayment',
     },
   ),
+  'lib/services/table_session_meta_service.dart': (
+    '$_net/remote_table_desk_services.dart',
+    <String>{},
+  ),
+  'lib/services/table_booking_service.dart': (
+    '$_net/remote_table_desk_services.dart',
+    <String>{},
+  ),
   'lib/services/table_kitchen_dispatch.dart': (
     '$_net/remote_table_kitchen_dispatch.dart',
     {
@@ -77,6 +85,7 @@ void main() {
 
   test('no screen builds a local table writer past the providers', () {
     final writers = RegExp(r'\b(Guarded)?TableSessionService\(|'
+        r'\bTableBookingService\(|\bTableSessionMetaService\(|'
         r'\bTableKitchenDispatch\(|\bRestaurantRepositoryImpl\(|'
         r'\bKitchenRepositoryImpl\(');
     final offenders = [

@@ -30,6 +30,8 @@ class BranchTableGateway {
   Future<String> paymentGid(int id) => _gid('table_order_payments', id);
   Future<String> workOrderGid(int id) => _gid('work_orders', id);
   Future<String> invoiceGid(int id) => _gid('sales_invoices', id);
+  Future<String> partyGid(int id) => _gid('parties', id);
+  Future<String> bookingGid(int id) => _gid('table_bookings', id);
 
   Future<String> liveOrderGidOn(int tableId) async {
     final order = await _db.getActiveOrderForTable(tableId);

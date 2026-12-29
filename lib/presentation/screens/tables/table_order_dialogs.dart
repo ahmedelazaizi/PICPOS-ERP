@@ -638,6 +638,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
         previewDiscount: (table) => ref
             .read(tableSessionServiceProvider)
             .previewMergeDiscount(sourceTable.id, table.id),
+        amountsOf: (table) => _mergeAmounts(restaurantRepo, table),
       ),
     );
     unawaited(DiagnosticLogger.log(
@@ -646,8 +647,7 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
     if (targetTable != null && mounted) {
       setState(() => _mergingTables = true);
       try {
-        // `mergeOrders` تشترط ألّا يكون دُفع من أيٍّ من الطلبين شيء، وتكتب
-        // سطرَ السجلِّ بنفسها — لا نداءَ يدويّاً بعدها.
+        // `mergeOrders` تنقل الدفعاتِ وتكتب سطرَ السجلِّ بنفسها.
         final user = ref.read(authProvider).user;
         unawaited(DiagnosticLogger.log('TABLE-MERGE',
             '12/ نداءُ mergeOrders ${sourceTable.id}→${targetTable.id}'));

@@ -168,6 +168,7 @@ class PosController extends Notifier<PosState> {
         cart.useOrderTax(enabled: order.taxEnabled, rate: order.taxRate);
         cart.state =
             ref.read(cartControllerProvider).copyWith(items: cartItems);
+        await applyTableCustomer(ref.read, order);
 
         state = state.copyWith(orderId: order.id, isProcessing: false);
       } else {

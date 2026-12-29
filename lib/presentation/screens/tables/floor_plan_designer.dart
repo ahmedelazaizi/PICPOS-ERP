@@ -26,12 +26,16 @@ class FloorPlanDesigner extends ConsumerStatefulWidget {
   /// اختياريٌّ: `TablesScreen` القديمة لا تمرّره. ويُلغى في وضع التصميم.
   final String? statusFilter;
 
+  /// حالاتُ الطاولات كما تُعرَض الآن (المحجوزةُ بحجزها)؛ `null` كما حُفظت.
+  final List<RestaurantTable> Function(List<RestaurantTable> tables)? shownAs;
+
   const FloorPlanDesigner({
     super.key,
     required this.sectionId,
     required this.onTap,
     this.isEditMode = false,
     this.statusFilter,
+    this.shownAs,
   });
 
   @override
@@ -214,7 +218,8 @@ class _FloorPlanDesignerState extends ConsumerState<FloorPlanDesigner> {
     return StreamBuilder<List<RestaurantTable>>(
       stream: _tablesStream,
       builder: (context, snapshot) {
-        final tables = snapshot.data ?? [];
+        final saved = snapshot.data ?? <RestaurantTable>[];
+        final tables = widget.shownAs?.call(saved) ?? saved;
         // كلُّ الطاولات تُرسَم دائماً؛ التمييزُ تعتيمٌ في `_buildDraggableTable`.
         final visible = tables;
 

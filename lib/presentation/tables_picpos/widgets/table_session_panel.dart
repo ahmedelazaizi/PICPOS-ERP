@@ -13,6 +13,7 @@ import '../../../core/design_system/type_scale.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/providers.dart'
     show RestaurantTable, currentUserPermissionsProvider;
+import '../../../data/providers/table_desk_providers.dart';
 import '../../../data/providers/table_session_view_providers.dart';
 import '../../../domain/models/table_actions.dart';
 import '../../../domain/models/table_status.dart';
@@ -23,6 +24,7 @@ import '../../screens/tables_screen.dart' show TableActionsRunner;
 import 'kitchen_reprint_dialog.dart';
 import 'restaurant_frame.dart' show assistantGapOf;
 import 'restaurant_style.dart';
+import 'table_bookings_section.dart';
 import 'table_floor_card.dart';
 import 'table_session_pin_card.dart';
 
@@ -33,6 +35,7 @@ class TableSessionPanel extends ConsumerWidget {
     required this.session,
     required this.actions,
     this.sectionName,
+    this.bookings = const [],
     this.compact = false,
   });
 
@@ -40,6 +43,9 @@ class TableSessionPanel extends ConsumerWidget {
   final TableSessionSnapshot? session;
   final TableActionsRunner actions;
   final String? sectionName;
+
+  /// حجوزُ الطاولة المنتظرة، الأقربُ أوّلاً.
+  final List<TableBookingData> bookings;
 
   /// نافذةٌ قصيرة: الأرقامُ والأزرارُ مضغوطةٌ كي تبقى سطورُ الطلب ظاهرة.
   final bool compact;
@@ -68,7 +74,7 @@ class TableSessionPanel extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _header(context, table),
+          _header(context, ref, table),
           Divider(height: 1, color: context.picposHairline),
           Expanded(
             child: session == null
@@ -92,7 +98,8 @@ class TableSessionPanel extends ConsumerWidget {
     );
   }
 
-  Widget _header(BuildContext context, RestaurantTable table) => Padding(
+  Widget _header(BuildContext context, WidgetRef ref, RestaurantTable table) =>
+      Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
         child: Row(
           children: [
@@ -136,6 +143,12 @@ class TableSessionPanel extends ConsumerWidget {
                   size: IconScale.action, color: context.picposText),
               onSelected: (run) => run(),
               itemBuilder: (_) => [
+                if (_bookable(ref, table))
+                  PopupMenuItem(
+                    key: const Key('table_panel_book'),
+                    value: () => bookTable(context, ref, table),
+                    child: Text(tr('حجز الطاولة')),
+                  ),
                 PopupMenuItem(
                   value: () => actions.editTable(table),
                   child: Text(tr('تعديل الطاولة')),
@@ -153,30 +166,45 @@ class TableSessionPanel extends ConsumerWidget {
   // ── طاولةٌ بلا جلسة ───────────────────────────────────────────────────────
 
   Widget _idle(BuildContext context, RestaurantTable table) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.lg),
-          child: Text(
-            switch (table.status) {
-              TableStatus.available => tr('جاهزة لاستقبال الضيوف'),
-              TableStatus.reserved =>
-                tr('الطاولة محجوزة. ابدأ الجلسة عند حضور الضيوف.'),
-              TableStatus.outOfService =>
-                tr('الطاولة خارج الخدمة ولا يُفتح عليها طلب.'),
-              _ => tr('لا طلب مفتوح'),
-            },
-            textAlign: TextAlign.center,
-            style: TextStyle(color: context.picposMuted),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(Spacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                switch (table.status) {
+                  TableStatus.available => tr('جاهزة لاستقبال الضيوف'),
+                  TableStatus.reserved =>
+                    tr('الطاولة محجوزة. ابدأ الجلسة عند حضور الضيوف.'),
+                  TableStatus.outOfService =>
+                    tr('الطاولة خارج الخدمة ولا يُفتح عليها طلب.'),
+                  _ => tr('لا طلب مفتوح'),
+                },
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.picposMuted),
+              ),
+              const SizedBox(height: Spacing.md),
+              TableBookingsSection(table: table, bookings: bookings),
+            ],
           ),
         ),
       );
 
+  /// يُحجز ما يخدم، حين يعرف الرئيسي الحجز.
+  static bool _bookable(WidgetRef ref, RestaurantTable table) =>
+      table.status != TableStatus.outOfService &&
+      ref.watch(tableBookingsEnabledProvider);
+
   Widget _idleActions(
       BuildContext context, WidgetRef ref, RestaurantTable table) {
     final toService = table.status == TableStatus.outOfService;
+    final now = ref.watch(tableBookingClockProvider)();
+    // أثناء الحجز تبدأ الجلسةُ من «حضر الضيوف» على سطره.
+    final held = bookings.any((b) => b.heldAt(now));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_allowed(table, TableAction.open)) ...[
+        if (_allowed(table, TableAction.open) && !held) ...[
           _action(
             ref, table,
             TableAction.open,
@@ -187,6 +215,15 @@ class TableSessionPanel extends ConsumerWidget {
               style: RestaurantButtons.filled(context, RestaurantColors.blue),
               child: child,
             ),
+          ),
+          const SizedBox(height: 6),
+        ],
+        if (_bookable(ref, table)) ...[
+          OutlinedButton(
+            key: const Key('table_action_book'),
+            onPressed: () => bookTable(context, ref, table),
+            style: RestaurantButtons.outlined(context, height: 34),
+            child: FitLabel(tr('حجز الطاولة')),
           ),
           const SizedBox(height: 6),
         ],
@@ -221,6 +258,10 @@ class TableSessionPanel extends ConsumerWidget {
           ),
           SizedBox(height: compact ? 3 : 6),
           _reference(context, ref, table, session),
+          if (bookings.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            TableBookingsSection(table: table, bookings: [bookings.first]),
+          ],
           SizedBox(height: compact ? 3 : Spacing.sm),
           _columns(context),
           if (session.lines.isEmpty)
@@ -267,11 +308,15 @@ class TableSessionPanel extends ConsumerWidget {
     );
   }
 
-  /// رقمُ جلسة الضيف حيث هو مفعّل؛ وإلا مرجعُ الطلب، وهو الرقمُ المطبوعُ على
-  /// حساب الضيف (`T<طاولة>-<طلب>`).
+  /// رقمُ الجلسة ومرجعُ حسابها المطبوع، ومعهما رمزُ الضيف حيث هو مفعّل: الرقمُ
+  /// يُقال لأيّ أحد، والرمزُ وحدَه يفتح الحسابَ من الهاتف. وجلسةٌ فُتحت قبل 203
+  /// بلا رقمٍ تعرض المرجع.
   Widget _reference(BuildContext context, WidgetRef ref, RestaurantTable table,
       TableSessionSnapshot session) {
     final pin = ref.watch(tableSessionPinProvider(table.id)).asData?.value;
+    final no = session.sessionNo;
+    final small =
+        TextStyle(fontSize: FontScale.micro, color: context.picposMuted);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 1 : 5),
       decoration: BoxDecoration(
@@ -286,41 +331,62 @@ class TableSessionPanel extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  pin == null ? tr('مرجع الطلب') : tr('رقم الجلسة'),
+                  no == null ? tr('مرجع الطلب') : tr('رقم الجلسة'),
                   style: TextStyle(
                       fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.w800,
                       color: context.picposText),
                 ),
-                if (!compact)
+                if (session.customerName != null)
                   Text(
-                    pin == null
-                        ? tr('كما يُطبع على حساب الضيف')
-                        : tr('مرجع جلسة الضيف · الطلب {p0}',
-                            {'p0': 'T${table.id}-${session.orderId}'}),
+                    tr('العميل: {p0}', {'p0': session.customerName}),
+                    key: const Key('table_panel_customer'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: FontScale.micro, color: context.picposMuted),
+                    style: small,
+                  ),
+                if (!compact)
+                  Text(
+                    no == null
+                        ? tr('كما يُطبع على حساب الضيف')
+                        : tr('على حساب الضيف {p0}',
+                            {'p0': session.billReference}),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: small,
                   ),
               ],
             ),
           ),
-          SelectableText(
-            pin ?? 'T${table.id}-${session.orderId}',
-            key: const Key('table_panel_reference'),
-            textDirection: TextDirection.ltr,
-            style: TextStyle(
-              fontSize: FontScale.section,
-              fontWeight: FontWeight.w800,
-              color: context.picposText,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SelectableText(
+                no ?? session.billReference,
+                key: const Key('table_panel_reference'),
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: FontScale.section,
+                  fontWeight: FontWeight.w800,
+                  color: context.picposText,
+                ),
+              ),
+              if (pin != null)
+                Text(
+                  tr('رمز الضيف {p0}', {'p0': pin}),
+                  key: const Key('table_panel_pin'),
+                  style: TextStyle(
+                    fontSize: FontScale.caption,
+                    fontWeight: FontWeight.w700,
+                    color: context.restaurantBlueInk,
+                  ),
+                ),
+            ],
           ),
         ],
       ),
     );
   }
-
   Widget _columns(BuildContext context) {
     final style =
         TextStyle(fontSize: FontScale.micro, color: context.picposMuted);

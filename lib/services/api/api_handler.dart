@@ -186,7 +186,7 @@ class ApiHandler {
   late final ApiDisplayHandler _display;
 
   // Restaurant tables (routes/api_routes_tables.dart).
-  late final TableCommandsApi _tableCommands =
+  late final TableCommandService _tableCommands =
       TableCommandService(_db, onCommitted: _publishTableChanges);
   late final TablePaymentApi? _wiredTablePayments =
       TablePaymentCommands(_db, onCommitted: _publishTableChanges);

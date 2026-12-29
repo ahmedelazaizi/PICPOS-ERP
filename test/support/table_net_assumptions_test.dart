@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/repositories/sales_repository.dart';
+import 'package:picpos_erp/services/table_booking_service.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
 import 'package:picpos_erp/services/tables_net/table_wire.dart';
 
@@ -30,17 +31,22 @@ class _ProbeSession extends TableSessionService {
   }
 }
 
-/// The replicated tables an order writes. `table_bookings` (203) is replicated
-/// too, but has no production writer yet.
-final _orderTables = [...kTableNetTables]..remove('table_bookings');
-
-/// Opens an order through the production writers and returns, per table of the
-/// six, the `global_id` / `last_modified_at` of its rows.
+/// Books a table, opens an order through the production writers and returns, per
+/// replicated table, the `global_id` / `last_modified_at` of its rows.
 Future<Map<String, List<(Object?, Object?)>>> _writeAndReadStamps(
     AppDatabase db) async {
   final product = await db.insertProduct(
       ProductsCompanion.insert(code: 'GID-1', name: 'gid probe'));
   final table = await db.createTable(name: 'GID-T1');
+  await TableBookingService(db).book(
+      TableBookingDraft(
+          tableId: table,
+          guestName: 'probe',
+          guestCount: 2,
+          startsAt: DateTime.now().add(const Duration(hours: 1)),
+          durationMin: 90),
+      userId: 1,
+      userName: 'probe');
   final session = TableSessionService(db);
   final order = await session.openTable(
       tableId: table, guestCount: 2, userId: 1, userName: 'probe');
@@ -56,7 +62,7 @@ Future<Map<String, List<(Object?, Object?)>>> _writeAndReadStamps(
     ],
   );
   return {
-    for (final name in _orderTables)
+    for (final name in kTableNetTables)
       name: [
         for (final r in await db
             .customSelect('SELECT global_id, last_modified_at FROM $name')
@@ -67,7 +73,7 @@ Future<Map<String, List<(Object?, Object?)>>> _writeAndReadStamps(
 }
 
 void _expectStampedWithGid(Map<String, List<(Object?, Object?)>> stamps) {
-  for (final name in _orderTables) {
+  for (final name in kTableNetTables) {
     expect(stamps[name], isNotEmpty, reason: name);
     for (final (gid, modified) in stamps[name]!) {
       expect(gid, isA<String>(), reason: '$name.global_id');
@@ -102,7 +108,7 @@ void main() {
         isNot(same(container.read(tableSessionServiceProvider))));
   });
 
-  group('2: the writers of the six tables mint global_id', () {
+  group('2: the writers of the replicated tables mint global_id', () {
     test('SQLite', () async {
       final db = AppDatabase.forTesting();
       addTearDown(db.close);

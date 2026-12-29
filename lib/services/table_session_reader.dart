@@ -78,6 +78,9 @@ class TableSessionSnapshot {
     required this.tax,
     required this.total,
     required this.paid,
+    this.sessionNo,
+    this.customerId,
+    this.customerName,
     this.discountType,
     this.discountValue = 0,
     this.billRequested = false,
@@ -98,6 +101,13 @@ class TableSessionSnapshot {
   final double tax;
   final double total;
   final double paid;
+
+  /// رقمُ الجلسة الدائم؛ `null` لجلسةٍ فُتحت قبل 203.
+  final String? sessionNo;
+
+  /// عميلُ الطلب: المسجَّلُ باسمه في بطاقته، أو اسمٌ نصّيٌّ بلا [customerId].
+  final int? customerId;
+  final String? customerName;
   final String? discountType;
   final double discountValue;
   final bool billRequested;
@@ -113,6 +123,9 @@ class TableSessionSnapshot {
   final Map<KitchenLineKey, double> sent;
   final Map<KitchenLineKey, KitchenLineState> states;
   final Map<int, String> kitchenNames;
+
+  /// `T<طاولة>-<طلب>`: الرقمُ المطبوعُ على حساب الضيف.
+  String get billReference => 'T$tableId-$orderId';
 
   double get due => total > paid ? total - paid : 0;
   bool get partlyPaid => paid > 0 && due > 0;
@@ -183,6 +196,7 @@ class TableSessionReader {
     final items = await _itemsOf(ids);
     final names = await _namesOf({for (final i in items) i.productId});
     final kitchen = await _kitchenOf(ids);
+    final customers = await _customersOf({for (final o in orders) ?o.customerId});
     final pending = {
       for (final p in await (_db.select(_db.tableOrderPayments)
             ..where((p) =>
@@ -209,6 +223,9 @@ class TableSessionReader {
             tax: t.taxAmount,
             total: t.total,
             paid: o.paidAmount,
+            sessionNo: o.sessionNo,
+            customerId: o.customerId,
+            customerName: customers[o.customerId] ?? o.customerName,
             discountType: o.discountType,
             discountValue: o.discountValue,
             billRequested: o.status == 'bill_requested',
@@ -240,6 +257,16 @@ class TableSessionReader {
     final rows = await (_db.selectOnly(_db.products)
           ..addColumns([id, name])
           ..where(id.isIn(productIds)))
+        .get();
+    return {for (final r in rows) r.read(id)!: r.read(name)!};
+  }
+
+  Future<Map<int, String>> _customersOf(Set<int> ids) async {
+    if (ids.isEmpty) return const {};
+    final id = _db.parties.id, name = _db.parties.name;
+    final rows = await (_db.selectOnly(_db.parties)
+          ..addColumns([id, name])
+          ..where(id.isIn(ids)))
         .get();
     return {for (final r in rows) r.read(id)!: r.read(name)!};
   }

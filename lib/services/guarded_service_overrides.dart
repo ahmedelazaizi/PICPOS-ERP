@@ -22,13 +22,15 @@ class GuardedTableSessionService extends TableSessionService {
     required int tableId,
     required int? userId,
     required String userName,
+    String? reason,
   }) async {
     await _gateDb.permissionEnforcer.requireAmbient(
       ambientUserId: userId ?? SyncInterceptor.currentUserId,
       code: PermissionCodes.tablesCancel,
       what: 'إلغاء طلب الطاولة',
     );
-    return super.cancelOrder(tableId: tableId, userId: userId, userName: userName);
+    return super.cancelOrder(
+        tableId: tableId, userId: userId, userName: userName, reason: reason);
   }
 }
 

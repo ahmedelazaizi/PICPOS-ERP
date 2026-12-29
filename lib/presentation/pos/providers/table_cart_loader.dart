@@ -181,8 +181,27 @@ Future<List<CartItemEntity>> tableCartItems(
   return out;
 }
 
+/// عميلُ الطلب على السلّة، فتحمله الفاتورة: المسجَّلُ بقائمة أسعاره لما يُضاف بعده،
+/// والنصّيُّ اسماً يُطبع بلا ذمّة. سطورُ الطلب لا يُعاد تسعيرُها. وطلبٌ بلا عميلٍ لا
+/// يمسّ ما على السلّة.
+Future<void> applyTableCustomer(PosRead read, TableOrder? order) async {
+  final id = order?.customerId;
+  final cart = read(cartControllerProvider.notifier);
+  if (id != null) {
+    final party = await read(partiesRepositoryProvider).getPartyById(id);
+    if (party == null) return;
+    cart.setCustomer(party.id, party.name);
+    cart.state =
+        read(cartControllerProvider).copyWith(priceLevel: party.priceLevel);
+  } else if (order?.customerName case final name?) {
+    cart
+      ..setCustomer(null, null)
+      ..setAdhocCustomer(name: name);
+  }
+}
+
 /// يملأ السلّةَ لتحصيل الطلب أو حصّةٍ منه، على صورة الطلب: ضريبتُه ونسبتُه
-/// ونِسَبُ بنوده وخصمُه. المحرّكان (السلّةُ و`TableOrderTotals`) يحسبان بقاعدةٍ
+/// ونِسَبُ بنوده وخصمُه وعميلُه. المحرّكان (السلّةُ و`TableOrderTotals`) يحسبان بقاعدةٍ
 /// واحدة، فلا يتطابقان إلا إن تطابقت مدخلاتُهما.
 Future<void> fillCartFromTableOrder(
   PosRead read, {
@@ -197,6 +216,7 @@ Future<void> fillCartFromTableOrder(
       enabled: order?.taxEnabled ?? false,
       rate: order?.taxRate ?? read(cartControllerProvider).taxRate);
   cart.state = read(cartControllerProvider).copyWith(items: items);
+  await applyTableCustomer(read, order);
 
   // «المبلغُ المقطوع» يُعبَّر عنه نسبةً لأن السلّة لا تعرف إلا النسبة؛ وفحصُ ما
   // قبل الترحيل يبقى الفيصلَ إن بقي فرقُ كسرٍ.

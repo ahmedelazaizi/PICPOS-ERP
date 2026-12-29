@@ -1,5 +1,5 @@
 // ما يكتبه الرئيسي من واجهته لا يمرّ بالمسارات فلا يبثّه أحد، فلا يراه الفرعي إلا
-// عند الاستطلاع. هنا يُبثّ كلُّ تغييرٍ في الجداول الستّة على قاعدة الرئيسي.
+// عند الاستطلاع. هنا يُبثّ كلُّ تغييرٍ في جداول الطاولات على قاعدة الرئيسي.
 //
 // أوامرُ الشبكة تُبثّ من مساراتها أيضاً؛ والفرعي يجمع الإشارات المتقاربة في سحبٍ
 // واحد.
@@ -20,6 +20,7 @@ StreamSubscription<void> broadcastHostTableWrites(AppDatabase db) => db
           db.tableOrderPayments,
           db.workOrders,
           db.workOrderItems,
+          db.tableBookings,
         ]))
         .listen((updates) {
       if (!NetworkService.instance.isServer) return;

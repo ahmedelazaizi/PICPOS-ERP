@@ -25,7 +25,10 @@ class TablePosHeader extends ConsumerWidget {
     this.sectionName,
     this.guestCount,
     this.capacity,
+    this.sessionNo,
     this.reference,
+    this.onGuests,
+    this.onCustomerChanged,
   });
 
   final String tableName;
@@ -34,8 +37,17 @@ class TablePosHeader extends ConsumerWidget {
   final int? guestCount;
   final int? capacity;
 
+  /// رقمُ الجلسة؛ وجلسةٌ من إصدارٍ أقدم تعرض [reference].
+  final String? sessionNo;
+
   /// `T<طاولة>-<طلب>`: الرقمُ المطبوعُ على حساب الضيف.
   final String? reference;
+
+  /// تعديلُ عدد الضيوف؛ `null` يخفي الزرّ (رئيسيٌّ لا يعرف الأمر).
+  final VoidCallback? onGuests;
+
+  /// بعد اختيار عميلٍ من القائمة: يُحفظ على الطلب.
+  final Future<void> Function()? onCustomerChanged;
 
   /// شبكةُ الأصناف القديمة معروضةٌ لترتيبها.
   final bool arranging;
@@ -89,7 +101,9 @@ class TablePosHeader extends ConsumerWidget {
                             : null,
                       ),
                     TextSpan(text: customer),
-                    if (reference != null)
+                    if (sessionNo != null)
+                      TextSpan(text: tr(' · جلسة {p0}', {'p0': sessionNo}))
+                    else if (reference != null)
                       TextSpan(
                           text: tr(' · مرجع {p0}', {'p0': reference})),
                   ]),
@@ -105,6 +119,15 @@ class TablePosHeader extends ConsumerWidget {
           const SizedBox(width: Spacing.sm),
           _customerMenu(context, ref),
           const SizedBox(width: Spacing.sm),
+          if (onGuests != null) ...[
+            OutlinedButton(
+              key: const Key('table_order_guests'),
+              onPressed: onGuests,
+              style: RestaurantButtons.outlined(context, height: 34),
+              child: Text(tr('عدد الضيوف')),
+            ),
+            const SizedBox(width: Spacing.sm),
+          ],
           OutlinedButton(
             key: const Key('table_order_back'),
             onPressed: onBack,
@@ -130,8 +153,7 @@ class TablePosHeader extends ConsumerWidget {
     );
   }
 
-  /// العميلُ يُحمَل إلى الفاتورة عند التحصيل. لا عمودَ له على طلب الطاولة،
-  /// فلا يبقى بعد الخروج من الشاشة.
+  /// العميلُ على السلّة، فتحمله الفاتورة؛ و[onCustomerChanged] يحفظه على الطلب.
   Widget _customerMenu(BuildContext context, WidgetRef ref) {
     Future<bool> allowed() => ensurePermission(
         ref, context, PermissionCodes.posCustomerSelect,
@@ -140,7 +162,10 @@ class TablePosHeader extends ConsumerWidget {
     return PopupMenuButton<Future<void> Function()>(
       key: const Key('table_order_customer'),
       tooltip: tr('العميل'),
-      onSelected: (run) => run(),
+      onSelected: (run) async {
+        await run();
+        await onCustomerChanged?.call();
+      },
       itemBuilder: (_) => [
         PopupMenuItem(
           value: () async {

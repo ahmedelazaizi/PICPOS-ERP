@@ -4,13 +4,16 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/i18n/tr.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../core/utils/uuid_v7.dart';
 import '../data/database/database.dart';
+import '../data/database/document_sequence_allocator.dart';
 import 'guest_order_requests.dart';
 import '../domain/models/table_order_totals.dart';
 import '../domain/models/table_status.dart';
 import '../domain/models/tax_rate_bounds.dart';
+import 'table_booking_rows.dart';
 import 'table_merge_discount.dart';
 import 'tables_net/table_hold_info.dart';
 import 'tables_net/table_locks.dart';
@@ -121,6 +124,7 @@ class TableSessionService {
         tableId: tableId,
         description: 'فتح ${table.name} — $guestCount أشخاص',
       );
+      await _seatCurrentBooking(table, orderId, userId, userName);
       return orderId;
     });
   }
@@ -224,6 +228,7 @@ class TableSessionService {
             taxRate: Value(taxRate),
             openedAt: Value(DateTime.now()),
             globalId: Value(UuidV7.generate()),
+            sessionNo: Value(await nextTableSessionNo(_db)),
           ),
         );
     await _db.updateTableStatus(tableId, TableStatus.occupied);
@@ -278,7 +283,9 @@ class TableSessionService {
     required int tableId,
     required int? userId,
     required String userName,
+    String? reason,
   }) async {
+    final why = reason?.trim() ?? '';
     await _db.transaction(() async {
       await _db.lockRestaurantTables([tableId]);
       final table = await _table(tableId);
@@ -297,6 +304,7 @@ class TableSessionService {
           .write(TableOrdersCompanion(
         status: const Value('cancelled'),
         closedAt: Value(DateTime.now()),
+        cancelReason: Value(why.isEmpty ? null : why),
       ));
       await _db.updateTableStatus(tableId, TableStatus.available);
       await _log(
@@ -304,7 +312,8 @@ class TableSessionService {
         userName: userName,
         action: 'table_order_cancel',
         tableId: tableId,
-        description: 'إلغاءُ طلبِ ${table.name}',
+        description:
+            'إلغاءُ طلبِ ${table.name}${why.isEmpty ? '' : ' — $why'}',
         amount: order.total,
       );
     });
@@ -396,13 +405,11 @@ class TableSessionService {
       }
       await _requireNoPendingPayment(sourceOrder.id);
       await _requireNoPendingPayment(targetOrder.id);
-      if (_units(sourceOrder.paidAmount) > 0 ||
-          _units(targetOrder.paidAmount) > 0) {
-        throw const TableTransitionException(
-            'لا يمكن دمجُ طلبٍ دُفع منه شيء — فاتورةٌ صدرت ورُحِّلت');
-      }
+      _requireNotSettled(source);
+      _requireNotSettled(target);
 
       final plan = await _mergePlan(sourceOrder, targetOrder);
+      final owed = await _totalUnitsOf([sourceOrder, targetOrder]);
 
       unawaited(DiagnosticLogger.log(
           'TABLE-MERGE', '17/ الخدمة: الحرّاسُ مرّوا — نداءُ الـDAO'));
@@ -419,6 +426,7 @@ class TableSessionService {
         discountType: Value(plan.type),
         discountValue: Value(plan.value),
       ));
+      await _carryPayments(sourceOrder, targetOrder, owed: owed);
 
       await _log(
         userId: userId,
@@ -471,13 +479,12 @@ class TableSessionService {
         throw TableTransitionException('لا يوجد طلبٌ على ${from.name}');
       }
       await _requireNoPendingPayment(order.id);
-      if (_units(order.paidAmount) > 0) {
-        throw const TableTransitionException(
-            'لا يمكن نقلُ طلبٍ دُفع منه شيء — فاتورةٌ صدرت ورُحِّلت');
-      }
+      // دفعاتُه تشير إليه لا إلى طاولته، فتنتقل معه.
+      _requireNotSettled(from);
       if (to.status != TableStatus.available) {
         throw TableTransitionException('${to.name} غيرُ متاحة');
       }
+      await _requireNotBooked(to);
       await _retireAbandonedOrder(to);
 
       await _db.transferTableOrder(fromTableId, toTableId);
@@ -530,6 +537,7 @@ class TableSessionService {
       // الهدفُ متاحٌ فيُفتَح عليه طلب، أو عليه طلبٌ لم يُسدَّد فتُضاف إليه.
       final target = await _db.getActiveOrderForTable(toTableId);
       if (to.status == TableStatus.available) {
+        await _requireNotBooked(to);
         await _retireAbandonedOrder(to);
       } else if (target == null || to.status == TableStatus.paid) {
         throw TableTransitionException('${to.name} غيرُ متاحة');

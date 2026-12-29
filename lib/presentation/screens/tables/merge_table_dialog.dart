@@ -5,7 +5,11 @@ import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/database/database.dart';
 import '../../../services/table_merge_discount.dart';
+import '../../tables_picpos/widgets/restaurant_style.dart' show money;
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+
+/// إجماليُّ طلبٍ وما دُفع منه، كما يُعرضان قبل تأكيد الدمج.
+typedef MergeAmounts = ({double total, double paid});
 
 /// Dialog to select a target table for merging orders.
 ///
@@ -19,12 +23,16 @@ class MergeTableDialog extends StatefulWidget {
   final Future<MergeDiscountPlan> Function(RestaurantTable targetTable)?
       previewDiscount;
 
+  /// مبالغُ المصدر والهدف في خطوة التأكيد.
+  final Future<MergeAmounts?> Function(RestaurantTable table)? amountsOf;
+
   const MergeTableDialog({
     super.key,
     required this.sourceTable,
     required this.otherOccupiedTables,
     required this.onMerge,
     this.previewDiscount,
+    this.amountsOf,
   });
 
   @override
@@ -34,6 +42,7 @@ class MergeTableDialog extends StatefulWidget {
 class _MergeTableDialogState extends State<MergeTableDialog> {
   RestaurantTable? _pending;
   MergeDiscountPlan? _plan;
+  List<(RestaurantTable, MergeAmounts)> _amounts = const [];
 
   RestaurantTable get sourceTable => widget.sourceTable;
   List<RestaurantTable> get otherOccupiedTables => widget.otherOccupiedTables;
@@ -42,10 +51,15 @@ class _MergeTableDialogState extends State<MergeTableDialog> {
     final preview = widget.previewDiscount;
     if (preview == null) return widget.onMerge(table);
     final plan = await preview(table);
+    final amounts = [
+      for (final t in [sourceTable, table])
+        if (await widget.amountsOf?.call(t) case final a?) (t, a),
+    ];
     if (!mounted) return;
     setState(() {
       _pending = table;
       _plan = plan;
+      _amounts = amounts;
     });
   }
 
@@ -61,10 +75,24 @@ class _MergeTableDialogState extends State<MergeTableDialog> {
 
   Widget _confirmBody(BuildContext context, RestaurantTable target, MergeDiscountPlan plan) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(tr('سيتم دمج {p0} في {p1}', {'p0': sourceTable.name, 'p1': target.name}), key: const Key('merge-confirm-text')),
         const SizedBox(height: 12),
+        for (final (table, a) in _amounts)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              tr('{p0}: الإجمالي {p1} · المدفوع {p2} · المتبقي {p3}', {
+                'p0': table.name,
+                'p1': money(a.total),
+                'p2': money(a.paid),
+                'p3': money(a.total - a.paid),
+              }),
+              key: Key('merge-amounts-${table.id}'),
+            ),
+          ),
         Text(_discountSummary(plan, target), key: const Key('merge-discount-summary'), style: const TextStyle(fontWeight: FontWeight.bold)),
       ],
     );

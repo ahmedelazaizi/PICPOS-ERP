@@ -52,6 +52,10 @@ export 'table_wire_results.dart';
 /// يراها يقفل الطاولاتِ (`host_too_old`) ولا يعود إلى الكتابة المحلّية.
 const String kTablesHostFeature = 'tables_host_v1';
 
+/// رأسُ الطلب (الضيوف والعميل) وحجزُ الطاولة: أوامرُ [TableOp.needsV2]. رئيسيٌّ لا
+/// يعلنها تختفي أزرارُها على الفرعي ولا يُكتب شيءٌ محلّياً.
+const String kTablesHostFeatureV2 = 'tables_host_v2';
+
 /// ترويسةُ مفتاح التكرار — نفسُ ترويسة `POST /api/sales` القائمة.
 const String kTableIdempotencyHeader = 'X-Idempotency-Key';
 
@@ -63,7 +67,7 @@ const String kSaleTablePaymentGidsField = 'tablePaymentGids';
 const String kTableSaleType = 'table';
 
 /// جداولُ الطاولات: لا يكتبها الفرعيُّ إلا بالسحب، ويبثّها الرئيسي بعد كلِّ أمر.
-/// `table_bookings` (203) نسخةُ قراءةٍ كأخواتها.
+/// وصفوفُ `table_bookings` لا تخرج على مسارات الهاتف: فيها اسمُ الضيف وهاتفُه.
 const List<String> kTableNetTables = <String>[
   'restaurant_tables',
   'table_orders',
@@ -142,10 +146,23 @@ enum TableOp {
       '/work-orders/<workOrderGid>/status', PermissionCodes.kitchenManage),
   reprint('POST', TableRouteRoot.kitchen,
       '/work-orders/<workOrderGid>/reprint', PermissionCodes.kitchenManage,
-      phone: true);
+      phone: true),
+  guests('POST', TableRouteRoot.tables, '/orders/<orderGid>/guests',
+      PermissionCodes.tablesPosAccess, needsV2: true),
+  customer('POST', TableRouteRoot.tables, '/orders/<orderGid>/customer',
+      PermissionCodes.posCustomerSelect, needsV2: true),
+  book('POST', TableRouteRoot.tables, '/<tableGid>/bookings',
+      PermissionCodes.tablesPosAccess, needsV2: true),
+  cancelBooking('POST', TableRouteRoot.tables, '/bookings/<bookingGid>/cancel',
+      PermissionCodes.tablesPosAccess, needsV2: true),
+  seatBooking('POST', TableRouteRoot.tables, '/bookings/<bookingGid>/seat',
+      PermissionCodes.tablesPosAccess, needsV2: true),
+  noShowBooking('POST', TableRouteRoot.tables,
+      '/bookings/<bookingGid>/no-show', PermissionCodes.tablesPosAccess,
+      needsV2: true);
 
   const TableOp(this.method, this.root, this.pattern, this.permission,
-      {this.phone = false});
+      {this.phone = false, this.needsV2 = false});
 
   final String method;
   final TableRouteRoot root;
@@ -154,6 +171,9 @@ enum TableOp {
 
   /// هل للعملية نظيرٌ للهاتف؟ الهاتفُ في هذا التسليم نادلٌ لا يحصّل (ق-3).
   final bool phone;
+
+  /// يلزمها رئيسيٌّ يعلن [kTablesHostFeatureV2].
+  final bool needsV2;
 
   static const String _phoneRoot = '/api/m1/tables';
 

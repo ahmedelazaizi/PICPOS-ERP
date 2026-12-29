@@ -137,6 +137,17 @@ extension ApiHandlerTableRoutes on ApiHandler {
       CancelOrderCommand c =>
         (await _tableCommands.cancel(actor, c)).toJson(),
       CloseOrderCommand c => (await _tableCommands.close(actor, c)).toJson(),
+      SetGuestCountCommand c =>
+        (await _tableCommands.setGuestCount(actor, c)).toJson(),
+      SetOrderCustomerCommand c =>
+        (await _tableCommands.setCustomer(actor, c)).toJson(),
+      BookTableCommand c => (await _tableCommands.book(actor, c)).toJson(),
+      CancelBookingCommand c =>
+        (await _tableCommands.cancelBooking(actor, c)).toJson(),
+      SeatBookingCommand c =>
+        (await _tableCommands.seatBooking(actor, c)).toJson(),
+      NoShowBookingCommand c =>
+        (await _tableCommands.noShowBooking(actor, c)).toJson(),
       ReservePaymentCommand c =>
         (await _tablePayments!.reserve(actor, c)).toJson(),
       ReleasePaymentCommand c =>
