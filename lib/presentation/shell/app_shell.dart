@@ -176,17 +176,26 @@ class _AppShellState extends ConsumerState<AppShell> {
       OfflineSyncWorker.instance.lastDeadLetterEvent
           .addListener(_deadLetterListener!);
       VoucherAllocationReply.lateNotice.addListener(_showLateAllocation);
+      OfflineSyncWorker.instance.staleNotice.addListener(_showStaleRows);
+      _showStaleRows(); // أوّلُ تصريفٍ قد يسبق فتحَ القشرة.
     });
   }
 
   /// LAN-1: سندٌ وصل المضيفَ من الصندوق الصادر ولم يُوزَّع كلُّه على فواتيره.
-  void _showLateAllocation() {
-    final notice = VoucherAllocationReply.lateNotice.value;
+  void _showLateAllocation() => _showSyncWarning(
+      VoucherAllocationReply.lateNotice.value, PhosphorIconsBold.receipt);
+
+  /// ن4: صفوفٌ لم يأخذها الرئيسي ولم يرفضها منذ يوم.
+  void _showStaleRows() => _showSyncWarning(
+      OfflineSyncWorker.instance.staleNotice.value,
+      PhosphorIconsBold.cloudSlash);
+
+  void _showSyncWarning(String? notice, IconData icon) {
     if (notice == null) return;
     _showSyncBanner(
       message: notice,
       color: AppColors.warning,
-      icon: PhosphorIconsBold.receipt,
+      icon: icon,
       actionLabel: tr('مراجعة'),
       onAction: () => SyncManagementDialog.show(context),
       autoDismiss: const Duration(seconds: 12),
@@ -253,6 +262,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           .removeListener(_deadLetterListener!);
     }
     VoucherAllocationReply.lateNotice.removeListener(_showLateAllocation);
+    OfflineSyncWorker.instance.staleNotice.removeListener(_showStaleRows);
     super.dispose();
   }
 

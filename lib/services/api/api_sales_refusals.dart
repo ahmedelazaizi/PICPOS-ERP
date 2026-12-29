@@ -50,7 +50,7 @@ extension _ApiSalesRefusals on ApiSalesHandler {
     final lines = data['items'] as List? ?? const [];
     final bad = [
       ...invalidSaleHeader(data, isReturn: true),
-      ...invalidSaleLines(lines),
+      ...invalidSaleLines(lines, isReturn: true),
     ];
     if (bad.isNotEmpty) return invalidSaleValueResponse(bad);
     final badLine = invalidSaleLineV203(data['globalId'] as String?,

@@ -390,7 +390,8 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
             }
 
             // ز2: 5xx is the main's own trouble, not an answer about this row: it
-            // stays, with the reason, and no attempt is counted.
+            // stays, with the reason, and no attempt is counted. Unless it names
+            // the failure (ن4).
             if (isServerFault(e)) {
               failed++;
               await (_db!.update(_db!.syncOutbox)
@@ -461,6 +462,7 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
       debugPrint('[OfflineSyncWorker] Drain error: $e');
       _scheduleRetry();
     } finally {
+      await _announceStaleRows();
       _isDraining = false;
     }
   }

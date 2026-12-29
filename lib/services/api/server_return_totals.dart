@@ -3,12 +3,61 @@
 // invoice.
 import 'dart:math' as math;
 
+import 'package:drift/drift.dart' show Value;
+
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/return_refund_calculator.dart';
 import 'server_totals_guard.dart';
 
 double _base(double factor) => factor > 0 ? factor : 1.0;
+
+/// Return [items] with the total and the discount of the line each was sold on
+/// (ن1), whatever the device made of them. A line this host cannot match keeps
+/// what was sent, unless it is below zero.
+Future<List<SalesInvoiceItemsCompanion>> returnLinesAsSold(
+  AppDatabase db,
+  List<SalesInvoiceItemsCompanion> items, {
+  required SalesInvoiceData? original,
+}) async {
+  final sold = original == null
+      ? const <SalesInvoiceItem>[]
+      : await db.getSalesInvoiceItems(original.id);
+
+  SalesInvoiceItem? soldLineOf(SalesInvoiceItemsCompanion item) {
+    final named = item.originalLineGlobalId.present
+        ? item.originalLineGlobalId.value
+        : null;
+    final factor =
+        _base(item.quantityInBase.present ? item.quantityInBase.value : 1.0);
+    return sold.where((s) => named != null && s.globalId == named).firstOrNull ??
+        sold
+            .where((s) =>
+                s.productId == item.productId.value &&
+                (_base(s.quantityInBase) - factor).abs() < 1e-9 &&
+                (s.unitPrice - item.unitPrice.value).abs() < 1e-6)
+            .firstOrNull;
+  }
+
+  return [
+    for (final item in items)
+      if (soldLineOf(item) case final line? when line.quantity > 0)
+        item.copyWith(
+          discount: Value(line.discount),
+          total: Value(FinancialUtils.round(
+              line.total * item.quantity.value / line.quantity)),
+        )
+      else
+        item.copyWith(
+          discount: Value(math.max(0, item.discount.value)),
+          total: item.total.value < 0
+              ? Value(FinancialUtils.round(
+                  item.quantity.value * item.unitPrice.value))
+              : item.total,
+        ),
+  ];
+}
 
 /// The fields of [data] above what its [items] are worth: `total`, `paid`.
 ///

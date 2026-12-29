@@ -230,7 +230,6 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         final qty = returnQuantities[item.id] ?? 0;
         if (qty <= 0) continue;
         final itemTotal = qty * item.unitPrice;
-        final itemDiscount = item.discount * (qty / item.quantity);
         final itemTax = lineReturnTax(item, qty);
         subtotal += itemTotal;
         tax += itemTax;
@@ -238,8 +237,9 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           'productId': item.productId,
           'quantity': qty,
           'unitPrice': item.unitPrice,
-          'discount': itemDiscount,
-          'total': itemTotal - itemDiscount,
+          // ن1: نسبةٌ مئوية كما يحفظها الرئيسي، فالإجماليُّ من السطر لا منها.
+          'discount': item.discount,
+          'total': item.total * qty / item.quantity,
           'costPrice': item.costPrice,
           // SAL-2: without this the server defaults quantityInBase to 1.0 and
           // under-restores physical stock on non-base-unit (carton/box) returns.

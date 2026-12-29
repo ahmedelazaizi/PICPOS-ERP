@@ -328,7 +328,8 @@ void defineComboCases({
         {Map<String, dynamic> Function(int, Map<String, dynamic>)? tamper,
         String saleType = 'default',
         int? user,
-        DateTime? at}) async {
+        DateTime? at,
+        Map<String, dynamic>? exchangeOf}) async {
       final gid = UuidV7.generate();
       final nets = [
         for (final i in items) _fils(i.quantity * i.effectivePrice) / 1000
@@ -341,9 +342,7 @@ void defineComboCases({
           taxes: taxes,
           rates: List.filled(items.length, 16),
           invoiceGid: gid);
-      final response = await ApiSalesHandler(db, {}).postSale(Request(
-          'POST', Uri.parse('http://localhost/api/sales'),
-          body: jsonEncode({
+      final sale = {
             'globalId': gid,
             'invoiceNumber': 'DEV-$gid',
             'warehouseId': day.warehouse,
@@ -362,7 +361,13 @@ void defineComboCases({
               for (final (i, item) in sync.indexed)
                 tamper == null ? item.toJson() : tamper(i, item.toJson()),
             ],
-          }),
+          };
+      final api = ApiSalesHandler(db, {});
+      final route = exchangeOf == null ? api.postSale : api.postSalesExchange;
+      final response = await route(Request(
+          'POST', Uri.parse('http://localhost/api/sales'),
+          body: jsonEncode(
+              exchangeOf == null ? sale : {...exchangeOf, 'sale': sale}),
           headers: {'content-type': 'application/json'},
           context: {ApiUserCtx.userIdKey: user ?? day.user}));
       return (
@@ -554,6 +559,58 @@ void defineComboCases({
         await reprice(shawarma, 3);
         await reprice(meal, 4);
         await acceptedForReview(items, shares: [2188, 875, 437], user: user);
+      });
+
+      // ن5: شقُّ البيع في الاستبدال بوقت بيعه كأيّ بيع.
+      test('بديلاً في استبدال: تُقبل بحصصها 2.188 ووقتها، وتُراجَع', () async {
+        final original = await sell([
+          CartItemEntity(
+              productId: fries,
+              productName: 'بطاطا',
+              productCode: 'F',
+              quantity: 1,
+              unitPrice: 1,
+              taxRate: 16),
+        ], pay: 1.16);
+        final items = await cart(usual());
+        await reprice(shawarma, 3);
+        final (status, body) = await send(items, at: soldAt, exchangeOf: {
+          'exchangeKey': UuidV7.generate(),
+          'originalInvoiceId': original,
+          'returnLegs': [
+            {
+              'globalId': UuidV7.generate(),
+              'warehouseId': day.warehouse,
+              'userId': day.user,
+              'subtotal': 1,
+              'tax': 0.16,
+              'total': 1.16,
+              'paid': 1.16,
+              'paymentMethod': 'cash',
+              'items': [
+                {
+                  'productId': fries,
+                  'quantity': 1,
+                  'unitPrice': 1,
+                  'taxRate': 16,
+                  'taxAmount': 0.16,
+                  'total': 1.16,
+                },
+              ],
+            },
+          ],
+        });
+        expect(status, 200, reason: '$body');
+        final sale = body['serverId'] as int;
+        expect([for (final l in await lines(sale)) l.$3], [0, 2188, 875, 437]);
+        expect(
+            (await db.getSalesInvoiceById(sale))!
+                .invoiceDate
+                .difference(soldAt)
+                .inSeconds,
+            0);
+        expect((await reviews(sale)).single['resolution'], 'pending_review');
+        await invariantsHold();
       });
 
       test('إضافةُ البديل من 0.300 إلى 0.500: تُقبل بما بيعت به', () async {

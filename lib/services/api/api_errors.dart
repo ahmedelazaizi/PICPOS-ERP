@@ -20,11 +20,13 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shelf/shelf.dart';
 
+import '../../core/utils/accounting_post_failure.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/trial/trial_limits.dart';
 import '../../data/database/database.dart' show CashDrawerException;
 import '../../domain/models/cash_customer_refusal.dart';
 import '../../domain/models/voucher_book.dart' show VoucherAmountException;
+import 'business_refusal.dart';
 
 class ApiErrors {
   ApiErrors._();
@@ -55,6 +57,8 @@ class ApiErrors {
 
   /// هل [e] خطأ بنية تحتية/برمجي يجب ألا تصل تفاصيله للعميل؟
   static bool isInternal(Object e) {
+    // The reason inside decides: a lost database is not the books' refusal.
+    if (e is AccountingPostFailedException && isInternal(e.cause)) return true;
     if (_internalTypes.hasMatch(e.runtimeType.toString())) return true;
     return _internalText.hasMatch(e.toString());
   }
@@ -91,6 +95,21 @@ class ApiErrors {
   static Response _voucherAmount(VoucherAmountException e) => _json(422,
       {'success': false, 'error': e.message, 'code': VoucherAmountException.code});
 
+  /// ن4: 422 for what the books refuse, when the caller gave no status of its
+  /// own (500 says only «it failed»).
+  static Response? _businessRefusal(Object e, int statusCode) {
+    if (statusCode != 500) return null;
+    final refusal = businessRefusalOf(e, isInternal: isInternal);
+    return refusal == null
+        ? null
+        : _json(422, {
+            'success': false,
+            'error': refusal.message,
+            'message': refusal.message,
+            'code': refusal.code,
+          });
+  }
+
   /// رد عام صارم: لا يتسرّب شيء من [e] أبدًا.
   static Response internal(Object e, [StackTrace? st, int statusCode = 500]) {
     final id = newRequestId();
@@ -111,6 +130,7 @@ class ApiErrors {
     if (e is VoucherAmountException) return _voucherAmount(e);
     if (e is CashCustomerException) return _cashCustomer(e);
     if (e is CashDrawerException) return _cashDrawer(e);
+    if (_businessRefusal(e, statusCode) case final refusal?) return refusal;
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, prefix, e, st);
@@ -138,6 +158,7 @@ class ApiErrors {
     if (e is VoucherAmountException) return _voucherAmount(e);
     if (e is CashCustomerException) return _cashCustomer(e);
     if (e is CashDrawerException) return _cashDrawer(e);
+    if (_businessRefusal(e, statusCode) case final refusal?) return refusal;
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, code, e, st);
@@ -167,6 +188,7 @@ class ApiErrors {
     if (e is VoucherAmountException) return _voucherAmount(e);
     if (e is CashCustomerException) return _cashCustomer(e);
     if (e is CashDrawerException) return _cashDrawer(e);
+    if (_businessRefusal(e, statusCode) case final refusal?) return refusal;
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, 'failJson', e, st);
@@ -209,7 +231,14 @@ class ApiErrors {
 
   static Future<Response> _redactResponse(Response response) async {
     if (response.statusCode >= 500) {
-      return internal(await response.readAsString(), null, response.statusCode);
+      final body = await response.readAsString();
+      final id = newRequestId();
+      _log(id, 'unhandled', body, null);
+      return _json(response.statusCode, {
+        'error': internalCode,
+        'code': ?(response.statusCode == 500 ? _namedCode(body) : null),
+        'request_id': id,
+      });
     }
     final isJson =
         response.headers['content-type']?.contains('application/json') ?? false;
@@ -228,6 +257,23 @@ class ApiErrors {
       return internal(body, null, response.statusCode);
     }
     return response.change(body: body);
+  }
+
+  /// ن4: the stable code of a handled failure stays on it, without its text: the
+  /// device counts an attempt for a named failure and none for a mere fault.
+  static String? _namedCode(String body) {
+    try {
+      final payload = jsonDecode(body);
+      if (payload is! Map || payload['error'] == internalCode) return null;
+      final code = payload['code'];
+      return code is String &&
+              RegExp(r'^[A-Za-z][A-Za-z0-9_]{0,63}$').hasMatch(code) &&
+              !_containsInternalDetail(payload)
+          ? code
+          : null;
+    } on FormatException {
+      return null;
+    }
   }
 
   /// ميدلوير: يحجب الاستثناءات وتفاصيل الأخطاء المعالَجة مسبقاً.

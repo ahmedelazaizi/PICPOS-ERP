@@ -14429,5 +14429,6 @@
   "صدرت فاتورة بهذا الصنف، فلا ينقص عن الكمية المفوترة.": "This item is already invoiced, so it cannot go below the invoiced quantity.",
   "هذه الطاولة تخص فرعاً آخر.": "This table belongs to another branch.",
   "لا يمكن التحويل إلى الخزنة نفسها.": "A safe cannot transfer to itself.",
-  "سُجِّلت حركات أثناء أخذ النسخة الاحتياطية، فأُلغيت العملية ولم يُحذف شيء. أوقف البيع على كل الأجهزة ثم أعد المحاولة.": "Transactions were recorded while the backup was being taken, so the operation was cancelled and nothing was deleted. Stop selling on every device, then try again."
+  "سُجِّلت حركات أثناء أخذ النسخة الاحتياطية، فأُلغيت العملية ولم يُحذف شيء. أوقف البيع على كل الأجهزة ثم أعد المحاولة.": "Transactions were recorded while the backup was being taken, so the operation was cancelled and nothing was deleted. Stop selling on every device, then try again.",
+  "عمليات لم تصل إلى الجهاز الرئيسي منذ أكثر من يوم: {p0}. راجعها في شاشة المزامنة.": "Operations that have not reached the main device for more than a day: {p0}. Review them in the sync screen."
 }

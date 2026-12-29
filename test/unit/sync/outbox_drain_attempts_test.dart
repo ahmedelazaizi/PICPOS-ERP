@@ -2,11 +2,15 @@
 //  * 5xx عطل عابر: محاولة واحدة للصف في كل تصريف، ولا تُحسب عليه.
 //  * 426 يعني «حدّث الجهاز»: الصف ينتظر الترقية، وما أماته إصدار سابق يعود بعدها.
 //
+// ون4: 5xx يسمّي سبباً (`code` غير `internal_error`) رفضُ عمل: تُحسب محاولته،
+// وصفٌ مضى عليه يوم يُنبَّه عليه.
+//
 // العامل الحقيقي على رئيسي HTTP يردّ بما يُطلب منه.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/database/sync_interceptor.dart';
@@ -122,6 +126,53 @@ void main() {
     await drainOnce();
     final row = (await rows())['one']!;
     expect((row.status, row.attempts), ('pending', 1));
+  });
+
+  for (final (body, attempts) in [
+    ('{"error":"internal_error","code":"sale_failed"}', 1),
+    ('{"error":"internal_error","code":"internal_error"}', 0),
+    ('{"error":"internal_error","request_id":"a1"}', 0),
+    ('<html>502</html>', 0),
+  ]) {
+    test('500 بجسم $body: المحاولات $attempts', () async {
+      answer = (_) => (500, body);
+      await queue('one');
+      await drainOnce();
+      final row = (await rows())['one']!;
+      expect((row.status, row.attempts), ('pending', attempts));
+    });
+  }
+
+  test('500 بكودٍ: بعد عشر محاولاتٍ يظهر مرفوضاً لا يدور إلى الأبد', () async {
+    answer = (_) => (500, '{"error":"internal_error","code":"sale_failed"}');
+    await queue('one');
+    await (db.update(db.syncOutbox))
+        .write(const SyncOutboxCompanion(attempts: Value(10)));
+    await drainOnce();
+    expect((await rows())['one']!.status, 'dead_letter');
+  });
+
+  test('صفٌّ مضى عليه يوم يُنبَّه عليه مرةً، وصفُّ الساعة لا', () async {
+    final worker = OfflineSyncWorker.instance;
+    answer = (_) => (503, '{"error":"busy"}');
+    await queue('fresh');
+    await drainOnce();
+    expect(worker.staleNotice.value, isNull);
+
+    await queue('old');
+    await (db.update(db.syncOutbox)..where((o) => o.recordId.equals('old')))
+        .write(SyncOutboxCompanion(
+            createdAt: Value(
+                DateTime.now().subtract(const Duration(hours: 25)))));
+    final said = <String>[];
+    void listen() => said.add('${worker.staleNotice.value}');
+    worker.staleNotice.addListener(listen);
+    addTearDown(() => worker.staleNotice.removeListener(listen));
+    await worker.drainOutbox(force: true);
+    await worker.drainOutbox(force: true);
+    expect(said, hasLength(1));
+    expect(said.single, contains('أكثر من يوم: 1'));
+    expect((await rows())['old']!.status, 'pending', reason: 'تنبيهٌ لا رفض');
   });
 
   test('426 متأخر: البيع المحفوظ ينتظر الترقية ولا يظهر مرفوضاً', () async {

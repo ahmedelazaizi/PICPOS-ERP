@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+import '../core/i18n/tr.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
 import '../data/repositories/void_on_host.dart';
@@ -29,6 +30,7 @@ part 'offline_sync_worker/offline_sync_worker_reconciliation.dart';
 part 'offline_sync_worker/offline_sync_worker_replay_admin.dart';
 part 'offline_sync_worker/offline_sync_worker_replay_finance.dart';
 part 'offline_sync_worker/offline_sync_worker_replay.dart';
+part 'offline_sync_worker/offline_sync_worker_stale.dart';
 
 /// البند 5 (متطلبات العميل 2026-07-25) — رمز التعارض الذي يرسله الخادم حين
 /// يرفض فاتورة مشتريات لأن رقم فاتورة المورد مستخدم بالفعل لهذا المورد.
@@ -252,8 +254,14 @@ class OfflineSyncWorker {
   final ValueNotifier<DeadLetterEvent?> lastDeadLetterEvent =
       ValueNotifier<DeadLetterEvent?>(null);
 
+  /// ن4: rows the main neither took nor refused for a day, worded for the
+  /// shell's banner (`offline_sync_worker_stale.dart`).
+  final ValueNotifier<String?> staleNotice = ValueNotifier<String?>(null);
+  DateTime? _staleSaidAt;
+
   /// Initialize with the app database
   void initialize(AppDatabase db) {
+    if (!identical(_db, db)) _staleSaidAt = null;
     _db = db;
     DeltaPullService.instance.initialize(db);
     // Watch pending count
