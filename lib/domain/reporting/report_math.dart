@@ -21,7 +21,10 @@ String formatBasisPoints(int basisPoints) {
   return '$sign${a ~/ 100}.${(a % 100).toString().padLeft(2, '0')}%';
 }
 
-/// تغيّر قيمة عن فترتها المرجعية: (الحالي − المرجعي) ÷ المرجعي.
+/// تغيّر قيمة عن فترتها المرجعية: (الحالي − المرجعي) ÷ |المرجعي|.
+///
+/// المقام بقيمته المطلقة كي تتبع إشارة النسبة اتجاه التغير: خسارة 100 صارت 50
+/// تحسّن (+50%) لا تراجع.
 ///
 /// الدالة الوحيدة لمعدل التغير في المركز. المرجعي صفر ← «غير قابلة للاحتساب»،
 /// لا صفر ولا 100%.
@@ -33,7 +36,7 @@ class ReportChange {
 
   int get difference => current - reference;
 
-  int? get basisPoints => shareBasisPoints(difference, reference);
+  int? get basisPoints => shareBasisPoints(difference, reference.abs());
 
   String get text {
     final value = basisPoints;

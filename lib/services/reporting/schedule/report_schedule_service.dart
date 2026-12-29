@@ -8,7 +8,9 @@ import 'package:uuid/uuid.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/database/daos/report_schedule_dao.dart';
 import '../../../data/database/database.dart';
+import '../../../domain/reporting/report_share.dart';
 import '../../../domain/reporting/reporting.dart';
+import '../delivery/report_mailer.dart';
 import '../report_center_service.dart';
 import '../user_report_grants.dart';
 import 'report_file_store.dart';
@@ -22,14 +24,20 @@ class ReportScheduleService {
     ReportCenterService? reports,
     ReportFileStore? files,
     DateTime Function()? clock,
+    Future<bool> Function()? mailReady,
   })  : _reports = reports ?? ReportCenterService(db),
         _files = files ?? ReportFileStore(),
-        _now = clock ?? DateTime.now;
+        _now = clock ?? DateTime.now,
+        _mailReady = mailReady ?? _configured;
 
   final AppDatabase db;
   final ReportCenterService _reports;
   final ReportFileStore _files;
   final DateTime Function() _now;
+  final Future<bool> Function() _mailReady;
+
+  static Future<bool> _configured() async =>
+      await ReportMailer.standard().accounts.accountForSending() != null;
 
   static const int _maxNameLength = 80;
   static const int _runsShown = 10;
@@ -80,7 +88,9 @@ class ReportScheduleService {
           : null),
       fileFormat: Value(draft.format.name),
       recipientsJson: Value(encodeRecipients(
-          userId, await _folder(draft, existing, onHost: onHost))),
+          userId,
+          await _folder(draft, existing, onHost: onHost),
+          await _emails(draft, access))),
       isActive: Value(draft.isActive),
       nextRunAt: Value(draft.isActive ? draft.recurrence.after(_now()) : null),
     );
@@ -200,6 +210,34 @@ class ReportScheduleService {
     return encoded;
   }
 
+  /// الإرسال إلى الخارج مشاركة، فيلزمه `reports_share` وحساب بريد مضبوط.
+  Future<List<String>> _emails(
+    ReportScheduleDraft draft,
+    ReportAccess access,
+  ) async {
+    final emails = {
+      for (final e in draft.emails)
+        if (e.trim().isNotEmpty) e.trim(),
+    }.toList();
+    if (emails.length > ReportShare.maxRecipients ||
+        !emails.every(ReportMailer.isAddress)) {
+      throw _invalid;
+    }
+    // الإيقاف متاح دائماً: لا يُرسل شيء ما دامت موقوفة، والتشغيل يفحص من جديد.
+    if (emails.isEmpty || !draft.isActive) return emails;
+    if (!access.can(PermissionCodes.reportsShare)) {
+      throw ReportRejected(const [
+        ReportIssue(
+            ReportIssueCode.permissionDenied, PermissionCodes.reportsShare),
+      ]);
+    }
+    if (!await _mailReady()) {
+      throw const ReportScheduleRejected(
+          ReportScheduleIssue.mailNotConfigured);
+    }
+    return emails;
+  }
+
   /// المسار على قرص الرئيسي، فلا يقبله من جهاز آخر إلا كما هو محفوظ.
   Future<String?> _folder(
     ReportScheduleDraft draft,
@@ -254,6 +292,7 @@ class ReportScheduleService {
         format: ReportFileFormat.values.byName(row.fileFormat),
         isActive: row.isActive,
         folder: folderOf(row),
+        emails: emailsOf(row),
         nextRunAt: row.nextRunAt,
         runs: [for (final r in runs) _run(r)],
       );

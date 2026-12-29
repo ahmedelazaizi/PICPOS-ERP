@@ -68,6 +68,7 @@ enum ReportRunState {
   succeeded,
 
   /// أُنشئ الملف ولم يصل إلى المجلد المطلوب.
+  /// أو لم يصل إلى بعض المستلمين.
   partial,
   failed,
   cancelled,
@@ -84,7 +85,7 @@ enum ReportRunState {
         queued => tr('في الانتظار'),
         running => tr('قيد التنفيذ'),
         succeeded => tr('اكتمل'),
-        partial => tr('اكتمل دون نسخة المجلد'),
+        partial => tr('اكتمل دون تسليم كل النسخ'),
         failed => tr('فشل'),
         cancelled => tr('ملغى'),
         denied => tr('بلا صلاحية'),
@@ -100,7 +101,13 @@ enum ReportRunError {
   permission,
 
   /// التقرير أو فلاتره لم تعد صالحة: إعادة المحاولة لا تغيّر شيئاً.
-  invalidReport;
+  invalidReport,
+
+  /// لم يصل البريد إلى كل المستلمين.
+  mail,
+
+  /// الحساب غير مضبوط أو رفضه الخادم: لا إعادة.
+  mailAccount;
 
   String get message => switch (this) {
         generation => tr('تعذر إنشاء الملف'),
@@ -108,6 +115,8 @@ enum ReportRunError {
         folder => tr('تعذرت الكتابة في المجلد المحدد'),
         permission => tr('لا يملك صاحب الجدولة صلاحية هذا التقرير'),
         invalidReport => tr('التقرير أو فلاتره لم تعد متاحة'),
+        mail => tr('لم يصل البريد إلى كل المستلمين'),
+        mailAccount => tr('خادم البريد رفض حساب المنشأة، أو لم يُضبط'),
       };
 }
 
@@ -149,6 +158,7 @@ class ReportSchedule {
     required this.format,
     required this.isActive,
     this.folder,
+    this.emails = const [],
     this.nextRunAt,
     this.runs = const [],
   });
@@ -163,6 +173,7 @@ class ReportSchedule {
   final ReportFileFormat format;
   final bool isActive;
   final String? folder;
+  final List<String> emails;
   final DateTime? nextRunAt;
 
   /// الأحدث أولاً.
@@ -182,6 +193,7 @@ class ReportScheduleDraft {
     this.format = ReportFileFormat.pdf,
     this.isActive = true,
     this.folder,
+    this.emails = const [],
   });
 
   final String? id;
@@ -196,6 +208,9 @@ class ReportScheduleDraft {
 
   /// مجلد على الجهاز الرئيسي تُنسخ إليه الملفات.
   final String? folder;
+
+  /// يُرسل الملف إليهم بالبريد من الرئيسي.
+  final List<String> emails;
 }
 
 class ReportScheduleBook {
@@ -217,6 +232,7 @@ enum ReportScheduleIssue {
   folderFromHostOnly,
   folderMissing,
   fileGone,
+  mailNotConfigured,
 }
 
 class ReportScheduleRejected implements Exception {
@@ -234,6 +250,8 @@ class ReportScheduleRejected implements Exception {
         ReportScheduleIssue.folderMissing =>
           tr('المجلد غير موجود على الجهاز الرئيسي'),
         ReportScheduleIssue.fileGone => tr('الملف لم يعد محفوظاً'),
+        ReportScheduleIssue.mailNotConfigured =>
+          tr('لم يُضبط حساب البريد على الجهاز الرئيسي'),
       };
 
   @override

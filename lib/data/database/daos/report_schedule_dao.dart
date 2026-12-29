@@ -134,6 +134,18 @@ extension ReportScheduleDao on AppDatabase {
           .write(ReportRunsCompanion(leaseUntil: Value(leaseUntil))) ==
       1;
 
+  /// نتائج المستلمين أولاً بأول، كي لا تُعاد رسالة وصلت إن انقطع البرنامج.
+  /// `false` = انتهى حجز المحاولة، فيتوقف الإرسال.
+  Future<bool> saveReportRunDeliveries(
+    int id,
+    int attempt,
+    String deliveriesJson,
+  ) async =>
+      await (update(reportRuns)..where((r) => _holds(r, id, attempt)))
+          .write(ReportRunsCompanion(
+              deliveriesJson: Value(deliveriesJson))) ==
+      1;
+
   /// ينهي المحاولة [attempt]. `false` = انتهى حجزها وأخذت التشغيل عملية أخرى.
   Future<bool> settleReportRun(
     int id,

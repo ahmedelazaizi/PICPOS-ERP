@@ -50,6 +50,7 @@ class ReportScheduleController extends ChangeNotifier {
         format: s.format,
         isActive: active,
         folder: s.folder,
+        emails: s.emails,
       ));
 
   Future<String?> delete(ReportSchedule s) => _guard(() async {

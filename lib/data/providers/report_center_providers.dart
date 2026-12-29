@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/reporting/reporting.dart';
+import '../../domain/reporting/report_share.dart';
 import '../../services/network_service.dart';
+import '../../services/reporting/delivery/report_share_service.dart';
 import '../../services/reporting/export/report_export_service.dart';
 import '../../services/reporting/report_center_service.dart';
 import '../../services/reporting/report_document_service.dart';
@@ -13,6 +15,7 @@ import '../reporting/remote/report_document_wire.dart';
 import '../reporting/remote/report_export_wire.dart';
 import '../reporting/remote/report_library_wire.dart';
 import '../reporting/remote/report_schedule_wire.dart';
+import '../reporting/remote/report_share_wire.dart';
 import 'providers.dart';
 
 /// مركز التقارير لهذا الجهاز: الرئيسي والمستقل ينفّذان من قاعدتهما، والفرعي
@@ -72,6 +75,16 @@ final reportScheduleStoreProvider =
   final userId = ref.watch(authProvider.select((s) => s.user?.id));
   return HostReportSchedules(
       ReportScheduleService(ref.watch(databaseProvider)), userId ?? -1);
+});
+
+/// المشاركة بالبريد من الرئيسي؛ والأجهزة الأخرى تطلبها منه.
+final reportShareStoreProvider =
+    Provider.autoDispose<ReportShareStore>((ref) {
+  if (NetworkService.instance.isBranchScopedDevice) return RemoteReportShares();
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  return HostReportShares(
+      ReportShareService(ReportCenterService(ref.watch(databaseProvider))),
+      userId ?? -1);
 });
 
 final reportEnvironmentProvider = FutureProvider.autoDispose<ReportEnvironment>(

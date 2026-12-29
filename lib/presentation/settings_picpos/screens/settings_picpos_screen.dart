@@ -118,6 +118,7 @@ import '../../pos_picpos/widgets/picpos_payment_methods.dart';
 import '../../widgets/permission_guard.dart';
 // دفعة ١٠ — تايلات الإعدادات المحروسة، مشتركة بين البراندين.
 import '../../widgets/settings/settings_permission_tiles.dart';
+import '../widgets/mail_account_card.dart';
 import '../widgets/table_bill_qr_launcher_row.dart';
 import '../widgets/web_access_settings_panel.dart';
 import '../widgets/cfd_auto_connect_switch.dart';

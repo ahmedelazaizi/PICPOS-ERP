@@ -69,7 +69,8 @@ class ApiReportSchedulesHandler extends ApiHandlerBase {
                 ReportScheduleIssue.conflict => 409,
                 ReportScheduleIssue.folderFromHostOnly => 403,
                 ReportScheduleIssue.invalid ||
-                ReportScheduleIssue.folderMissing =>
+                ReportScheduleIssue.folderMissing ||
+                ReportScheduleIssue.mailNotConfigured =>
                   422,
               });
         }

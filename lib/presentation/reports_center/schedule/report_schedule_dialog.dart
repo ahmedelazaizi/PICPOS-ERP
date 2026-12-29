@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/i18n/tr.dart';
+import '../../../core/permissions/permission_codes.dart';
 import '../../../domain/reporting/reporting.dart';
 import '../../picpos_shell/b/picpos_b.dart';
 import '../../picpos_shell/picpos_dialog.dart';
@@ -63,6 +64,8 @@ class _ReportScheduleDialogState extends State<_ReportScheduleDialog> {
   late ReportFileFormat _format =
       widget.existing?.format ?? ReportFileFormat.pdf;
   late String? _folder = widget.existing?.folder;
+  late final TextEditingController _emails = TextEditingController(
+      text: widget.existing?.emails.join(', ') ?? '');
   bool _busy = false;
   String? _failure;
 
@@ -78,6 +81,7 @@ class _ReportScheduleDialogState extends State<_ReportScheduleDialog> {
   @override
   void dispose() {
     _name.dispose();
+    _emails.dispose();
     super.dispose();
   }
 
@@ -113,6 +117,10 @@ class _ReportScheduleDialogState extends State<_ReportScheduleDialog> {
       format: _format,
       isActive: target?.isActive ?? true,
       folder: _folder,
+      emails: [
+        for (final e in _emails.text.split(RegExp(r'[,;،\s]+')))
+          if (e.isNotEmpty) e,
+      ],
     ));
     if (!mounted) return;
     if (failure == null) {
@@ -243,6 +251,21 @@ class _ReportScheduleDialogState extends State<_ReportScheduleDialog> {
         ),
         const SizedBox(height: 12),
         _folderField(),
+        if (widget.schedules.center.access
+            .can(PermissionCodes.reportsShare)) ...[
+          const SizedBox(height: 12),
+          PicPosDialogField(
+            label: tr('إرسال بالبريد إلى (اختياري)'),
+            boxed: false,
+            child: TextField(
+              key: const Key('report_schedule_emails'),
+              controller: _emails,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                  hintText: tr('يفصل بين العناوين فاصلة')),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Text(
           tr('يعمل على الجهاز الرئيسي والبرنامج مفتوح. وإن كان مغلقاً يُنفَّذ آخر موعد فائت عند فتحه.'),

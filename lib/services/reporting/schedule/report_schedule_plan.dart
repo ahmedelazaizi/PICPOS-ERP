@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/database/database.dart';
 import '../../../data/reporting/remote/report_wire.dart';
+import '../../../domain/reporting/report_share.dart';
 import '../../../domain/reporting/reporting.dart';
 
 /// طلب التقرير المجدول وترتيب أعمدته في الملف.
@@ -183,12 +184,58 @@ ReportRecurrence recurrenceOf(ReportScheduleData row) => ReportRecurrence(
 ReportRelativePeriod periodOf(ReportScheduleData row) =>
     ReportRelativePeriod.values.firstWhere((p) => p.code == row.relativePeriod);
 
-/// `recipients_json`: الإشعار لصاحب الجدولة دائماً، والمجلد اختياري. قنوات
-/// الإرسال تُضاف في القائمة نفسها.
-String encodeRecipients(int ownerId, String? folder) => jsonEncode([
+/// `recipients_json`: الإشعار لصاحب الجدولة دائماً، والمجلد والبريد اختياريان.
+String encodeRecipients(
+  int ownerId,
+  String? folder, [
+  List<String> emails = const [],
+]) =>
+    jsonEncode([
       {'channel': 'inapp', 'userId': ownerId},
       if (folder != null) {'channel': 'folder', 'address': folder},
+      for (final email in emails) {'channel': 'email', 'address': email},
     ]);
+
+List<String> emailsOf(ReportScheduleData row) => [
+      for (final r in jsonDecode(row.recipientsJson) as List<Object?>)
+        if (r case {'channel': 'email', 'address': final String address})
+          address,
+    ];
+
+/// ما سُجّل لكل مستلم بريد في محاولات سابقة للتشغيل نفسه.
+Map<String, ReportDelivery> mailDeliveriesOf(String? source) {
+  if (source == null) return {};
+  final out = <String, ReportDelivery>{};
+  for (final r in jsonDecode(source) as List<Object?>) {
+    if (r
+        case {
+          'channel': 'email',
+          'address': final String address,
+          'status': final String status,
+        }) {
+      final known = ReportDeliveryStatus.values.asNameMap()[status];
+      // حال غير معروفة لا تُعاد: قد يكون وصل.
+      out[address] = ReportDelivery(
+          address, known ?? ReportDeliveryStatus.unknown, r['code'] as int?);
+    }
+  }
+  return out;
+}
+
+List<Map<String, Object?>> mailEntries(
+  Iterable<ReportDelivery> deliveries,
+  DateTime at,
+) =>
+    [
+      for (final d in deliveries)
+        {
+          'channel': 'email',
+          'address': d.address,
+          'status': d.status.name,
+          'code': ?d.code,
+          'at': at.toIso8601String(),
+        },
+    ];
 
 String? folderOf(ReportScheduleData row) {
   for (final r in jsonDecode(row.recipientsJson) as List<Object?>) {

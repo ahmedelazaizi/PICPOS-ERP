@@ -111,6 +111,7 @@ class MemoryScheduleStore implements ReportScheduleStore {
       format: d.format,
       isActive: d.isActive,
       folder: d.folder,
+      emails: d.emails,
       nextRunAt:
           d.isActive ? d.recurrence.after(DateTime(2026, 12, 27, 10)) : null,
       runs: old?.runs ?? const [],

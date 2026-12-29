@@ -19,5 +19,9 @@ extension ApiHandlerReportRoutes on ApiHandler {
     router.post(ReportScheduleWire.savePath, schedules.save);
     router.post(ReportScheduleWire.deletePath, schedules.delete);
     router.post(ReportScheduleWire.filePath, schedules.file);
+    final shares = ApiReportShareHandler(_db, _wsClients);
+    router.post(ReportShareWire.statusPath, shares.status);
+    router.post(ReportShareWire.emailPath, shares.email);
+    router.post(ReportShareWire.whatsappPath, shares.whatsapp);
   }
 }
