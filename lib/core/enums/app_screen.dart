@@ -164,7 +164,10 @@ enum AppScreen {
 
   /// P3-ج1 — «أذون التسليم» تحت «إدارة المندوبين». يجب أن تطابق
   /// `ScreenId.deliveryNotes`.
-  deliveryNotes(98);
+  deliveryNotes(98),
+
+  /// 203 (ب3) — يجب أن تطابق `ScreenId.priceLists`.
+  priceLists(99);
 
   /// The integer index for this screen, used in permission maps and storage.
   final int value;

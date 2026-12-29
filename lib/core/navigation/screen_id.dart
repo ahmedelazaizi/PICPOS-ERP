@@ -290,7 +290,11 @@ enum ScreenId {
 
   /// P3-ج1 — «أذون التسليم» تحت رأس «إدارة المندوبين» (PicPos وحدَها): تفتح
   /// `DeliveryNotesPicPosScreen`. `delivery_notes_view`.
-  deliveryNotes(98);
+  deliveryNotes(98),
+
+  /// 203 (ب3) — «قوائم الأسعار» تحت «الأصناف» (PicPos وحدَها): تفتح
+  /// `PriceListsPicPosScreen`. `price_lists_manage`.
+  priceLists(99);
 
   const ScreenId(this.navigationIndex);
   final int navigationIndex;

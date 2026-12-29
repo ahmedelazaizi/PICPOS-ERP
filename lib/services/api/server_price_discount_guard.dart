@@ -10,7 +10,8 @@
 // from its own live offer (`offer_price_verifier.dart`); a line note proves
 // nothing. The handler runs in the relaxed mode (`strictCatalogPrice: false`): a
 // price ABOVE the lowest catalog level is not refused. Strict mode refuses any
-// price ≠ catalog.
+// price ≠ catalog. A line settled by a channel price list is judged against that
+// list, not the catalog (`server_channel_price.dart`).
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -28,6 +29,7 @@ import '../clock/clock_skew.dart' show parseClockSample;
 import 'approval_proof.dart';
 import 'api_request_branch.dart';
 import 'api_user_context.dart';
+import 'server_channel_price.dart';
 
 /// Tolerance for comparing prices (rounding), in currency units.
 const double kPriceTolerance = 0.011;
@@ -61,10 +63,15 @@ class GuardLine {
     required this.discountPercent,
     this.quantityInBase = 1,
     this.offerVerified = false,
+    this.channelPrice,
   });
 
   /// The server recomputed this price from a live offer — not a manual edit.
   final bool offerVerified;
+
+  /// Set when a channel price list settles this line: only its price is then a
+  /// list price; the other catalog levels are not.
+  final ChannelLinePrice? channelPrice;
 
   final int productId;
   final double quantity;
@@ -175,6 +182,18 @@ List<GuardViolation> evaluateSalePriceDiscount({
           '${PermissionCodes.posReturnPriceEdit}',
           productId: l.productId,
           requiredPermission: PermissionCodes.posReturnPriceEdit,
+        ));
+      }
+      continue;
+    }
+    if (l.channelPrice case final channel?) {
+      if (!canEditPrice && !channel.accepts(l.unitPrice)) {
+        out.add(GuardViolation(
+          GuardViolationKind.priceNotCatalog,
+          'سعر السطر يخالف قائمة أسعار القناة ويحتاج صلاحية '
+          '${PermissionCodes.posPriceEdit}',
+          productId: l.productId,
+          requiredPermission: PermissionCodes.posPriceEdit,
         ));
       }
       continue;
@@ -381,10 +400,16 @@ Future<Response?> enforceSalePriceDiscountPolicy(
       };
 
   num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
-  final offers = data['saleType'] == 'return'
+  final isReturn = data['saleType'] == 'return';
+  final at = saleInstantOf(request, data);
+  final offers = isReturn
       ? OfferVerification.none
       : await verifyOfferLines(db, saleOfferLines(data, items),
-          at: saleInstantOf(request, data), enforceUsageLimit: false);
+          at: at, enforceUsageLimit: false);
+  final channelPrices = isReturn
+      ? const <int, ChannelLinePrice>{}
+      : await loadChannelLinePrices(request, db, data, items,
+          at: at, offerVerified: offers.verified);
   final lines = [
     for (final (index, i) in items.indexed)
       GuardLine(
@@ -394,9 +419,9 @@ Future<Response?> enforceSalePriceDiscountPolicy(
         discountPercent: i.discount.present ? i.discount.value : 0,
         quantityInBase: i.quantityInBase.present ? i.quantityInBase.value : 1,
         offerVerified: offers.verified.contains(index),
+        channelPrice: channelPrices[index],
       ),
   ];
-  final isReturn = data['saleType'] == 'return';
   final hasInvoice = [data['originalInvoiceId'], data['originalInvoiceGlobalId']]
       .any((v) => v != null && '$v'.isNotEmpty && '$v' != '0');
   // خصمُ نقاط الولاء يتطلّب `pos_discount` كأيّ خصم، لكنّه لا يُحسب على سقف

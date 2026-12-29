@@ -3,7 +3,8 @@
 // ScreenConfig · نطاق الويب · كلماتُ البحث · شاشاتُ الإدارة الرئيسيّة.
 //
 // الأرقامُ: 88 = «الأداء المالي» (شاشة مالية سبقتنا)، فالجديدُ 89..92:
-//   89 سند إخراج · 90 بطاقة الصنف · 91 إدارة المستودعات والمواقع · 92 بطاقة المستودع.
+//   89 سند إخراج · 90 بطاقة الصنف · 91 إدارة المستودعات والمواقع · 92 بطاقة المستودع،
+//   و99 قوائم الأسعار (203، ب3).
 //
 // يُقاس نطاقُ PicPos الفعليّ دائماً (علامةٌ واحدة بلا مفتاح بناء).
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +35,7 @@ void main() {
       'المستودعات',
     ),
     ScreenId.warehouseCard: (92, AppScreen.warehouseCard, 'بطاقة المستودع'),
+    ScreenId.priceLists: (99, AppScreen.priceLists, 'قوائم الأسعار'),
   };
 
   NavItemDef item(int index) =>
@@ -86,7 +88,7 @@ void main() {
         for (final n in kAllNavItemDefs)
           if (n.group == 'inventory') n.index,
       ];
-      expect(order, [4, 5, 90, 8, 19, 89, 20, 29, 91, 92, 38, 41, 42]);
+      expect(order, [4, 5, 99, 90, 8, 19, 89, 20, 29, 91, 92, 38, 41, 42]);
       expect(order.indexOf(89), order.indexOf(19) + 1);
       final icons = [
         for (final n in kAllNavItemDefs)
@@ -105,6 +107,7 @@ void main() {
         ScreenId.itemCard: PermissionCodes.inventoryView,
         ScreenId.warehousesLocations: PermissionCodes.warehousesView,
         ScreenId.warehouseCard: PermissionCodes.warehousesView,
+        ScreenId.priceLists: PermissionCodes.priceListsManage,
       };
       for (final e in expected.entries) {
         expect(screenPermissionMap[e.key], e.value);
@@ -136,6 +139,7 @@ void main() {
   test('في نطاق PicPos: «سند إخراج» تلي «سند إدخال» والبطاقتان في مواضعها', () {
     final list = ScreenRegistry.withPicposInventoryScreens([
       ScreenId.dashboard,
+      ScreenId.products,
       ScreenId.inventory,
       ScreenId.inventoryBonds,
       ScreenId.stockTransfer,
@@ -143,6 +147,8 @@ void main() {
     ]);
     expect(list, [
       ScreenId.dashboard,
+      ScreenId.products,
+      ScreenId.priceLists,
       ScreenId.inventory,
       ScreenId.itemCard,
       ScreenId.inventoryBonds,
@@ -165,6 +171,7 @@ void main() {
       ('itemCard', 'ItemCardPicposScreen()'),
       ('warehousesLocations', 'WarehousesLocationsPicposScreen()'),
       ('warehouseCard', 'WarehouseCardPicposScreen()'),
+      ('priceLists', 'PriceListsPicPosScreen()'),
     ]) {
       expect(src, contains('appScreen: AppScreen.$screen,'));
       expect(src, contains('const $widget'));

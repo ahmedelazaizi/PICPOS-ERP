@@ -1,9 +1,13 @@
 {
   "id": "proc.price_lists",
-  "kind": "limit",
+  "kind": "procedure",
   "title": "كيف أدير قوائم الأسعار؟",
-  "body": "في هذه النسخة لا توجد شاشة لإدارة قوائم الأسعار في القائمة الجانبية ولا في كتالوج الشاشات. القوائم موجودة في قاعدة البيانات وتُنشأ وتُعدَّل عبر واجهة الخادم لمن يملك صلاحية «إدارة قوائم الأسعار»، ولا يوجد لها مسار من الواجهة أستطيع أن أرشدك إليه. إن احتجت قائمة بأسعار مختلفة فاسأل المسؤول عن النظام.",
-  "steps": [],
+  "body": "قائمة الأسعار تحدد سعر الصنف في قناة بيع مثل التوصيل أو طلبات. إن وُجد فيها سعر للصنف وللوحدة نفسها قُدِّم على سعر العميل وسعر المفرق، ثم يُطبَّق العرض عليه. الصنف أو الوحدة غير المسعّرة في القائمة تباع بسعرها المعتاد. الشاشة لمن يملك صلاحية «إدارة قوائم الأسعار».",
+  "steps": [
+    "افتح «قوائم الأسعار» من قسم «المخزون والمستودعات».",
+    "اضغط «قائمة جديدة»، واكتب اسمها واختر القناة، والفرع إن كانت لفرع واحد.",
+    "اختر القائمة ثم اضغط «إضافة سعر» وحدد الصنف والوحدة والسعر."
+  ],
   "keywords": [
     "قوائم الأسعار",
     "قائمة أسعار",
@@ -18,16 +22,24 @@
     "price list",
     "تسعير الجملة"
   ],
-  "requiresPermission": null,
-  "screenRef": null,
+  "requiresPermission": "price_lists_manage",
+  "screenRef": "priceLists",
   "anchors": [
     {
       "file": "lib/core/permissions/permission_codes.dart",
       "value": "price_lists_manage"
     },
     {
-      "file": "lib/services/api/api_auth_middleware.dart",
-      "value": "/api/price-lists"
+      "file": "lib/presentation/price_lists_picpos/price_lists_picpos_screen.dart",
+      "value": "tr('قائمة جديدة')"
+    },
+    {
+      "file": "lib/presentation/price_lists_picpos/price_lists_picpos_screen.dart",
+      "value": "tr('إضافة سعر')"
+    },
+    {
+      "file": "lib/data/providers/nav_inventory_items.dart",
+      "value": "'قوائم الأسعار'"
     }
   ],
   "risk": "low",

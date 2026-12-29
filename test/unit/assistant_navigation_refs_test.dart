@@ -20,8 +20,8 @@ Set<String> _refs() {
 void main() {
   final refs = _refs();
 
-  test('الأصلُ يحوي 79 مرجعَ شاشةٍ مميَّزاً', () {
-    expect(refs.length, 79);
+  test('الأصلُ يحوي 80 مرجعَ شاشةٍ مميَّزاً', () {
+    expect(refs.length, 80);
   });
 
   test('🔴 كلُّ screenRef في kb.json اسمُ ScreenId صالح ويفتح بلا رمي', () {

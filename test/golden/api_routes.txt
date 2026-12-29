@@ -184,9 +184,13 @@ POST /api/quotations
 PUT /api/quotations/<id>/status
 PUT /api/quotations/<id>
 DELETE /api/quotations/<id>
+GET /api/price-lists
+GET /api/price-lists/<id>/items
 POST /api/price-lists
 PUT /api/price-lists/<id>
+DELETE /api/price-lists/<id>
 POST /api/price-list-items
+DELETE /api/price-list-items/<id>
 POST /api/printers
 PUT /api/printers/<id>
 DELETE /api/printers/<id>
