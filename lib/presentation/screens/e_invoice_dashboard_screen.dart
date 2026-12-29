@@ -460,12 +460,7 @@ class _EInvoiceDashboardScreenState
         final payload = await repo.buildInvoicePayload(sub.saleId, sub.platform);
 
         final result = await wrapper.submitInvoice(
-          UnifiedInvoice(
-            internalId: payload['internalId'] ?? '',
-            issueDate: DateTime.now(),
-            seller: (payload['seller'] as Map<String, dynamic>?) ?? {},
-            items: [],
-          ),
+          UnifiedInvoice.fromPayload(payload),
         );
 
         if (result.success) {
@@ -874,4 +869,3 @@ class _EInvoiceDashboardScreenState
     );
   }
 }
-

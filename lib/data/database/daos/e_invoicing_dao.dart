@@ -724,7 +724,7 @@ extension EInvoicingDao on AppDatabase {
       if (product == null) continue;
       final exemptLine = isExemptEInvoiceLine(
         productExempt: exemptProductIds.contains(item.productId),
-        lineTaxAmount: item.taxAmount,
+        lineTaxAmount: line.tax,
       );
 
       // Determine item code based on config coding system
@@ -749,7 +749,7 @@ extension EInvoicingDao on AppDatabase {
         'quantity': item.quantity,
         'unitPrice': line.unitPrice,
         'discount': line.discount,
-        'totalAmount': item.total,
+        'totalAmount': line.total,
         // التصنيفُ الضريبيُّ من المنتج (‏T1/V009 — وصفٌ لا مبلغ)، أمّا
         // **النسبةُ والمبلغُ فمن لقطة البند**.
         //
@@ -767,7 +767,7 @@ extension EInvoicingDao on AppDatabase {
         'taxSubtype':
             exemptLine ? kEtaExemptTaxSubtype : product.itemTaxSubtype,
         'taxRate': item.taxRate,
-        'taxAmount': item.taxAmount,
+        'taxAmount': line.tax,
         if (exemptLine) 'taxExempt': true,
       });
     }
