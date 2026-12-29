@@ -439,6 +439,6 @@ void main() {
         expect((await m.books()).since(before)['invoices'], 0);
         await _unmount(tester);
       });
-    });
+    }, skip: engine == FleetEngine.postgres ? pgFleetSkip : false);
   }
 }

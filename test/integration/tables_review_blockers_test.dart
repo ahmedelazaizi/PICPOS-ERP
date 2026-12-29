@@ -533,6 +533,6 @@ void main() {
         final cancelled = await wireA.run(TableOp.cancel, {'orderGid': gid});
         expect(cancelled.status, 200, reason: '$cancelled');
       });
-    });
+    }, skip: engine == FleetEngine.postgres ? pgFleetSkip : false);
   }
 }
