@@ -1,31 +1,33 @@
-// مركز التقارير على الرئيسي (ت4).
+// مركز التقارير على الرئيسي (ت4، ومعاينة المستند من ت8).
 //
 //  POST /api/reports/run      تنفيذ تقرير
 //  POST /api/reports/options  خيارات فلتر
+//  POST /api/reports/document معاينة مستند من تقرير
 //
 // قراءة بفعل POST لأن الطلب أكبر من عنوان. الهوية من الجلسة الموقَّعة وحدها،
 // والصلاحية ونطاق الفروع من القاعدة؛ ما يدّعيه الجسم منها يُهمل.
-import 'dart:convert';
-
 import 'package:shelf/shelf.dart';
 
+import '../../data/reporting/remote/report_document_wire.dart';
 import '../../data/reporting/remote/report_wire.dart';
-import '../../domain/reporting/reporting.dart';
 import '../reporting/report_center_service.dart';
-import 'api_errors.dart';
+import '../reporting/report_document_service.dart';
 import 'api_handler_base.dart';
-import 'api_user_context.dart';
 import 'approval_proof.dart';
 import 'client_address.dart';
+import 'report_request_guard.dart';
 
 class ApiReportsHandler extends ApiHandlerBase {
   ApiReportsHandler(super.db, super.wsClients, {ReportCenterService? service})
-      : _service = service ?? ReportCenterService(db);
+      : _service = service ?? ReportCenterService(db),
+        _documents = ReportDocumentService(db);
 
   final ReportCenterService _service;
+  final ReportDocumentService _documents;
 
   Future<Response> run(Request request) =>
-      _guarded(request, 'Failed to run report', (userId, body) async {
+      guardReportRequest(db, request, 'Failed to run report',
+          (userId, body) async {
         final wanted = ReportWire.requestFrom(body);
         final approved = <String>{};
         for (final code
@@ -39,16 +41,13 @@ class ApiReportsHandler extends ApiHandlerBase {
           wanted,
           userId: userId,
           approved: approved,
-          origin: (
-            device: (request.context['lanDeviceName'] ??
-                request.context['lanDeviceId']) as String?,
-            address: ClientAddress.of(request),
-          ),
+          origin: _originOf(request),
         )));
       });
 
   Future<Response> options(Request request) =>
-      _guarded(request, 'Failed to load report options', (userId, body) async {
+      guardReportRequest(db, request, 'Failed to load report options',
+          (userId, body) async {
         final wanted = ReportWire.optionsFrom(body);
         final options = await _service.options(wanted.filterId,
             parentValues: wanted.parents, userId: userId);
@@ -57,43 +56,22 @@ class ApiReportsHandler extends ApiHandlerBase {
         });
       });
 
-  Future<Response> _guarded(
-    Request request,
-    String failure,
-    Future<Response> Function(int userId, Map<String, Object?> body) action,
-  ) async {
-    final userId = ApiUserCtx.userIdOf(request);
-    if (userId == null || !await ApiUserCtx.isUserLive(db, userId)) {
-      return jsonResponse({
-        'error': 'Missing or invalid X-Session-Token',
-        'code': 'session_required',
-      }, statusCode: 401);
-    }
-    try {
-      final body = json.decode(await request.readAsString());
-      if (body is! Map<String, Object?>) throw const FormatException('body');
-      return await action(userId, body);
-    } on ReportRejected catch (rejected) {
-      return jsonResponse(ReportWire.rejection(rejected),
-          statusCode: _statusOf(rejected));
-    } on FormatException {
-      return jsonResponse(
-          {'error': 'Invalid report request', 'code': 'invalid_body'},
-          statusCode: 400);
-    } catch (e, st) {
-      return ApiErrors.fail(e, failure, st: st);
-    }
-  }
+  Future<Response> document(Request request) =>
+      guardReportRequest(db, request, 'Failed to open report document',
+          (userId, body) async {
+        final report = body['report'], id = body['id'];
+        if (report is! String || id is! int) {
+          throw const FormatException('document');
+        }
+        return jsonResponse(ReportDocumentWire.document(await _documents
+            .open(report, id, userId: userId, origin: _originOf(request))));
+      });
 
-  static int _statusOf(ReportRejected rejected) {
-    if (ReportCenterService.isDenial(rejected)) return 403;
-    return switch (rejected.issues.first.code) {
-      ReportIssueCode.unknownReport ||
-      ReportIssueCode.unavailableReport =>
-        404,
-      _ => 422,
-    };
-  }
+  static ReportOrigin _originOf(Request request) => (
+        device: (request.context['lanDeviceName'] ??
+            request.context['lanDeviceId']) as String?,
+        address: ClientAddress.of(request),
+      );
 
   Response _approvalRequired(String code) => jsonResponse({
         'error': 'manager approval required: $code',

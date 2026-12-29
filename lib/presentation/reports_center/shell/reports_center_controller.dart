@@ -6,6 +6,7 @@ import '../../../core/config/feature_key.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../domain/reporting/reporting.dart';
+import '../drill/report_drill.dart';
 import '../filters/report_filter_draft.dart';
 import '../grid/report_grid_columns.dart';
 import '../grid/report_grid_layout.dart';
@@ -158,6 +159,137 @@ class ReportsCenterController extends ChangeNotifier {
     setDraft(ReportFilterDraft.initial(session.definition, _now()));
   }
 
+  // ── العروض المحفوظة ──────────────────────────────────────────────────────
+
+  /// يضبط التقرير المفتوح كما حُفظ، ولا يستعلم. ما لم يعد متاحاً للمستخدم من
+  /// الأعمدة والفلاتر يسقط.
+  void applyView(SavedReportView view) {
+    final session = _current;
+    if (session == null || session.definition.id != view.reportId) return;
+    final config = view.config;
+    final definition = session.definition;
+    final period = config.relativePeriod?.resolve(_now());
+    final today = _now();
+    final known = {for (final c in session.columns) c.id};
+    session
+      ..saved = view
+      ..draft = ReportFilterDraft(
+        from: period?.from ?? config.from,
+        to: period?.to ?? config.to,
+        asOf: definition.timing == ReportTiming.asOf
+            ? config.asOf ?? DateTime(today.year, today.month, today.day)
+            : null,
+        comparison: config.comparison,
+        values: {
+          for (final MapEntry(:key, :value) in config.filters.entries)
+            if (definition.filters.contains(key)) key: value,
+        },
+      )
+      ..layout = ReportGridLayout(
+        order: config.order,
+        hidden: config.hidden,
+        pinned: config.pinned,
+      ).reconciledWith(session.initialLayout)
+      ..layoutTouched = true
+      ..sort = [
+        for (final s in config.sort)
+          if (known.contains(s.id)) s,
+      ]
+      ..search = ''
+      ..page = 1
+      ..applied = null
+      ..result = null
+      ..issues = const []
+      ..failure = null
+      ..status = ReportRunStatus.idle
+      // نتيجة طلب سابق تصل متأخرة فتُهمل.
+      ..run += 1;
+    if (session.sort.isEmpty) session.sort = session.defaultSort;
+    session.groupBy = session.groupableColumns
+        .where((c) => c.id == config.groupBy)
+        .firstOrNull
+        ?.id;
+    session.analysis.clear();
+    notifyListeners();
+  }
+
+  /// التقرير كما يعرضه الجدول الآن. [relativePeriod] يحفظ الفترة متحركة مع
+  /// اليوم بدل تاريخيها.
+  ReportViewConfig captureView({ReportRelativePeriod? relativePeriod}) {
+    final session = _current!;
+    final filters = session.applied ?? session.draft;
+    final today = _now();
+    final asOf = filters.asOf;
+    final isToday = asOf != null &&
+        asOf == DateTime(today.year, today.month, today.day);
+    return ReportViewConfig(
+      relativePeriod: relativePeriod,
+      from: relativePeriod == null ? filters.from : null,
+      to: relativePeriod == null ? filters.to : null,
+      asOf: isToday ? null : asOf,
+      comparison: filters.comparison,
+      filters: filters.values,
+      order: session.layout.order,
+      hidden: session.layout.hidden,
+      pinned: session.layout.pinned,
+      groupBy: session.groupBy,
+      sort: session.sort,
+    );
+  }
+
+  void setSavedView(SavedReportView? view) {
+    _current?.saved = view;
+    notifyListeners();
+  }
+
+  // ── الرسم والمقارنة والتفاصيل ────────────────────────────────────────────
+
+  void showView(String? viewId) {
+    final session = _current;
+    if (session == null || session.viewId == viewId) return;
+    session.viewId = viewId;
+    notifyListeners();
+  }
+
+  /// استعلام بجانب الجدول بالصلاحيات نفسها. لا يغيّر النتيجة المعروضة.
+  Future<ReportResult> analyse(ReportRequest request) async {
+    try {
+      return await _engine.run(request, access: access);
+    } catch (error, stack) {
+      if (error is! ReportRejected) {
+        AppLogger.instance
+            .error('فشل تحليل التقرير ${request.reportId}', error, stack);
+      }
+      rethrow;
+    }
+  }
+
+  /// يرسم من جديد بعد تغيير في [ReportSession.analysis].
+  void analysisChanged() => _changed();
+
+  ReportDrillPath drillPathOf(ReportSession session) =>
+      ReportDrillPath(registry, session, hasBranches: _hasBranches);
+
+  /// المستوى التالي بعد ضغط سجل في آخر مستوى مفتوح.
+  void drillInto(ReportSession session, ReportDrillStep step) {
+    final levels = session.analysis.drill;
+    levels.add(drillPathOf(session).after(levels.last.steps, step));
+    _changed();
+  }
+
+  /// يفتح العرض [viewId] على تفاصيل سجل ضُغط في الرسم.
+  void drillFrom(ReportSession session, ReportDrillStep step, String viewId) {
+    final path = drillPathOf(session);
+    session.analysis.drill = [path.first, path.after(const [], step)];
+    session.viewId = viewId;
+    _changed();
+  }
+
+  /// رسالة فشل للمستخدم؛ نص الاستثناء للسجل وحده.
+  static String failureText(Object error) => error is ReportRejected
+      ? {for (final i in error.issues) i.message}.join('\n')
+      : tr('تعذر تنفيذ التقرير. تحقق من الاتصال ثم أعد المحاولة.');
+
   /// أسماء الخيارات المختارة، تُحفظ عند عرضها كي يظهر الاسم لا الرقم.
   void rememberOptions(String filterId, Iterable<ReportFilterOption> options) {
     final labels = _optionLabels.putIfAbsent(filterId, () => {});
@@ -237,6 +369,7 @@ class ReportsCenterController extends ChangeNotifier {
 
   Future<void> _execute(ReportSession session, ReportRunStatus status) async {
     final run = ++session.run;
+    if (status == ReportRunStatus.loading) session.analysis.clear();
     session
       ..status = status
       ..issues = const []
@@ -252,12 +385,12 @@ class ReportsCenterController extends ChangeNotifier {
       final denied = rejected.issues
           .any((i) => i.code == ReportIssueCode.permissionDenied);
       outcome = denied ? ReportRunStatus.denied : ReportRunStatus.failed;
-      failure = {for (final i in rejected.issues) i.message}.join('\n');
+      failure = failureText(rejected);
     } catch (error, stack) {
       AppLogger.instance.error(
           'فشل تنفيذ التقرير ${session.definition.id}', error, stack);
       outcome = ReportRunStatus.failed;
-      failure = tr('تعذر تنفيذ التقرير. تحقق من الاتصال ثم أعد المحاولة.');
+      failure = failureText(error);
     }
     if (run != session.run) return;
     // الفشل يمسح النتيجة السابقة: لا تُعرض أرقام قديمة على أنها محدَّثة.

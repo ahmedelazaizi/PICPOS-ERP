@@ -18,7 +18,8 @@ class ReportResultToolbar extends StatelessWidget {
     super.key,
     required this.controller,
     required this.session,
-    required this.slots,
+    required this.views,
+    required this.resultActions,
     required this.viewId,
     required this.onView,
     required this.expanded,
@@ -27,7 +28,10 @@ class ReportResultToolbar extends StatelessWidget {
 
   final ReportsCenterController controller;
   final ReportSession session;
-  final ReportsCenterSlots slots;
+
+  /// عروض النتيجة التي تصح على هذا التقرير.
+  final List<ReportsCenterView> views;
+  final List<PicPosHeaderAction> resultActions;
 
   /// `null` = الجدول.
   final String? viewId;
@@ -45,7 +49,7 @@ class ReportResultToolbar extends StatelessWidget {
         child: Row(
           children: [
             _tab(context, null, tr('جدول البيانات')),
-            for (final view in slots.views) _tab(context, view.id, view.label),
+            for (final view in views) _tab(context, view.id, view.label),
             const SizedBox(width: 8),
             if (viewId == null)
               Flexible(
@@ -64,7 +68,7 @@ class ReportResultToolbar extends StatelessWidget {
               flex: 5,
               child: PicPosHeaderActionsBar(actions: [
                 if (viewId == null) ..._tableActions(context),
-                ...slots.resultActions,
+                ...resultActions,
               ]),
             ),
             const SizedBox(width: 8),
@@ -84,7 +88,7 @@ class ReportResultToolbar extends StatelessWidget {
   Widget _tab(BuildContext context, String? id, String label) {
     final on = viewId == id;
     // عرض واحد لا يُختار من بينه: عنوان لا زر.
-    if (slots.views.isEmpty) {
+    if (views.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: _tabLabel(context, label, on: false),
@@ -98,6 +102,7 @@ class ReportResultToolbar extends StatelessWidget {
           color: on ? context.picposSel2 : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
           child: InkWell(
+            key: ValueKey('report_view_${id ?? 'table'}'),
             borderRadius: BorderRadius.circular(9),
             onTap: () => onView(id),
             child: Container(

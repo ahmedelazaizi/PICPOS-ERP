@@ -249,20 +249,26 @@ class _Tiles extends StatelessWidget {
       );
 }
 
+String reportPeriodLabel(ReportRelativePeriod period) => switch (period) {
+      ReportRelativePeriod.today => tr('اليوم'),
+      ReportRelativePeriod.yesterday => tr('أمس'),
+      ReportRelativePeriod.thisWeek => tr('هذا الأسبوع'),
+      ReportRelativePeriod.lastWeek => tr('الأسبوع الماضي'),
+      ReportRelativePeriod.thisMonth => tr('هذا الشهر'),
+      ReportRelativePeriod.lastMonth => tr('الشهر الماضي'),
+      ReportRelativePeriod.thisYear => tr('هذه السنة'),
+    };
+
+String reportComparisonLabel(ReportComparison comparison) =>
+    switch (comparison) {
+      ReportComparison.previousPeriod => tr('الفترة السابقة'),
+      ReportComparison.sameLastYear => tr('الفترة نفسها من العام السابق'),
+    };
+
 class _PeriodMenu extends StatelessWidget {
   const _PeriodMenu({required this.onPick});
 
   final ValueChanged<ReportRelativePeriod> onPick;
-
-  static String _label(ReportRelativePeriod period) => switch (period) {
-        ReportRelativePeriod.today => tr('اليوم'),
-        ReportRelativePeriod.yesterday => tr('أمس'),
-        ReportRelativePeriod.thisWeek => tr('هذا الأسبوع'),
-        ReportRelativePeriod.lastWeek => tr('الأسبوع الماضي'),
-        ReportRelativePeriod.thisMonth => tr('هذا الشهر'),
-        ReportRelativePeriod.lastMonth => tr('الشهر الماضي'),
-        ReportRelativePeriod.thisYear => tr('هذه السنة'),
-      };
 
   @override
   Widget build(BuildContext context) => ReportMenuButton<ReportRelativePeriod>(
@@ -270,7 +276,7 @@ class _PeriodMenu extends StatelessWidget {
         icon: PhosphorIconsBold.calendarBlank,
         label: tr('الفترة'),
         options: {
-          for (final p in ReportRelativePeriod.values) p: _label(p),
+          for (final p in ReportRelativePeriod.values) p: reportPeriodLabel(p),
         },
         onPick: onPick,
       );
@@ -282,11 +288,8 @@ class _ComparisonMenu extends StatelessWidget {
   final ReportComparison? selected;
   final ValueChanged<ReportComparison?> onPick;
 
-  static String _label(ReportComparison? comparison) => switch (comparison) {
-        null => tr('بلا مقارنة'),
-        ReportComparison.previousPeriod => tr('الفترة السابقة'),
-        ReportComparison.sameLastYear => tr('الفترة نفسها من العام السابق'),
-      };
+  static String _label(ReportComparison? comparison) =>
+      comparison == null ? tr('بلا مقارنة') : reportComparisonLabel(comparison);
 
   @override
   Widget build(BuildContext context) => ReportMenuButton<ReportComparison?>(

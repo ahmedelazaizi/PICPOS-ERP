@@ -115,10 +115,9 @@ class PermissionEnforcementRegistry {
     PermissionCodes.posOffers,
     PermissionCodes.posTableBill,
     PermissionCodes.posTableSelect,
-    // مركز التقارير: تُفرض مع واجهاتها في ت11 (الجدولة) وت12-ب (المشاركة) وت14
-    // (المصمم)؛ لمدير النظام وحده حتى ذلك الحين.
+    // مركز التقارير: تُفرض مع واجهاتها في ت11 (الجدولة) وت14 (المصمم)؛ لمدير
+    // النظام وحده حتى ذلك الحين.
     PermissionCodes.reportsSchedule,
-    PermissionCodes.reportsShare,
     PermissionCodes.reportsDesign,
     // الحجوزات: أكوادُها حُذفت في v201 (schema_201_spec_v2 §8).
     // v201: أكوادٌ جديدة تنتظر إنفاذَها في P3/P5 (سببٌ موثَّق في تعريف المجموعة).

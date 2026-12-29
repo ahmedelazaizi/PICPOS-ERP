@@ -1,4 +1,5 @@
 import '../../../domain/reporting/reporting.dart';
+import '../analysis/report_analysis_state.dart';
 import '../filters/report_filter_draft.dart';
 import '../grid/report_grid_columns.dart';
 import '../grid/report_grid_layout.dart';
@@ -53,6 +54,13 @@ class ReportSession {
 
   ReportRunStatus status = ReportRunStatus.idle;
   ReportResult? result;
+
+  /// العرض المختار فوق النتيجة: رسم أو مقارنة. `null` = الجدول.
+  String? viewId;
+  final ReportAnalysisState analysis = ReportAnalysisState();
+
+  /// العرض المحفوظ المفتوح، كي يعدّله «حفظ العرض».
+  SavedReportView? saved;
 
   /// أسباب رفض الفلاتر الحالية، قبل أي استعلام.
   List<ReportIssue> issues = const [];

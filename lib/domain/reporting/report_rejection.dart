@@ -23,6 +23,9 @@ enum ReportIssueCode {
   invalidSort,
   invalidPage,
   comparisonNotSupported,
+
+  /// محذوف أو خارج نطاق المستخدم: الردّ واحد كي لا يُعرف وجوده.
+  documentNotFound,
 }
 
 /// سبب رفض واحد. [subject] معرّف التقرير أو الحقل أو الفلتر المعني.
@@ -60,6 +63,8 @@ class ReportIssue {
         ReportIssueCode.invalidPage => tr('رقم الصفحة أو حجمها غير صحيح'),
         ReportIssueCode.comparisonNotSupported =>
           tr('المقارنة متاحة لتقارير الفترة فقط'),
+        ReportIssueCode.documentNotFound =>
+          tr('المستند غير موجود أو خارج نطاق صلاحيتك'),
       };
 
   @override

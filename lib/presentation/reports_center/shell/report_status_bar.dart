@@ -14,13 +14,15 @@ class ReportStatusBar extends StatelessWidget {
     required this.result,
     required this.busy,
     required this.onPage,
-    required this.onPageSize,
+    this.onPageSize,
   });
 
   final ReportResult result;
   final bool busy;
   final ValueChanged<int> onPage;
-  final ValueChanged<int> onPageSize;
+
+  /// من دونه لا يُعرض اختيار حجم الصفحة.
+  final ValueChanged<int>? onPageSize;
 
   static const List<int> _pageSizes = [25, 50, 100, 200];
 
@@ -61,8 +63,10 @@ class ReportStatusBar extends StatelessWidget {
           _step(Icons.chevron_right, tr('التالي'), page < last, page + 1),
           const SizedBox(width: 4),
           _step(Icons.last_page, tr('الصفحة الأخيرة'), page < last, last),
-          const SizedBox(width: 10),
-          _sizeMenu(context, strong),
+          if (onPageSize case final pick?) ...[
+            const SizedBox(width: 10),
+            _sizeMenu(context, strong, pick),
+          ],
           const SizedBox(width: 14),
           Text(tr('العملة: {code}', {'code': result.currencyCode}),
               style: strong),
@@ -97,11 +101,16 @@ class ReportStatusBar extends StatelessWidget {
         onPressed: enabled && !busy ? () => onPage(target) : null,
       );
 
-  Widget _sizeMenu(BuildContext context, TextStyle style) => MenuAnchor(
+  Widget _sizeMenu(
+    BuildContext context,
+    TextStyle style,
+    ValueChanged<int> onPick,
+  ) =>
+      MenuAnchor(
         menuChildren: [
           for (final size in _pageSizes)
             MenuItemButton(
-              onPressed: () => onPageSize(size),
+              onPressed: () => onPick(size),
               child: Text('$size'),
             ),
         ],
