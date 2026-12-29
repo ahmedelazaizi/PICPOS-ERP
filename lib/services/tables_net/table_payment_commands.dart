@@ -14,7 +14,9 @@ import '../../core/i18n/tr.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/table_status.dart';
+import '../table_billing.dart';
 import '../table_session_service.dart';
+import 'table_branch_gate.dart';
 import 'table_command_runner.dart';
 import 'table_hold_info.dart';
 import 'table_locks.dart';
@@ -224,6 +226,17 @@ class TablePaymentCommands implements TablePaymentApi, TableSaleLink {
     final held = await lockForSale(paymentGids);
     if (_sum(held) != _units(invoiceTotal)) {
       throw TableApiException(TableErrorCode.paymentMismatch);
+    }
+    final orderId = held.first.tableOrderId;
+    final order = await _db.lockTableOrder(orderId);
+    if (actor.origin != TableOrigin.host) {
+      await TableBranchGate(_db).requireOrders(actor.userId, [order]);
+    }
+    // المبلغُ وحدَه لا يقول ما بيع: 10 مياه بـ1.000 تساوي ستيكاً بـ10.000.
+    final billing = await TableBilling.of(_db, order, allBut: invoiceId);
+    if (!await billing.accepts(_db, invoiceId,
+        last: await _session.amountDue(orderId) == 0)) {
+      throw TableApiException(TableErrorCode.orderChanged);
     }
     for (final payment in held) {
       await _settle(actor, payment, invoiceId);

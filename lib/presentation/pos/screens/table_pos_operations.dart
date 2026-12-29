@@ -281,13 +281,15 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     // ثمنَ ما رآه على الشاشة وتخرج الفاتورةُ (والمخزونُ) بدونه. لذلك يُوفَّق
     // الطلبُ مع السلّة أوّلاً (بالفرق لا بالجمع).
     final screenLines = _kitchenCartLinesOf(ref);
+    final user = ref.read(authProvider).user;
     try {
       if (screenLines.isEmpty) {
         await ref.read(tableSessionServiceProvider).resolveLeftOvers(orderId);
       } else {
         await ref
             .read(tableKitchenDispatchProvider)
-            .syncOrderToCart(orderId, screenLines);
+            .syncOrderToCart(orderId, screenLines,
+                userId: user?.id, userName: user?.displayName);
       }
     } on TableTransitionException catch (e) {
       if (mounted) await showTableHostMessage(context, e.message);
@@ -323,7 +325,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     // التي تُحصَّل بها حصّةُ التقسيم بالأصناف.
     if (order == null || order.paidAmount <= 0) {
       await fill();
-      await _settleCart(orderId, chosen);
+      await _settleCart(orderId, chosen, tableItems);
       return;
     }
     final unbilled = await _askRemaining(order);
@@ -334,7 +336,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       final due =
           await ref.read(tableSessionServiceProvider).amountDue(orderId);
       alignCartToShare(ref.read, due);
-      collected = await _settleCart(orderId, chosen);
+      collected = await _settleCart(orderId, chosen, tableItems);
     } finally {
       // لم يُحصَّل: الشاشةُ تعود إلى الطلب كلِّه، وإلّا حُفظ الباقي وحدَه عليه.
       if (!collected && mounted) await fill();
@@ -342,7 +344,9 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
   }
 
   /// يحصّل ما في السلّة من الطلب [orderId]. `true` = صدرت فاتورتُه وسُجِّلت.
-  Future<bool> _settleCart(int orderId, CartState chosen) async {
+  /// [shown] أسطرُ الطلب التي مُلئت منها السلّة.
+  Future<bool> _settleCart(
+      int orderId, CartState chosen, List<TableOrderItem> shown) async {
     final cartState = ref.read(cartControllerProvider);
     final total = cartState.total;
 
@@ -409,6 +413,7 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
     final outcome = await ref.read(tableCheckoutCoordinatorProvider).settleFull(
           orderId: orderId,
           amount: total,
+          shown: shown,
           userId: user?.id,
           userName: user?.displayName,
           postInvoice: () async {
