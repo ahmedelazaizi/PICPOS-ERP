@@ -8,10 +8,20 @@ class ReportQuery {
     required this.period,
     required this.filters,
     required this.allowedBranchIds,
+    this.asOf,
   });
 
   final ReportDefinition definition;
   final ReportPeriod? period;
+
+  /// يوم تقرير الأرصدة؛ الرصيد حتى نهايته.
+  final DateTime? asOf;
+
+  /// أول لحظة بعد يوم [asOf]؛ `null` = الآن.
+  DateTime? get asOfEnd {
+    final day = asOf;
+    return day == null ? null : DateTime(day.year, day.month, day.day + 1);
+  }
 
   /// فلاتر الطلب مع المقفل منها.
   final Map<String, Object> filters;

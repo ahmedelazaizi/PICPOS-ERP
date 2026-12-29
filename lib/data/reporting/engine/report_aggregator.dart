@@ -19,17 +19,20 @@ class ReportAggregator {
         return _count(measure.id, facts);
       case ReportAggregation.rowOnly:
         // قيمة صفها وحده؛ لا تُجمع.
-        return facts.length == 1 ? facts.single.sums[measure.id] : null;
+        final own = facts.length == 1 ? facts.single.sums[measure.id] : null;
+        return own == null ? null : _inUnits(measure, own);
       case ReportAggregation.sum:
       case ReportAggregation.balance:
-        final raw = _sum(measure.id, facts);
-        return switch (measure.type) {
-          ReportValueType.quantity => raw / kReportScale,
-          ReportValueType.minutes => (raw / kReportScale).round(),
-          _ => raw,
-        };
+        return _inUnits(measure, _sum(measure.id, facts));
     }
   }
+
+  static num _inUnits(ReportMeasure measure, int raw) =>
+      switch (measure.type) {
+        ReportValueType.quantity => raw / kReportScale,
+        ReportValueType.minutes => (raw / kReportScale).round(),
+        _ => raw,
+      };
 
   Map<String, num?> valuesOf(
     Iterable<String> measureIds,
@@ -67,9 +70,12 @@ class ReportAggregator {
     var whole = raw(bottom);
     // البسط والمقام يُردَّان إلى وحدة واحدة قبل القسمة.
     if (isScaled(top) && !isScaled(bottom)) whole *= kReportScale;
-    return measure.type == ReportValueType.percent
-        ? shareBasisPoints(part, whole)
-        : divideMinor(part, whole);
+    return switch (measure.type) {
+      ReportValueType.percent => shareBasisPoints(part, whole),
+      // المعدل بالمئات: 2.50 مرة = 250.
+      ReportValueType.times => divideMinor(part * 100, whole),
+      _ => divideMinor(part, whole),
+    };
   }
 
   /// صفوف الجدول قبل البحث والفرز: صف لكل مجموعة، أو لكل صف خام بلا تجميع.

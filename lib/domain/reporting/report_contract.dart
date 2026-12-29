@@ -67,7 +67,7 @@ enum ReportValueType {
   minutes,
   days,
 
-  /// معدل دوران.
+  /// معدل دوران بالمئات: 2.50 مرة = 250.
   times,
 }
 
