@@ -623,30 +623,4 @@ extension AccountingFiscalDao on AppDatabase {
           ..orderBy([(f) => OrderingTerm.desc(f.startDate)]))
         .get();
   }
-
-  Future<double> _sumPriorUnclosedFiscalProfit(
-    DateTime currentStart, {
-    int? costCenterId,
-    int? branchId,
-    List<int>? branchIds,
-    Set<int>? allowedBranchIds,
-  }) async {
-    double total = 0;
-    final years = await getFiscalYears();
-    String rangeKey(FiscalYearData year) =>
-        '${year.startDate.year}-${year.startDate.month}-${year.startDate.day}:'
-        '${year.endDate.year}-${year.endDate.month}-${year.endDate.day}';
-    final closedRanges = years.where((year) => year.isClosed).map(rangeKey).toSet();
-    for (final year in years) {
-      if (year.isClosed || closedRanges.contains(rangeKey(year)) ||
-          !year.startDate.isBefore(currentStart)) continue;
-      final end = DateTime(year.endDate.year, year.endDate.month,
-          year.endDate.day, 23, 59, 59, 999);
-      final result = await getIncomeStatement(year.startDate, end,
-          costCenterId: costCenterId, branchId: branchId, branchIds: branchIds,
-          allowedBranchIds: allowedBranchIds);
-      total += result['netProfit'] as double;
-    }
-    return total;
-  }
 }

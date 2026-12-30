@@ -466,6 +466,10 @@ extension AccountingReportsDao on AppDatabase {
     final balanceDateEnd = DateTime(
       atDate.year, atDate.month, atDate.day, 23, 59, 59, 999,
     );
+    final atDateFY = await getFiscalYearByDate(atDate);
+    final fyStart = atDateFY?.startDate ?? DateTime(atDate.year, 1, 1);
+    final scoped = '$ccFilter$brFilter$azFilter'.isNotEmpty;
+    final close = _balanceSheetCloseFilter(fyStart, scoped: scoped);
     // Consolidated query for all BS accounts
     // C-01: Only include POSTED entries in balance sheet (ICR-01 compliance)
     final balances = await customSelect(
@@ -475,10 +479,10 @@ extension AccountingReportsDao on AppDatabase {
       JOIN journal_entry_lines l ON a.id = l.account_id
       JOIN journal_entries e ON l.entry_id = e.id
       WHERE a.account_type IN ('asset', 'liability', 'equity', 'contra_asset')
-        AND e.entry_date <= ? AND e.is_posted = $boolTrue AND e.is_deleted = ${sqlBool(false)} $ccFilter $brFilter$azFilter
+        AND e.entry_date <= ? AND e.is_posted = $boolTrue AND e.is_deleted = ${sqlBool(false)} $ccFilter $brFilter$azFilter${close.filter}
       GROUP BY a.id
       ''',
-      variables: [dateVar(balanceDateEnd), ...ccVars, ...brVars, ...azVars],
+      variables: [dateVar(balanceDateEnd), ...ccVars, ...brVars, ...azVars, ...close.vars],
       readsFrom: {accounts, journalEntryLines, journalEntries},
     ).get();
 
@@ -517,29 +521,10 @@ extension AccountingReportsDao on AppDatabase {
     }
 
     // Add current-period profit and prior, still-open fiscal-year results to equity.
-    final atDateFY = await getFiscalYearByDate(atDate);
-    final fyStart = atDateFY?.startDate ?? DateTime(atDate.year, 1, 1);
-    final pl = await getIncomeStatement(fyStart, balanceDateEnd,
-        costCenterId: costCenterId, branchId: branchId, branchIds: branchIds,
-        allowedBranchIds: allowedBranchIds);
-    final netProfit = pl['netProfit'] as double;
-    totalEquity += netProfit;
-    equityDetails.add({'name': 'صافي الأرباح (دوري)', 'balance': netProfit});
-
-    final priorUnclosedProfit = await _sumPriorUnclosedFiscalProfit(
-      fyStart,
-      costCenterId: costCenterId,
-      branchId: branchId,
-      branchIds: branchIds,
-      allowedBranchIds: allowedBranchIds,
-    );
-    totalEquity += priorUnclosedProfit;
-    if (priorUnclosedProfit != 0) {
-      equityDetails.add({
-        'name': 'أرباح/خسائر سنوات سابقة غير مُقفلة',
-        'balance': priorUnclosedProfit,
-      });
-    }
+    totalEquity += await _appendBalanceSheetResults(
+        equityDetails, fyStart, balanceDateEnd,
+        scoped: scoped, costCenterId: costCenterId, branchId: branchId,
+        branchIds: branchIds, allowedBranchIds: allowedBranchIds);
 
     return {
       'totalAssets': totalAssets,
