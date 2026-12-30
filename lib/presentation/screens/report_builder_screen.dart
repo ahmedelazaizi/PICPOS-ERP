@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../core/design_system/type_scale.dart';
+import '../../core/edition/edition_features.dart';
 import '../../data/providers/providers.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../domain/models/report_filter_condition.dart';
@@ -40,7 +41,11 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
   Future<void> _loadReports() async {
     setState(() => _loading = true);
     final repo = ref.read(reportingRepositoryProvider);
-    final reports = await repo.getCustomReports();
+    final all = await repo.getCustomReports();
+    // «لايت»: تقريرٌ محفوظ على القيود لا يُعرض ولا يُشغَّل.
+    final reports = editionAllows(EditionFeature.journals)
+        ? all
+        : [for (final r in all) if (r.sourceEntity != 'journal_entries') r];
     setState(() { _reports = reports; _loading = false; });
   }
 
@@ -355,7 +360,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
                     DropdownMenuItem(value: 'parties', child: Text(tr('العملاء/الموردين'))),
                     DropdownMenuItem(value: 'sales_invoices', child: Text(tr('فواتير المبيعات'))),
                     DropdownMenuItem(value: 'purchase_invoices', child: Text(tr('فواتير المشتريات'))),
-                    DropdownMenuItem(value: 'journal_entries', child: Text(tr('قيود اليومية'))),
+                    if (editionAllows(EditionFeature.journals)) DropdownMenuItem(value: 'journal_entries', child: Text(tr('قيود اليومية'))),
                   ],
                   onChanged: (v) {
                     if (v != null) {

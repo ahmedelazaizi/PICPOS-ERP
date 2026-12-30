@@ -97,7 +97,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                       final brName = brId != null
                           ? state.branchNames[brId]
                           : null;
-                      final ccName = invoice.costCenterId != null
+                      final books = editionAllows(EditionFeature.ledgerAccounts);
+                      final ccName = books && invoice.costCenterId != null
                           ? state.costCenterNames[invoice.costCenterId]
                           : null;
                       return Container(
@@ -125,7 +126,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                               _metaField(tr('المخزن'), whName),
                             if (ccName != null)
                               _metaField(tr('مركز التكلفة'), ccName),
-                            _metaField(
+                            if (books) _metaField(
                               tr('حساب المبيعات'),
                               revenueAccount == null
                                   ? tr('الحساب الافتراضي')

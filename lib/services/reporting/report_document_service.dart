@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Variable;
 
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/payment_methods.dart';
+import '../../core/edition/edition_features.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../data/reporting/datasets/sales/sales_book.dart';
@@ -65,7 +66,8 @@ class ReportDocumentService {
       isReturn: isReturn,
       seesCost: kind == ReportDocumentKind.sale &&
           grants.canAt(PermissionCodes.productsCostView, branchId),
-      seesEntries: grants.canAt(PermissionCodes.accountingView, branchId),
+      seesEntries: editionAllows(EditionFeature.journals) &&
+          grants.canAt(PermissionCodes.accountingView, branchId),
     );
     await _audit(report, document, userId, branchId, origin);
     return document;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/lite_wording.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -25,7 +26,9 @@ List<PermissionCatalogEntry> buildPermissionCatalog() {
     for (final e in PermissionCodes.masterList)
       if (!isHiddenFromEdition(e['code']!))
         PermissionCatalogEntry(
-            e['code']!, e['name'] ?? e['code']!, e['category'] ?? ''),
+            e['code']!,
+            liteWording(e['name'] ?? e['code']!),
+            e['category'] ?? ''),
   ];
   list.sort((a, b) {
     final c = a.category.compareTo(b.category);

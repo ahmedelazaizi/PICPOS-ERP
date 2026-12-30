@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/permission_guard.dart';
@@ -87,7 +88,7 @@ class TreasuryActionsGridPicpos extends StatelessWidget {
         tint: AppColors.primary,
         onTap: onSafes,
       ),
-      TreasuryActionCardPicpos(
+      if (editionAllows(EditionFeature.ledgerReconciliation)) TreasuryActionCardPicpos(
         title: tr('مراجعة الأرصدة'),
         subtitle: tr('مطابقة مع دفتر الأستاذ'),
         icon: PhosphorIconsBold.scales,
@@ -142,7 +143,8 @@ class TreasuryActionsGridPicpos extends StatelessWidget {
             children: [
               Expanded(child: cells[2]),
               const SizedBox(width: 10),
-              Expanded(child: cells[3]),
+              // «لايت» بلا بطاقة المطابقة: الخانةُ تبقى فارغة.
+              Expanded(child: cells.length > 3 ? cells[3] : const SizedBox()),
             ],
           ),
         ),

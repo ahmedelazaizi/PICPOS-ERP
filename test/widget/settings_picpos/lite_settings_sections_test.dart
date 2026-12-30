@@ -8,12 +8,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/config/app_config.dart';
 import 'package:picpos_erp/core/config/business_profile_provider.dart';
 import 'package:picpos_erp/core/edition/effective_edition.dart';
+import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/presentation/settings_picpos/screens/settings_picpos_screen.dart';
 import 'package:picpos_erp/presentation/settings_picpos/widgets/settings_nav_rail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/lite_accounting_terms.dart';
+import '../../helpers/pumped_db.dart';
 
 void main() {
+  setUp(() {
+    // سلسلةُ كتابة السجلّ ساكنةٌ: ملفُّها يعلّق الاختبارَ التالي في الملف نفسِه.
+    DiagnosticLogger.enableTestMode();
+    SharedPreferences.setMockInitialValues({});
+  });
   tearDown(() => EffectiveEdition.debugOverride = null);
 
   Future<void> pumpScreen(WidgetTester tester, String edition) async {
@@ -23,7 +33,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final db = AppDatabase.forTesting();
-    await tester.runAsync(() => db.getBranches());
+    await pumpedDb(tester, () => db.getBranches());
     await tester.pumpWidget(ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
@@ -95,6 +105,55 @@ void main() {
     await tester.tap(nav('المالية والمحاسبة'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('ربط الحسابات', skipOffstage: false), findsWidgets);
+    await dispose(tester);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  /// يفتح كلَّ أقسام الإعدادات واحداً واحداً ويجمع ما رُسم فيها.
+  Future<Set<String>> walk(WidgetTester tester) async {
+    final titles = <String>{
+      for (final e in find
+          .descendant(
+              of: find.byType(SettingsNavRail),
+              matching: find.byType(Text),
+              skipOffstage: false)
+          .evaluate())
+        (e.widget as Text).data ?? '',
+    }..remove('');
+    final shown = <String>{};
+    for (final title in titles) {
+      if (nav(title).evaluate().isEmpty) continue;
+      await tester.tap(nav(title).first, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+      shown.addAll(shownTexts(tester));
+    }
+    return shown;
+  }
+
+  const fullTiles = [
+    'أسعار الصرف وإعادة التقييم',
+    'تدقيق أرصدة الأطراف',
+    'حصر الفروع وتشخيص القيود',
+    'ربط الحسابات',
+  ];
+
+  testWidgets('lite: كلُّ أقسام الإعدادات بلا مصطلح محاسبيّ', (tester) async {
+    await pumpScreen(tester, 'lite');
+    final shown = await walk(tester);
+    expect(shown.where(accountingTerms.hasMatch), isEmpty);
+    for (final t in fullTiles) {
+      expect(shown, isNot(contains(t)));
+    }
+    // أسعارُ الصرف وأدواتُ الصيانة تبقى بلا شقّها المحاسبيّ.
+    expect(shown, containsAll(['أسعار الصرف', 'أدوات صيانة المسؤول']));
+    await dispose(tester);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('full: مربعاتُ المحاسبة في الإعدادات كلُّها باقية', (tester) async {
+    await pumpScreen(tester, 'full');
+    expect(await walk(tester), containsAll(fullTiles));
     await dispose(tester);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

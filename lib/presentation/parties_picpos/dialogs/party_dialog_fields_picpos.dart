@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/edition/edition_features.dart';
 import '../../../data/providers/providers.dart';
 
 /// الرقمُ الضريبيّ المحفوظ: قصُّ المسافات وحدَه، وفارغٌ ⇒ `null`.
@@ -49,6 +50,7 @@ class PartyCostCenterField extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!editionAllows(EditionFeature.costCenters)) return const SizedBox.shrink();
     final accountingRepo = ref.watch(accountingRepositoryProvider);
     return FutureBuilder<List<CostCenter>>(
       future: accountingRepo.getActiveCostCenters(),

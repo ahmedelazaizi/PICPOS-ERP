@@ -6,6 +6,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -57,9 +58,11 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
       final branchRepo = ref.read(branchRepositoryProvider);
       final s = ref.read(settingsRepositoryProvider);
       
-      final cc = await accountingRepo.getActiveCostCenters();
+      // «لايت»: بلا مركزٍ ولا حساب؛ المخزَّنُ منهما يبقى كما هو عند التعديل.
+      final lite = isLiteEdition();
+      final cc = lite ? <CostCenter>[] : await accountingRepo.getActiveCostCenters();
       final branches = await branchRepo.getActiveBranches();
-      final accounts = await accountingRepo.getActiveAccounts();
+      final accounts = lite ? <Account>[] : await accountingRepo.getActiveAccounts();
       final cashSafeId = await s.getSetting('pos_cash_safe_id');
       final bankSafeId = await s.getSetting('pos_bank_safe_id');
       final clickSafeId = await s.getSetting('pos_click_safe_id');
@@ -670,9 +673,7 @@ class _SafeManagementScreenState extends ConsumerState<SafeManagementScreen> {
     return parts.join(' • ');
   }
 
-  // ═══════════════════════════════════════════════════════════════════════
-  // CRUD OPERATIONS
-  // ═══════════════════════════════════════════════════════════════════════
+  // ── CRUD ──
 
   Future<void> _createSafe() async {
     if (_savingSafe) return;

@@ -27,7 +27,7 @@ Map<String, ({String label, IconData icon, Color tint})> get _kEntities => {
     icon: PhosphorIconsBold.warehouse,
     tint: AppColors.primary
   ),
-  'journal_entries': (
+  if (editionAllows(EditionFeature.journals)) 'journal_entries': (
     label: tr('القيود المحاسبية'),
     icon: PhosphorIconsBold.bookOpen,
     tint: _idle

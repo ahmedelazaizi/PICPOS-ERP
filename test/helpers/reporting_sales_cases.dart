@@ -5,6 +5,7 @@
 // ودفعتين. وكل مجموعة أخرى في شهر آخر.
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/reporting/reporting.dart';
@@ -22,6 +23,9 @@ void reportingSalesCases({
   final from = DateTime(2026, 12);
   final to = DateTime(2026, 12, 31);
 
+  // فلترُ مركز التكلفة من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   setUpAll(() async {
     db = await boot();
     f = ReportingFixture(db);

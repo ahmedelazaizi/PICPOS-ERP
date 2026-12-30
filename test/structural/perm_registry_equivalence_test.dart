@@ -12,6 +12,7 @@
 // The package is deliberately NOT a root dependency in batch 1 (pubspec.lock
 // is a forbidden path for this lane), so it is imported by relative path.
 // ignore_for_file: avoid_relative_lib_imports
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,9 @@ import '../../packages/picpos_permissions/lib/picpos_permissions.dart';
 const _notCodes = {'grantAllow', 'grantConditional', 'conditionalPrefix'};
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   final masterCodes = PermissionCodes.masterList
       .map((m) => m['code']!)
       .toList(growable: false);

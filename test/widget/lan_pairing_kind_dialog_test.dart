@@ -1,5 +1,6 @@
 // M1: the administrator chooses the device kind (and, for branch devices, the
 // branch) when issuing a pairing code; the new device picks neither.
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,9 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/presentation/widgets/settings/lan_pairing_kind_dialog.dart';
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   late AppDatabase db;
   late List<Branche> branches;
 

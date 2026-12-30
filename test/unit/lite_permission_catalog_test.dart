@@ -4,9 +4,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/edition/effective_edition.dart';
+import 'package:picpos_erp/core/permissions/permission_categories.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/presentation/user_branch_permissions/widgets/lite_permission_filter.dart';
 import 'package:picpos_erp/presentation/user_branch_permissions/widgets/permission_code_list.dart';
+
+import '../helpers/lite_accounting_terms.dart';
 
 const _prefixes = ['accounting_', 'fixed_assets_', 'assets_', 'hr_', 'einvoice_'];
 
@@ -31,6 +34,37 @@ void main() {
     for (final p in _prefixes.where((p) => p != 'fixed_assets_')) {
       expect(codes.where((c) => c.startsWith(p)), isNotEmpty, reason: p);
     }
+  });
+
+  test('لايت: لا رمزَ محاسبيّاً بلا بادئة، ولا اسمَ يذكر المحاسبة', () {
+    EffectiveEdition.debugOverride = 'lite';
+    final catalog = buildPermissionCatalog();
+    final codes = [for (final e in catalog) e.code];
+    expect(codes.toSet().intersection(kLiteHiddenPermissionCodes), isEmpty);
+    for (final e in catalog) {
+      expect(accountingTerms.hasMatch(e.name), isFalse, reason: e.name);
+      expect(accountingTerms.hasMatch(PermissionCodes.categoryNames[e.category] ?? ''),
+          isFalse, reason: e.category);
+    }
+    // إلغاءُ مرتجع المبيعات يطلب هذا الرمز: حجبُه يمنع منحَه فيتوقّف الإلغاء.
+    expect(codes, contains(PermissionCodes.accountingJournalApprove));
+    expect(permissionDisplayName(PermissionCodes.accountingJournalApprove,
+        'اعتماد القيود اليومية'), 'اعتماد إلغاء مرتجع المبيعات');
+    // وأعمالُ المتجر والخزينة كلُّها قابلةٌ للمنح.
+    expect(codes, containsAll([
+      PermissionCodes.treasuryReceiptsCreate,
+      PermissionCodes.treasuryPaymentsCreate,
+      PermissionCodes.reportsProfit,
+      PermissionCodes.reportsTaxes,
+      PermissionCodes.reportsTreasury,
+      PermissionCodes.modifyLockedInvoice,
+    ]));
+
+    EffectiveEdition.debugOverride = 'full';
+    expect([for (final e in buildPermissionCatalog()) e.code],
+        containsAll(kLiteHiddenPermissionCodes));
+    expect(permissionDisplayName(PermissionCodes.accountingJournalApprove,
+        'اعتماد القيود اليومية'), 'اعتماد القيود اليومية');
   });
 
   test('الحجبُ مشتقٌّ من وحدات بوابة الإصدار لا من قائمةٍ ثانية', () {

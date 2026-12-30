@@ -1,6 +1,7 @@
 // بطاقة الصنف القابلة للتعديل — واجهات التبويبات على بياناتٍ وهميّة: الحقول،
 // بطاقة مستوى المخزون وشريطها وشارتها، حالات الصلاحية (قراءة فقط/تعديل)، قفل
 // الحقول غير المدعومة بالخادم في وضع العميل، وعدم الفيض عند 1024/1366/1920.
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'dart:typed_data';
 
 
@@ -184,6 +185,9 @@ const _editor = [
 ];
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   for (final w in [1024.0, 1366.0, 1920.0]) {
     testWidgets('كل التبويبات بلا فيض عند $w', (t) async {
       await _pump(t, width: w, perms: _editor);

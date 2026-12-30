@@ -9,6 +9,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
@@ -120,6 +121,7 @@ class _PurchasesReportScreenState extends ConsumerState<PurchasesReportScreen> {
   }
 
   Future<void> _loadFilters() async {
+    if (!editionAllows(EditionFeature.costCenters)) return;
     final accountingRepo = ref.read(accountingRepositoryProvider);
     final cc = await accountingRepo.getActiveCostCenters();
     setState(() => _costCenters = cc);

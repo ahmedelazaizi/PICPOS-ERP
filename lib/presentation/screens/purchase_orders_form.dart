@@ -217,7 +217,7 @@ class _PurchaseOrderFormState extends ConsumerState<_PurchaseOrderForm> {
             (d) => _expectedDate = d,
           ),
           // GAP-10: Cost Center dropdown
-          if (data.costCenters.isNotEmpty) ...[
+          if (data.costCenters.isNotEmpty && editionAllows(EditionFeature.costCenters)) ...[
             const SizedBox(height: 10),
             DropdownButtonFormField<int?>(
               initialValue: _costCenterId,

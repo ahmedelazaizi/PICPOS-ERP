@@ -401,7 +401,7 @@ class PurchasesFilterBar extends ConsumerWidget {
             ),
 
             // ── مركز التكلفة ────────────────────────────────────────────
-            costCentersAsync.when(
+            if (editionAllows(EditionFeature.costCenters)) costCentersAsync.when(
               data: (centers) {
                 if (centers.isEmpty) return const SizedBox.shrink();
                 return _PurFilterPill<int?>(

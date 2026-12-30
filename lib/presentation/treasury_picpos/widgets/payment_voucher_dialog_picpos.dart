@@ -7,6 +7,7 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
@@ -121,7 +122,6 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
     // Load cost centers
     _loadCostCenters();
 
-    // Load pre-registered outgoing cheques for the picker dropdown
     _loadAvailableCheques();
   }
 
@@ -147,6 +147,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
   }
 
   Future<void> _loadCostCenters() async {
+    if (!editionAllows(EditionFeature.costCenters)) return; // كالقبض
     try {
       final accountingRepo = ref.read(accountingRepositoryProvider);
       final centers = await accountingRepo.getActiveCostCenters();
@@ -794,8 +795,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
     try { // A1: Outer try for _isSaving reset in finally
 
-    // Phase 5B.6 (Issue 7) — when cost centers exist on the system, one
-    // MUST be selected (matches receipt_voucher_dialog).
+    // Issue 7: mandatory when any exist, as in the receipt dialog.
     if (_costCenters.isNotEmpty && selectedCostCenterId == null) {
       AppToast.show(context, tr('الرجاء اختيار مركز التكلفة'));
       return;

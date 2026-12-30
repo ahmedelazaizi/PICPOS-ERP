@@ -549,8 +549,8 @@ class _InvoiceRow extends StatelessWidget {
                     line(party, strong.copyWith(fontWeight: FontWeight.w700)),
                     line(
                       '${places.branch(invoice)} · '
-                      '${places.warehouse(invoice)} · '
-                      '${places.costCenter(invoice)}',
+                      '${places.warehouse(invoice)}'
+                      '${editionAllows(EditionFeature.costCenters) ? ' · ${places.costCenter(invoice)}' : ''}',
                       faint,
                     ),
                   ],

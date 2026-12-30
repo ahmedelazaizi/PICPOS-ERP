@@ -6,6 +6,7 @@
 //   • renders in RTL + LTR, light + dark at 1366×768 with no overflow.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/domain/models/picpos_invoice_draft.dart';
 import 'package:picpos_erp/presentation/invoice_form_picpos/picpos_invoice_form.dart';
 
@@ -114,6 +115,10 @@ Future<_Calls> _pump(
 }
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   for (final dir in TextDirection.values) {
     for (final b in Brightness.values) {
       testWidgets('field renders, no overflow — ${dir.name} ${b.name}',

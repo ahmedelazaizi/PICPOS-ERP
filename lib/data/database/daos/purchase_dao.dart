@@ -484,9 +484,11 @@ extension PurchaseDao on AppDatabase {
           purchaseOverride ?? await accountingDao.getAccountByCode(invCode);
       if (invAcc == null) {
         throw StateError(
-          'تعذّر تسجيل فاتورة المشتريات #$invoiceNumber: حساب المخزون '
-          '($invCode) غير موجود في الدليل المحاسبي. '
-          'راجع إعدادات الحسابات ← ربط الحسابات قبل حفظ الفاتورة.',
+          accountSetupMessage(
+            'تعذّر تسجيل فاتورة المشتريات #$invoiceNumber: حساب المخزون '
+            '($invCode) غير موجود في الدليل المحاسبي. '
+            'راجع إعدادات الحسابات ← ربط الحسابات قبل حفظ الفاتورة.',
+          ),
         );
       }
       // ── توجيه المدين حسب نوع الصنف (قرار المالك، 2026-08-02) ────────────

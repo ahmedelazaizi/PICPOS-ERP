@@ -41,6 +41,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/design_system/type_scale.dart';
+import '../../core/edition/edition_features.dart';
 import '../../core/navigation/dirty_screens_registry.dart';
 import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/tax/line_tax_rate_override.dart';

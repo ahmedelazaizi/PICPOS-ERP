@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/config/assistant_gate.dart';
 import 'package:picpos_erp/core/i18n/locale_provider.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
@@ -201,6 +202,10 @@ Future<List<String>> _open(
 }
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   setUp(() {
     pendingScreenPrefill.clear();
     pendingPicposReport.clear();

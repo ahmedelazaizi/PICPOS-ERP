@@ -2,6 +2,7 @@
 // صحيح الشكل خاطئ المعنى: «نقدي» كان يعرض كل المبيعات.
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/reporting/catalog/report_definitions.dart';
 import 'package:picpos_erp/domain/reporting/reporting.dart';
@@ -25,6 +26,8 @@ void main() {
   final to = DateTime(2026, 12, 31);
 
   setUpAll(() async {
+    // مركز التكلفة فلترٌ في «الكاملة» وحدها؛ هنا تُفحص الفلاتر كلها.
+    EffectiveEdition.debugOverride = 'full';
     db = AppDatabase.forTesting();
     f = ReportingFixture(db);
     await f.seed();
@@ -42,7 +45,10 @@ void main() {
     await f.looseReturn(cash, wh, at,
         exTax: 5, tax: 0, cost: 1, quantity: 1);
   });
-  tearDownAll(() => db.close());
+  tearDownAll(() {
+    EffectiveEdition.debugOverride = null;
+    return db.close();
+  });
 
   final reports = [
     for (final d in reportDefinitions())

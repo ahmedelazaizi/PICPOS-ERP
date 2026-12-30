@@ -99,7 +99,7 @@ class _PicPosDocBar extends StatelessWidget {
       ),
       // مركزُ الكلفة: **مثبَّتٌ للمبيعات** حين يحمله نطاقُ المستخدم/الفرع
       // (`initialCostCenterId`) وحرٌّ للمشتريات — قرارُ المالك 5.
-      'cost': _field(
+      if (editionAllows(EditionFeature.costCenters)) 'cost': _field(
         context,
         label: tr('مركز التكلفة'),
         value: w.costCenters
@@ -122,7 +122,7 @@ class _PicPosDocBar extends StatelessWidget {
       ),
       // C2 — «حساب المبيعات»: اختيارٌ حرٌّ من كلّ حسابات الإيراد التفصيليّة
       // النشطة، وافتراضُه الحسابُ المربوطُ لغرض المبيعات.
-      if (w.kind.isSales && w.revenueAccounts.isNotEmpty)
+      if (w.kind.isSales && w.revenueAccounts.isNotEmpty && editionAllows(EditionFeature.ledgerAccounts))
         'revAccount': _field(
           context,
           key: const Key('picpos_revenue_account_field'),
@@ -143,7 +143,7 @@ class _PicPosDocBar extends StatelessWidget {
         ),
       // J1b — «حساب المشتريات»: اختيارٌ من حسابات المصروف/الأصل التفصيليّة
       // النشطة، وافتراضُه الحسابُ المربوطُ الذي يدين له قيدُ المشتريات اليوم.
-      if (!w.kind.isSales && w.purchaseAccounts.isNotEmpty)
+      if (!w.kind.isSales && w.purchaseAccounts.isNotEmpty && editionAllows(EditionFeature.ledgerAccounts))
         'purAccount': _field(
           context,
           key: const Key('picpos_purchase_account_field'),

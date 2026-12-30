@@ -11,6 +11,10 @@ import 'package:picpos_erp/presentation/widgets/dialogs/trial_limit_dialog.dart'
 import 'package:picpos_erp/presentation/widgets/trial_usage_banner.dart';
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   setUp(() {
     TrialState.enforcementEnabled = true;
     TrialState.isActivatedCached = false;
@@ -39,6 +43,21 @@ void main() {
     expect(find.textContaining('قيود 43'), findsOneWidget);
     expect(find.textContaining('فواتير 30'), findsOneWidget);
     expect(find.textContaining('أصناف 0'), findsOneWidget);
+  });
+
+  testWidgets('لايت: الباقي فواتيرُ وأصنافٌ بلا قيود', (t) async {
+    EffectiveEdition.debugOverride = 'lite';
+    await t.pumpWidget(host(const TrialUsageBanner()));
+    await t.pump();
+    expect(find.textContaining('فواتير 30'), findsOneWidget);
+    expect(find.textContaining('أصناف 0'), findsOneWidget);
+    expect(find.textContaining('قيود'), findsNothing);
+    const usage = TrialUsage(journalEntries: 7, invoices: 50, products: 3);
+    final message =
+        TrialLimitException(TrialLimitKind.invoices, 50, usage).message;
+    expect(message, contains('بلغتَ حدّ 50 فاتورة'));
+    expect(message, contains('المتبقي: فواتير 0 · أصناف 47'));
+    expect(message, isNot(contains('قيود')));
   });
 
   testWidgets('banner is hidden once activated', (t) async {

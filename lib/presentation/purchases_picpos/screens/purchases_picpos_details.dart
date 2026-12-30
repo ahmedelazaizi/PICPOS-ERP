@@ -52,7 +52,7 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
                       tr('رقم فاتورة المورد'),
                       invoice.supplierInvoiceNumber!,
                     ),
-                  if (purchaseAccount != null)
+                  if (purchaseAccount != null && editionAllows(EditionFeature.ledgerAccounts))
                     detailRow(
                       tr('حساب المشتريات'),
                       '${purchaseAccount.code} — ${trData(purchaseAccount.name)}',

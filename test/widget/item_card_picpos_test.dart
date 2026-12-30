@@ -1,6 +1,7 @@
 // «بطاقة الصنف» (P3 skeleton): منتقي صنفٍ بالاسم/الباركود، ورأسٌ للقراءة فقط،
 // وثمانيةُ تبويباتٍ تُرسَم كلُّها من بياناتٍ موجودة. RTL، بلا فيض عند
 // 1024/1366/1920، وحالةُ رفض الصلاحيّة.
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -153,6 +154,9 @@ Future<void> _openTab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   for (final width in [1024.0, 1366.0, 1920.0]) {
     testWidgets('الرأسُ والتبويباتُ الثمانية بلا فيض عند $width', (
       tester,

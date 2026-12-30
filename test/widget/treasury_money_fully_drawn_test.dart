@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/theme/picpos_theme.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
@@ -124,6 +125,10 @@ double _expectFullyDrawn(
 }
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   // خاناتُ الدينار الثلاث (خاناتُ العملة الافتراضيّة).
   final money = NumberFormat('#,##0.000', 'ar');
 

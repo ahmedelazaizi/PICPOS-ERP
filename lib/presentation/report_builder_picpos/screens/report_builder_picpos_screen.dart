@@ -44,6 +44,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_content_card.dart';
@@ -70,8 +71,14 @@ String _ar(Object n) =>
 const _kFunctions = ['SUM', 'AVG', 'COUNT', 'MIN', 'MAX'];
 
 final _reportsProvider =
-    FutureProvider.autoDispose<List<CustomReportData>>((ref) =>
-        ref.watch(reportingRepositoryProvider).getCustomReports());
+    FutureProvider.autoDispose<List<CustomReportData>>((ref) async => [
+          for (final r
+              in await ref.watch(reportingRepositoryProvider).getCustomReports())
+            // «لايت»: تقريرٌ محفوظ على القيود لا يُعرض ولا يُشغَّل.
+            if (r.sourceEntity != 'journal_entries' ||
+                editionAllows(EditionFeature.journals))
+              r,
+        ]);
 
 class ReportBuilderPicposScreen extends ConsumerStatefulWidget {
   const ReportBuilderPicposScreen({super.key});

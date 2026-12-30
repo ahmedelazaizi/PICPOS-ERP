@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/edition/edition_features.dart';
 import '../../core/i18n/tr.dart';
 import '../../data/providers/sales_return_details_providers.dart';
 import '../../domain/models/return_draft.dart';
@@ -112,7 +113,7 @@ class SalesReturnDetailsBody extends ConsumerWidget {
             ],
           ),
         ],
-        if (details.journalEntries.isNotEmpty) ...[
+        if (details.journalEntries.isNotEmpty && editionAllows(EditionFeature.journals)) ...[
           const Divider(height: 20),
           Text(
             tr('القيود المحاسبية المرتبطة'),

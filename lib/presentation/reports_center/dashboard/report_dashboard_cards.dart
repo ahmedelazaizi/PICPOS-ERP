@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/reporting/kpi/dashboard_model.dart';
@@ -105,7 +106,7 @@ class DashboardCards extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                card.fromLedger
+                card.fromLedger && editionAllows(EditionFeature.ledgerReconciliation)
                     ? '${label(card.metric)} · ${tr('من الأستاذ')}'
                     : label(card.metric),
                 maxLines: 1,

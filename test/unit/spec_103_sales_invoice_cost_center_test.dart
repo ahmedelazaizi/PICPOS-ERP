@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/repositories/inventory_repository.dart'
     show WarehouseData;
@@ -90,6 +91,10 @@ Widget _buildForm({
 }
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   group('Spec 103 — SalesInvoiceForm cost-center dropdown', () {
     testWidgets('shows dropdown when costCenters is non-empty', (tester) async {
       await tester.pumpWidget(_buildForm(

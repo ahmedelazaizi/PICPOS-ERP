@@ -5,6 +5,7 @@ import '../../picpos_shell/picpos_danger_confirm.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/database/extensions/branch_scope_cleanup_extension.dart';
@@ -105,8 +106,10 @@ class _BranchScopeAdminDialogState
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _branchCleanupSection(),
-                        const SizedBox(height: 24),
-                        _orphanDiagnosticSection(),
+                        if (editionAllows(EditionFeature.journals)) ...[
+                          const SizedBox(height: 24),
+                          _orphanDiagnosticSection(),
+                        ],
                         const SizedBox(height: 24),
                         _categoryDedupSection(),
                         if (NetworkService.instance.isServerRunning) ...[
@@ -125,19 +128,21 @@ class _BranchScopeAdminDialogState
                           const SizedBox(height: 24),
                           _partyServerDedupSection(),
                         ],
-                        // Spec 114 — repair parties without a sub-account
-                        const SizedBox(height: 24),
-                        _partySubAccountRepairSection(),
-                        // Spec 114c — move historical JE lines from the
-                        // parent control account to the now-existing
-                        // sub-account. Without this step, ledger views
-                        // for the freshly-minted sub-accounts stay empty.
-                        const SizedBox(height: 24),
-                        _rewireJELinesSection(),
-                        // Spec 114b — re-post auto-posted JEs for invoices
-                        // whose JE went missing entirely.
-                        const SizedBox(height: 24),
-                        _invoiceJERepairSection(),
+                        if (editionAllows(EditionFeature.journals)) ...[
+                          // Spec 114 — repair parties without a sub-account
+                          const SizedBox(height: 24),
+                          _partySubAccountRepairSection(),
+                          // Spec 114c — move historical JE lines from the
+                          // parent control account to the now-existing
+                          // sub-account. Without this step, ledger views
+                          // for the freshly-minted sub-accounts stay empty.
+                          const SizedBox(height: 24),
+                          _rewireJELinesSection(),
+                          // Spec 114b — re-post auto-posted JEs for invoices
+                          // whose JE went missing entirely.
+                          const SizedBox(height: 24),
+                          _invoiceJERepairSection(),
+                        ],
                         // Spec 115b — clear stranded outbox rows left over
                         // from a paired-client → standalone/server flip.
                         const SizedBox(height: 24),

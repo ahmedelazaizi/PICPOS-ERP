@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/database/database.dart';
 import '../../../data/reporting/remote/report_wire.dart';
+import '../../../domain/reporting/catalog/lite_report_catalog.dart';
 import '../../../domain/reporting/report_share.dart';
 import '../../../domain/reporting/reporting.dart';
 
@@ -54,7 +55,7 @@ ReportSchedulePlan planScheduledReport({
       reportId: definition.id,
       period: definition.timing == ReportTiming.period ? resolved : null,
       asOf: definition.timing == ReportTiming.asOf ? resolved.to : null,
-      filters: config.filters,
+      filters: editionReportFilters(config.filters),
       columns: [
         for (final id in order)
           if (registry.measure(id) == null) id,

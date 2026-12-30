@@ -1,3 +1,5 @@
+import '../../core/edition/effective_edition.dart';
+import 'catalog/lite_report_catalog.dart';
 import 'catalog/report_datasets.dart';
 import 'catalog/report_definitions.dart';
 import 'catalog/report_fields.dart';
@@ -43,14 +45,30 @@ class ReportRegistry {
     if (problems.isNotEmpty) throw ReportContractError(problems);
   }
 
-  static final ReportRegistry standard = ReportRegistry(
-    fields: reportFields(),
-    measures: reportMeasures(),
-    filters: reportFilters(),
-    datasets: reportDatasets(),
-    definitions: reportDefinitions(),
-    customSources: customReportSources(),
+  /// مسجّل الإصدار الحالي. «لايت» بلا أعمدة المحاسبة وفلاترها.
+  static ReportRegistry get standard =>
+      EffectiveEdition.isLite ? _lite : _full;
+
+  static final ReportRegistry _full =
+      _build(reportDatasets(), reportDefinitions());
+
+  static final ReportRegistry _lite = _build(
+    liteReportDatasets(reportDatasets(), reportDefinitions()),
+    liteReportDefinitions(reportDefinitions()),
   );
+
+  static ReportRegistry _build(
+    List<ReportDataset> datasets,
+    List<ReportDefinition> definitions,
+  ) =>
+      ReportRegistry(
+        fields: reportFields(),
+        measures: reportMeasures(),
+        filters: reportFilters(),
+        datasets: datasets,
+        definitions: definitions,
+        customSources: customReportSources(),
+      );
 
   late final Map<String, ReportField> _fields;
   late final Map<String, ReportMeasure> _measures;

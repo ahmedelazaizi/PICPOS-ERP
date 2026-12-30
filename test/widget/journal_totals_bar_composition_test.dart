@@ -23,6 +23,7 @@
 // و`RenderFlex overflowed` **لا يرمي في الإصدار** — يرسم شريطاً أصفرَ ويمضي.
 // فيُلتقَط `FlutterError.onError` صراحةً.
 
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,6 +98,9 @@ class _FakeAccountingRepo implements IAccountingRepository {
 String _m(double v) => journalMoney.format(v);
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   /// يبني الشاشةَ ويُرجع ما سجّله `FlutterError.onError` من أعطاب تخطيط.
   Future<List<String>> pump(
     WidgetTester tester,
