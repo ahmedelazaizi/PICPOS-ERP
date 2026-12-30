@@ -144,7 +144,7 @@ extension BankReconciliationDao on AppDatabase {
              WHERE matched_journal_line_id IS NOT NULL
            )
            ORDER BY
-             CASE WHEN ? IS NOT NULL AND e.description LIKE '%' || ? || '%' THEN 0 ELSE 1 END,
+             CASE WHEN CAST(? AS TEXT) IS NOT NULL AND e.description LIKE '%' || ? || '%' THEN 0 ELSE 1 END,
              ABS(e.entry_date - ?) ASC,
              ABS(${isDebit ? 'l.credit' : 'l.debit'} - ?) ASC,
              l.id ASC
@@ -198,7 +198,7 @@ extension BankReconciliationDao on AppDatabase {
     final taken = await (select(bankStatementLines)
           ..where((l) =>
               l.matchedJournalLineId.equals(journalLineId) &
-              l.id.isNotValue(statementLineId))
+              l.id.equals(statementLineId).not())
           ..limit(1))
         .getSingleOrNull();
 
