@@ -9,6 +9,39 @@ extension _ReturnsRepositoryCap on ReturnsRepositoryImpl {
   ) =>
       ReturnInvoiceLock.run(invoiceId, action);
 
+  /// تقسيمُ مرتجعٍ بقيمة [totalReturn] على [invoice] — المصدرُ الوحيد.
+  ///
+  /// يستدعيه الحارسُ قبل المعاملة، والتنفيذُ داخلها (فالمتبقي يتغيّر بكلّ
+  /// مرتجع)، وإيصالُ الطباعة حين لا صفوفَ مرحَّلةً يقرأ منها.
+  Future<SalesReturnRefundSplit> _refundSplitFor(
+    SalesInvoiceData invoice,
+    double totalReturn, [
+    ReturnRefundMode refundMode = ReturnRefundMode.immediate,
+  ]) async =>
+      SalesReturnRefundSplit.from(
+        refundMode: refundMode,
+        invoiceTotal: invoice.total,
+        openRemaining: await _db.getInvoiceOpenRemaining(invoice.id,
+            supplier: false, anyStatus: true),
+        paymentMethod: invoice.paymentMethod,
+        cashPaid: invoice.cashPaid,
+        bankPaid: invoice.bankPaid,
+        totalReturn: totalReturn,
+        hasCustomer: invoice.customerId != null,
+        // مرتجعُ بيعةٍ قُرِّبت: الفرقُ لم يدخل الدرجَ ولم يُفتح به دَينٌ.
+        invoiceRoundingAdjustment: invoice.roundingAdjustment,
+      );
+
+  /// [_refundSplitFor] بعد خصم عجز نقاط الولاء.
+  Future<({SalesReturnRefundSplit split, double deducted})> _refundDue(
+    SalesInvoiceData invoice,
+    double totalReturn,
+    bool isFullReturn,
+    ReturnRefundMode refundMode,
+  ) async =>
+      _db.loyaltyReturnRefund(invoice.id, totalReturn, isFullReturn,
+          await _refundSplitFor(invoice, totalReturn, refundMode));
+
   /// حدُّ القيمة (كالخادم): السابقُ بالشكلين + هذا المرتجع ≤ قيمة الفاتورة.
   /// داخل القفل وقبل أيّ كتابة. مرتجعُ الاستبدال معفًى كما في الخادم
   /// (`enforceReturnPolicy` لا يطبّقه إلا على `context == 'return'`).

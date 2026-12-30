@@ -14,6 +14,9 @@ class SalesReturnState {
   final Map<int, String> customerNames;
   final SalesInvoiceData? selectedInvoice;
   final List<SalesInvoiceItem> invoiceItems;
+
+  /// المتبقي على [selectedInvoice] كما يقاصّه المرتجع.
+  final double? openRemaining;
   final Map<int, double> returnQuantities;
   final Map<int, double> previouslyReturnedQty;
   final Map<int, ProductEntity> productCache;
@@ -33,6 +36,7 @@ class SalesReturnState {
     this.customerNames = const {},
     this.selectedInvoice,
     this.invoiceItems = const [],
+    this.openRemaining,
     this.returnQuantities = const {},
     this.previouslyReturnedQty = const {},
     this.productCache = const {},
@@ -48,11 +52,19 @@ class SalesReturnState {
     this.error,
   });
 
+  /// [openRemaining]، وقبل قراءته حسابُ الفاتورة التي لا مرتجعَ سابقاً عليها.
+  double get openDebt {
+    final i = selectedInvoice;
+    return openRemaining ??
+        (i == null ? 0 : i.total - i.paid - i.roundingAdjustment);
+  }
+
   SalesReturnState copyWith({
     List<SalesInvoiceData>? invoices,
     Map<int, String>? customerNames,
     SalesInvoiceData? selectedInvoice,
     List<SalesInvoiceItem>? invoiceItems,
+    double? openRemaining,
     Map<int, double>? returnQuantities,
     Map<int, double>? previouslyReturnedQty,
     Map<int, ProductEntity>? productCache,
@@ -80,6 +92,10 @@ class SalesReturnState {
       invoiceItems: clearSelected
           ? const []
           : (invoiceItems ?? this.invoiceItems),
+      // لا يُورَّث من فاتورةٍ إلى أخرى.
+      openRemaining: clearSelected || selectedInvoice != null
+          ? openRemaining
+          : (openRemaining ?? this.openRemaining),
       returnQuantities: clearSelected
           ? const {}
           : (returnQuantities ?? this.returnQuantities),
@@ -214,6 +230,10 @@ class SalesReturnNotifier extends Notifier<SalesReturnState> {
 
       // ── 1. Fetch all invoice items (1 query) ──
       final items = await returnsRepo.getSalesInvoiceItems(invoice.id);
+      final open = await ref.read(databaseProvider).getInvoiceOpenRemaining(
+          invoice.id,
+          supplier: false,
+          anyStatus: true);
 
       if (items.isEmpty) {
         state = state.copyWith(
@@ -264,6 +284,7 @@ class SalesReturnNotifier extends Notifier<SalesReturnState> {
 
       state = state.copyWith(
         invoiceItems: items,
+        openRemaining: open,
         productCache: productCache,
         previouslyReturnedQty: previouslyReturned,
         returnQuantities: returnQuantities,

@@ -72,21 +72,21 @@ class PurchaseReturnSettlement {
   }
 }
 
-/// يقسم مردوداً قيمتُه [returnNet] + [returnVat] على فاتورةٍ إجماليُّها
-/// [invoiceTotal] سُدِّد منها [invoicePaid].
+/// يقسم مردوداً قيمتُه [returnNet] + [returnVat] على فاتورةٍ بقي للمورّد منها
+/// [openRemaining] **قبل هذا المردود** (`getInvoiceOpenRemaining`): بعد السداد
+/// اللاحق والمردودات السابقة. لا `الإجمالي − المدفوع` الأصليَّين، فبهما يُخصَم
+/// المردودُ الثاني من ذمّةٍ خصمها الأوّل ولا يُستردّ نقدُه.
 ///
-/// ⚠️ **و`clamp` على الطرفَين مقصود:** فاتورةٌ سُدِّد منها أكثرُ من إجماليّها
+/// ⚠️ **و`clamp` مقصود:** فاتورةٌ سُدِّد منها أكثرُ من إجماليّها
 /// (‏دفعةٌ زائدةٌ أو صفٌّ قديم) تعطي متبقّياً سالباً، وضربُه في القسمة كان
 /// يجعل `apPortion` سالبةً فتُزاد ذمّةُ المورّد بمردود.
 PurchaseReturnSettlement resolvePurchaseReturnSettlement({
   required double returnNet,
   required double returnVat,
-  required double invoiceTotal,
-  required double invoicePaid,
+  required double openRemaining,
 }) {
   final gross = returnNet + returnVat;
-  final remaining =
-      (invoiceTotal - invoicePaid).clamp(0.0, double.infinity).toDouble();
+  final remaining = openRemaining.clamp(0.0, double.infinity).toDouble();
   final ap = remaining > 0 ? gross.clamp(0.0, remaining).toDouble() : 0.0;
   return PurchaseReturnSettlement(
     gross: gross,

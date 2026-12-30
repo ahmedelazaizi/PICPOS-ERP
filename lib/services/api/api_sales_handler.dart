@@ -598,6 +598,7 @@ class ApiSalesHandler extends ApiHandlerBase {
             final excess = await _refusedReturnAmounts(
                 request, data, items, original);
             if (excess != null) return excess;
+            data['paid'] = await hostReturnPaid(db, original, data);
 
             // DEFECT-022: create + reverse consumption + ONE entry, atomically.
             final serverId = await db.transaction(() async {
@@ -957,6 +958,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       isCustomer: true,
     );
 
+    leg['paid'] = await hostReturnPaid(db, original, leg);
     final returnId = await db.createSalesInvoice(
       invoiceNumber: leg['invoiceNumber'] as String?,
       customerId: resolvedCustomerId,

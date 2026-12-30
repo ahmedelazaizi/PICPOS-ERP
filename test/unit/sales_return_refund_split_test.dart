@@ -28,7 +28,7 @@ SalesReturnRefundSplit split({
 }) =>
     SalesReturnRefundSplit.from(
       invoiceTotal: invoiceTotal,
-      invoicePaid: invoicePaid,
+      openRemaining: invoiceTotal - invoicePaid,
       paymentMethod: paymentMethod,
       cashPaid: cashPaid,
       bankPaid: bankPaid,

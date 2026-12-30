@@ -311,7 +311,7 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
         (points: 0, value: 0.0);
     final adj = SalesReturnRefundSplit.from(
       invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+      openRemaining: state.openDebt,
       paymentMethod: invoice.paymentMethod,
       cashPaid: invoice.cashPaid,
       bankPaid: invoice.bankPaid,
@@ -324,9 +324,7 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
     // لعميلٍ نقديٍّ أصلاً.
     final due = invoice.customerId == null
         ? 0.0
-        : (invoice.total - invoice.paid - invoice.roundingAdjustment)
-            .clamp(0.0, double.infinity)
-            .toDouble();
+        : state.openDebt.clamp(0.0, double.infinity).toDouble();
     final parts = <String>[
       if (split.arRefund > 0) tr('تخفيض ذمة العميل'),
       if (split.cashRefund > 0) tr('استرداد نقدي'),

@@ -182,6 +182,8 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
 
     // Capture print data BEFORE processReturn() clears state
     final capturedInvoice = state.selectedInvoice;
+    // قبل الترحيل: المرتجعُ نفسُه يُنقص المتبقي.
+    final capturedDebt = state.openDebt;
     final capturedItems = List<SalesInvoiceItem>.from(state.invoiceItems);
     final capturedQtys = Map<int, double>.from(state.returnQuantities);
     final capturedCache = Map<int, ProductEntity>.from(state.productCache);
@@ -219,7 +221,7 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
       if (invoice != null && !kIsWeb) {
         final refund = SalesReturnRefundSplit.from(
           invoiceTotal: invoice.total,
-          invoicePaid: invoice.paid,
+          openRemaining: capturedDebt,
           paymentMethod: invoice.paymentMethod,
           cashPaid: invoice.cashPaid,
           bankPaid: invoice.bankPaid,

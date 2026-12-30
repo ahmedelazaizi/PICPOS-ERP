@@ -113,36 +113,6 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         allowedBranchIds: allowedBranchIds,
       );
 
-  /// تقسيمُ مرتجعٍ بقيمة [totalReturn] على [invoice] — المصدرُ الوحيد.
-  ///
-  /// يستدعيه ثلاثةُ مواضعَ بنفس الدخل فيعطي نفسَ الخرج حتماً:
-  ///   * الحارسُ قبل المعاملة (هل يخرج نقدٌ ⇒ هل تُشترط ورديّة؟)
-  ///   * التنفيذُ داخل المعاملة (كم يخرج من كلّ خزنة؟)
-  ///   * إيصالُ الطباعة (ماذا نكتب للعميل أنّه استلم؟)
-  ///
-  /// وكان الثلاثةُ حساباتٍ منفصلة، وثالثُها يخالف الأوّلَين: يقسم المرتجعَ
-  /// كلَّه بلا مقاصّةِ ذمّة، فيطبع «مرتجع نقدي ١٠٠» على بيعةٍ آجلةٍ لم يخرج
-  /// فيها قرشٌ من الدرج.
-  SalesReturnRefundSplit _refundSplitFor(
-    SalesInvoiceData invoice,
-    double totalReturn, [
-    ReturnRefundMode refundMode = ReturnRefundMode.immediate,
-  ]) =>
-      SalesReturnRefundSplit.from(
-        refundMode: refundMode,
-        invoiceTotal: invoice.total,
-        invoicePaid: invoice.paid,
-        paymentMethod: invoice.paymentMethod,
-        cashPaid: invoice.cashPaid,
-        bankPaid: invoice.bankPaid,
-        totalReturn: totalReturn,
-        hasCustomer: invoice.customerId != null,
-        // مرتجعُ بيعةٍ قُرِّبت: الفرقُ لم يدخل الدرجَ ولم يُفتح به دَينٌ،
-        // فلا يخرج ولا يُقاصّ. والمرورُ عبر هذه الدالّة وحدَها هو ما يجعل
-        // الحارسَ والتنفيذَ والإيصالَ يتّفقون على الرقم نفسِه.
-        invoiceRoundingAdjustment: invoice.roundingAdjustment,
-      );
-
   @override
   Future<bool> processSalesReturn({
     required SalesInvoiceData invoice,
@@ -187,8 +157,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     // ── ح‑١: لا نقدَ يخرج من درجٍ إلا داخلَ نافذةِ ورديّةٍ مفتوحة ──
     //
     // الفحصُ **قبل** فتح المعاملة عمداً: رفضٌ مبكّرٌ بلا عملٍ يُبذَل ثمّ
-    // يُرجَع. والحسابُ هو `_refundSplitFor` نفسُه الذي ستنفّذه المعاملة، فلا
-    // يَعِد الحارسُ بغير ما يقع.
+    // يُرجَع. والحسابُ هو `_refundSplitFor` نفسُه الذي تنفّذه المعاملة، وتعيده
+    // داخل القفل وتعيد الفحص.
     //
     // ويُقرَأ في الوضعَين (standalone والعميل): الدرجُ ماديّاً أمام هذا
     // الجهاز، والورديّةُ تُفتَح محلّيّاً أوّلاً — فالعميلُ يعرف حالتَها بلا
@@ -197,21 +167,24 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     // السؤالُ عن **الدرج** لا عن المستخدم — التفصيلُ في
     // `resolveOpenShiftForDrawer`، وهو المصدرُ الوحيد يشاركه حارسُ المرتجع
     // السريع في `sales_transaction_orchestrator`.
-    final la = await _db.loyaltyReturnRefund(invoice.id, totalReturn, isFullReturn,
-        _refundSplitFor(invoice, totalReturn, refundMode));
-    final guardSplit = la.split;
+    var la = await _refundDue(invoice, totalReturn, isFullReturn, refundMode);
+    var guardSplit = la.split;
     // CASH-2: ما يستحقّ ردّاً نقدياً لا يبقى على «عميل نقدي».
     if (refundMode == ReturnRefundMode.deferred &&
-        _refundSplitFor(invoice, totalReturn).actualRefundToPay > 0) {
+        (await _refundSplitFor(invoice, totalReturn)).actualRefundToPay > 0) {
       await _db.refuseCashCustomer(
           invoice.customerId, CashCustomerRefusal.deferredReturn);
     }
     final openShift = await _db.resolveOpenShiftForDrawer(userId);
-    if (refundSafeId == null &&
-        guardSplit.requiresOpenShift &&
-        openShift == null) {
-      throw ShiftRequiredException(cashAmount: guardSplit.cashRefund);
+    void requireShift() {
+      if (refundSafeId == null &&
+          guardSplit.requiresOpenShift &&
+          openShift == null) {
+        throw ShiftRequiredException(cashAmount: guardSplit.cashRefund);
+      }
     }
+
+    requireShift();
     // فرعُ الورديّةِ المفتوحة = الفرعُ القائمُ بالمرتجع فعلاً. و`null` مقبولٌ
     // (مرتجعٌ بنكيٌّ بحتٌ بلا ورديّة، أو ورديّةُ مستخدمِ وصولٍ كامل بلا فرع)
     // فينزل المُحلِّلُ إلى فرعِ المخزن ثمّ الافتراضيّةِ العامّة.
@@ -302,6 +275,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           // فعلاً على فاتورةٍ **بلا عميل** غيرِ مسدَّدة: يطرح المتبقّي وكأنّ
           // ثمّة ذمّةً تُقاصّ، ولا ذمّةَ بلا عميل.
           'paid': guardSplit.actualRefundToPay,
+          // الرئيسي يحسب المصروف بنفسه؛ ولا يعرف «مستحقّ للعميل» إلا من هنا.
+          'refundMode': refundMode.name,
           'paymentMethod': invoice.paymentMethod,
           'reason': reason,
         }),
@@ -340,7 +315,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
                 customerId: Value(invoice.customerId),
                 subtotal: Value(totalReturn),
                 total: Value(totalReturn),
-                paid: const Value(0),
+                // المتبقي المحلّيّ يقرأ منه ما نزل على الحساب قبل المزامنة.
+                paid: Value(guardSplit.actualRefundToPay),
                 paymentMethod: Value(invoice.paymentMethod),
                 saleType: const Value('return'),
                 status: const Value('completed'),
@@ -383,6 +359,9 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       await _lockReturnInvoiceRow(invoice.id);
       await _validateReturnQuantities(invoice.id, invoiceItems, returnQuantities);
       await _assertReturnValueCap(invoice.id, invoice, totalReturn, viaExchange);
+      la = await _refundDue(invoice, totalReturn, isFullReturn, refundMode);
+      guardSplit = la.split;
+      requireShift();
 
       // B3: Generate sequential return invoice number
       final returnVoucherNumber = await _db.generateInvoiceNumber('SRET-');
@@ -499,9 +478,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         }
       }
 
-      // Financial Reconciliation — الحسابُ نفسُه الذي فحصه الحارسُ قبل فتح
-      // المعاملة (`_refundSplitFor`). نسخةٌ واحدةٌ في `domain/models`، فلا
-      // يستطيع الحارسُ أن يعِد بغير ما ينفّذ هذا السطر.
+      // Financial Reconciliation — حسابُ الحارس نفسُه (`_refundDue`) وقد أُعيد
+      // داخل القفل.
       final arRefund = guardSplit.arRefund;
       final cashRefund = guardSplit.cashRefund;
       final bankRefund = guardSplit.bankRefund;
@@ -902,7 +880,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     // ذمّة، فيطبع للعميل «مرتجع نقدي» بحجم المرتجع على بيعةٍ آجلةٍ لم يخرج
     // فيها من الدرج شيء — ورقةٌ بيده تشهد بقبضٍ لم يقع.
     final refund = await returnReceiptRefund(_db, selectedInvoice.id,
-        _refundSplitFor(selectedInvoice, returnTotal));
+        await _refundSplitFor(selectedInvoice, returnTotal));
     final double cashRefund = refund.split.cashRefund;
     final double bankRefund = refund.split.bankRefund;
 

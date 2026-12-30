@@ -484,8 +484,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         final settlement = resolvePurchaseReturnSettlement(
           returnNet: totalReturn,
           returnVat: totalVatReturn,
-          invoiceTotal: invoice.total,
-          invoicePaid: invoice.paid,
+          openRemaining: await db.getInvoiceOpenRemaining(invoice.id,
+              supplier: true, anyStatus: true),
         );
         final grossReturn = settlement.gross;
         final oldRemaining = settlement.remainingBefore;
@@ -962,12 +962,12 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         }
 
         final newGross = totalReturn + totalVatReturn;
-        final newRemaining = (invoice.total - invoice.paid)
-            .clamp(0.0, double.infinity)
-            .toDouble();
-        final newBalanceCorrection = newRemaining > 0
-            ? newGross.clamp(0.0, newRemaining).toDouble()
-            : 0.0;
+        final newBalanceCorrection = resolvePurchaseReturnSettlement(
+          returnNet: totalReturn,
+          returnVat: totalVatReturn,
+          openRemaining: await db.getInvoiceOpenRemaining(invoice.id,
+              supplier: true, anyStatus: true),
+        ).apPortion;
         if (newBalanceCorrection > 0) {
           await db.adjustPartyBalance(invoice.supplierId, -newBalanceCorrection);
           final balanceSafe =

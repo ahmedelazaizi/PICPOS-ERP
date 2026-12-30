@@ -18,11 +18,11 @@ extension PurchaseReturnReversal on AppDatabase {
     required double net,
     required double vat,
   }) async {
+    // ما كان سيُقسَم لو لم يُرجَع شيء: الصفوفُ المعكوسةُ هي المرتجعاتُ نفسُها.
     final computed = resolvePurchaseReturnSettlement(
       returnNet: net,
       returnVat: vat,
-      invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+      openRemaining: invoice.total - invoice.paid,
     );
     final row = await customSelect(
       '''

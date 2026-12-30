@@ -150,7 +150,7 @@ void main() {
         reason: 'قيمة المخزون في الأستاذ = الكمية × WAC');
   });
 
-  test('PUR-05 مرتجعا مشتريات جزئيان على فاتورة مدفوع نصفها: الذمة لا تصبح سالبة', skip: kSkip,
+  test('PUR-05 مرتجعا مشتريات جزئيان على فاتورة مدفوع نصفها: الذمة لا تصبح سالبة',
       () async {
     await w.db.adjustSafeBalance(w.cashSafeId, 1000);
     final id = await buy(10, 60, paid: 300); // إجمالي 600، مفتوح 300
