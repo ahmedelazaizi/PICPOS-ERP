@@ -10,9 +10,12 @@ import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/backup_failure_provider.dart';
 import '../../../data/providers/repository_providers.dart';
+import '../../../services/backup/restore_attempt.dart';
 import '../../../services/backup/safe_restore.dart';
 
 import '../../../core/design_system/typography.dart';
+import 'foreign_restore_dialog.dart';
+import 'recovery_code_tile.dart';
 import 'second_backup_tile.dart';
 
 /// Widget for database backup and restore operations
@@ -47,6 +50,7 @@ class BackupRestoreWidget extends ConsumerWidget {
           ),
         ),
         const SecondBackupTile(),
+        const RecoveryCodeTile(),
         ListTile(
           leading: const Icon(
             PhosphorIconsBold.cloudArrowDown,
@@ -127,6 +131,8 @@ class BackupRestoreWidget extends ConsumerWidget {
               : tr('تعذّر نسخ الملف إلى المجلد المحدد'),
           type: exported ? ToastType.success : ToastType.error,
         );
+        // ع-8: النسخةُ خارج الجهاز لا تُفتح على غيره إلا بهذا الرمز.
+        if (exported) await promptUnsavedRecoveryCode(context, ref);
       }
     } catch (e) {
       if (context.mounted) {
@@ -218,13 +224,26 @@ class BackupRestoreWidget extends ConsumerWidget {
       // شبكة أمان قبل الكتابة فوق الداتابيز الحالية: لو المستخدم استعاد نسخة
       // غلط، الحالة اللي كان فيها لسه موجودة في مجلد النسخ.
       // DEFECT-289: فشل النسخة (null/استثناء) يوقف الاستعادة كلياً.
+      // ع-8: ما لا يفتحه هذا الجهاز قد يكون من جهازٍ آخر، فيُسأل عن رمزه.
+      var asked = false;
+      RestoreAttempt? foreign;
       final outcome = await restoreWithSafetyBackup(
         createBackup: repo.createBackup,
-        restoreBackup: repo.restoreBackup,
+        restoreBackup: (path) async {
+          if (await repo.restoreBackup(path)) return true;
+          if (!context.mounted) return false;
+          asked = true;
+          foreign = await restoreForeignBackup(context, ref, path);
+          return foreign == RestoreAttempt.scheduled;
+        },
         backupPath: backupPath,
       );
 
       if (context.mounted) {
+        if (asked && foreign != RestoreAttempt.failed) {
+          await showForeignRestoreResult(context, foreign);
+          return;
+        }
         // الاستعادة **متجدولة** مش منفَّذة: مينفعش نكتب فوق داتابيز مفتوحة،
         // فبتتطبّق عند الإقلاع الجاي. الرسالة لازم تقول ده بالظبط — «تمت»
         // وهي لسه ما تمّتش هي نفس الكذبة اللي كانت في الكود القديم.
