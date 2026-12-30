@@ -146,9 +146,10 @@ void main() {
             .get())
         .single
         .data;
-    expect(before['row_version'], 0);
-    expect(before['last_modified_at'], isNull,
-        reason: 'صفٌّ قديمٌ يبدأ بلا ختمِ زمن');
+    // صفٌّ قديمٌ في جدولٍ كان بلا مُشغِّل يُختم مرّةً عند الترقية (م1)، وإلا لم
+    // يصل جهازاً قط.
+    expect(before['last_modified_at'], isNotNull,
+        reason: 'صفٌّ بلا ختمٍ لا يلتقطه سحبُ الدلتا');
 
     await db.customStatement(
       "UPDATE bank_reconciliations SET status = 'completed' WHERE id = 1",
@@ -161,7 +162,7 @@ void main() {
             .get())
         .single
         .data;
-    expect(after['row_version'], 1,
+    expect(after['row_version'], (before['row_version'] as int) + 1,
         reason: 'المُشغِّلُ لم يُركَّب ⇒ `row_version` رقمٌ ميّتٌ يبدو صحيحاً '
             'في أيّ فحصِ مخطَّط، وإقفالُ المطابقة لا يصل جهازاً آخر.');
     expect(after['last_modified_at'], isNotNull,
