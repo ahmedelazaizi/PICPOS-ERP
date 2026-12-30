@@ -153,9 +153,15 @@ void main() {
     await (p.client.update(p.client.users)..where((u) => u.id.equals(id)))
         .write(UsersCompanion(passwordHash: Value(legacy), passwordSalt: Value(salt)));
     expect(await p.client.authenticateUser('oldtimer', 'Legacy#Pw1234'), isNotNull);
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    expect((await p.userOn(p.client, 'oldtimer'))!.passwordHash.startsWith(r'$argon2'),
-        isTrue);
+    // الترقيةُ تجري في الخلفية: انتظارٌ على أثرها بسقف، لا مهلةٌ ثابتة.
+    var upgraded = false;
+    for (var i = 0; i < 300 && !upgraded; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      upgraded = (await p.userOn(p.client, 'oldtimer'))!
+          .passwordHash
+          .startsWith(r'$argon2');
+    }
+    expect(upgraded, isTrue);
   });
 
   test('a stamp edited into the future or the far past is treated as a '
