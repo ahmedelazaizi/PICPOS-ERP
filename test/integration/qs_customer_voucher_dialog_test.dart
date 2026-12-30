@@ -356,21 +356,30 @@ void main() {
         expect(find.text('تصريح المسؤول مطلوب'), findsOneWidget);
       }
 
-      Future<void> approveWith(String password) async {
+      // كلمةُ المرور تُشتقّ بـ Argon2id على المعالج الفعليّ فيطول زمنُها بحِمل
+      // الجهاز: يُنتظر أثرُ الضغطة، لا عددُ نبضاتٍ ثابت.
+      Future<void> approveWith(String password, Finder effect,
+          {required bool appears}) async {
         await tester.enterText(
             find.byKey(const ValueKey('managerApprovalPassword')), password);
         await tester.tap(find.text('تأكيد'));
-        await s.beat(100);
+        for (var i = 0;
+            i < 1500 && effect.evaluate().isNotEmpty != appears;
+            i++) {
+          await s.beat(1);
+        }
       }
 
+      final refusal =
+          find.text('المستخدم "clerk" ليس لديه صلاحية لهذا الإجراء');
+      final confirm = find.byKey(const Key('qs_voucher_confirm'));
       await ask();
-      await approveWith('clerk-pw-1');
-      expect(find.text('المستخدم "clerk" ليس لديه صلاحية لهذا الإجراء'),
-          findsOneWidget);
+      await approveWith('clerk-pw-1', refusal, appears: true);
+      expect(refusal, findsOneWidget);
       expect(await s.vouchers(), 0);
 
-      await approveWith('manager-pw-1');
-      expect(find.byKey(const Key('qs_voucher_confirm')), findsNothing);
+      await approveWith('manager-pw-1', confirm, appears: false);
+      expect(confirm, findsNothing);
       expect(await s.vouchers(), 1);
       expect(await s.db((w) => w.partyBalance(s.customer)),
           closeTo(-15, 0.0005));
