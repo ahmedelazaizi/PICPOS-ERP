@@ -133,3 +133,114 @@ extension AccountingReportAdjustments on AppDatabase {
     return (result.data['total'] as num?)?.toDouble() ?? 0.0;
   }
 }
+
+/// المركز المالي وقيود إقفال السنة (`fiscal_close`) — **عرضٌ فقط**، لا يكتب شيئاً.
+///
+/// الأستاذ مستمر: قيد الإقفال ينقل نتيجة السنة إلى الأرباح المبقاة، وقائمة
+/// الدخل تستبعده. فجمعُه مع «صافي الأرباح (دوري)» لنفس السنة يعدّ الربح مرتين.
+///
+/// * بلا فلتر: يُستبعد إقفال الفترة المعروضة وحده (من [periodStart] فصاعداً)،
+///   وإقفالات ما قبلها تبقى في الأرباح المبقاة.
+/// * بفلتر فرع/مركز تكلفة/صلاحية ([scoped]): قيد الإقفال واحدٌ للشركة كلها،
+///   على فرعٍ واحد (أو بلا فرع)، فلا يمثّل أيَّ نطاق. تُستبعد كل الإقفالات
+///   وتُحسب نتيجة السنوات المقفلة من حركة النطاق نفسه.
+extension AccountingBalanceSheetClosing on AppDatabase {
+  ({String filter, List<Variable> vars}) _balanceSheetCloseFilter(
+    DateTime periodStart, {
+    required bool scoped,
+  }) {
+    const notClose = "COALESCE(e.reference_type, '') <> 'fiscal_close'";
+    if (scoped) return (filter: ' AND $notClose', vars: <Variable>[]);
+    return (
+      filter: ' AND ($notClose OR e.entry_date < ?)',
+      vars: <Variable>[dateVar(periodStart)],
+    );
+  }
+
+  /// يضيف إلى [equityDetails] النتائج التي لا يحملها رصيد حساب، ويعيد مجموعها:
+  /// ربح الفترة، والسنوات السابقة المفتوحة، وعند [scoped] السنوات المقفلة
+  /// (تُدمج في سطر الأرباح المبقاة كما لو كان الإقفال لهذا النطاق).
+  Future<double> _appendBalanceSheetResults(
+    List<Map<String, dynamic>> equityDetails,
+    DateTime periodStart,
+    DateTime periodEnd, {
+    required bool scoped,
+    int? costCenterId,
+    int? branchId,
+    List<int>? branchIds,
+    Set<int>? allowedBranchIds,
+  }) async {
+    final pl = await getIncomeStatement(periodStart, periodEnd,
+        costCenterId: costCenterId, branchId: branchId, branchIds: branchIds,
+        allowedBranchIds: allowedBranchIds);
+    final netProfit = pl['netProfit'] as double;
+    equityDetails.add({'name': 'صافي الأرباح (دوري)', 'balance': netProfit});
+
+    Future<double> priorYears({required bool closed}) => _sumPriorFiscalProfit(
+        periodStart,
+        closed: closed,
+        costCenterId: costCenterId,
+        branchId: branchId,
+        branchIds: branchIds,
+        allowedBranchIds: allowedBranchIds);
+
+    final priorOpen = await priorYears(closed: false);
+    if (priorOpen != 0) {
+      equityDetails.add({
+        'name': 'أرباح/خسائر سنوات سابقة غير مُقفلة',
+        'balance': priorOpen,
+      });
+    }
+
+    final priorClosed = scoped ? await priorYears(closed: true) : 0.0;
+    if (priorClosed != 0) {
+      final retained =
+          await accountingDao.getAccountByPurpose('retained_earnings');
+      final row = equityDetails
+          .where((r) => r['code'] != null && r['code'] == retained?.code)
+          .firstOrNull;
+      if (row != null) {
+        row['balance'] = (row['balance'] as double) + priorClosed;
+      } else {
+        equityDetails.insert(0, {
+          'name': retained?.name ?? 'الأرباح المبقاة',
+          'code': retained?.code,
+          'balance': priorClosed,
+        });
+      }
+    }
+    return netProfit + priorOpen + priorClosed;
+  }
+
+  /// صافي نتيجة السنوات السابقة لـ[currentStart]: المقفلة أو المفتوحة حسب
+  /// [closed]. مدى له صفٌّ مقفل يُعدّ مقفلاً ولو كرّره صفٌّ مفتوح.
+  Future<double> _sumPriorFiscalProfit(
+    DateTime currentStart, {
+    required bool closed,
+    int? costCenterId,
+    int? branchId,
+    List<int>? branchIds,
+    Set<int>? allowedBranchIds,
+  }) async {
+    double total = 0;
+    final years = await getFiscalYears();
+    String rangeKey(FiscalYearData year) =>
+        '${year.startDate.year}-${year.startDate.month}-${year.startDate.day}:'
+        '${year.endDate.year}-${year.endDate.month}-${year.endDate.day}';
+    final closedRanges = years.where((year) => year.isClosed).map(rangeKey).toSet();
+    final countedClosedRanges = <String>{};
+    for (final year in years) {
+      final range = rangeKey(year);
+      if (year.isClosed != closed || closedRanges.contains(range) != closed ||
+          !year.startDate.isBefore(currentStart)) continue;
+      if (closed && !countedClosedRanges.add(range)) continue;
+      final end = DateTime(year.endDate.year, year.endDate.month,
+          year.endDate.day, 23, 59, 59, 999);
+      final result = await getIncomeStatement(year.startDate, end,
+          costCenterId: costCenterId, branchId: branchId, branchIds: branchIds,
+          allowedBranchIds: allowedBranchIds);
+      total += result['netProfit'] as double;
+    }
+    return total;
+  }
+}
