@@ -128,6 +128,9 @@ void main() {
         ProductsCompanion.insert(
             code: 'PG-TAX', name: 'صنف', taxRate: const Value(5)));
     final saleId = await sale('PG-TAX-1');
+    // رأسُ الفاتورة يساوي سطرَها: الحمولةُ تطابق الفاتورةَ بالفلس.
+    await (db.update(db.salesInvoices)..where((s) => s.id.equals(saleId)))
+        .write(const SalesInvoicesCompanion(total: Value(105), tax: Value(5)));
     await db.into(db.salesInvoiceItems).insert(
         SalesInvoiceItemsCompanion.insert(
       invoiceId: saleId,
