@@ -36,10 +36,16 @@ extension TreasurySafeQueriesDao on AppDatabase {
         .watch();
   }
 
-  /// Get default safe
+  /// Get default safe: cash first, then the oldest. Every seeded safe is
+  /// `is_default`, and unordered PostgreSQL returns whichever row was not
+  /// updated last — the bank, for a cash voucher that names no safe.
   Future<Safe?> getDefaultSafe() {
     return (select(safes)
           ..where((s) => s.isDefault.equals(true) & s.isActive.equals(true))
+          ..orderBy([
+            (s) => OrderingTerm.desc(s.safeType.equals('cash')),
+            (s) => OrderingTerm.asc(s.id),
+          ])
           ..limit(1))
         .getSingleOrNull();
   }
@@ -58,6 +64,7 @@ extension TreasurySafeQueriesDao on AppDatabase {
                 s.isDefault.equals(true) &
                 s.isActive.equals(true),
           )
+          ..orderBy([(s) => OrderingTerm.asc(s.id)])
           ..limit(1))
         .getSingleOrNull()
         .then((safe) async {
@@ -72,6 +79,7 @@ extension TreasurySafeQueriesDao on AppDatabase {
                       s.isActive.equals(true) &
                       s.id.isNotIn(owned),
                 )
+                ..orderBy([(s) => OrderingTerm.asc(s.id)])
                 ..limit(1))
               .getSingleOrNull();
         });

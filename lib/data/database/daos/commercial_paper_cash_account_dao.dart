@@ -35,12 +35,18 @@ extension CommercialPaperCashAccountDao on AppDatabase {
         (mine.length == 1 ? mine.first : null);
     bool allowed(Safe s) =>
         mine.isEmpty || s.branchId == null || mine.contains(s.branchId);
+    // With no known branch, branch says nothing: the default safe decides, not
+    // the shared central safe over a branch-linked default.
     int rank(Safe s) => (s.id == paper.safeId && bank ? 0 : 16) +
         (s.id == drawer?.id ? 0 : 8) +
-        (branch != null && s.branchId == branch
+        (branch == null || s.branchId == branch
             ? 0
             : (s.branchId == null ? 2 : 4)) +
         (s.isDefault ? 0 : 1);
+    int byRank(Safe a, Safe b) {
+      final diff = rank(a) - rank(b);
+      return diff != 0 ? diff : a.id - b.id;
+    }
 
     if (chosen != null) {
       final holders = <Safe>[];
@@ -54,7 +60,7 @@ extension CommercialPaperCashAccountDao on AppDatabase {
         await guardTreasuryAccount(userId, chosen.id); // SAFE-1
         return null;
       }
-      holders.sort((a, b) => rank(a).compareTo(rank(b)));
+      holders.sort(byRank);
       final safe = holders.firstWhere(allowed,
           orElse: () => throw CashDrawerException(
               tr('الحساب المختار يتبع فرعاً آخر'),
@@ -75,7 +81,7 @@ extension CommercialPaperCashAccountDao on AppDatabase {
             allowed(s) &&
             (branch == null || s.branchId == null || s.branchId == branch))
           s,
-    ]..sort((a, b) => rank(a).compareTo(rank(b)));
+    ]..sort(byRank);
     if (tills.isNotEmpty) return tills.first;
     if (!(await _cpActiveSafes()).any((s) => s.safeType == 'cash')) {
       throw _cpNoSafe(false);
@@ -112,7 +118,8 @@ extension CommercialPaperCashAccountDao on AppDatabase {
               s.isActive.equals(true))
           ..orderBy([
             (s) => OrderingTerm(
-                expression: s.isDefault, mode: OrderingMode.desc)
+                expression: s.isDefault, mode: OrderingMode.desc),
+            (s) => OrderingTerm.asc(s.id),
           ])
           ..limit(1))
         .getSingleOrNull();
