@@ -200,6 +200,24 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
       );
 }
 
+/// يعرض رمزَ الاسترداد الذي لم يُؤكَّد حفظُه، ويحذفه من الجهاز بعد التأكيد.
+/// `null` = لا رمزَ ينتظر؛ `false` = أُغلق بلا تأكيد.
+Future<bool?> confirmPendingRecoveryCode(
+  BuildContext context,
+  DbEncryptionActions actions, {
+  Future<void> Function(String code)? onPrint,
+}) async {
+  final code = await actions.pendingRecoveryCode();
+  if (code == null || !context.mounted) return null;
+  if (!await RecoveryCodeDialog.show(context, code, onPrint: onPrint)) {
+    return false;
+  }
+  await actions.acknowledgeRecoveryCode();
+  await actions.audit('db_recovery_code_acknowledged',
+      tr('أكّد المدير حفظ رمز استرداد قاعدة البيانات'));
+  return true;
+}
+
 /// قرارُ المدير في حوار الترقية.
 class UpgradeDecision {
   const UpgradeDecision({required this.spaceConfirmed});

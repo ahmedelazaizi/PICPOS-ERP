@@ -83,16 +83,11 @@ class _DatabaseEncryptionBlockState
   }
 
   Future<void> _promptCode() async {
-    final code = await _actions.pendingRecoveryCode();
-    if (code == null || !mounted) return;
-    final saved = await RecoveryCodeDialog.show(context, code,
+    final saved = await confirmPendingRecoveryCode(context, _actions,
         onPrint: widget.onPrintCode);
-    if (saved) {
-      await _actions.acknowledgeRecoveryCode();
-      await _actions.audit(
-          'db_recovery_code_acknowledged', tr('أكّد المدير حفظ رمز استرداد قاعدة البيانات'));
+    if (saved == true) {
       if (mounted) _reload();
-    } else {
+    } else if (saved == false) {
       _codePrompted = false;
     }
   }
