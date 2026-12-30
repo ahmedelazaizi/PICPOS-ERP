@@ -1,5 +1,6 @@
 // ت1: سلامةُ المسجّل — لا معرّفَ مكرر، ولا مقياسَ يتضاعف بحبيبةٍ أدقّ منه.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/domain/reporting/reporting.dart';
@@ -47,6 +48,10 @@ Matcher _throwsRepeats(String measureId) =>
         matches(RegExp('measure $measureId .*repeats on grain'))));
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   final registry = ReportRegistry.standard;
 
   test('صفر معرّف مكرر في كل القوائم', () {

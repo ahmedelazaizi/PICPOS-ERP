@@ -5,6 +5,7 @@
 // registry can never change without regenerating.
 //
 // Fix a failure with: dart run tool/gen_permission_codes.dart
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,9 @@ import '../../tool/gen_permission_codes.dart';
 String _lf(String s) => s.replaceAll('\r\n', '\n');
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   final generated = buildGeneratedFiles();
 
   // Batch 3: + the `Perm` constants of the package (for server/phones/tool).

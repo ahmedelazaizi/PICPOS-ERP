@@ -18,6 +18,7 @@ import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../widgets/print_decision_toast.dart';
 import '../../../services/dual_approval_service.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/financial_utils.dart';
 import '../../../core/utils/sale_rejection_text.dart';

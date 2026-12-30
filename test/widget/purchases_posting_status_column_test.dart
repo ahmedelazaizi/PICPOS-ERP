@@ -22,6 +22,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/domain/entities/invoice_entity.dart';
 import 'package:picpos_erp/domain/models/purchase_doc.dart';
 import 'package:picpos_erp/presentation/purchases_picpos/screens/purchases_picpos_screen.dart';
@@ -98,6 +99,10 @@ Finder _inList(Finder f) => find.descendant(
     );
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   testWidgets('مرساةٌ — الصفّان رُسما فعلاً', (tester) async {
     await _pump(tester, const {1});
     expect(_inList(find.text('PINV-0201')), findsOneWidget);

@@ -76,10 +76,10 @@ extension TreasuryShiftDao on AppDatabase {
       final mapped = await getMappedAccountCode(purpose, defaultCode);
       final acc = await getAccountByCode(mapped);
       if (acc == null) {
-        throw Exception(
+        throw Exception(accountSetupMessage(
           'حساب "$purpose" غير مُعيَّن في الربط المحاسبي.\n'
           'يرجى الذهاب إلى الإعدادات → ربط الحسابات وتعيين الحساب المناسب قبل فتح الوردية.',
-        );
+        ));
       }
     }
     // Feature 009 / T012h (FR-035): bind the shift to the running POS

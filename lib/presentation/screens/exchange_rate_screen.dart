@@ -6,6 +6,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/design_system/type_scale.dart';
+import '../../core/edition/edition_features.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import '../../core/permissions/permission_codes.dart';
@@ -71,7 +72,7 @@ class _ExchangeRateScreenState extends ConsumerState<ExchangeRateScreen> {
             ],
           ),
           const Spacer(),
-          PermissionGuard(
+          if (editionAllows(EditionFeature.fxRevaluation)) PermissionGuard(
             permission: PermissionCodes.accountingJournal,
             fallback: const SizedBox.shrink(),
             child: ElevatedButton.icon(

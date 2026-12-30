@@ -1,4 +1,5 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/navigation/screen_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -127,7 +128,7 @@ class _SearchOverlayState extends ConsumerState<_SearchOverlay> {
       // 🔴 **كان `31` — وهو «ربط الحسابات».** فمن يبحث عن اليومية في
       // البحث الشامل كان يُفتَح له ربطُ الحسابات. والفهرسُ يُقرأ من
       // `ScreenId` لا يُكتَب رقماً، فالفئةُ كلُّها تسقط.
-      {
+      if (editionAllows(EditionFeature.journals)) {
         'title': journalEntriesScreenLabel,
         'screenIndex': ScreenId.journalEntries.navigationIndex,
         'icon': PhosphorIconsBold.notebook,

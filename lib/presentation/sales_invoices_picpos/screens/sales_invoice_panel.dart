@@ -137,7 +137,7 @@ class _SalesInvoicePanelState extends ConsumerState<SalesInvoicePanel> {
           lines: [
             PicPosLedgerLine(tr('الفرع'), widget.places.branch(invoice)),
             PicPosLedgerLine(tr('المخزن'), widget.places.warehouse(invoice)),
-            PicPosLedgerLine(
+            if (editionAllows(EditionFeature.costCenters)) PicPosLedgerLine(
               tr('مركز التكلفة'),
               widget.places.costCenter(invoice),
             ),

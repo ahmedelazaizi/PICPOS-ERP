@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/edition/edition_features.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/stock_read_access.dart';
 import '../../../data/providers/providers.dart';
@@ -254,7 +255,8 @@ class ItemFilesTab extends StatelessWidget {
             (tr('كود GPC'), data.gpcCode ?? ''),
             (tr('نوع ضريبة الصنف'), data.itemTaxType ?? ''),
             (tr('النوع الفرعي للضريبة'), data.itemTaxSubtype ?? ''),
-            (tr('حسابات الصنف'), tr('من الحسابات الافتراضية للنظام')),
+            if (editionAllows(EditionFeature.ledgerAccounts))
+              (tr('حسابات الصنف'), tr('من الحسابات الافتراضية للنظام')),
           ]),
         ),
       ],

@@ -329,6 +329,7 @@ class _PurColumns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(width: 8);
+    final journals = editionAllows(EditionFeature.journals);
     Widget start(Widget w) =>
         Align(alignment: AlignmentDirectional.centerStart, child: w);
     return Row(
@@ -346,13 +347,16 @@ class _PurColumns extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [status, const SizedBox(height: 2), posted],
+              children: [
+                status,
+                if (journals) ...[const SizedBox(height: 2), posted],
+              ],
             ),
           )
         else ...[
           Expanded(flex: 9, child: payment),
           gap,
-          SizedBox(width: _kPurColPostedW, child: start(posted)),
+          if (journals) SizedBox(width: _kPurColPostedW, child: start(posted)),
           SizedBox(width: _kPurColStatusW, child: start(status)),
         ],
       ],
@@ -473,6 +477,9 @@ class _PurInvoiceRow extends StatelessWidget {
   final String warehouse;
   final String costCenter;
 
+  String get _costCenterPart =>
+      editionAllows(EditionFeature.costCenters) ? ' · $costCenter' : '';
+
   @override
   Widget build(BuildContext context) {
     final muted = _purMuted(context);
@@ -531,7 +538,7 @@ class _PurInvoiceRow extends StatelessWidget {
             _purLine(supplier, strong.copyWith(fontWeight: FontWeight.w700)),
             PurchaseInvoiceSubLines(
               supplierRef: invoice.supplierInvoiceNumber,
-              whName: '$branch · $warehouse · $costCenter',
+              whName: '$branch · $warehouse$_costCenterPart',
               muted: muted,
             ),
           ],
@@ -591,6 +598,9 @@ class _PurOrderRow extends StatelessWidget {
   final Map<int, String> supplierNames;
   final String warehouseName;
   final String costCenter;
+
+  String get _costCenterPart =>
+      editionAllows(EditionFeature.costCenters) ? ' · $costCenter' : '';
 
   /// تسميةُ حالة الأمر ولونُها — مفرداتٌ خاصّةٌ به لا مفرداتُ السداد.
   static (String, Color) _statusOf(BuildContext context, String raw) =>
@@ -655,7 +665,7 @@ class _PurOrderRow extends StatelessWidget {
                   tr('مورد #{p0}', {'p0': order.supplierId}),
               strong.copyWith(fontWeight: FontWeight.w700),
             ),
-            _purLine('$warehouseName · $costCenter', faint),
+            _purLine('$warehouseName$_costCenterPart', faint),
           ],
         ),
         total: Column(

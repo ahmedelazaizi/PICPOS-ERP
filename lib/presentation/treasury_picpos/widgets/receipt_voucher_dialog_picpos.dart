@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -134,6 +135,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
   }
 
   Future<void> _loadCostCenters() async {
+    // «لايت»: بلا مركز؛ المحرّكُ يأخذه من الخزنة ثم الفرع ثم «عام».
+    if (!editionAllows(EditionFeature.costCenters)) return;
     try {
       final accountingRepo = ref.read(accountingRepositoryProvider);
       final centers = await accountingRepo.getActiveCostCenters();
@@ -443,8 +446,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                   const SizedBox(height: 16),
                 ],
 
-                // COA Account selector (for all payment methods)
-                if (widget.pos == null) FutureBuilder<List<Account>>(
+                if (widget.pos == null && editionAllows(EditionFeature.ledgerAccounts)) FutureBuilder<List<Account>>(
                   future: ref.read(accountingRepositoryProvider).getAllAccounts().then((all) {
                     final parentIds = all.where((a) => a.parentId != null).map((a) => a.parentId!).toSet();
                     return all.where((a) => !parentIds.contains(a.id) && !a.isHiddenFromEntries).toList();
@@ -789,13 +791,8 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                         child: DropdownButtonFormField<int?>(
                           initialValue: selectedCostCenterId,
                           isExpanded: true,
-                          // Phase 5B.6 (Issue 7) — make cost center
-                          // mandatory so the entry can't silently route
-                          // to whichever centre the GL defaulting logic
-                          // happened to pick. The previous "بدون مركز
-                          // تكلفة" option let users skip the picker
-                          // entirely and was the source of the
-                          // wrong-centre complaint in the field.
+                          // Issue 7: mandatory, so the entry cannot
+                          // silently route to a defaulted centre.
                           decoration:  InputDecoration(
                             labelText: tr('مركز التكلفة *'),
                             helperText: tr('مطلوب'),

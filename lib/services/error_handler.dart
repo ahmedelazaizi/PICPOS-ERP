@@ -3,6 +3,7 @@ import '../../core/widgets/app_toast.dart';
 import 'dart:developer' as developer;
 import 'package:intl/intl.dart';
 import '../core/config/brand.dart';
+import '../core/edition/lite_wording.dart';
 import 'log_writer.dart';
 
 /// Log level enumeration
@@ -217,6 +218,9 @@ class _ErrorPattern {
   final String message;
   final String? actionLabel;
 
+  String? get liteAction =>
+      actionLabel == null ? null : liteWording(actionLabel!);
+
   const _ErrorPattern({
     required this.patterns,
     required this.message,
@@ -324,14 +328,14 @@ class ErrorHandler {
           final regex = RegExp(keyword, caseSensitive: false);
           if (regex.hasMatch(errorStr)) {
             return SmartErrorResult(
-              pattern.message,
-              actionLabel: pattern.actionLabel,
+              liteWording(pattern.message),
+              actionLabel: pattern.liteAction,
             );
           }
         } else if (errorStr.contains(keyword)) {
           return SmartErrorResult(
-            pattern.message,
-            actionLabel: pattern.actionLabel,
+            liteWording(pattern.message),
+            actionLabel: pattern.liteAction,
           );
         }
       }

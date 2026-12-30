@@ -15,12 +15,16 @@
 // (البطاقة · الصفّ · الشبكة)، وكلُّها تمرّ لأن العطبَ ليس فيها بل في
 // **تركيبها**. وهو نفسُ درسِ «اختبارٌ على نسخةٍ موازيةٍ يُثبت النسخةَ لا
 // التوصيلة» — فُرِض هنا على مستوى التخطيط لا الودجت.
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/treasury_actions_grid_picpos.dart';
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   /// نفسُ تركيب جسم الشاشة: عمودٌ ← بانٍ ← صفٌّ فيه مرنٌ وثابتُ العرض.
   Widget body({required CrossAxisAlignment rowCross, bool intrinsic = false}) {
     Widget row = Row(
@@ -112,5 +116,21 @@ void main() {
     ]) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
+  });
+
+  testWidgets('«لايت»: ثلاث بطاقات بلا استثناء، وبلا مراجعة دفتر الأستاذ',
+      (tester) async {
+    EffectiveEdition.debugOverride = 'lite';
+    addTearDown(() => EffectiveEdition.debugOverride = 'full');
+    await tester.pumpWidget(
+      body(rowCross: CrossAxisAlignment.stretch, intrinsic: true),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('سند قبض'), findsOneWidget);
+    expect(find.text('سند صرف'), findsOneWidget);
+    expect(find.text('إدارة الصناديق'), findsOneWidget);
+    expect(find.text('مراجعة الأرصدة'), findsNothing);
   });
 }

@@ -54,7 +54,8 @@ class TrialLimitException implements Exception {
   const TrialLimitException(this.kind, this.limit, this.usage);
 
   static String kindLabel(TrialLimitKind k) => switch (k) {
-        TrialLimitKind.journalEntries => 'قيد',
+        TrialLimitKind.journalEntries =>
+          EffectiveEdition.isLite ? 'حركة' : 'قيد',
         TrialLimitKind.invoices => 'فاتورة',
         TrialLimitKind.products => 'صنف',
       };
@@ -64,8 +65,10 @@ class TrialLimitException implements Exception {
     final p = TrialState.activePolicy;
     String left(int? max, int used) =>
         max == null ? '∞' : '${(max - used).clamp(0, max)}';
-    return 'المتبقي: قيود ${left(p.maxJournalEntries, u.journalEntries)}'
-        ' · فواتير ${left(p.maxInvoices, u.invoices)}'
+    final entries = EffectiveEdition.isLite
+        ? ''
+        : 'قيود ${left(p.maxJournalEntries, u.journalEntries)} · ';
+    return 'المتبقي: $entriesفواتير ${left(p.maxInvoices, u.invoices)}'
         ' · أصناف ${left(p.maxProducts, u.products)}';
   }
 

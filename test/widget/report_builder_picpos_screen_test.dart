@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/data/database/database.dart' as db;
 import 'package:picpos_erp/data/providers/repository_providers.dart';
 import 'package:picpos_erp/domain/repositories/reporting_repository.dart';
@@ -116,6 +117,10 @@ Future<void> _pump(
 }
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   for (final width in [1280.0, 1920.0]) {
     final w = width.toInt();
 

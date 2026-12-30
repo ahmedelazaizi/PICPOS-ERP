@@ -15,6 +15,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_assistant/picpos_assistant.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/config/assistant_gate.dart';
 import 'package:picpos_erp/core/permissions/fiscal_permission_codes.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
@@ -156,6 +157,9 @@ void _t(String name, Future<void> Function(WidgetTester) body) {
 Finder _k(String k) => find.byKey(Key(k));
 
 void main() {
+  // أسئلةٌ عن المحاسبة: بطاقاتُها في «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   test('قياس: زمنُ تحليل الفهرس وبناء المحرّك (يُطبع)', () {
     final sw = Stopwatch()..start();
     final idx = KbIndex.parse(_kbText);

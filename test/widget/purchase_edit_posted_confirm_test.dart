@@ -28,6 +28,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/domain/models/purchase_doc.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
@@ -146,6 +147,10 @@ Future<void> _teardown(WidgetTester tester) async {
 }
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   // قاعدةٌ واحدةٌ للملفّ كلّه: `forTesting()` مرّتين على نفس المنفّذ
   // يطبع drift تحذيرَ سباقٍ، والاختباراتُ الأربعةُ الأولى لا تلمسها أصلاً.
   late AppDatabase db;

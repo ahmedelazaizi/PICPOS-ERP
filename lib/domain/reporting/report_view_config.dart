@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'catalog/lite_report_catalog.dart';
 import 'report_contract.dart';
 import 'report_period.dart';
 import 'report_request.dart';
@@ -113,7 +114,7 @@ class ReportViewConfig {
   /// هل يصح هذا العرض على [definition]؟ الأعمدة يوفّقها الجدول عند الفتح،
   /// والقيم يفحصها المنفّذ؛ وهنا ما لا يصح تخزينه أصلاً.
   bool fits(ReportDefinition definition) =>
-      filters.keys.every(definition.filters.contains) &&
+      editionReportFilters(filters).keys.every(definition.filters.contains) &&
       (rows.isEmpty || definition.isCustom) &&
       (definition.timing != ReportTiming.period
           ? relativePeriod == null && from == null && comparison == null

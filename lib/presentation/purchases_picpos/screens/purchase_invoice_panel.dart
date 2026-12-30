@@ -123,7 +123,8 @@ class _PurInvoicePanelState extends ConsumerState<_PurInvoicePanel> {
               PicPosLedgerLine(tr('رقم فاتورة المورد'), supplierRef),
             PicPosLedgerLine(tr('الفرع'), widget.branch),
             PicPosLedgerLine(tr('المخزن'), widget.warehouse),
-            PicPosLedgerLine(tr('مركز التكلفة'), widget.costCenter),
+            if (editionAllows(EditionFeature.costCenters))
+              PicPosLedgerLine(tr('مركز التكلفة'), widget.costCenter),
           ],
         ),
       ],

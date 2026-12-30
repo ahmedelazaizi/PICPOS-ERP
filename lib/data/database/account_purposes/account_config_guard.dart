@@ -10,6 +10,9 @@ import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import '../../../core/logging/diagnostic_logger.dart';
 import '../database.dart';
 
+// أجزاءُ `database.dart` تستعملها دون استيرادٍ جديدٍ فيه.
+export '../../../core/edition/lite_wording.dart' show accountSetupMessage;
+
 /// مفتاح الإعداد الذي يفعّل الوضع الصارم.
 const String kAccountConfigStrictKey = 'account_config_strict';
 
@@ -23,7 +26,7 @@ class AccountPurposeNotMappedException implements Exception {
   String toString() =>
       'AccountPurposeNotMappedException: الغرض «$purpose» غير مربوطٌ بحساب '
       '(الرمز الافتراضي $fallbackCode لا يُستعمل في الوضع الصارم). '
-      'اضبط الربط من إعدادات الحسابات ← ربط الحسابات.';
+      '${accountSetupMessage('اضبط الربط من إعدادات الحسابات ← ربط الحسابات.')}';
 }
 
 /// حالةُ الحارس على مستوى العملية.

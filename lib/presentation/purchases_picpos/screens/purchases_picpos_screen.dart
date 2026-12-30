@@ -17,6 +17,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../domain/models/branch_assignment_scope.dart';
 // دفعة ٩ — حارس purchases_print على زرار الطباعة في قائمة الفواتير.
 import '../../widgets/permission_guard.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_state_view.dart';
 

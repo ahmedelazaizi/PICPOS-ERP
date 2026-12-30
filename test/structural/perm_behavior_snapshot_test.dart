@@ -17,6 +17,7 @@
 //
 // Any difference fails. To re-capture (ONLY with an explicit decision):
 //   PERM_SNAPSHOT_WRITE=1 flutter test test/structural/perm_behavior_snapshot_test.dart
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -175,6 +176,9 @@ Future<String> _buildSnapshot() async {
 String _norm(String s) => s.replaceAll('\r\n', '\n');
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   test('the grant matrix fingerprint is still the golden value', () {
     expect(computeRoleGrantMatrixFingerprint(), _goldenFingerprint);
   });

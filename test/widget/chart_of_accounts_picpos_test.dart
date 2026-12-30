@@ -9,6 +9,7 @@
 // ⚠️ ويقيس أنّ **كلّ فعلٍ نُقل** من الشريط المتدرّج المحذوف: توسيع · طباعة ·
 // تصدير · استيراد · إضافة · ومرشِّحُ حسابات الضريبة. وهذا الأخيرُ كاد يسقط
 // فعلاً — واللِّنتُ وحدَه كشفه (`_showTaxAccountsOnly` بلا مُسنِد).
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +56,9 @@ Account _acc({
     );
 
 void main() {
+  // شاشاتُ «الكاملة»: الافتراضيُّ في الاختبارات «لايت».
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
   final accounts = [
     _acc(id: 1, code: '1000', name: 'الأصول', type: 'asset', balance: 5000),
     _acc(id: 2, code: '1100', name: 'النقدية', type: 'asset', parentId: 1),

@@ -28,6 +28,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/constants/app_constants.dart' hide InvoiceStatus;
 import '../../../../core/design_system/type_scale.dart';
+import '../../../../core/edition/edition_features.dart';
 import '../../../../core/logging/diagnostic_logger.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/financial_utils.dart';
@@ -587,7 +588,7 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
   }
 
   Widget _buildCostCenterDropdown() {
-    if (widget.costCenters.isEmpty) return const SizedBox.shrink();
+    if (widget.costCenters.isEmpty || isLiteEdition()) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<int?>(
@@ -599,11 +600,9 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
           isDense: true,
         ),
         items: [
-           DropdownMenuItem<int?>(value: null, child: Text(tr('بدون'))),
-          ...widget.costCenters.map((cc) => DropdownMenuItem<int?>(
-                value: cc.id,
-                child: Text(trData(cc.name)),
-              )),
+          DropdownMenuItem<int?>(child: Text(tr('بدون'))),
+          for (final cc in widget.costCenters)
+            DropdownMenuItem<int?>(value: cc.id, child: Text(trData(cc.name))),
         ],
         onChanged: (v) => setState(() => _selectedCostCenterId = v),
       ),

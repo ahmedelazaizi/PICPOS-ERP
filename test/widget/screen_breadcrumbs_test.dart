@@ -17,6 +17,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
@@ -74,6 +75,9 @@ Future<({double height, List<String> layoutErrors})> _measure(
 }
 
 void main() {
+  // أسماءُ كلّ الشاشات، ومنها المحاسبة: من «الكاملة».
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   test('مرساةٌ — يُشتقُّ مسارٌ كاملٌ لمدخلٍ قائم', () {
     final a = _anchorWithGroup();
     final path = resolveScreenPath(a.index);

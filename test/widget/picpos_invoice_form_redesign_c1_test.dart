@@ -16,6 +16,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/domain/models/picpos_invoice_draft.dart';
 import 'package:picpos_erp/presentation/invoice_form_picpos/picpos_invoice_form.dart';
 
@@ -168,6 +169,10 @@ Future<void> _addLine(WidgetTester tester) async {
 }
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   group('1366×768 — RTL/LTR × light/dark × sales/purchase: no overflow', () {
     for (final kind in PicPosInvoiceKind.values) {
       for (final dir in TextDirection.values) {

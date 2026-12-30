@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../domain/reporting/reporting.dart';
 import '../../picpos_shell/b/picpos_b.dart';
@@ -116,13 +117,15 @@ class _DocumentBody extends StatelessWidget {
           ]),
           _heading(context, tr('الأصناف')),
           _lines(format),
-          _heading(context, tr('القيود المحاسبية')),
-          if (entries == null)
-            _hint(context, tr('لا تملك صلاحية عرض القيود المحاسبية'))
-          else if (entries.isEmpty)
-            _hint(context, tr('لا قيد مرتبط بهذا المستند'))
-          else
-            for (final e in entries) ..._entry(context, e, format),
+          if (editionAllows(EditionFeature.journals)) ...[
+            _heading(context, tr('القيود المحاسبية')),
+            if (entries == null)
+              _hint(context, tr('لا تملك صلاحية عرض القيود المحاسبية'))
+            else if (entries.isEmpty)
+              _hint(context, tr('لا قيد مرتبط بهذا المستند'))
+            else
+              for (final e in entries) ..._entry(context, e, format),
+          ],
         ],
       ),
     );

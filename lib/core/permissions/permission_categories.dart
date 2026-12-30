@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/edition/lite_wording.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart' show Color;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -13,7 +14,7 @@ import 'mirror_permission_codes.dart';
 String permissionDisplayName(String code, String stored) =>
     code == PermissionCodes.dashboardAccess
     ? tr('الوصول للشاشة الرئيسية')
-    : stored;
+    : liteWording(stored);
 
 /// الفئاتُ التي يعرضها محرّرُ الأدوار فعلاً. [permissionCategories] هي الخريطةُ
 /// الكاملة (مصدرُ «قابلية المنح» للاختبارات الحارسة). v201: حُذفت الحجوزات

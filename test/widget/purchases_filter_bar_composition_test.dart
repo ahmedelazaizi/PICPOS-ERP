@@ -19,6 +19,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
 import 'package:picpos_erp/data/providers/inventory_providers.dart';
@@ -125,6 +126,10 @@ Future<({double height, List<String> layoutErrors})> _measure(
 }
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   testWidgets('مرساةٌ — القوائمُ الثلاثُ وصلت فعلاً', (tester) async {
     await _measure(tester, _wide);
     // بلا هذه المرساة يمرّ كلُّ ما تحتها على شريطٍ فارغ: القوائمُ تختفي

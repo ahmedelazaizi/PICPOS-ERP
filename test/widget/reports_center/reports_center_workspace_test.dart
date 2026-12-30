@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/domain/reporting/reporting.dart';
 import 'package:picpos_erp/presentation/reports_center/library/report_library_controller.dart';
 import 'package:picpos_erp/presentation/reports_center/shell/reports_center_controller.dart';
@@ -12,6 +13,10 @@ import '../../helpers/reports_center_fixture.dart';
 import '../../helpers/reports_center_workspace_fixture.dart';
 
 void main() {
+  // العناصرُ المحاسبيّة هنا من «الكاملة»؛ والافتراضيُّ في الاختبارات «لايت».
+  EffectiveEdition.debugOverride = 'full';
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   setUpAll(loadRealCairoFont);
 
   late MockupLedgerEngine engine;

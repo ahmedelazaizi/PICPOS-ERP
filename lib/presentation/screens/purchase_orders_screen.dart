@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/design_system/type_scale.dart';
+import '../../core/edition/edition_features.dart';
 import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/utils/financial_utils.dart';
 import '../picpos_shell/b/picpos_b.dart';

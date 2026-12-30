@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' as intl;
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../data/providers/providers.dart';
@@ -96,6 +97,7 @@ class _CategoryProfitReportScreenState
   }
 
   Future<void> _loadCostCenters() async {
+    if (!editionAllows(EditionFeature.costCenters)) return;
     try {
       final centers =
           await ref.read(accountingRepositoryProvider).getActiveCostCenters();

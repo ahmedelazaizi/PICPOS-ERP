@@ -8,6 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/time_display.dart';
 import '../../../core/design_system/type_scale.dart';
+import '../../../core/edition/edition_features.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
@@ -137,7 +138,9 @@ class _TreasuryReportScreenState extends ConsumerState<TreasuryReportScreen> {
   Future<void> _loadFilters() async {
     final accountingRepo = ref.read(accountingRepositoryProvider);
     final treasuryRepo = ref.read(treasuryRepositoryProvider);
-    final cc = await accountingRepo.getActiveCostCenters();
+    final cc = editionAllows(EditionFeature.costCenters)
+        ? await accountingRepo.getActiveCostCenters()
+        : <CostCenter>[];
     // Spec 151 D-01: scope the "الصندوق" dropdown to the user's branches too, so
     // a branch-scoped manager doesn't see foreign branches' safe names/balances
     // in the picker. The financial queries are already capped, so this only

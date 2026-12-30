@@ -4,6 +4,8 @@ import 'dart:ui' show Locale;
 import 'package:flutter/foundation.dart' show ValueNotifier, debugPrint, kDebugMode;
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
+import '../edition/lite_wording.dart';
+
 part 'tr_data.dart';
 
 /// Runtime Arabic-as-key catalog used by the automated UI codemod.
@@ -55,7 +57,8 @@ class I18nCatalog {
     return _englishValues!.contains(text);
   }
 
-  static String translate(String arabic, [Map<String, Object?>? args]) {
+  static String translate(String source, [Map<String, Object?>? args]) {
+    final arabic = liteWording(source);
     final isEnglish = activeLocale.languageCode == 'en';
     var template = arabic;
     if (isEnglish) {

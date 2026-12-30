@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_assistant/picpos_assistant.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/config/assistant_gate.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
@@ -141,6 +142,9 @@ void _t(String name, Future<void> Function(WidgetTester) body) {
 }
 
 void main() {
+  // بطاقةُ إقفال الشهر وتنبيهُ المحاسب من «الكاملة»؛ والافتراضيُّ هنا «لايت».
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   group('عرضُ الجواب', () {
     _t('🔴 نصٌّ + خطواتٌ مرقّمة + شارةُ «المصدر» + تنبيهُ المخاطرة',
         (tester) async {

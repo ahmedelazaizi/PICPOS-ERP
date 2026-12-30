@@ -4,6 +4,7 @@ import 'base_generator.dart';
 import '../printing/pdf_compute_helper.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/config/brand.dart';
+import '../../core/edition/lite_wording.dart';
 import '../../domain/printing/company_identity.dart';
 
 /// Professional Voucher PDF Generator (A4 format)
@@ -217,14 +218,14 @@ class VouchersPdfGenerator extends BaseGenerator {
               children: [
                 pw.Column(
                   children: [
-                    pw.Text('المحاسب', style: pw.TextStyle(font: arabicFont, fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(liteWording('المحاسب'), style: pw.TextStyle(font: arabicFont, fontSize: 14, fontWeight: pw.FontWeight.bold)),
                     pw.SizedBox(height: 40),
                     pw.Text('_________________', style: pw.TextStyle(font: arabicFont)),
                   ],
                 ),
                 pw.Column(
                   children: [
-                    pw.Text('المدير المالي', style: pw.TextStyle(font: arabicFont, fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(liteWording('المدير المالي'), style: pw.TextStyle(font: arabicFont, fontSize: 14, fontWeight: pw.FontWeight.bold)),
                     pw.SizedBox(height: 40),
                     pw.Text('_________________', style: pw.TextStyle(font: arabicFont)),
                   ],

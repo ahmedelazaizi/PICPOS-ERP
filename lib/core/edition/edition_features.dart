@@ -10,6 +10,22 @@ enum EditionFeature {
   financialStatements,
   vatLedgerReconciliation,
   fiscalYears,
+
+  /// حقلُ «مركز التكلفة» وفلترُه وعمودُه. المركزُ نفسُه يبقى في الخلفية:
+  /// المحرّكُ يختاره من الخزنة ثم الفرع ثم المنطقة ثم «عام».
+  costCenters,
+
+  /// اختيارُ حسابٍ من دليل الحسابات أو عرضُه.
+  ledgerAccounts,
+
+  /// عرضُ القيود وحالةِ ترحيلها وأدواتِ إصلاحها.
+  journals,
+
+  /// مطابقةُ الأرصدة مع الأستاذ.
+  ledgerReconciliation,
+
+  /// إعادةُ تقييم العملات (ترحّل قيداً). أسعارُ الصرف نفسُها تبقى.
+  fxRevaluation,
 }
 
 bool isLiteEdition() => EffectiveEdition.isLite;

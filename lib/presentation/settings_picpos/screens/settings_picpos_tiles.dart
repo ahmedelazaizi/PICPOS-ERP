@@ -274,7 +274,7 @@ class _AdvancedTiles extends ConsumerWidget {
              MaterialPageRoute(builder: (_) => const ExchangeRateScreen()),
            ),
          ),
-         SettingsTile(
+         if (editionAllows(EditionFeature.ledgerReconciliation)) SettingsTile(
            icon: PhosphorIconsBold.scales,
            title: tr('تدقيق أرصدة الأطراف'),
            sub: tr('مقارنة أرصدة العملاء والموردين بالأستاذ'),
@@ -303,7 +303,7 @@ class _AdvancedTiles extends ConsumerWidget {
             tint: AppColors.primary,
             onTap: () => showMirrorParityAuditDialog(context),
           ),
-        if (isServer)
+        if (isServer && editionAllows(EditionFeature.journals))
           SettingsTile(
             icon: PhosphorIconsBold.magnifyingGlass,
             title: tr('تدقيق ازدواج شيكات القبض'),

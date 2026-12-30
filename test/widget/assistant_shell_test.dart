@@ -12,6 +12,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/config/assistant_gate.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/i18n/locale_provider.dart';
@@ -211,6 +212,9 @@ void _t(String name, Future<void> Function(WidgetTester) body) {
 }
 
 void main() {
+  // بطاقةُ إقفال الشهر وتنبيهُ المحاسب من «الكاملة»؛ والافتراضيُّ هنا «لايت».
+  setUp(() => EffectiveEdition.debugOverride = 'full');
+  tearDown(() => EffectiveEdition.debugOverride = null);
   group('(أ) من يرى الزرّ', () {
     _t('🔴 مديرُ النظام يراه', (tester) async {
       await _pump(tester,

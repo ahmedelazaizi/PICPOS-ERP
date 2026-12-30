@@ -397,7 +397,9 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
     final customers = await controller.getCustomers();
     final products = await controller.getProducts();
     final warehousesList = await branchRepo.getWarehouses();
-    final costCentersList = await accountingRepo.getActiveCostCenters();
+    // «لايت»: بلا حقلَي المركز والحساب؛ المخزَّنُ منهما يُحفظ كما هو.
+    final lite = isLiteEdition();
+    final costCentersList = lite ? <CostCenter>[] : await accountingRepo.getActiveCostCenters();
     final existingItems = await salesRepo.getInvoiceItemsWithProduct(invoice.id!);
 
     // Read actual invoice data from DB to get correct warehouseId/costCenterId
@@ -418,7 +420,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
     int? selectedCostCenterId = dbInvoice?.costCenterId ?? invoice.costCenterId;
     // C2 — «حساب المبيعات»: المخزَّنُ على الفاتورة، و`null` = الحسابُ المربوط.
     // وتغييرُه يمرّ بنفس مسار العكس وإعادة الترحيل في `updateFullSalesInvoice`.
-    final revenueAccounts = await database.getActiveRevenueDetailAccounts();
+    final revenueAccounts = lite ? <Account>[] : await database.getActiveRevenueDetailAccounts();
     final originalRevenueAccountId =
         await database.getSalesInvoiceRevenueAccountId(invoice.id!);
     int? selectedRevenueAccountId = originalRevenueAccountId;
