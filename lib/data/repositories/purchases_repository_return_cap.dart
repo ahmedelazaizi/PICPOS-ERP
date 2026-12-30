@@ -29,6 +29,12 @@ extension _PurchaseReturnCap on PurchasesRepositoryImpl {
     }
   }
 
+  /// ما يُخصم منه مرتجعُ هذه الفاتورة: المتبقي بعد السداد والمرتجعات السابقة.
+  Future<double> _returnDebt(int invoiceId) => _db.getInvoiceOpenRemaining(
+      invoiceId,
+      supplier: true,
+      anyStatus: true);
+
   Future<void> _lockPurchaseInvoiceRow(int invoiceId) async {
     final lockClause = _db.isPostgres ? ' FOR UPDATE' : '';
     await _db

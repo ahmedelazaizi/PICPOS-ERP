@@ -184,6 +184,38 @@ SalesReturnRefundSplit _documentRefund(SalesInvoiceData ret, double shortfall) {
 int _ordinal(String? voucher) =>
     int.tryParse(voucher?.split('-').last ?? '') ?? 0;
 
+/// ما رُحّل فعلاً تحت [voucher]. إعادةُ حسابه بعد الترحيل تقرأ متبقياً أنقصه
+/// المرتجعُ نفسُه فتطبع غيرَ ما صُرف.
+Future<SalesReturnRefundSplit> _postedRefund(
+  AppDatabase db,
+  int invoiceId,
+  String voucher,
+) async {
+  final rows = await (db.select(db.safeTransactions)
+        ..where((t) =>
+            t.voucherNumber.equals(voucher) &
+            t.referenceType.equals('sales_return') &
+            t.referenceId.equals(invoiceId) &
+            t.deletedAt.isNull()))
+      .get();
+  var cash = 0.0, bank = 0.0, ar = 0.0;
+  for (final row in rows) {
+    if (row.category == 'sales_return_balance') {
+      ar += row.amount;
+    } else if ((await db.getSafeById(row.safeId))?.safeType == 'bank') {
+      bank += row.amount;
+    } else {
+      cash += row.amount;
+    }
+  }
+  return SalesReturnRefundSplit(
+    arRefund: ar,
+    cashRefund: cash,
+    bankRefund: bank,
+    actualRefundToPay: cash + bank,
+  );
+}
+
 /// الإيصال لا يعيد حساب عجز قديم من رصيد العميل الحالي.
 Future<({SalesReturnRefundSplit split, String? voucherNumber})>
 returnReceiptRefund(
@@ -218,9 +250,12 @@ returnReceiptRefund(
     voucher = reverseVoucher;
   }
   return (
-    split: base
-        .withLoyaltyShortfall(voucher == reverseVoucher ? shortfall : 0)
-        .split,
+    // الفرعيُّ لا تصله صفوفُ خزنة الرئيسي قبل المزامنة.
+    split: voucher != null && !SyncInterceptor.isClientMode
+        ? await _postedRefund(db, invoiceId, voucher)
+        : base
+            .withLoyaltyShortfall(voucher == reverseVoucher ? shortfall : 0)
+            .split,
     voucherNumber: voucher,
   );
 }

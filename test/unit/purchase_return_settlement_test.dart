@@ -21,8 +21,7 @@ PurchaseReturnSettlement _s({
     resolvePurchaseReturnSettlement(
       returnNet: net,
       returnVat: vat,
-      invoiceTotal: total,
-      invoicePaid: paid,
+      openRemaining: total - paid,
     );
 
 void main() {

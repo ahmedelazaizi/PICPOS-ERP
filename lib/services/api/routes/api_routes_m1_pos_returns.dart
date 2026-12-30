@@ -119,6 +119,8 @@ extension ApiHandlerM1PosReturns on ApiHandler {
         'subtotal': subtotal, 'tax': tax,
         'discount': subtotal + tax - total, 'total': total,
         'paid': method == 'cash' ? total : 0, 'paymentMethod': method,
+        // الرئيسي يحسب المصروف؛ «آجل» من الهاتف لا يُصرف.
+        'refundMode': method == 'cash' ? 'immediate' : 'deferred',
         'reason': reason, 'items': canonical,
         'isFullReturn': canonical.length == originalLines.length &&
           selected.cast<Map>().every((raw) => originalLines.any((line) =>

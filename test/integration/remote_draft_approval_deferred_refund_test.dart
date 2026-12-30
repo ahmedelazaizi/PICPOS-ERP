@@ -261,7 +261,7 @@ void main() {
     SalesReturnRefundSplit split(ReturnRefundMode m) =>
         SalesReturnRefundSplit.from(
             invoiceTotal: 100,
-            invoicePaid: 100,
+            openRemaining: 0,
             paymentMethod: 'cash',
             cashPaid: 100,
             bankPaid: 0,

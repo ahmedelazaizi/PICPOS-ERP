@@ -103,7 +103,7 @@ mixin _SalesReturnsPicposDrafts on ConsumerState<SalesReturnsPicposScreen> {
     }
     final split = SalesReturnRefundSplit.from(
       invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+      openRemaining: state.openDebt,
       paymentMethod: invoice.paymentMethod,
       cashPaid: invoice.cashPaid,
       bankPaid: invoice.bankPaid,
@@ -170,7 +170,7 @@ mixin _SalesReturnsPicposDrafts on ConsumerState<SalesReturnsPicposScreen> {
     final total = ref.read(salesReturnProvider.notifier).calculateReturnTotal();
     final cash = SalesReturnRefundSplit.from(
       invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+      openRemaining: state.openDebt,
       paymentMethod: invoice.paymentMethod,
       cashPaid: invoice.cashPaid,
       bankPaid: invoice.bankPaid,

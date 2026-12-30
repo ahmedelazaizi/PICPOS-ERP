@@ -264,6 +264,12 @@ extension _PicPosReturnOps on _PicPosOperations {
     final auth = ref.read(authProvider);
     final userId = auth.user?.id ?? 0;
     final userName = auth.user?.displayName ?? tr('مستخدم');
+    // قبل الترحيل: المرتجعُ نفسُه يُنقص المتبقي.
+    final openBefore = await ref.read(databaseProvider).getInvoiceOpenRemaining(
+        invoice.id,
+        supplier: false,
+        anyStatus: true);
+    if (!mounted) return;
 
     var success = false;
     try {
@@ -328,7 +334,7 @@ extension _PicPosReturnOps on _PicPosOperations {
 
     final refundSplit = SalesReturnRefundSplit.from(
       invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+      openRemaining: openBefore,
       paymentMethod: invoice.paymentMethod,
       cashPaid: invoice.cashPaid,
       bankPaid: invoice.bankPaid,

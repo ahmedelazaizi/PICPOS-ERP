@@ -21,6 +21,9 @@ class PurchaseReturnState {
   /// الأساسيّة. يُقرأ عند اختيار الفاتورة من `stock_movements`.
   final Map<int, double> alreadyReturnedByProduct;
 
+  /// المتبقي للمورّد على [selectedInvoice] كما يخصم منه المرتجع.
+  final double? openRemaining;
+
   /// سببُ المردود — قائمةٌ ثابتةٌ إلزاميّة (قرارُ المالك 2026-09-18).
   final String? returnReason;
 
@@ -45,6 +48,7 @@ class PurchaseReturnState {
     this.invoiceQuery = '',
     this.alreadyReturnedByProduct = const {},
     this.returnReason,
+    this.openRemaining,
   });
 
   PurchaseReturnState copyWith({
@@ -63,6 +67,7 @@ class PurchaseReturnState {
     String? invoiceQuery,
     Map<int, double>? alreadyReturnedByProduct,
     String? returnReason,
+    double? openRemaining,
     // الفلاتر اختيارية، فمسحها يحتاج علماً صريحاً — تمرير null وحده يعني
     // «لا تغيير» لا «امسح».
     bool clearSupplier = false,
@@ -91,6 +96,9 @@ class PurchaseReturnState {
           : (alreadyReturnedByProduct ?? this.alreadyReturnedByProduct),
       returnReason:
           clearSelected ? null : (returnReason ?? this.returnReason),
+      openRemaining: clearSelected || selectedInvoice != null
+          ? openRemaining
+          : (openRemaining ?? this.openRemaining),
     );
   }
 }
@@ -206,9 +214,14 @@ class PurchaseReturnNotifier extends Notifier<PurchaseReturnState> {
       final alreadyReturned = await ref
           .read(databaseProvider)
           .getPurchaseReturnedQtyByProduct(invoice.id);
+      final open = await ref.read(databaseProvider).getInvoiceOpenRemaining(
+          invoice.id,
+          supplier: true,
+          anyStatus: true);
 
       state = state.copyWith(
         invoiceItems: items,
+        openRemaining: open,
         returnQuantities: returnQuantities,
         alreadyReturnedByProduct: alreadyReturned,
         isLoading: false,
@@ -290,8 +303,7 @@ class PurchaseReturnNotifier extends Notifier<PurchaseReturnState> {
     return resolvePurchaseReturnSettlement(
       returnNet: calculateReturnTotal(),
       returnVat: calculateReturnVat(),
-      invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+      openRemaining: state.openRemaining ?? invoice.total - invoice.paid,
     );
   }
 

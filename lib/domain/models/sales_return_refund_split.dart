@@ -75,19 +75,21 @@ class SalesReturnRefundSplit {
   /// [hasCustomer] — الفاتورةُ مرتبطةٌ بعميل. بدونه لا مقاصّةَ ذمّةٍ إطلاقاً
   /// ويخرج المرتجعُ كلُّه دفعاً، وهو سلوكُ المسار الأصليّ
   /// (`if (invoice.customerId != null)`).
+  ///
+  /// [openRemaining] — ما بقي على الفاتورة **قبل هذا المرتجع**: بعد ما سُدِّد
+  /// لاحقاً وما قوصص من مرتجعاتٍ سابقة وبعد فرق التقريب
+  /// (`getInvoiceOpenRemaining`). لا `الإجمالي − المدفوع` الأصليَّين: بهما يقاصّ
+  /// المرتجعُ الثاني ذمّةً قاصّها الأوّل فيبقى العميلُ دائناً بلا نقد.
+  ///
   /// [invoiceRoundingAdjustment] — فرقُ تقريب الإجماليّ على الفاتورة الأصليّة
   /// (`total - roundedTotal`). **افتراضُه صفرٌ فيبقى السلوكُ السابقُ حرفاً
   /// بحرف** لكلِّ منادٍ لا يمرّرُه.
   ///
-  /// بدونه يقع عطبان على مرتجعِ بيعةٍ قُرِّبت:
-  ///   • `oldRemaining` تُقرأ ٠٫٠٢ فيُقاصّ مبلغٌ من ذمّةٍ **لم تُفتح أصلاً**
-  ///     (‏قيدُ البيع لم يَعُد يُثبت مديناً بفرق التقريب) ⇒ رصيدٌ دائنٌ وهميٌّ
-  ///     على حساب المراقبة.
-  ///   • والمرتجعُ الكاملُ يردّ ١١٤٫٠٧ بينما المقبوضُ كان ١١٤٫٠٥ ⇒ قرشان
-  ///     يخرجان من الدرج لم يدخلاه قطّ.
+  /// بدونه يردّ المرتجعُ الكاملُ لبيعةٍ قُرِّبت ١١٤٫٠٧ بينما المقبوضُ كان
+  /// ١١٤٫٠٥ ⇒ قرشان يخرجان من الدرج لم يدخلاه قطّ.
   factory SalesReturnRefundSplit.from({
     required double invoiceTotal,
-    required double invoicePaid,
+    required double openRemaining,
     required String? paymentMethod,
     required double cashPaid,
     required double bankPaid,
@@ -121,13 +123,9 @@ class SalesReturnRefundSplit {
     var arRefund = 0.0;
 
     if (hasCustomer) {
-      // ⚠️ **وفرقُ التقريب يُطرَح — فهو ليس ديناً باقياً على العميل.**
-      final oldRemaining =
-          (invoiceTotal - invoicePaid - invoiceRoundingAdjustment)
-              .clamp(0.0, double.infinity);
-      if (oldRemaining > 0) {
+      if (openRemaining > 0) {
         final balanceCorrection =
-            actualRefundToPay.clamp(0.0, oldRemaining);
+            actualRefundToPay.clamp(0.0, openRemaining);
         arRefund = balanceCorrection;
         actualRefundToPay -= balanceCorrection;
       }

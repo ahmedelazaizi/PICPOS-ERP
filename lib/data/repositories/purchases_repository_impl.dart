@@ -612,6 +612,8 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       // server-consistent memo globalId (was constant per invoice → 2067/23505
       // collision on the 2nd return).
       final returnGlobalId = UuidV7.generate();
+      // قبل الإرسال: بعده قد يصل صفُّ الرئيسي فيُحسب هذا المرتجعُ مرّتين.
+      final debt = await _returnDebt(invoice.id);
       unawaited(
         DiagnosticLogger.log(
           'PURCHASE-RETURN',
@@ -807,8 +809,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       final settlement = resolvePurchaseReturnSettlement(
         returnNet: totalReturnAmount,
         returnVat: totalVatReturn,
-        invoiceTotal: invoice.total,
-        invoicePaid: invoice.paid,
+        openRemaining: debt,
       );
       // ignore: unused_local_variable
       final grossReturnAmount = settlement.gross;
@@ -968,8 +969,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     final settlement = resolvePurchaseReturnSettlement(
       returnNet: totalReturnAmount,
       returnVat: totalVatReturn,
-      invoiceTotal: invoice.total,
-      invoicePaid: invoice.paid,
+      openRemaining: await _returnDebt(invoice.id),
     );
     // ignore: unused_local_variable
     final grossReturnAmount = settlement.gross;

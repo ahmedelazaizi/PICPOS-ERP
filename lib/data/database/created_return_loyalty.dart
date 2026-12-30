@@ -84,7 +84,7 @@ extension CreatedReturnLoyalty on AppDatabase {
         // not zero defaults or client-supplied proportions, before applying SF.
         return SalesReturnRefundSplit.from(
           invoiceTotal: ret.total,
-          invoicePaid: ret.paid,
+          openRemaining: ret.total - ret.paid,
           paymentMethod: ret.paymentMethod,
           cashPaid: original.cashPaid,
           bankPaid: original.bankPaid,

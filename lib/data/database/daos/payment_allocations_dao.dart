@@ -74,7 +74,9 @@ extension OpenInvoiceBalance on AppDatabase {
   /// (`*_return_balance`) في `safe_transactions` ناقصاً صفوفَ عكسها، ومعها في
   /// البيع مستنداتُ المرتجع المرتبطة بالأصل ناقصاً ما دُفع منها. عكسُ مرتجع
   /// البيع الملغى يكتبه [recordCancelledSalesReturns].
-  String openInvoicesSql({required bool supplier}) {
+  ///
+  /// [anyStatus]: لقسمة المرتجع، فالمرتجَعُ كاملاً يبقى له حسابٌ عند تعديل مرتجعه.
+  String openInvoicesSql({required bool supplier, bool anyStatus = false}) {
     final returns = supplier
         ? '''
           SELECT reference_id AS invoice_id,
@@ -113,20 +115,23 @@ extension OpenInvoiceBalance on AppDatabase {
       FROM ${supplier ? 'purchase_invoices' : 'sales_invoices'} i
       LEFT JOIN ($returns) r ON r.invoice_id = i.id
       WHERE i.is_deleted = ${sqlBool(false)}
-        AND i.status NOT IN ('returned', 'cancelled', 'voided')$saleOnly''';
+        ${anyStatus ? '' : "AND i.status NOT IN ('returned', 'cancelled', 'voided')"}$saleOnly''';
   }
 
   /// الجداولُ التي يقرؤها [openInvoicesSql].
   Set<ResultSetImplementation> openInvoicesReads({required bool supplier}) =>
       {if (supplier) purchaseInvoices else salesInvoices, safeTransactions};
 
-  /// المتبقي المفتوح على فاتورةٍ واحدة؛ صفرٌ للملغاة والمرتجعة والمحذوفة.
+  /// المتبقي المفتوح على فاتورةٍ واحدة؛ صفرٌ للمحذوفة، وللملغاة والمرتجعة ما لم
+  /// يُطلب [anyStatus].
   Future<double> getInvoiceOpenRemaining(
     int invoiceId, {
     required bool supplier,
+    bool anyStatus = false,
   }) async {
     final row = await customSelect(
-      'SELECT o.open_remaining FROM (${openInvoicesSql(supplier: supplier)}) o '
+      'SELECT o.open_remaining '
+      'FROM (${openInvoicesSql(supplier: supplier, anyStatus: anyStatus)}) o '
       'WHERE o.id = ?',
       variables: [Variable<int>(invoiceId)],
       readsFrom: openInvoicesReads(supplier: supplier),

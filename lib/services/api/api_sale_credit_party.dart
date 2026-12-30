@@ -7,14 +7,38 @@ import 'package:shelf/shelf.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/sale_credit_party_guard.dart';
+import '../../domain/models/sales_return_refund_split.dart';
 import 'api_sale_rounding.dart';
 
 double _num(Object? v) => v == null ? 0 : (double.tryParse('$v') ?? 0);
 
+/// ما يُصرف من مرتجعٍ على [original] كما يحسبه الرئيسي من دفاتره، لا كما أرسله
+/// الجهاز: قد يفوت الجهازَ مرتجعٌ أو سندٌ سابق. «مستحقّ للعميل» لا يُصرف.
+///
+/// وحمولةٌ أقدمُ بلا `refundMode` (ومنها ما في الطابور قبل التحديث) تبقى كما
+/// أُرسلت: ذاك ما سلّمه كاشيرُها. وكذلك مرتجعٌ لا أصلَ له على الرئيسي.
+Future<double> hostReturnPaid(AppDatabase db, SalesInvoiceData? original,
+    Map<String, dynamic> data) async {
+  final mode = data['refundMode'];
+  if (original == null || mode == null) return _num(data['paid']);
+  if (mode == ReturnRefundMode.deferred.name) return 0;
+  return FinancialUtils.round(SalesReturnRefundSplit.from(
+    invoiceTotal: original.total,
+    openRemaining: await db.getInvoiceOpenRemaining(original.id,
+        supplier: false, anyStatus: true),
+    paymentMethod: original.paymentMethod,
+    cashPaid: original.cashPaid,
+    bankPaid: original.bankPaid,
+    totalReturn: _num(data['total']),
+    hasCustomer: original.customerId != null,
+    invoiceRoundingAdjustment: original.roundingAdjustment,
+  ).actualRefundToPay);
+}
+
 /// ث-1 — فرقُ تقريب الأصلية يُعكَس على المرتجع الكامل وحدَه (شرطُ
 /// `SalesReturnRefundSplit.from` و`autoPostSalesReturn` نفسُه). بدونه يُقرأ
-/// الفرقُ آجلاً على «عميل نقدي» فيُرفَض المرتجع. وحمولةٌ ردّت الإجماليَّ كلَّه
-/// (`/api/m1/pos/returns`) لم تعكس التقريب، فلا فرقَ يُقيَّد لها.
+/// الفرقُ آجلاً على «عميل نقدي» فيُرفَض المرتجع. وحمولةٌ أقدمُ ردّت الإجماليَّ
+/// كلَّه لم تعكس التقريب، فلا فرقَ يُقيَّد لها.
 double returnRoundingAdjustment(
     SalesInvoiceData? original, Map<String, dynamic> data) {
   final total = _num(data['total']);
