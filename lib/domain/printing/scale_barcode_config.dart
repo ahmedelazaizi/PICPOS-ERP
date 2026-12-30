@@ -7,7 +7,9 @@
 ///   `scale_price_prefix` (افتراضي 20) · `scale_weight_prefix` (21) ·
 ///   `scale_fallback_prefix` (22، بادئة وزنٍ بديلة) ·
 ///   `scale_price_item_code_len` / `scale_weight_item_code_len` (5) ·
-///   `scale_price_divider` (100) / `scale_weight_divider` (1000).
+///   `scale_price_divider` / `scale_weight_divider` (1000).
+/// معامل السعر الافتراضي: 1000 (فلس) لعملة بثلاث خانات حين لم يُضبط باركود
+/// السعر قط؛ وإلا 100 — فإعدادٌ محفوظٌ بلا معامل يُقرأ كما كان.
 /// تكتبها شاشةُ الإعداد: `scale_weight_enabled` / `scale_price_enabled`.
 /// عند غياب مؤشر التفعيل، يُعدّ النوع مفعّلاً فقط إذا وُجدت بادئته مخزّنة
 /// (بما فيها المفاتيح القديمة)، حفاظاً على إعدادات الميزان السابقة؛ أما الإعداد
@@ -122,7 +124,10 @@ class ScaleBarcodeConfig {
   final String priceDivider;
 
   /// يبني الإعداد من قيم مخزّنة (مفتاح ← قيمة)؛ المفقود ⇒ مفتاحٌ قديم ⇒ افتراضي.
-  factory ScaleBarcodeConfig.fromSettings(Map<String, String?> s) {
+  factory ScaleBarcodeConfig.fromSettings(
+    Map<String, String?> s, {
+    int currencyDecimals = 2,
+  }) {
     String? read(String key) {
       final v = s[key];
       if (v != null && v.trim().isNotEmpty) return v.trim();
@@ -140,6 +145,8 @@ class ScaleBarcodeConfig {
     final savedPricePrefix = read(pricePrefixKey) != null;
     final weightToggle = read(weightEnabledKey);
     final priceToggle = read(priceEnabledKey);
+    final freshFilsPrice =
+        currencyDecimals == 3 && !savedPricePrefix && priceToggle == null;
     return ScaleBarcodeConfig(
       weightEnabled:
           weightToggle == 'true' || (weightToggle == null && savedWeightPrefix),
@@ -151,7 +158,8 @@ class ScaleBarcodeConfig {
       weightCodeLen: read(weightCodeLenKey) ?? d.weightCodeLen,
       priceCodeLen: read(priceCodeLenKey) ?? d.priceCodeLen,
       weightDivider: read(weightDividerKey) ?? d.weightDivider,
-      priceDivider: read(priceDividerKey) ?? d.priceDivider,
+      priceDivider:
+          read(priceDividerKey) ?? (freshFilsPrice ? '1000' : d.priceDivider),
     );
   }
 

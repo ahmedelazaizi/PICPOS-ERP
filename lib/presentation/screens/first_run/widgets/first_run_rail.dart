@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/tr.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/models/first_run/first_run_draft.dart';
-import '../../../../domain/models/first_run/first_run_packs.dart';
 import '../../../../domain/models/first_run/first_run_steps.dart';
 import '../../../../domain/models/first_run/first_run_validation.dart'
     show kFirstRunAdminUsername;
 import '../../../picpos_shell/picpos_surface.dart';
+import '../first_run_pack_texts.dart';
 import '../first_run_texts.dart';
 import 'first_run_stepper.dart';
 
@@ -57,13 +57,6 @@ class FirstRunRail extends StatelessWidget {
   }
 }
 
-String _packTitle(FirstRunPack p) => switch (p) {
-      FirstRunPack.pos => tr('نقطة بيع فقط'),
-      FirstRunPack.restaurant => tr('مطاعم فقط'),
-      FirstRunPack.business => tr('نقطة بيع + محاسبة + مستودعات'),
-      FirstRunPack.full => tr('النظام الكامل'),
-    };
-
 /// بطاقةُ «قراراتك حتى الآن»: الطريقة والباقة والعملة والمسؤول — قراءةٌ فقط.
 /// الباقةُ والعملةُ تظهران حيث تُحدَّدان (خطوةُ الشركة)، والمسؤولُ حيث يُنشأ.
 class FirstRunDecisionsCard extends StatelessWidget {
@@ -77,7 +70,7 @@ class FirstRunDecisionsCard extends StatelessWidget {
     final rows = <(String, String, bool)>[
       (tr('الطريقة'), firstRunPathTitle(draft.path), false),
       if (steps.contains(FirstRunStep.company)) ...[
-        (tr('الباقة'), _packTitle(draft.pack), false),
+        (tr('الباقة'), firstRunPackTitle(draft.pack), false),
         draft.currency.isEmpty
             ? (tr('العملة'), tr('لم تختر بعد'), true)
             : (tr('العملة'), draft.currency, false),

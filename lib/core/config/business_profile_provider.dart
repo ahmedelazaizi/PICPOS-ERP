@@ -159,10 +159,15 @@ final featureFlagsProvider = Provider<FeaturePolicy>((ref) {
   // ذاك يبني حالتَه بـ`supermarket` ثم يحمّل من القاعدة لاحقاً، فمراقبتُه
   // كانت ستُظهر التنقّلَ بلا طاولاتٍ لحظةً ثم يقفز — ووميضٌ في شريط التنقّل
   // يُقرأ عطباً.
+  final tableless = isTablelessService(
+    ref.watch(settingsRepositoryCachedProvider).get('industry_mode'),
+    ref.watch(settingsRepositoryCachedProvider).get(tablelessServiceSettingKey),
+  );
   overrides = withIndustryTablesOverride(
     overrides,
     ref.watch(settingsRepositoryCachedProvider).get('industry_mode'),
     isPicPos: true,
+    tableless: tableless,
   );
 
   // LITE-2b ف-7: التوصيلُ في «لايت» يتبع «نوع النشاط» (مطعم/كافيه فقط).
@@ -180,7 +185,7 @@ final featureFlagsProvider = Provider<FeaturePolicy>((ref) {
   if (result.hasChanges) {
     featureCorrectionBus.add(result);
   }
-  return result.policy;
+  return result.policy.copyWith(kitchenWithoutTables: tableless);
 });
 
 final runtimeConfigSnapshotProvider = Provider<RuntimeConfigSnapshot>((ref) {
@@ -397,6 +402,7 @@ class ConfigService {
         'runtime_config_hash',
         // فرعٌ/مرآة: المزامنةُ الأولى تكتب القاعدةَ لا الكاش.
         industryModeSettingKey,
+        tablelessServiceSettingKey,
         ...FeatureKey.values.map((k) => k.settingKey),
       ]);
       // Force the notifiers to rebuild from the fresh cache. Without

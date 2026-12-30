@@ -6,23 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart' show CurrencyInfo;
 import '../../../../core/i18n/tr.dart';
 import '../../../../domain/models/first_run/first_run_currency.dart';
-import '../../../../domain/models/first_run/first_run_packs.dart';
 import '../../../../domain/models/first_run/first_run_path.dart';
 import '../../../../domain/models/first_run/first_run_steps.dart';
 import '../../../../domain/models/first_run/first_run_validation.dart';
 import '../../setup_wizard/setup_finish_runner.dart';
 import '../first_run_controller.dart';
+import '../first_run_pack_texts.dart';
 import '../first_run_texts.dart';
 import '../widgets/first_run_callout.dart';
 import '../widgets/first_run_summary.dart';
 import 'step_review_server.dart';
-
-String _packName(FirstRunPack p) => switch (p) {
-      FirstRunPack.pos => tr('نقطة بيع فقط'),
-      FirstRunPack.restaurant => tr('مطاعم فقط'),
-      FirstRunPack.business => tr('نقطة بيع + محاسبة + مستودعات'),
-      FirstRunPack.full => tr('النظام الكامل'),
-    };
 
 String _eInvoiceName(FirstRunEInvoice? e) => switch (e) {
       FirstRunEInvoice.jordan => tr('الأردن — JoFotara'),
@@ -52,7 +45,7 @@ class StepReview extends ConsumerWidget {
           rows: [
             (tr('نوع النسخة'), firstRunPathTitle(d.path)),
             (tr('الشركة'), d.companyName.trim()),
-            (tr('الباقة'), _packName(d.pack)),
+            (tr('الباقة'), firstRunPackTitle(d.pack)),
             (tr('الفرع / المخزن'), '${d.branchName.trim()} / ${d.warehouseName.trim()}'),
           ],
         ),

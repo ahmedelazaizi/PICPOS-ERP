@@ -266,6 +266,16 @@ extension _SettingsPicposCoreSections on _SettingsPicposScreenState {
                 SettingsBlockSpan(
                   span: 12,
                   child: SettingsBlock(
+                    title: tr('طريقة الخدمة'),
+                    subtitle: tr('مطعم/كافيه'),
+                    tint: AppColors.success,
+                    child: const TablelessServiceCard(),
+                  ),
+                ),
+              if (industryImpliesTables(ref.watch(industryModeProvider).name))
+                SettingsBlockSpan(
+                  span: 12,
+                  child: SettingsBlock(
                     title: tr('طباعة تذكرة المطبخ من البيع السريع'),
                     subtitle: tr('مطعم/كافيه — تُطبع مرة واحدة لكل بيعة'),
                     tint: AppColors.success,

@@ -46,6 +46,10 @@ class FeaturePolicy {
   final bool coursesEnabled;
   final bool weightDialogEnabled;
 
+  /// مطعم/كافيه «سفري وتوصيل» بلا طاولات: شاشةُ المطبخ تبقى، ولا طاولاتَ
+  /// ولا مصمّمَ قاعة. يضبطه `featureFlagsProvider` من «نوع النظام».
+  final bool kitchenWithoutTables;
+
   const FeaturePolicy({
     required this.tablesEnabled,
     required this.kitchenEnabled,
@@ -65,6 +69,7 @@ class FeaturePolicy {
     this.modifiersEnabled = false,
     this.coursesEnabled = false,
     this.weightDialogEnabled = false,
+    this.kitchenWithoutTables = false,
   });
 
   // ─── lite — وجهتان حسب الماركة ────────────────────────────────────────
@@ -384,6 +389,7 @@ class FeaturePolicy {
     bool? modifiersEnabled,
     bool? coursesEnabled,
     bool? weightDialogEnabled,
+    bool? kitchenWithoutTables,
   }) {
     return FeaturePolicy(
       tablesEnabled: tablesEnabled ?? this.tablesEnabled,
@@ -405,6 +411,7 @@ class FeaturePolicy {
       modifiersEnabled: modifiersEnabled ?? this.modifiersEnabled,
       coursesEnabled: coursesEnabled ?? this.coursesEnabled,
       weightDialogEnabled: weightDialogEnabled ?? this.weightDialogEnabled,
+      kitchenWithoutTables: kitchenWithoutTables ?? this.kitchenWithoutTables,
     );
   }
 
@@ -428,7 +435,8 @@ class FeaturePolicy {
       other.regionsEnabled == regionsEnabled &&
       other.modifiersEnabled == modifiersEnabled &&
       other.coursesEnabled == coursesEnabled &&
-      other.weightDialogEnabled == weightDialogEnabled;
+      other.weightDialogEnabled == weightDialogEnabled &&
+      other.kitchenWithoutTables == kitchenWithoutTables;
 
   @override
   int get hashCode => Object.hashAll([
@@ -450,5 +458,6 @@ class FeaturePolicy {
         modifiersEnabled,
         coursesEnabled,
         weightDialogEnabled,
+        kitchenWithoutTables,
       ]);
 }

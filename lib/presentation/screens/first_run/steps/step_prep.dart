@@ -39,7 +39,9 @@ class StepPrep extends ConsumerWidget {
         if (d.pack.hasTables) ...[
           if (d.path != FirstRunPath.hq) const SizedBox(height: 18),
           Text(
-            tr('طريقة خدمة المطعم'),
+            d.pack == FirstRunPack.cafe
+                ? tr('طريقة خدمة الكافيه')
+                : tr('طريقة خدمة المطعم'),
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w800,

@@ -10,7 +10,7 @@ import '../../core/config/einvoice_gate.dart' show isEInvoiceControlSettingKey;
 import '../../core/config/einvoice_obligation_gate.dart'
     show isEInvoiceObligationSettingKey;
 import '../../core/config/industry_tables_policy.dart'
-    show industryModeSettingKey;
+    show industryModeSettingKey, tablelessServiceSettingKey;
 import '../../core/config/maintenance_setting_keys.dart';
 import '../../core/trial/manual_journal_source.dart';
 import '../admin_commands/admin_setting_keys.dart';
@@ -52,6 +52,7 @@ bool isEditionConfigSettingKey(String key) =>
     key == kBusinessProfileSettingKey ||
     key.startsWith(kFeatureSettingPrefix) ||
     key == industryModeSettingKey ||
+    key == tablelessServiceSettingKey ||
     // مفاتيحُ الفوترة الإلكترونيّة (المفتاحُ الرئيسيّ، بدءُ الإرسال، نوعُ
     // المكلَّف، الدولة): يكتبها مديرُ النظام محلّياً وتهبط ولا تصعد عبر API.
     isEInvoiceControlSettingKey(key) ||

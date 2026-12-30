@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart' show CurrencyInfo;
+import '../../../../core/edition/effective_edition.dart';
 import '../../../../core/i18n/tr.dart';
 import '../../../../domain/models/first_run/first_run_currency.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -84,7 +85,9 @@ class StepCompanyFinance extends ConsumerWidget {
         const SizedBox(height: 8),
         FirstRunCallout(
           title: tr('العملة قرار نهائي'),
-          body: tr('تدخل كلَّ فاتورةٍ وكلَّ قيدٍ محاسبيّ، ولا تحويلَ بأثرٍ رجعيّ. تبديلُها بعد أوّل فاتورةٍ يترك دفتراً بعملتَين.'),
+          body: EffectiveEdition.isLite
+              ? tr('تدخل كلَّ فاتورةٍ وكلَّ مبلغٍ محفوظ، ولا تحويلَ بأثرٍ رجعيّ. تبديلُها بعد أوّل فاتورةٍ يخلط عملتَين.')
+              : tr('تدخل كلَّ فاتورةٍ وكلَّ قيدٍ محاسبيّ، ولا تحويلَ بأثرٍ رجعيّ. تبديلُها بعد أوّل فاتورةٍ يترك دفتراً بعملتَين.'),
           tone: FirstRunTone.danger,
           icon: Icons.warning_amber_rounded,
         ),

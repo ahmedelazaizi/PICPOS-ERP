@@ -440,6 +440,10 @@ class IndustryModeNotifier extends Notifier<IndustryMode> {
     await ref
         .read(settingsRepositoryCachedProvider)
         .save(industryModeSettingKey, mode.name);
+    // اختيارُ نوعٍ من الإعدادات يعيد طاولاتِه («بلا طاولات» خيارٌ صريح).
+    await ref
+        .read(settingsRepositoryCachedProvider)
+        .save(tablelessServiceSettingKey, 'false');
 
     // والمزوّدُ لا يُعاد بناؤه بمجرّد تغيّرِ كاشٍ داخلَ كائنٍ يراقبُه.
     ref.invalidate(featureFlagsProvider);

@@ -747,10 +747,14 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                             final weightPfxCtrl = TextEditingController(text: data['scale_weight_prefix'] ?? '21');
                             final pluLenCtrl = TextEditingController(text: data['scale_weight_item_code_len'] ?? '5');
                             final wDivCtrl = TextEditingController(text: data['scale_weight_divider'] ?? '1000');
-                            final pDivCtrl = TextEditingController(text: data['scale_price_divider'] ?? '100');
+                            final pDivCtrl = TextEditingController(text: ScaleBarcodeConfig.fromSettings(data, currencyDecimals: AppConstants.decimalPlaces).priceDivider);
                             return Column(children: [
                               Row(children: [
-                                Expanded(child: TextField(controller: pricePfxCtrl, decoration:  InputDecoration(labelText: tr('بادئة السعر'), hintText: '20', border: const OutlineInputBorder(), isDense: true), keyboardType: TextInputType.number, onChanged: (v) => _settingsRepo.saveSetting('scale_price_prefix', v))),
+                                Expanded(child: TextField(controller: pricePfxCtrl, decoration:  InputDecoration(labelText: tr('بادئة السعر'), hintText: '20', border: const OutlineInputBorder(), isDense: true), keyboardType: TextInputType.number, onChanged: (v) {
+                                  _settingsRepo.saveSetting('scale_price_prefix', v);
+                                  // المعاملُ المعروضُ هو الذي يُقرأ بعد حفظ البادئة.
+                                  if (data['scale_price_divider'] == null) _settingsRepo.saveSetting('scale_price_divider', pDivCtrl.text);
+                                })),
                                 const SizedBox(width: 8),
                                 Expanded(child: TextField(controller: weightPfxCtrl, decoration:  InputDecoration(labelText: tr('بادئة الوزن'), hintText: '21', border: const OutlineInputBorder(), isDense: true), keyboardType: TextInputType.number, onChanged: (v) => _settingsRepo.saveSetting('scale_weight_prefix', v))),
                                 const SizedBox(width: 8),
@@ -760,7 +764,7 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
                               Row(children: [
                                 Expanded(child: TextField(controller: wDivCtrl, decoration:  InputDecoration(labelText: tr('مقسوم الوزن'), hintText: '1000', border: const OutlineInputBorder(), isDense: true), keyboardType: TextInputType.number, onChanged: (v) => _settingsRepo.saveSetting('scale_weight_divider', v))),
                                 const SizedBox(width: 8),
-                                Expanded(child: TextField(controller: pDivCtrl, decoration:  InputDecoration(labelText: tr('مقسوم السعر'), hintText: '100', border: const OutlineInputBorder(), isDense: true), keyboardType: TextInputType.number, onChanged: (v) => _settingsRepo.saveSetting('scale_price_divider', v))),
+                                Expanded(child: TextField(controller: pDivCtrl, decoration:  InputDecoration(labelText: tr('مقسوم السعر'), border: const OutlineInputBorder(), isDense: true), keyboardType: TextInputType.number, onChanged: (v) => _settingsRepo.saveSetting('scale_price_divider', v))),
                               ]),
                               const SizedBox(height: 6),
                               Container(
@@ -899,13 +903,8 @@ mixin _ScaleLogicPicposMixin on ConsumerState<ScalePluPicposScreen> {
   }
 
   Future<Map<String, String>> _loadBarcodeSettings() async {
-    final keys = [
-      'scale_price_prefix', 'scale_weight_prefix',
-      'scale_weight_item_code_len', 'scale_weight_divider',
-      'scale_price_divider', 'scale_price_item_code_len',
-    ];
     final map = <String, String>{};
-    for (final key in keys) {
+    for (final key in ScaleBarcodeConfig.readKeys) {
       final val = await _settingsRepo.getSetting(key);
       if (val != null) map[key] = val;
     }

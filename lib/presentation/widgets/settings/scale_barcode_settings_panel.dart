@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 
+import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/scale_file_price.dart';
 import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -111,7 +113,12 @@ class _ScaleBarcodeSettingsPanelState
       for (final k in ScaleBarcodeConfig.readKeys) k: await repo.getSetting(k),
     };
     if (!mounted) return;
-    _apply(ScaleBarcodeConfig.fromSettings(values));
+    _apply(
+      ScaleBarcodeConfig.fromSettings(
+        values,
+        currencyDecimals: AppConstants.decimalPlaces,
+      ),
+    );
     setState(() => _loading = false);
   }
 
@@ -164,6 +171,14 @@ class _ScaleBarcodeSettingsPanelState
       tr('تم حفظ إعدادات باركود الميزان'),
       type: ToastType.success,
     );
+  }
+
+  /// خيارٌ مستقلٌّ عن إعداد الباركود: يُحفظ فور تبديله.
+  Future<void> _setTwoDecimalFile(bool v) async {
+    setState(() => ScaleFilePrice.twoDecimalsOnly = v);
+    await ref
+        .read(settingsRepositoryProvider)
+        .saveSetting(ScaleFilePrice.settingKey, '$v');
   }
 
   @override
@@ -262,6 +277,17 @@ class _ScaleBarcodeSettingsPanelState
             ],
           ),
           const SizedBox(height: 12),
+          if (AppConstants.decimalPlaces == 3)
+            SwitchListTile(
+              key: const Key('scale_cfg_two_decimal_file'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('أسعار ملف الميزان بخانتين فقط')),
+              subtitle: Text(
+                tr('فعّلها فقط إن رفض برنامج الميزان ثلاث خانات؛ عندها يُقرّب 1.255.'),
+              ),
+              value: ScaleFilePrice.twoDecimalsOnly,
+              onChanged: _setTwoDecimalFile,
+            ),
           Row(
             children: [
               ElevatedButton.icon(

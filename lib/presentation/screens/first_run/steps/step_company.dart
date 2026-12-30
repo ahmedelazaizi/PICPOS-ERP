@@ -10,28 +10,16 @@ import '../../../../domain/models/first_run/first_run_path.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../first_run_branch_code_hint.dart';
 import '../first_run_controller.dart';
+import '../first_run_pack_texts.dart';
 import '../widgets/first_run_choice_card.dart';
 import '../widgets/first_run_field.dart';
 import 'step_company_finance.dart';
 import 'step_company_hq_branches.dart';
 
-String _packTitle(FirstRunPack p) => switch (p) {
-      FirstRunPack.pos => tr('نقطة بيع فقط'),
-      FirstRunPack.restaurant => tr('مطاعم فقط'),
-      FirstRunPack.business => tr('نقطة بيع + محاسبة + مستودعات'),
-      FirstRunPack.full => tr('النظام الكامل'),
-    };
-
-String _packSubtitle(FirstRunPack p) => switch (p) {
-      FirstRunPack.pos => tr('البيع والصناديق والتقارير الأساسية.'),
-      FirstRunPack.restaurant => tr('الطاولات والمطبخ والتوصيل مع نقطة البيع.'),
-      FirstRunPack.business => tr('بيع ومحاسبة ومستودعات لمتجر متكامل.'),
-      FirstRunPack.full => tr('كل الأقسام المتاحة في النظام.'),
-    };
-
 const _packIcons = {
   FirstRunPack.pos: Icons.point_of_sale_outlined,
   FirstRunPack.restaurant: Icons.restaurant_outlined,
+  FirstRunPack.cafe: Icons.local_cafe_outlined,
   FirstRunPack.business: Icons.inventory_2_outlined,
   FirstRunPack.full: Icons.apps_outlined,
 };
@@ -76,15 +64,15 @@ class StepCompany extends ConsumerWidget {
               spacing: 10,
               runSpacing: 10,
               children: [
-                for (final p in FirstRunPack.values)
+                for (final p in firstRunVisiblePacks())
                   SizedBox(
                     width: w,
                     child: FirstRunChoiceCard(
                       key: Key('first_run_pack_${p.name}'),
                       icon: _packIcons[p]!,
-                      title: _packTitle(p),
-                      subtitle: _packSubtitle(p),
-                      selected: d.pack == p,
+                      title: firstRunPackTitle(p),
+                      subtitle: firstRunPackSubtitle(p),
+                      selected: firstRunShownPack(d.pack) == p,
                       onTap: () => ctl.update((x) => x.copyWith(pack: p)),
                     ),
                   ),

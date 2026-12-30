@@ -73,6 +73,7 @@ ServerSetupInput buildServerSetupInput(FirstRunDraft d, FirstRunSecrets s) {
         ),
     ],
     offlineDays: d.offlineDays,
+    foodServiceMode: d.pack.foodServiceMode,
     tablesEnabled: d.pack.hasTables ? d.serviceType.tables : null,
     deliveryEnabled: d.pack.hasTables ? d.serviceType.delivery : null,
     tableSection: withTables ? tr('القاعة الرئيسية') : null,
@@ -91,8 +92,11 @@ Future<void> writeHqLocalBootSettings(
   await p.saveSetting(
       'show_jofotara_einvoice', i.eInvoice == 'jordan' ? 'true' : 'false');
   await p.saveSetting('show_eta_einvoice', i.eInvoice == 'egypt' ? 'true' : 'false');
-  await p.saveCachedSetting(industryModeSettingKey,
-      industryModeForSetup(tables: i.tablesEnabled ?? false));
+  final industry = industrySettingsForSetup(
+      foodService: i.foodServiceMode, tables: i.tablesEnabled ?? false);
+  for (final e in industry.entries) {
+    await p.saveCachedSetting(e.key, e.value);
+  }
   if (i.tablesEnabled != null) {
     await p.saveCachedSetting(
         FeatureKey.posTables.settingKey, i.tablesEnabled.toString());

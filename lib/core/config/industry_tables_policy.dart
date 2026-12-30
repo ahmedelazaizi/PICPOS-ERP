@@ -28,6 +28,14 @@ import 'feature_key.dart';
 /// محروسٌ في `test/unit/industry_mode_preloaded_test.dart`.
 const String industryModeSettingKey = 'industry_mode';
 
+/// «سفري وتوصيل بلا طاولات»: المنشأةُ تبقى مطعماً أو كافيه (مطبخٌ وتذكرتُه
+/// وتوصيل) بلا شاشتَي الطاولات ومصمّم القاعة. الغائبُ يعني «بطاولات»، فلا
+/// يتغيّر تنصيبٌ قائم. ⚠️ في `preloadKeys` كأخيه.
+const String tablelessServiceSettingKey = 'industry_without_tables';
+
+bool isTablelessService(String? industryModeName, String? flag) =>
+    industryImpliesTables(industryModeName) && flag == 'true';
+
 /// أنشطةٌ تُدار بالطاولات — وتسميتاهما في الشاشة تقولان ذلك صراحةً
 /// («مطعم (طاولات وصالات)» · «كافيه / كوفي شوب»).
 const Set<String> _tableServiceIndustries = <String>{'restaurant', 'cafe'};
@@ -51,6 +59,18 @@ bool industryImpliesTables(String? industryModeName) {
 String industryModeForSetup({required bool tables}) =>
     tables ? 'restaurant' : 'supermarket';
 
+/// مفتاحا «نوع النظام» كما يكتبهما التشغيلُ الأوّل. [foodService]
+/// (`restaurant`/`cafe`) يبقي النوعَ ولو كانت الخدمةُ بلا طاولات.
+Map<String, String> industrySettingsForSetup({
+  String? foodService,
+  required bool tables,
+}) =>
+    {
+      industryModeSettingKey:
+          foodService ?? industryModeForSetup(tables: tables),
+      tablelessServiceSettingKey: '${foodService != null && !tables}',
+    };
+
 /// يحقن رايةَ الطاولات في خريطة التجاوزات بحسب «نوع النشاط».
 ///
 /// ⚠️ **دالّةٌ مستقلّةٌ لا سطرٌ داخل `featureFlagsProvider`**: تمريرُ
@@ -67,10 +87,13 @@ Map<FeatureKey, bool> withIndustryTablesOverride(
   Map<FeatureKey, bool> base,
   String? industryModeName, {
   required bool isPicPos,
+  bool tableless = false,
 }) {
   if (!isPicPos) return base;
   return {
     ...base,
-    FeatureKey.posTables: industryImpliesTables(industryModeName),
+    FeatureKey.posTables: !tableless && industryImpliesTables(industryModeName),
+    // بلا طاولات لا يعود `posTables` هو الذي يجرّ المطبخ.
+    if (tableless) FeatureKey.posKitchen: true,
   };
 }
