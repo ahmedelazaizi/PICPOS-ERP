@@ -847,7 +847,7 @@ class DeltaPullService {
     if (_db == null) return null;
     final candidates = await (_db!.select(_db!.syncOutbox)
           ..where((o) => o.targetTable.equals(table))
-          ..where((o) => o.status.isNotValue('synced')))
+          ..where((o) => o.status.isNotIn(const ['synced'])))
         .get();
     for (final item in candidates) {
       if (localId != null && item.recordId == localId.toString()) return item;
