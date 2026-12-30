@@ -446,17 +446,17 @@ void main() {
     expect((await svc.listNotes(query: 'لا-يوجد')), isEmpty);
   });
 
-  test('019 DEFECT-122 (مفتوح): مرتجعُ صنفٍ لا يتتبّع المخزون لا يظهر في المطلوب (المصدر stock_movements)', () async {
+  test('019 DEFECT-122 (مُصلح): مرتجعُ صنفٍ لا يتتبّع المخزون يُنقص المطلوب', () async {
     final untracked = await w.addProduct('U', price: 50, cost: 20, stock: 100);
     await w.db.customStatement('UPDATE products SET track_inventory = 0 WHERE id = $untracked');
     final (inv, item) = await invoice(10, product: untracked);
     expect(await w.returnItems(inv, untracked, 4), isTrue);
     final j = (await svc.loadInvoice(inv))!;
     final returned = (j['returnedBaseByProduct'] as Map)['$untracked'];
-    // السلوكُ الحالي الموثَّق (نفسُ مصدر سقف المرتجع القائم sales_return_cap_dao): لا حركةَ
-    // مخزون ⇒ لا مرتجعَ مرئيّ ⇒ المطلوب لا ينقص. يُقلب هذا الاختبارُ حين يُصلَح العيب.
-    expect(returned, isNull);
-    expect((await issue(inv, item, 7))['noteNumber'], isNotEmpty);
+    // المرتجع يُسجَّل لكل سطر ولو لم يتتبّع الصنف المخزون (سقف المرتجع م3).
+    expect((returned as num).toDouble(), 4);
+    await expectRejected(issue(inv, item, 7), 409, kDeliveryExceeds);
+    expect((await issue(inv, item, 6))['noteNumber'], isNotEmpty);
   });
 
   test('018 حارس نصّي: لا استدعاء للمخزون ولا للقيود في ملفات الإذن', () {
