@@ -147,4 +147,24 @@ void reportingRp4ChequeCases({
     await expectLater(move(collected, 'bounced'), throwsStateError);
     expect(await rowsOf(collected), hasLength(1));
   });
+
+  // بذرةُ PostgreSQL تربط خزائنَها بالفرع؛ وهذا يجعل المحرّكين سواءً.
+  test('بلا فرعٍ معروف لا يسبق الصندوقُ الرئيسيُّ خزنةَ الفرع الافتراضية',
+      () async {
+    final till = await safe('cash');
+    final branch = await f.branch('فرع الشيك');
+    await (db.update(db.safes)..where((s) => s.id.equals(till.id)))
+        .write(SafesCompanion(branchId: Value(branch)));
+    final shared = await (db.select(db.safes)
+          ..where((s) =>
+              s.safeType.equals('cash') &
+              s.isDefault.equals(false) &
+              s.branchId.isNull()))
+        .get();
+    expect(shared, isNotEmpty);
+
+    final id = await paper(2);
+    await move(id, 'cashed');
+    expect((await rowsOf(id)).single.safeId, till.id);
+  });
 }
