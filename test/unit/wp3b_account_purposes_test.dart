@@ -140,6 +140,8 @@ void main() {
         'lib/data/database/daos/accounting_autopost_sales_return_dao.dart',
         'lib/data/database/daos/loyalty_flow_dao.dart',
         'lib/services/journal_entry_factory.dart',
+        // قراءةٌ فقط: تقرير المرتجعات يطرح ما استُبدل بالنقاط من صافي المبيعات.
+        'lib/data/reporting/datasets/sales/sales_returns.dart',
       };
       final users = <String>[];
       for (final f in Directory('lib').listSync(recursive: true)) {
