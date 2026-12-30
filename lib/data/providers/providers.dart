@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import '../../services/csv_import_export_service.dart';
 import '../database/database_barrel.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/constants/scale_file_price.dart';
 export '../database/database_barrel.dart';
 import '../database/supabase_database.dart';
 import '../../services/accounting_service.dart';
@@ -236,6 +237,8 @@ class SystemCurrencyNotifier extends Notifier<String> {
   /// Initialize from DB
   Future<void> init() async {
     final db = ref.read(databaseProvider);
+    ScaleFilePrice.twoDecimalsOnly =
+        await db.getSettingValue(ScaleFilePrice.settingKey) == 'true';
     final saved = await db.getSettingValue('system_currency');
     if (saved != null && saved.isNotEmpty) {
       AppConstants.setCurrency(saved);

@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/edition/effective_edition.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../domain/models/first_run/first_run_path.dart';
 import '../../../domain/models/first_run/first_run_steps.dart';
@@ -62,8 +63,11 @@ List<FirstRunNote> firstRunStepNotes(FirstRunStep step, FirstRunPath path) =>
           FirstRunPath.hq => [
               FirstRunNote(
                 title: tr('التهيئة آمنة للإعادة: لا تُحذف بيانات موجودة.'),
-                body: tr(
-                    'تُنشأ الجداول وتُزرع الأدوار والحسابات الأساسية، ولا تُغلق التطبيق أثناءها.'),
+                body: EffectiveEdition.isLite
+                    ? tr(
+                        'تُنشأ الجداول وتُزرع الأدوار والبيانات الأساسية، ولا تُغلق التطبيق أثناءها.')
+                    : tr(
+                        'تُنشأ الجداول وتُزرع الأدوار والحسابات الأساسية، ولا تُغلق التطبيق أثناءها.'),
               ),
             ],
           FirstRunPath.branch => [

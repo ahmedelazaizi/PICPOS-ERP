@@ -774,6 +774,7 @@ void main() async {
       // بنفس ما ترجعه عند غياب المفتاح. فبلا هذا السطر يُقرأ `null` دائماً
       // ⇒ اختيارُ «مطعم (طاولات وصالات)» لا يُظهر شيئاً، بلا خطأٍ ولا أثر.
       industryModeSettingKey,
+      tablelessServiceSettingKey,
       ...FeatureKey.values.map((k) => k.settingKey),
     ];
     cachedSettings = SettingsRepositoryCached(sharedDb);

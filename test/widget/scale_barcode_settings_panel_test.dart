@@ -82,6 +82,8 @@ void main() {
         plu: '12345',
         value: 12.34,
         kind: ScaleBarcodeValueKind.price,
+        // دينارٌ لم يُضبط باركود سعره قط ⇒ فلس.
+        divider: 1000,
       ),
     );
   });

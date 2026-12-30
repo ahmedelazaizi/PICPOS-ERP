@@ -19,6 +19,7 @@ import '../../../services/scale_transport.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_kpi_row.dart';
 import '../../../domain/models/picpos_scale_view.dart';
+import '../../../domain/printing/scale_barcode_config.dart';
 import '../../screens/plu_manager_screen.dart';
 
 // ── Part files (mixin-based extraction) ─────────────────────────────────

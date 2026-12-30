@@ -24,7 +24,7 @@ class _IndustryModeToggle extends ConsumerWidget {
     return SettingsValueRow(
       icon: PhosphorIconsBold.storefront,
       title: tr('نوع النشاط'),
-      sub: tr('يحدد الشاشات والحسابات المتاحة'),
+      sub: tr('يحدد الشاشات المتاحة'),
       value: _getShortModeLabel(mode),
       onTap: () => _showModeSelector(context, ref, mode),
     );
@@ -74,7 +74,7 @@ class _IndustryModeToggle extends ConsumerWidget {
       context: context,
       icon: PhosphorIconsBold.storefront,
       title: tr('نوع النشاط'),
-      subtitle: tr('يحدّد الشاشاتِ والحساباتِ المتاحة'),
+      subtitle: tr('يحدّد الشاشاتِ المتاحة'),
       selected: current,
       options:  [
         PicPosOption(
@@ -95,7 +95,7 @@ class _IndustryModeToggle extends ConsumerWidget {
         PicPosOption(
           value: IndustryMode.cafe,
           label: tr('كافيه / طلبات سريعة'),
-          sub: tr('طلباتٌ سريعةٌ بلا طاولات'),
+          sub: tr('طلباتٌ سريعةٌ مع طاولاتٍ ومطبخ'),
           icon: PhosphorIconsBold.coffee,
         ),
       ],

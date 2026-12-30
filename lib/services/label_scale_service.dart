@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ftpconnect/ftpconnect.dart';
 import 'serial_port_compat.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/constants/scale_file_price.dart';
 import '../data/database/database.dart';
 import 'scale_transport.dart';
 import 'scale_protocols.dart';
@@ -857,15 +858,8 @@ class LabelScaleService {
     //  [7] Unit Amount      — 0
     //  [8] Department       — department number (e.g. 21)
     //  [9] PT Weight        — pretare weight (0.000)
-    // [10] Shelf Time       — 0
-    // [11] Pack Type        — "Normal"
-    // [12] Tare             — tare weight (0.000)
-    // [13] Error(%)         — 0
-    // [14] Message1         — 0
-    // [15] Message2         — 0
-    // [16] Label            — 0
-    // [17] Discount/Table   — 0
-    // [18] Account          — 0
+    // [10] Shelf Time — 0 · [11] Pack Type — "Normal" · [12] Tare (0.000)
+    // [13..18] Error(%), Message1, Message2, Label, Discount/Table, Account — 0
     // [19] sPluFieldTitle20 — empty
     // [20] Account          — 0
     // [21] Recommend days   — 0
@@ -891,8 +885,8 @@ class LabelScaleService {
       // [4] Barcode Type: 2 = weight (EAN with embedded weight), 1 = count
       final barcodeType = item.isByWeight ? 2 : 1;
 
-      // [5] Unit Price: decimal (1.50)
-      final price = item.unitPrice.toStringAsFixed(2);
+      // [5] Unit Price: decimal (1.50 · 1.255)
+      final price = ScaleFilePrice.text(item.unitPrice);
 
       // [6] Unit Weight: "Kg" or "PCS"
       final unitWeight = item.isByWeight ? 'Kg' : 'PCS';

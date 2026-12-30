@@ -3,24 +3,32 @@
 // الأقسام (‏`business_profile`) ويمكن تعديلُها لاحقاً من الإعدادات.
 //
 // الربطُ (‏E2 — مبدئيّ بانتظار تأكيد المالك):
-//   pos → lite · restaurant → restaurant · business → supermarket · full → unified
+//   pos → lite · restaurant → restaurant · cafe → cafe · business → supermarket
+//   · full → unified
 // ولا باقةَ `custom` في هذه المرحلة: الأقسامُ غيرُ المعرَّفة بـ`FeatureKey` لا
 // تُعرض (‏B6) و«حسب الطلب» تنتظر قرارَ E2.
 library;
 
+//
+// «تجزئة / مطعم / كافيه / شامل» أنواعُ نظامٍ لا إصدارات: في «لايت» تمثّل `pos`
+// التجزئةَ وتُخفى `business` (‏`first_run_pack_texts.dart`).
 enum FirstRunPack {
-  pos(profileName: 'lite', hasTables: false),
-  restaurant(profileName: 'restaurant', hasTables: true),
-  business(profileName: 'supermarket', hasTables: false),
-  full(profileName: 'unified', hasTables: true);
+  pos(profileName: 'lite'),
+  restaurant(profileName: 'restaurant', foodServiceMode: 'restaurant'),
+  cafe(profileName: 'cafe', foodServiceMode: 'cafe'),
+  business(profileName: 'supermarket'),
+  full(profileName: 'unified', foodServiceMode: 'restaurant');
 
-  const FirstRunPack({required this.profileName, required this.hasTables});
+  const FirstRunPack({required this.profileName, this.foodServiceMode});
 
   /// اسمُ قيمة `BusinessProfile` المقابلة (‏`BusinessProfile.values.byName`).
   final String profileName;
 
+  /// `industry_mode` لأنشطة الطعام؛ `null` للتجزئة.
+  final String? foodServiceMode;
+
   /// هل تعرض الباقةُ إعدادَ الطاولات وطريقةَ خدمة المطعم؟
-  final bool hasTables;
+  bool get hasTables => foodServiceMode != null;
 }
 
 /// طريقةُ خدمة المطعم (‏تُترجم إلى `feature.pos.tables` و`feature.pos.delivery`).

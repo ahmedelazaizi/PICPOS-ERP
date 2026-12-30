@@ -49,6 +49,15 @@ void main() {
     );
   });
 
+  test('وعلامةُ «بلا طاولات» مُحمَّلةٌ معه', () {
+    final src = File('lib/main.dart').readAsStringSync();
+    final start = src.indexOf('final preloadKeys = <String>[');
+    final list = src.substring(start, src.indexOf('];', start));
+
+    // خارجَ التحميل تُقرأ غائبةً فتعود الطاولاتُ لمطعم «سفري وتوصيل» بعد الإقلاع.
+    expect(list.contains('tablelessServiceSettingKey'), isTrue);
+  });
+
   test('واسمُ المفتاح واحدٌ في الكتابة والقراءة', () {
     // `IndustryModeNotifier.setMode` يكتب بنصٍّ حرفيّ؛ فلو انحرف أحدُهما
     // لَكتب أحدُهما في مكانٍ ويقرأ الآخرُ من آخر — وكلاهما يمرّ أخضر.

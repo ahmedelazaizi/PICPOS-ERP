@@ -412,7 +412,10 @@ class ScreenRegistry {
   /// ── ولماذا ثابتٌ مُسمّى يُنادى مباشرة ────────────────────────────────
   /// نفسُ علاج [litePicpos] و`FeaturePolicy.litePicpos`.
   static List<ScreenId> litePicposWith(FeaturePolicy features) {
-    if (!features.tablesEnabled) return litePicpos;
+    if (!features.tablesEnabled) {
+      if (!features.kitchenWithoutTables) return litePicpos;
+      return [...litePicpos, ScreenId.kitchen];
+    }
     return [
       ...litePicpos,
       ScreenId.tables,
@@ -586,7 +589,14 @@ class ScreenRegistry {
     BusinessProfile profile, {
     FeaturePolicy? features,
   }) {
-    final base = _baseForProfile(profile, features: features);
+    var base = _baseForProfile(profile, features: features);
+    // «سفري وتوصيل بلا طاولات»: لا طاولاتَ ولا مصمّمَ قاعةٍ في أيّ ملف.
+    if (features?.kitchenWithoutTables ?? false) {
+      base = [
+        for (final s in base)
+          if (s != ScreenId.tables && s != ScreenId.floorPlanDesigner) s,
+      ];
+    }
     final all = withPicposHr(withPicposFixedAssetsEntries(
         withPicposRepDistribution(withPicposPartyScreens(
       withPicposFinancePerformance(withPicposFinancialIndicators(

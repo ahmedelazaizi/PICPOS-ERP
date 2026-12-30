@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/edition/effective_edition.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/providers.dart' show Branche;
 import '../../../domain/models/first_run/first_run_draft.dart';
@@ -33,7 +34,9 @@ List<String> provisionLabels() => [
       tr('اختبار الاتصال بالسيرفر'),
       tr('إنشاء جداول قاعدة البيانات'),
       tr('زرع البيانات الأساسية (أدوار، فرع، مخزن، خزائن…)'),
-      tr('زرع شجرة الحسابات'),
+      EffectiveEdition.isLite
+          ? tr('تجهيز بيانات التشغيل')
+          : tr('زرع شجرة الحسابات'),
       tr('إنشاء السنة المالية الحالية'),
       tr('التحقق من اكتمال البيانات'),
     ];

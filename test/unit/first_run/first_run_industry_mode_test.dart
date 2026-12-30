@@ -63,6 +63,7 @@ final _bootKeys = <String>[
   'business_profile',
   'deployment_mode',
   industryModeSettingKey,
+  tablelessServiceSettingKey,
   ...FeatureKey.values.map((k) => k.settingKey),
 ];
 

@@ -93,7 +93,10 @@ class ScaleBarcodeHandler {
     for (final key in ScaleBarcodeConfig.readKeys) {
       values[key] = await source.getSettingValue(key);
     }
-    return ScaleBarcodeConfig.fromSettings(values);
+    return ScaleBarcodeConfig.fromSettings(
+      values,
+      currencyDecimals: AppConstants.decimalPlaces,
+    );
   }
 
   /// Try to parse a scale barcode (EAN-13 starting with '2')

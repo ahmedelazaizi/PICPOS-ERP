@@ -84,6 +84,7 @@ class ServerSetupInput {
     this.branches = const [],
     this.users = const [],
     this.offlineDays = 7,
+    this.foodServiceMode,
     this.tablesEnabled,
     this.deliveryEnabled,
     this.tableSection,
@@ -116,6 +117,9 @@ class ServerSetupInput {
   final String developerPassword;
   final List<ServerSetupUser> users;
   final int offlineDays;
+
+  /// `restaurant`/`cafe` يبقى نوعَ المنشأة ولو بلا طاولات؛ `null` للتجزئة.
+  final String? foodServiceMode;
 
   /// `null` ⇒ لا تُكتب علامةُ الميزة (باقةٌ بلا طاولات).
   final bool? tablesEnabled;
@@ -254,8 +258,11 @@ class ServerSetupWriter {
     if (gid == null || gid.isEmpty) {
       await put('company_global_id', UuidV7.generate());
     }
-    await put(industryModeSettingKey,
-        industryModeForSetup(tables: i.tablesEnabled ?? false));
+    final industry = industrySettingsForSetup(
+        foodService: i.foodServiceMode, tables: i.tablesEnabled ?? false);
+    for (final e in industry.entries) {
+      await put(e.key, e.value);
+    }
     if (i.tablesEnabled != null) {
       await put('feature.pos.tables', i.tablesEnabled.toString());
     }
